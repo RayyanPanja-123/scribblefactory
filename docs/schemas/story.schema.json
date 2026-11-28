@@ -1004,9 +1004,9 @@
         },
         "vehicles": {
           "default": [],
-          "items": {
-            "$ref": "#/$defs/Vehicle"
-          },
+          "description": "removed: a car is a World Item (items); always empty, kept so plans saved before keep their bytes",
+          "items": {},
+          "maxItems": 0,
           "title": "Vehicles",
           "type": "array"
         },
@@ -1289,106 +1289,6 @@
         "speed"
       ],
       "title": "Travel",
-      "type": "object"
-    },
-    "Vehicle": {
-      "additionalProperties": false,
-      "properties": {
-        "action": {
-          "enum": [
-            "arrive",
-            "drive",
-            "leave",
-            "idle",
-            "broken"
-          ],
-          "title": "Action",
-          "type": "string"
-        },
-        "end_pos": {
-          "anyOf": [
-            {
-              "maxItems": 2,
-              "minItems": 2,
-              "prefixItems": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "number"
-                }
-              ],
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "End Pos"
-        },
-        "facing": {
-          "enum": [
-            "left",
-            "right"
-          ],
-          "title": "Facing",
-          "type": "string"
-        },
-        "id": {
-          "pattern": "^[a-z0-9_-]+$",
-          "title": "Id",
-          "type": "string"
-        },
-        "kind": {
-          "const": "car",
-          "title": "Kind",
-          "type": "string"
-        },
-        "riders": {
-          "default": [],
-          "description": "cast ids seated (actors with action ride, or wave/talk while riding)",
-          "items": {
-            "type": "string"
-          },
-          "maxItems": 3,
-          "title": "Riders",
-          "type": "array"
-        },
-        "start_pos": {
-          "maxItems": 2,
-          "minItems": 2,
-          "prefixItems": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "number"
-            }
-          ],
-          "title": "Start Pos",
-          "type": "array"
-        },
-        "variant": {
-          "enum": [
-            "red",
-            "green",
-            "navy",
-            "yellow"
-          ],
-          "title": "Variant",
-          "type": "string"
-        }
-      },
-      "required": [
-        "id",
-        "kind",
-        "action",
-        "start_pos",
-        "facing",
-        "variant"
-      ],
-      "title": "Vehicle",
       "type": "object"
     },
     "Weather": {

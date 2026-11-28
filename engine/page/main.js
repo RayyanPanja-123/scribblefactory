@@ -10,7 +10,6 @@ import { DH, DOG_FEET, DW, barkAmount, drawDog, gallopPhase } from "./dog.js";
 import { cameraProgress, isReactionClose, fovPunch, moodLook, noise1, popAt, shakeTriggers, speechEnv, trauma, gestureAmount, idleLife, lookTarget, gesturePlan, mouthCurve, mouthCycles, pointAmount, stressBob, waveAmount } from "./motion.js";
 import { BUILTIN_ACTIONS, CARRIED_LIFT, GIVE, donDef, heightAt, wearOn, HELD_Z, HOLD_GAP, ITEM_REACH, LIE, REST, SIT, SIT_LAND, STAND_UP, actU, passBehind, poseMix, collapseAt, customPose, eatAt, gaitPhase, giveAt, handOf, heldPlace, itemSide,
   propsByShot, sideToward, staggerAt, withProp, zzzAt } from "./actions.js";
-import { CAR_CARD_W, CAR_GROUND, DRIVER_X, RIDER_X, VH, VW, carEase, carSpeedShare, drawCar, seatOffset } from "./car.js";
 import { HEAD_GROW, MOOD_EXPRESSION, extraLook, fitCrowd, moodAt, placeExtras } from "./extras.js";
 const growRect = (r, k) => { const mx = (r[2] - r[0]) * k, my = (r[3] - r[1]) * k; return [r[0] - mx, r[1] - my, r[2] + mx, r[3] + my]; };
 import { rng, setVariant } from "./rng.js";
@@ -36,9 +35,6 @@ const WIDE = { margin: 0.8, maxFill: 0.30, camY: 2.1, lookY: 0.75 };
 const HAT_PAD = 0.2; // world units a wide hat's brim reaches past the body, both sides together
 const SUBJECT_MARGIN = 0.05; // props must clear the subject's on-screen card bounds grown by 5% per side
 const SHADOW = { w: 0.75, d: 0.3, opacity: 0.32, bounce: 0.08, y: 0.025 }; // y clears the room rug
-const CAR_CARD_H = CAR_CARD_W * (VH / VW), CAR_SHADOW = { w: 2.6, d: 0.55 }, CAR_HALF = 1.4;
-const DUST_SETS = new Set(["dirt_road"]); // sets with a dirt ground: moving cars kick up dust
-const DRIVER = { outfit_color: "#8a8a8a", eyes: "dots" }; // generic extra, not cast
 const DOG_CARD_W = 1.3, DOG_CARD_H = DOG_CARD_W * (DH / DW), DOG_SHADOW = { w: 0.9, d: 0.26 };
 // set change: a marker stroke sweeps left to right over the last HALF frames of the old shot and the first HALF of
 // the new one, revealing the new set. band = stroke width px, tilt = how far the bottom trails the top px.
@@ -62,7 +58,6 @@ renderer.localClippingEnabled = true; // riders inside a World Item are cut at i
 renderer.setSize(W, H, false);
 const camera = new THREE.PerspectiveCamera(45, W / H, 0.05, 100);
 const CARD_GEO = new THREE.PlaneGeometry(CARD_W, CARD_H).translate(0, CARD_H / 2 - CARD_H * (1 - FEET_Y / CH), 0);
-const CAR_GEO = new THREE.PlaneGeometry(CAR_CARD_W, CAR_CARD_H).translate(0, CAR_CARD_H / 2 - CAR_CARD_H * (1 - CAR_GROUND / VH), 0);
 const DOG_GEO = new THREE.PlaneGeometry(DOG_CARD_W, DOG_CARD_H).translate(0, DOG_CARD_H / 2 - DOG_CARD_H * (1 - DOG_FEET / DH), 0);
 
 let data = null, scene = null;
@@ -339,9 +334,7 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0) {
   const A = ANGLES[shot.camera.angle] || ANGLES.medium;
   let pos, look;
   // chase (travel shot with dogs): every angle fits actors + pack like wide, at the angle's own camera height
-  // a car pulling up / parked / leaving likewise frames the cast and where the car stands
-  const wide = shot.camera.angle === "wide", chase = !!(shot.travel && shot.animals?.length)
-    || !!(!shot.travel && shot.vehicles?.length);
+  const wide = shot.camera.angle === "wide", chase = !!(shot.travel && shot.animals?.length);
   const C = STYLE.camera, M = C.move; // move sizes at speed 1 (style.js camera.move)
   if ((wide || chase) && xs.length) {
     // outdoor wides (style.js camera.wide): lower and closer, the cast filling the middle third; indoor as before
@@ -663,24 +656,19 @@ function drawShot(shot, n) {
   // standing in water (a water set), or on wet ground (outdoors in rain or a storm): ripples under the cast
   const water = !!group.userData.water;
   const wet = outdoor && ["rain", "storm"].includes(shot.weather?.kind);
-  const animals = shot.animals || [], vehicles = shot.vehicles || [];
-  const F = shotFrame(shot, n), { seated, place } = F, wide = shot.camera.angle === "wide";
+  const animals = shot.animals || [];
+  const F = shotFrame(shot, n), { place } = F, wide = shot.camera.angle === "wide";
   const subject = shot.actors.find((a) => a.action !== "idle") || shot.actors[0];
   // a body wider than the stickman (a horse) widens the span by the extra on each side, so wides fit all of it
   const extra = (a) => (d => (d ? Math.max(0, (CARD_H * creatureSize(d).half) / CH - BODY_CARD_W / 2) : 0))(a.cast_id && creatureOf(a.cast_id));
-  const span = [...shot.actors.filter((a) => !seated.has(a.cast_id)), ...animals]
+  const span = [...shot.actors, ...animals]
     .flatMap((a) => [a.start_pos[0], (a.end_pos || a.start_pos)[0]].flatMap((x) => (e => (e ? [x - e, x + e] : [x]))(extra(a))));
-  for (const v of vehicles) { // where the car stands: arrive its stop, leave its start, else both ends
-    const xs = v.action === "arrive" ? [(v.end_pos || v.start_pos)[0]] : v.action === "leave" ? [v.start_pos[0]]
-      : [v.start_pos[0], (v.end_pos || v.start_pos)[0]];
-    for (const x of xs) span.push(x - CAR_HALF, x + CAR_HALF);
-  }
   for (const it of shot.items || []) { // stage items (a pod, a bench) are framed with the cast, all of them
     if (it.layer !== "stage" || it.end_pos) continue; // a flying one leaves: the camera never backs off to follow it
     const h = cardHalf(lookup("objects", it.object));
     span.push(it.start_pos[0] - h, it.start_pos[0] + h);
   }
-  // travel shot: the world scrolls against the car's (else the actors') facing at travel.speed; props wrap around
+  // travel shot: the world scrolls against the driving item's (else the actors') facing at travel.speed; props wrap around
   // the band and the near ones are hidden (not hidden-behind-subject: everything moves, so that choice would be stale)
   const { dir, shift } = travelOf(shot, kf);
   const travelHidden = scrollSet(group, shift, !!shot.travel);
@@ -693,12 +681,12 @@ function drawShot(shot, n) {
   const pairOf = (a) => (a.mount ? [a.mount, a.cast_id] : (r => r && [a.cast_id, r.cast_id])(shot.actors.find((b) => b.mount === a.cast_id)));
   const mounted = subject && pairOf(subject), lift = mounted && !wide
     ? Math.max(0, (CARD_H * (mountedTop(...mounted) - FIGURE_PX)) / CH * 0.85) : 0;
-  const drop = (kk) => (subject ? (lift ? -lift : Math.max(LIE.drop * lying(subject, kk, shot), wide || seated.has(subject.cast_id) ? 0 : creatureDrop(subject.cast_id))) : 0);
+  const drop = (kk) => (subject ? (lift ? -lift : Math.max(LIE.drop * lying(subject, kk, shot), wide ? 0 : creatureDrop(subject.cast_id))) : 0);
   const rise = (uu) => (subject ? heightAt(subject, uu) : 0); // the framing climbs with a climbing subject
   const camAt = (uu) => shotCamera(shot, subject ? focusX((a) => placeAt2(a, uu)) : 0, span, uu,
     drop(shot.start_frame + uu * (shot.end_frame - shot.start_frame - 1)) - rise(uu));
-  const placeAt2 = (a, uu) => seated.get(a.cast_id) || heldPlace(a, shot.actors, placeAt, uu) || placeAt(a, uu);
-  const clamp = fastClamp(shot, (s) => { shot = s; }, camAt, () => shot.actors.filter((a) => !seated.has(a.cast_id)).map((a) => placeAt2(a, 1)));
+  const placeAt2 = (a, uu) => heldPlace(a, shot.actors, placeAt, uu) || placeAt(a, uu);
+  const clamp = fastClamp(shot, (s) => { shot = s; }, camAt, () => shot.actors.map((a) => placeAt2(a, 1)));
   const sky = group.userData.sky?.length || shot.items?.some((it) => it.layer === "sky") ? skyLift(camAt) : null;
   const hidden = shot.travel ? travelHidden : hiddenFor(shot, subject, span, group);
   for (const [id, pc] of group.userData.pieces) for (const m of pc.meshes) m.visible = !hidden.has(id);
@@ -709,7 +697,7 @@ function drawShot(shot, n) {
   const shake = cameraLife(shot, n);
   if (sky) for (const c of group.userData.sky || []) c.root.position.y += sky(c.root.position.z); // anims set y afresh
   const lives = [];
-  const gestures = [], riders = new Map(); // riders: cast id -> drawStickman options, drawn inside the car card
+  const gestures = [];
   const ridden = new Map(); // @ride: mount cast id -> its rider's drawStickman options, drawn on the mount's card
   for (const a of [...shot.actors].sort((p, q) => F.onMount(q) - F.onMount(p))) { // riders first: their mounts carry them
     const [x, z] = place(a), key = charSeed(a.cast_id);
@@ -717,7 +705,6 @@ function drawShot(shot, n) {
     const feet = new THREE.Vector3(x, 0, z).project(camera), head = new THREE.Vector3(x, FIG_H, z).project(camera);
     const { o, roll, turn, phase, gesture } = poseOf(F, a, (((head.y - feet.y) / 2) * H) / FIGURE_PX); // px: screen px per card px
     if (gesture?.k > 0) gestures.push(`${a.cast_id} ${gesture.kind}`);
-    if (seated.has(a.cast_id)) { riders.set(a.cast_id, figure(a.cast_id, o)); continue; }
     if (F.onMount(a)) { ridden.set(a.mount, figure(a.cast_id, o)); continue; }
     if (ridden.has(a.cast_id)) o.rider = ridden.get(a.cast_id);
     const perch = F.perched.get(a.cast_id);
@@ -754,7 +741,6 @@ function drawShot(shot, n) {
   }
   drawAnimals(shot, animals, n, kf, u);
   const extras = drawExtras(shot, n, kf, u, extraShift);
-  const cars = drawVehicles(shot, vehicles, riders, n, u);
   const items = drawItems(shot, n, u, shift, sky);
   drawForeground(shot, fg);
   const layers = layersAt(shot, fadeByShot.get(shot.id), n);
@@ -766,13 +752,13 @@ function drawShot(shot, n) {
   grade(moodLook(data.story.shots, shotIdx.get(shot.id), kf));
   const travel = shot.travel ? { travel: `${shot.travel.speed} u/s ${dir < 0 ? "left" : "right"}, shift ${shift.toFixed(2)}`
     + `, loop excess ${(({ excess, row }) => `${excess.toFixed(3)} (row z ${row})`)(loopExcess(group, shift))}` } : {};
-  return { ...(clamp ? { camClamp: clamp } : {}), life: lives, angle: shot.camera.angle, trauma: +shake.toFixed(4), fov: +camera.fov.toFixed(3), fg: fg?.kind ?? null, hidden: hidden.size, gestures, dogs: animals.length, ...extras, ...cars, ...items, ...travel, ...weather,
-    ...measure(shot.actors.filter((a) => !seated.has(a.cast_id)).map(place)) };
+  return { ...(clamp ? { camClamp: clamp } : {}), life: lives, angle: shot.camera.angle, trauma: +shake.toFixed(4), fov: +camera.fov.toFixed(3), fg: fg?.kind ?? null, hidden: hidden.size, gestures, dogs: animals.length, ...extras, ...items, ...travel, ...weather,
+    ...measure(shot.actors.map(place)) };
 }
 
-/** travel shot: the world scrolls against the car's (else the actors') facing at travel.speed; shift at held frame kf */
+/** travel shot: the world scrolls against the driving item's (else the actors') facing at travel.speed; shift at held frame kf */
 function travelOf(shot, kf) {
-  const dir = shot.travel ? (((shot.vehicles || [])[0] || (shot.items || []).find((i) => i.driving) || shot.actors[0])?.facing === "left" ? -1 : 1) : 0;
+  const dir = shot.travel ? (((shot.items || []).find((i) => i.driving) || shot.actors[0])?.facing === "left" ? -1 : 1) : 0;
   return { dir, shift: shot.travel ? -dir * shot.travel.speed * ((kf - shot.start_frame) / FPS) : 0 };
 }
 
@@ -817,17 +803,11 @@ function perchedAt(shot, u, n, shift) {
 function shotFrame(shot, n) {
   const kf = Math.min(Math.max(n, shot.start_frame), shot.end_frame - 1);
   const u = (kf - shot.start_frame) / (shot.end_frame - shot.start_frame);
-  // riders sit in their car's seats: their spot is the car's spot plus the seat offset
-  const seated = new Map();
-  for (const v of shot.vehicles || []) {
-    const [cx, cz] = carAt(v, u), sgn = v.facing === "left" ? -1 : 1;
-    v.riders.forEach((r, i) => seated.set(r, [cx + sgn * seatOffset(RIDER_X[i]), cz]));
-  }
   const perched = shot.items?.length ? perchedAt(shot, u, n, travelOf(shot, kf).shift) : new Map();
   const perch = (a) => (p => p && [p.x, p.z])(perched.get(a.cast_id));
-  const place = (a) => seated.get(a.cast_id) || perch(a) || heldPlace(a, shot.actors, placeAt, u) || placeAt(a, u);
-  return { shot, n, kf, u, t: n / FPS, seated, perched, place, owned: ownedProps.get(shot.id) || {},
-    standing: shot.actors.filter((b) => !seated.has(b.cast_id) && !["lie", "collapse", "carried"].includes(b.action)),
+  const place = (a) => perch(a) || heldPlace(a, shot.actors, placeAt, u) || placeAt(a, u);
+  return { shot, n, kf, u, t: n / FPS, perched, place, owned: ownedProps.get(shot.id) || {},
+    standing: shot.actors.filter((b) => !["lie", "collapse", "carried"].includes(b.action)),
     onMount: (a) => a.mount && shot.actors.some((b) => b.cast_id === a.mount) }; // falsy, not false: the riders-first sort relies on it
 }
 
@@ -873,7 +853,7 @@ function bodyLife(shot, a, o, F) {
  *  Pure function of the frame: the same F and actor give the same pose, so a pose a frame earlier is poseOf at n - 1.
  *  px: screen px per card canvas px (face stroke widths only). */
 function poseOf(F, a, px = 1) {
-  const { shot, n, kf, u, t, seated, place, owned, standing } = F, x = place(a)[0], key = charSeed(a.cast_id);
+  const { shot, n, kf, u, t, place, owned, standing } = F, x = place(a)[0], key = charSeed(a.cast_id);
   // carried / supported move with their holders: their stride distance is the holders' move
   const holder = shot.actors.find((h) => h.target === a.cast_id && (h.action === "carry" || h.action === "support"));
   const own = holder && (a.action === "carried" || a.action === "supported") ? ownMove(holder) : ownMove(a);
@@ -894,8 +874,8 @@ function poseOf(F, a, px = 1) {
       : lidAt(n, key, [data.series.cast.findIndex((c) => c.id === a.cast_id), data.series.cast.length]),
     breath: (Hz => (Hz ? Math.sin(2 * Math.PI * Hz * t + 2 * Math.PI * rng(key, "breath")()) : 0))(STYLE.stickman.life.breath.hz),
     mouth: a.action === "talk" && n === kf ? mouth[n] : 0, // shut while drawn outside its shot (wipe)
-    nod: a.action === "talk" && n === kf && !seated.has(a.cast_id) ? speechEnv(mouth, n) : 0, // head dips with the voice
-    bob: a.action === "talk" && !seated.has(a.cast_id) ? stressBob(t, shotWords(shot)) : 0,
+    nod: a.action === "talk" && n === kf ? speechEnv(mouth, n) : 0, // head dips with the voice
+    bob: a.action === "talk" ? stressBob(t, shotWords(shot)) : 0,
     gesture, pointK: a.action === "point" ? pointAmount(ts) : 1,
     wave: a.action === "wave" ? waveAmount(ts) : null,
     props: owned[a.cast_id] || castOf(a.cast_id, a.look).props,
@@ -906,7 +886,7 @@ function poseOf(F, a, px = 1) {
   }
   const roll = walking ? { k: 0, sign: a.facing === "left" ? 1 : -1 } : actionPose(shot, a, o, x, actU(a, u), ts, n);
   let turn = 0;
-  if (seated.has(a.cast_id) || F.onMount(a) || F.perched.has(a.cast_id)) return { o, roll, turn, phase, gesture }; // no idle life in a seat / saddle
+  if (F.onMount(a) || F.perched.has(a.cast_id)) return { o, roll, turn, phase, gesture }; // no idle life in a seat / saddle
   // idle life (motion.js idleLife): breathing bob and weight shift; the head tilts toward whoever it looks at, and a
   // camera-facing two-hander angles toward the other one (card turn + a glance)
   const life = !roll.k && idleLife(key, t, o.action, o.breath);
@@ -1161,43 +1141,6 @@ function drawExtras(shot, n, kf, u, shift) {
     scene.add(c.mesh, c.shadow);
   }
   return (shot.extras || []).length ? { extrasDropped: shift.dropped, extrasOut: out } : {};
-}
-
-/** car position at shot fraction u: arrive eases to a stop, leave eases out from one, idle stays */
-function carAt(v, u) {
-  const e = v.end_pos || v.start_pos, k = carEase(v.action, u);
-  return [lerp(v.start_pos[0], e[0], k), lerp(v.start_pos[1], e[1], k)];
-}
-
-/** car cards with the driver (generic grey extra) and seated riders; wheels turn by the distance driven */
-function drawVehicles(shot, vehicles, riders, n, u) {
-  const t = n / FPS, secs = (shot.end_frame - shot.start_frame) / FPS, info = [];
-  for (const v of vehicles) {
-    const [x, z] = carAt(v, u), key = charSeed(`car:${v.id}`), id = `vehicle:${v.id}`;
-    const e = v.end_pos || v.start_pos, own = Math.hypot(e[0] - v.start_pos[0], e[1] - v.start_pos[1]);
-    const scroll = shot.travel ? shot.travel.speed : 0;
-    const distance = scroll * secs * u + own * carEase(v.action, u);
-    const speed = scroll + (own / secs) * carSpeedShare(v.action, u); // units/s right now
-    const dk = `${key}:driver`;
-    const driver = { seed: dk, color: DRIVER.outfit_color, eyes: DRIVER.eyes, action: "idle", expression: "neutral",
-      boil: Math.floor(n / BOIL_FRAMES), lid: lidAt(n, dk), t, px: 1,
-      breath: Math.sin((2 * Math.PI * t) / 3.4 + 2 * Math.PI * rng(dk, "breath")()) };
-    const c = card(id, CAR_GEO, VW, VH);
-    drawCar(c.cv, {
-      seed: key, variant: v.variant, facing: v.facing, boil: Math.floor(n / BOIL_FRAMES), distance, t,
-      broken: v.action === "broken",
-      moving: speed > 0.05, dust: DUST_SETS.has(shot.set) ? Math.min(1, speed / 4) : 0,
-      driver, riders: v.riders.map((r) => riders.get(r)).filter(Boolean),
-    });
-    c.tex.needsUpdate = true;
-    c.mesh.position.set(x, 0, z);
-    c.mesh.rotation.set(0, Math.atan2(camera.position.x - x, camera.position.z - z), 0);
-    c.shadow.position.set(x, SHADOW.y, z);
-    c.shadow.scale.set(CAR_SHADOW.w, 1, CAR_SHADOW.d);
-    scene.add(c.mesh, c.shadow);
-    info.push(`${v.id} ${v.action}${v.riders.length ? ` (${v.riders.join(", ")})` : ""} x ${x.toFixed(2)}`);
-  }
-  return info.length ? { cars: info.join("; ") } : {};
 }
 
 /** sky lock: a camera looking up (a low angle) brings sky items down toward the middle of the frame. Returns

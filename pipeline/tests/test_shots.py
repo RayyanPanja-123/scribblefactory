@@ -555,75 +555,12 @@ def test_chase_pack_spacing_and_z_stagger():
             assert all(0.1 <= abs(z) <= shots.DOG_Z for z in zs)
 
 
-# --- car ---
+# --- @car is gone: a car is a World Item (test_items.py) ---
 
-CAR_STORY = ("# T\n\n@set dirt_road\n@cast bob\nBob sat down.\n@car arrive\nA car pulled up. It waited there.\n"
-             "@car ride\nBob hopped in. Bob waved at us. Bob rode on.\n@car leave\nThe car drove away. It was quiet.\n"
-             "@car off\nThe end came.\n")
-
-
-def _car_plan(md=CAR_STORY, part=1):
-    story = shots.plan(md, phrases_for(md), SERIES, part)
-    assert validate(story, phrases_for(md), {c.id for c in SERIES.cast}) == []
-    return story
-
-
-def test_car_directive_modes():
-    story = _car_plan()
-    modes = [(s.vehicles[0].action if s.vehicles else None) for s in story.shots]
-    assert modes == [None, "arrive", "idle", "drive", "drive", "drive", "leave", None, None]
-
-
-def test_car_arrives_beside_subject_who_reacts_then_parks():
-    story = _car_plan()
-    arrive, parked = story.shots[1], story.shots[2]
-    v, bob = arrive.vehicles[0], arrive.actors[0]
-    assert abs(abs(v.end_pos[0] - bob.start_pos[0]) - shots.CAR_BESIDE) < 1e-9
-    assert abs(v.start_pos[0] - v.end_pos[0]) == shots.car_dist((arrive.end_frame - arrive.start_frame) / 30)
-    assert bob.action == "react" and v.riders == [] and not arrive.travel
-    assert parked.vehicles[0].start_pos == v.end_pos and parked.vehicles[0].facing == v.facing
-
-
-def test_car_ride_is_a_travel_shot_riders_wave_on_wave_lines():
-    story = _car_plan()
-    for s in story.shots[3:6]:
-        assert s.travel.speed == shots.CAR_TRAVEL_SPEED == 4.0
-        v = s.vehicles[0]
-        assert v.riders == ["bob"] and v.end_pos == v.start_pos and v.facing in ("left", "right")
-        assert [a.cast_id for a in s.actors] == ["bob"]
-    assert [s.actors[0].action for s in story.shots[3:6]] == ["ride", "wave", "ride"]  # "hopped" is not a ride verb
-
-
-def test_car_leave_drives_off_then_gone():
-    story = _car_plan()
-    leave = story.shots[6].vehicles[0]
-    way = 1 if leave.facing == "right" else -1
-    assert (leave.end_pos[0] - leave.start_pos[0]) * way > 0 and not story.shots[7].vehicles
-
-
-def test_car_ride_indoors_parks_and_car_variant_stable():
-    story = _car_plan(CAR_STORY.replace("dirt_road", "office"))
-    ride = story.shots[3]
-    assert ride.travel is None and ride.vehicles[0].action == "idle" and ride.vehicles[0].riders == ["bob"]
-    assert len({v.variant for s in story.shots for v in s.vehicles}) == 1
-
-
-@pytest.mark.parametrize("line", ["@car fly", "@car", "@car ride now"])
-def test_bad_car_directive_fails(line):
-    with pytest.raises(StageError, match=r"@car arrive \| ride \| leave \| off"):
+@pytest.mark.parametrize("line", ["@car arrive", "@car ride", "@car"])
+def test_car_directive_is_gone(line):
+    with pytest.raises(StageError, match="@car is gone"):
         plan(f"# T\n\n{line}\nBob sat.\n")
-
-
-def test_car_seats_three():
-    md = "# T\n\n@set dirt_road\n@cast bob, amy, karen, bob\n@car ride\nThey rode.\n"
-    with pytest.raises(StageError, match="seats 3"):
-        plan(md)
-
-
-def test_prep_strips_car_directive():
-    plain = "# T\n\nUntil his manager pulled up. Fred hopped in.\n"
-    marked = "# T\n\n@car arrive\nUntil his manager pulled up.\n@car ride\nFred hopped in.\n"
-    assert clean_markdown(strip_directives(marked)) == clean_markdown(strip_directives(plain))
 
 
 # --- how many fit on stage ---

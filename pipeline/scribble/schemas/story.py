@@ -102,19 +102,6 @@ class Animal(Strict):
     variant: Literal["brown", "black", "tan", "white_patches"]
 
 
-class Vehicle(Strict):
-    id: str = Field(pattern=r"^[a-z0-9_-]+$")
-    kind: Literal["car"]
-    # arrive eases to a stop, leave eases out from one; broken: parked, smoking, shaking
-    action: Literal["arrive", "drive", "leave", "idle", "broken"]
-    start_pos: Pos
-    end_pos: Pos | None = None
-    facing: Literal["left", "right"]  # side-view card: no camera facing
-    riders: list[str] = Field(default=[], max_length=3, description="cast ids seated (actors with action ride, "
-                                                                    "or wave/talk while riding)")
-    variant: Literal["red", "green", "navy", "yellow"]
-
-
 class ShotItem(Strict):
     """@item: a World Item (library/objects.json card) on stage for this shot, flying a path when start and end
     differ (@do <tag>: fly left | right)"""
@@ -171,7 +158,7 @@ class Shot(Strict):
     camera: Camera
     actors: list[Actor] = []
     animals: list[Animal] = []
-    vehicles: list[Vehicle] = []
+    vehicles: list = Field(default=[], max_length=0, description="removed: a car is a World Item (items); always empty, kept so plans saved before keep their bytes")
     extras: list[Extra] = []
     twist: bool = False
     travel: Travel | None = Field(default=None, description="travel shot: the world scrolls past the actors")

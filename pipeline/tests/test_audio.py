@@ -17,17 +17,17 @@ from pipeline.scribble.stages import audio
 pytestmark = pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg not on PATH")
 
 SPF = audio.SPF
-CAR = {"id": "car1", "kind": "car", "start_pos": [0, 0], "facing": "right", "variant": "red"}
+CAR = {"id": "ride", "object": "car", "layer": "stage", "start_pos": [0, 0], "y": 0, "facing": "right", "riders": ["bob"]}
 CAM = {"angle": "wide", "move": "push_in", "speed": 0.3}
-# 6 s: office 0-60, street 60-120 with the car driving, street 120-180 with it parked
+# 6 s: office 0-60, street 60-120 with the car driving, street 120-180 with it parked (silent)
 STORY = {
     "duration_frames": 180, "seed": 1234,
     "shots": [
         {"id": "s01", "start_frame": 0, "end_frame": 60, "set": "office", "phrase_range": [0, 0], "camera": CAM},
         {"id": "s02", "start_frame": 60, "end_frame": 120, "set": "street", "phrase_range": [1, 1], "camera": CAM,
-         "vehicles": [{**CAR, "action": "drive", "end_pos": [0, 0]}]},
+         "items": [{**CAR, "driving": True}]},
         {"id": "s03", "start_frame": 120, "end_frame": 180, "set": "street", "phrase_range": [2, 2], "camera": CAM,
-         "vehicles": [{**CAR, "action": "idle"}]},
+         "items": [CAR]},
     ],
     "cues": [{"frame": 0, "kind": "music_start"}, {"frame": 20, "kind": "bark"}, {"frame": 50, "kind": "pop"},
              {"frame": 60, "kind": "whoosh"}, {"frame": 120, "kind": "music_stop"}, {"frame": 120, "kind": "low_hit"}],
@@ -105,11 +105,11 @@ def test_sfx_at_cues_and_car(part):
     assert rms(s, 57, 63) > 0.01   # whoosh around the set change
     assert rms(s, 120, 130) > 0.1  # low hit
     drive, idle = rms(s, 75, 115), rms(s, 150, 178)
-    assert drive > 0.01 and 0 < idle < drive  # car putters while driving, quieter when parked
+    assert drive > 0.01 and idle < 1e-4  # the car putters while an item with riders drives, silent when parked
 
 
 def test_breakdown_sputters_then_dies():
-    shots = [*STORY["shots"][:2], {**STORY["shots"][2], "vehicles": [{**CAR, "action": "broken"}]}]
+    shots = [*STORY["shots"][:2], {**STORY["shots"][2], "items": [{**CAR, "state": "broken"}]}]
     story = StoryModel.model_validate({**STORY, "shots": shots, "cues": []})
     assert audio.breakdown_frames(story) == [120]
     assert audio.car_levels(story)[140:].max() == 0  # engine loop off once broken

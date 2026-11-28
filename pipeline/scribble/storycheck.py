@@ -2,7 +2,7 @@
 
 Reports, with story.md line numbers: unknown @ directives and bad arguments, unknown cast ids, sets, actions and
 props, @item (unknown item, reserved words, a state the item lacks, a tag not on stage), @do conflicts (actor not on
-stage, target with its own action, @do during @car ride, car: broken with no car, an item move for an item not on stage,
+stage, target with its own action, an item move for an item not on stage,
 an @do with no line to apply to or replaced before it was used), cast not approved yet, and words changed against an
 existing script-for-tts.txt (an existing voice.mp3 would no longer match). Plus the word count and estimated duration:
 words / the words per second measured over the library's finished parts (qa.json runtime; FALLBACK_WPS without any),
@@ -22,11 +22,11 @@ from .io import (CREATURE_HINT, all_parts, library_of, part_id_of, storage_root,
                  part_exists, prop_kinds, set_kinds, unknown_cast_props, wardrobe_slots, world_object_kinds)
 from .schemas import HAND_RIGS, ITEM_ACTIONS, actions_with
 from .stages.finish import MAX_RUNTIME_S, MIN_RUNTIME_S
-from .stages.prep import (DO_CAR, ITEM_MOVES, item_state_ok, parse_item, FX_LIGHTNING, FX_MODES, MAX_LIGHTNING, TWIST_PREFIX, clean_markdown, parse_do, spoken,
+from .stages.prep import (ITEM_MOVES, item_state_ok, parse_item, FX_LIGHTNING, FX_MODES, MAX_LIGHTNING, TWIST_PREFIX, clean_markdown, parse_do, spoken,
                           parse_cam, parse_chase, chase, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride,
                           parse_pace, parse_pause, respell, speakers, strip_directives, RIDE_ACTIONS)
 from .stages.runner import StageError
-from .stages.shots import (ACTION_FACE, CAR_MODES, CAR_SEATS, DEFAULT_CAST_SIZE, EXPRESSIONS, MAX_CAST, MAX_DOGS, MAX_ON_STAGE,
+from .stages.shots import (ACTION_FACE, DEFAULT_CAST_SIZE, EXPRESSIONS, MAX_CAST, MAX_DOGS, MAX_ON_STAGE,
                            MAX_RUNNERS, parse_crowd, parse_crowd_look, parse_crowd_weapon, plan_part, token)
 from .validate import END_SCREEN_S, TAIL_S
 
@@ -189,7 +189,7 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                 bad(None, f"{c.id}'s TTS voice {c.voice.id!r} is not one of the server's voices (scribble tts-voices)")
 
     sounds = sfx_lib.by_id(library)
-    cast, car, pending_do, pending_strike, strikes = tuple(ids[:DEFAULT_CAST_SIZE]), "off", None, None, 0
+    cast, pending_do, pending_strike, strikes = tuple(ids[:DEFAULT_CAST_SIZE]), None, None, 0
     pending_sfx, n_sfx, pending_face, pending_cam = [], 0, None, None
     cur_set, fresh_set = None, True  # a set's first narration line opens on the establishing wide
     objects, items = world_object_kinds(library), {}  # @item: tag -> World Item id, reset by a set change
@@ -271,10 +271,8 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                     if track and not background_music.path(track).is_file():
                         bad(no, f"@background-music {track}: file is missing from assets/music/stickman-history-shorts/")
                 elif name == "car":
-                    if arg in CAR_MODES:
-                        car = arg
-                    else:
-                        bad(no, f"@car takes {' | '.join(CAR_MODES)}, got {arg!r}")
+                    bad(no, "@car is gone: a car is a World Item now (@item ride: car stage, then @do <cast>: enter ride, "
+                            "and @do ride: drive left to drive them away; @do <cast>: exit ride gets out)")
                 elif name == "crowd":
                     parse_crowd(arg, no)
                 elif name == "crowd-look":
@@ -332,14 +330,8 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                                                      " the voice plays, nobody's mouth moves"})
         for cid in cast:  # riders too: they are on screen
             first_seen.setdefault(cid, no)
-        if car == "ride" and len(cast) > CAR_SEATS:
-            bad(no, f"@car ride: {len(cast)} riders in @cast ({', '.join(cast)}), the car seats {CAR_SEATS}")
-        for r, m in rides.items():  # each warning once per rider and kind
-            if r in cast and car == "ride" and (r, "car") not in ride_warned:
-                ride_warned.add((r, "car"))
-                warnings.append({"line": no, "message": f"{r} rides {m} but @car ride seats everyone in the car: "
-                                                        f"{r} sits in the car, not on {m} (\"@ride {r}: none\" first)"})
-            elif r in cast and m not in cast and (r, "off") not in ride_warned:
+        for r, m in rides.items():  # each warning once per rider
+            if r in cast and m not in cast and (r, "off") not in ride_warned:
                 ride_warned.add((r, "off"))
                 warnings.append({"line": no, "message": f"{r} rides {m}, which is not on stage here (@cast "
                                                         f"{', '.join(cast)}): {r} stands on foot"})
@@ -355,7 +347,7 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                         warnings.append({"line": pending_do[0], "message": f"@do {w}: {c.action}, but {w} rides "
                                          f"{rides[w]}: in the saddle only {', '.join(RIDE_ACTIONS)} (it stays idle; "
                                          f"move the mount instead, or \"@ride {w}: none\" first)"})
-            _check_do(*pending_do, cast, car, bad)
+            _check_do(*pending_do, cast, bad)
             pending_do = None
         if pending_cam:
             cno, spec = pending_cam
@@ -460,7 +452,7 @@ def _cam_repeats(part_dir: Path, cam_lines: list[int]) -> list[dict]:
             for no, (i, s) in zip(cam_lines, forced) if i and story.shots[i - 1].camera.angle == s.camera.angle]
 
 
-STAGING = ("do", "look", "hold", "ride", "chase", "face", "fx", "crowd", "dogs", "runners", "car", "weather", "mood", "sfx", "cam")
+STAGING = ("do", "look", "hold", "ride", "chase", "face", "fx", "crowd", "dogs", "runners", "weather", "mood", "sfx", "cam")
 MIN_CAM, MIN_MOOD, MIN_SFX = 3, 2, 2  # per part (camera and mood: a part of 8+ narration lines)
 MIN_STAGING = 10  # directives besides @set and @cast (docs/story-writter/script.md, Directives)
 
@@ -543,19 +535,12 @@ def unused_custom_actions(library: Path) -> list[str]:
     return [action for action in actions if action not in used]
 
 
-def _check_do(line: int, clauses, cast: tuple, car: str, bad) -> None:
-    """the @do checks that need the stage: who is on it and whether a car is"""
+def _check_do(line: int, clauses, cast: tuple, bad) -> None:
+    """the @do checks that need the stage: who is on it"""
     named = {w for c in clauses for w in c.who}
     for c in clauses:
         if c.action in ITEM_MOVES:  # checked where the @do line is read (the items on stage then)
             continue
-        if c.who == (DO_CAR,):
-            if car == "off":
-                bad(line, "@do car: broken, but there is no car on stage (bring one with @car arrive or ride)")
-            continue
-        if car == "ride":
-            bad(line, "@do: not while @car ride, except \"car: broken\" (the cast is seated in the car)")
-            return
         for w in c.who + ((c.target,) if c.target and c.action not in ITEM_ACTIONS else ()):  # an item tag: checked at its @do
             if w not in cast:
                 bad(line, f"@do: {w} is not on stage on this line (@cast {', '.join(cast)})")

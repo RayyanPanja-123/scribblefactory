@@ -124,7 +124,6 @@ MARKER_RE = re.compile("^⟦([0-9]+|!|/|L[0-9]+)⟧$")
 
 # @do <cast>[, <cast>]: <action> [<target>|<prop>] [, <cast>: <action> ...]
 DO_ACTIONS = actions_with("do")  # built in; plus the library's custom actions (io.custom_actions)
-DO_CAR = "car"            # "@do car: broken": the car on stage breaks down
 ITEM_MOVES = ("fly", "drive")  # "@do <item tag>: fly left | right": the item crosses the next line (shots.py)
 ITEM_LAYERS = get_args(ItemLayer)
 ITEM_SPOTS = ("left", "center", "right", "far-left", "far-right")
@@ -180,14 +179,8 @@ def parse_do(arg: str, line: int, cast_ids=None, props=BUILTIN_PROPS, actions=()
             out.append(DoClause(who, act, target=args[0]))
             who_txt = nxt
             continue
-        if DO_CAR in who:
-            if who != (DO_CAR,) or act != "broken" or args:
-                bad(f'the car only takes "car: broken" (got "{", ".join(who)}: {body.strip()}")')
-            out.append(DoClause(who, act))
-            who_txt = nxt
-            continue
         if act not in DO_ACTIONS and act not in actions:
-            bad(f"unknown action {act!r} (use {', '.join(sorted(DO_ACTIONS | set(actions)))}, or car: broken)")
+            bad(f"unknown action {act!r} (use {', '.join(sorted(DO_ACTIONS | set(actions)))})")
         target = prop = None
         if act == "eat":
             if len(args) > 1:
@@ -407,8 +400,8 @@ def parse_item(arg: str, line: int, objects=None, cast_ids=()) -> ItemOp:
     if not sep or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", tag) or not words:
         bad('expected "@item <tag>: <item> [layer] [spot] [state]", "@item <tag>: state <state>" or '
             '"@item <tag>: remove", e.g. "@item ship: saucer sky right"')
-    if tag in cast_ids or tag == DO_CAR:
-        bad(f"{tag!r} is a cast id or the car: give the item its own tag")
+    if tag in cast_ids:
+        bad(f"{tag!r} is a cast id: give the item its own tag")
     if words == ["remove"]:
         return ItemOp(tag, "remove")
     if words[0] == "state":

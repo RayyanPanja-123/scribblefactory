@@ -32,8 +32,7 @@ Write like a human storyteller, not a viral-content template. The story must fee
 ### Persistent scene state
 
 - `@set <id>`: place the following lines in a set. Required before the first line. A set change resets the crowd teams,
-    crowd wardrobe/weapons, runners, and actors' positions, then applies the set's weather default. The car remains in its
-    current directive state until `@car off` or another car mode. Use `@set` for a new location,
+    crowd wardrobe/weapons, runners, and actors' positions, then applies the set's weather default. Items are reset too. Use `@set` for a new location,
     time jump, or establishing shot.
 - `@weather clear | rain | snow | fog | wind | storm [light | medium | heavy]`: persistent weather until another
     `@weather` or `@set`. Intensity defaults to medium. Use storm for war, gods, or villains; rain for loss; fog for mystery;
@@ -80,7 +79,7 @@ Write like a human storyteller, not a viral-content template. The story must fee
     the end of the part, across `@set` changes. Rider and mount are one wider actor: move the mount
     (`@do charro-horse: walk`) and the rider goes along. In the saddle the rider can only idle, talk, point, wave,
     react, gasp, angry, cheer, give or receive; any other `@do` falls back to idle (check-story warns). One rider per creature, get off
-    before riding another; `@car ride` seats everyone in the car instead. The mount is a cast member with a creature
+    before riding another. The mount is a cast member with a creature
     body (the cast list marks it "rideable"); one named after a person (`charro-horse`) is that person's mount.
     Whenever a rider and their mount share `@cast`, put the rider in the saddle by default, even when the narration
     never says "rode": a horseman stays on his horse. Get off (`@ride charro: none`) only for a beat the saddle cannot
@@ -92,9 +91,11 @@ Write like a human storyteller, not a viral-content template. The story must fee
   @ride charro: none
   He got down by the well.         <- standing beside the horse
  `
-- `@car arrive | ride | leave | off`: persistent vehicle state. `arrive` parks beside the subject, `ride` carries up to
-    three cast members through an outdoor travel shot, `leave` drives away, and `off` removes it. During `ride`, only
-    `@do car: broken` is allowed; use `@car off` before staging the cast outside it.
+- Vehicles (cars, bikes, ships...) are World Items with seats (see `@item`): `@item ride: car stage`, then
+    `@do fred: enter ride` seats a cast member (one `enter` per cast member; clauses may share an `@do`, e.g.
+    `@do fred: enter ride, amy: enter ride`), and `@do ride: drive left | right` drives the whole cast away (outdoors a
+    travel shot). `@do fred: exit ride` gets out. A broken-down vehicle is `@item ride: state broken` (an item in that
+    state with riders sputters). There is no `@car`.
 - `@item <tag>: <item> [sky | back | mid | stage] [far-left | left | center | right | far-right] [state]`: puts a drawn
     World Item (listed as "drawn" under WORLD ITEMS) on stage until `@item <tag>: remove` or the next `@set`. The tag is
     your name for it in later lines (not a cast id). The layer defaults to the item's own; the spot defaults to center;
@@ -171,7 +172,7 @@ fit the story's period or design.
 
 - `@do <cast>: <action> [prop] [target]`: controls the next narration line and must name cast members currently in
     `@cast`. Actions include `idle`, `talk`, `point`, `react`, `wave`, `cheer`, `angry`, `gasp`, `salute`, `walk`, `run`, `stagger`,
-    `lie`, `collapse`, `eat [prop]`, `give <prop> <target>`, `carry <target>`, `support <target>`, `car: broken`, and
+    `lie`, `collapse`, `eat [prop]`, `give <prop> <target>`, `carry <target>`, `support <target>`, and
     custom actions. Several clauses may be comma-separated. A later `@do` before the narration line replaces the earlier one.
 - `@face <cast>: <expression>`: sets a face for the next line: `neutral`, `happy`, `cheer`, `sad`, `angry`, `surprised`, `sleepy`,
     `cheeky`, `exhausted`, `worried`, `dead`, `smug`, `proud`, `love`, `excited`, `relieved`, `laughing`, `wink`, `furious`, `annoyed`, `disgusted`, `crying`, `scared`, `embarrassed`, `jealous`, `guilty`, `confused`, `thinking`, `suspicious`, `shocked`, `deadpan`, `bored`, `facepalm_ready`, `dizzy`, `drunk`, `knocked_out`, `evil`, `crazy`, `blank`, or `sick`.
@@ -207,7 +208,6 @@ fit the story's period or design.
 - `idle talk point react wave cheer angry gasp walk run stagger lie collapse`; the library's reaction micro-actions
     (`double-take`, `nervous-fidget`, `lean-in`, `sigh-slump`, `shock-jump`, `smug-nod`, `facepalm`, `point-quick`)
 - `eat [prop]`, `give <prop> <target>`, `climb [up|down]` (the character walks up the set's stairs or slope, the camera rising with them; only in a set that has a `trail` in the library; they stay at the top until the next `@set`; one `climb` per line, the line should be 2 to 3 s of speech for a natural pace), `don <item>` (hands rise to the head, the headwear or back wardrobe item appears halfway through the line and stays on; face turns smug: `@do ethan: don crown`), `carry <target>` (exactly 2 carriers), `support <target>` (1 or 2)
-- `car: broken` (car on stage)
 - Custom actions, optionally aimed: `@do marcus: attack-with-spears neptune` (faces them and lunges toward them, never
     past; too close: strikes where they stand)
 - Several characters on one line: one `@do` line, comma separated: `@do fred: lie, amy: wave`, or several `@do`

@@ -16,7 +16,7 @@ MAX_SHOT_FRAMES = 90
 WALK_SPEED = (0.6, 1.8)   # units/s, inclusive
 RUN_SPEED = (1.8, 4.0)
 DOG_RUN_SPEED = (2.0, 5.0)
-CAR_SPEED = (1.5, 8.0)    # drive: average speed; arrive/leave: peak speed (2x average: eased to / from a stop)
+DRIVE_SPEED = (1.5, 8.0)  # a travel shot's scroll speed while an item with riders drives (units/s)
 TWIST_CUE_WINDOW = 3      # frames either side of the twist shot's start
 PHRASE_TOLERANCE = 3      # frames either side of a shot's phrase time span
 STAGGER_SPEED = (0.3, 1.0)
@@ -112,7 +112,7 @@ def validate(story: StoryModel, phrases: PhrasesModel, cast_ids: set[str], outdo
             err(s.id, "animal_id", f"animal ids repeat: {ids}")
         for d in s.animals:
             _check_animal(s, d, n / fps, err)
-        _check_vehicles(s, n / fps, cast_ids, err)
+        _check_riders(s, err)
         _check_extras(s, n / fps, err)
 
         if s.twist:
@@ -151,29 +151,30 @@ def validate(story: StoryModel, phrases: PhrasesModel, cast_ids: set[str], outdo
 
 
 def travel_way(s) -> str | None:
-    """the way a travel shot moves: its car's facing, else the first actor's"""
-    return s.vehicles[0].facing if s.vehicles else s.actors[0].facing if s.actors else None
+    """the way a travel shot moves: its driving item's facing, else the first actor's"""
+    drive = next((i for i in s.items if i.driving), None)
+    return drive.facing if drive else s.actors[0].facing if s.actors else None
 
 
 def _check_travel(s, seconds, err, outdoor=OUTDOOR_SETS) -> None:
     """Travel shot: outdoor set, every actor walks or runs, all facing one left/right direction.
-    With a car: the car drives and keeps its x, the world scrolls at the car's speed, no actor walks or runs."""
+    With a driving item (@do <item>: drive): it keeps its x, the world scrolls at DRIVE_SPEED, nobody walks or runs."""
     if s.set not in outdoor:
         err(s.id, "travel_set", f"travel on set {s.set!r}: only {', '.join(sorted(outdoor))}")
     if not s.actors:
         err(s.id, "travel_actors", "travel shot has no actors")
-    if s.vehicles:
-        lo, hi = CAR_SPEED
+    if drive := [i for i in s.items if i.driving]:
+        lo, hi = DRIVE_SPEED
         if not lo <= s.travel.speed <= hi:
-            err(s.id, "vehicle_speed", f"travel speed {s.travel.speed} is the car's speed: must be {lo}..{hi}")
-        for v in s.vehicles:
-            if v.action != "drive" or (v.end_pos is not None and v.end_pos[0] != v.start_pos[0]):
-                err(s.id, "travel_vehicle", f"{v.id} {v.action}: a car in a travel shot drives and keeps its x")
-        if len({v.facing for v in s.vehicles}) > 1:
-            err(s.id, "travel_facing", "cars in a travel shot must all face one way")
+            err(s.id, "drive_speed", f"travel speed {s.travel.speed} is a driving item's speed: must be {lo}..{hi}")
+        for it in drive:
+            if it.end_pos is not None:
+                err(s.id, "travel_item", f"{it.id}: a driving item in a travel shot keeps its x")
+        if len({it.facing for it in drive}) > 1:
+            err(s.id, "travel_facing", "driving items in a travel shot must all face one way")
         for a in s.actors:
             if a.action in MOVING:
-                err(s.id, "travel_actors", f"{a.cast_id} {a.action}: nobody walks or runs in a car travel shot")
+                err(s.id, "travel_actors", f"{a.cast_id} {a.action}: nobody walks or runs in a driving travel shot")
         return
     for a in s.actors:
         if a.action not in MOVING and a.action not in GROUPS and not a.mount:  # a rider goes with its mount
@@ -278,46 +279,13 @@ def _check_move(sid, who, a, moving, lo_hi, seconds, err, travel, backward=False
             err(sid, "gliding", f"{who} {a.action} speed {speed:.2f} units/s, must be {lo}..{hi}")
 
 
-def _check_vehicles(s, seconds, cast_ids, err) -> None:
-    ids = [v.id for v in s.vehicles]
-    if len(set(ids)) != len(ids):
-        err(s.id, "vehicle_id", f"vehicle ids repeat: {ids}")
-    riders = [r for v in s.vehicles for r in v.riders] + [r for it in s.items for r in it.riders]
+def _check_riders(s, err) -> None:
+    riders = [r for it in s.items for r in it.riders]
     if len(set(riders)) != len(riders):
         err(s.id, "riders", f"a cast member rides in two seats: {riders}")
-    for v in s.vehicles:
-        for r in v.riders:
-            if r not in cast_ids:
-                err(s.id, "cast_id", f"rider {r!r} of {v.id} is not in series.json cast")
-            entries = [a for a in s.actors if a.cast_id == r]
-            if len(entries) != 1 or entries[0].action not in RIDING:
-                err(s.id, "riders", f"{r} rides {v.id}: needs exactly one actor entry with action "
-                                    f"{'/'.join(sorted(RIDING))} (not also a standing actor)")
-        if s.travel:
-            continue  # speed and x rules in _check_travel
-        end = v.end_pos if v.end_pos is not None else v.start_pos
-        moved = tuple(end) != tuple(v.start_pos)
-        if v.action in ("idle", "broken"):
-            if moved:
-                err(s.id, "vehicle_motion", f"{v.id} {v.action}: must not move")
-            continue
-        if not moved:
-            err(s.id, "vehicle_motion", f"{v.id} {v.action}: end_pos must differ from start_pos")
-            continue
-        dx = end[0] - v.start_pos[0]
-        want = "left" if dx < 0 else "right" if dx > 0 else None
-        if want and v.facing != want:
-            err(s.id, "facing", f"{v.id} {v.action}s {want} but faces {v.facing}")
-        if seconds > 0:
-            avg = math.dist(v.start_pos, end) / seconds
-            speed = avg if v.action == "drive" else 2 * avg  # eased to/from a stop: peak = 2x average
-            lo, hi = CAR_SPEED
-            if not lo <= speed <= hi:
-                err(s.id, "vehicle_speed", f"{v.id} {v.action} {'peak ' if v.action != 'drive' else ''}speed "
-                                           f"{speed:.2f} units/s, must be {lo}..{hi}")
     for a in s.actors:
         if a.action == "ride" and a.cast_id not in riders:
-            err(s.id, "riders", f"{a.cast_id} rides but no vehicle or item lists it")
+            err(s.id, "riders", f"{a.cast_id} rides but no item lists it")
     items = {it.id for it in s.items}
     for a in s.actors:
         if a.item is not None and a.item not in items:

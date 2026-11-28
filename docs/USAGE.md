@@ -39,7 +39,6 @@ One per line. A directive holds until it is changed, except `@do` and `!!`, whic
 | `@set <name>` | Set for the following lines: room, office, street, dirt_road, countryside, orchard, stadium, or a custom set from the Sets page. Default room. A set change resets `@crowd` and `@runners`. | `@set stadium` |
 | `@cast a, b` | Cast on stage (ids from series.json). Default: the first two cast members. Up to 6 stand in one row; with more (up to 12), whoever the scene's lines name or `@do` directs stands in front and the rest stand behind in the gaps, smaller and idle. For a big group, use `@crowd`. | `@cast fred, daughter` |
 | `@dogs N` | Dog pack (0-6). Travel shots: they chase. Otherwise they idle or bark at the edges. | `@dogs 3` |
-| `@car <mode>` | `arrive` (drives in, parks beside the subject), `ride` (the @cast ride, max 3; travel shot outdoors), `leave` (drives off), `off`. | `@car ride` |
 | `@do <cast>: <action> ...` | Overrides the guessed action for every shot of the next line. Actions: idle, talk, walk, run, point, react, wave, stagger, lie, collapse, eat [prop], give &lt;prop&gt; &lt;target&gt;, carry &lt;target&gt; (2 carriers), support &lt;target&gt; (1-2), cheer, angry, gasp; and `car: broken`. Several clauses: comma-separated. | `@do trainer1, trainer2: carry thomas` |
 | `@crowd <mood> [N]` | Crowd extras behind the stage: cheer, angry, gasp, salute or neutral; N 1-12 (default 8). `@crowd off`. Not in travel shots. | `@crowd cheer 10` |
 | `@crowd <group> <mood> [N]` | Named crowd team; teams occupy opposite sides. Use `fight <target>` for a fighting team. | `@crowd red angry 8` |
@@ -59,13 +58,12 @@ Example:
 
 @set dirt_road
 @cast fred
-@car ride
+@item ride: car stage
+@do fred: enter ride
+Fred climbed into a car.
+@do ride: drive right
 After riding eleven miles in a car, Fred rejoined the marathon.
-
-@do car: broken
-His car broke down just outside the stadium.
 @set stadium
-@car off
 @cast fred, daughter
 @crowd cheer
 @do daughter: give medal fred
@@ -92,7 +90,7 @@ To create a series, use **Series → Create series**. After the series exists, u
 
 Part detail → **Check story**, or `cli check-story <slug> <part>` (exit 0 = ready, 1 = problems).
 It lists, with line numbers: unknown directives, cast ids, sets, actions and props; `@do` conflicts (actor not on
-stage, `@do` during `@car ride`, `car: broken` with no car, an `@do` with no line after it); cast not approved yet;
+stage, an `@do` with no line after it); cast not approved yet;
 and words changed since the voice was recorded. Fix everything before making the voice.
 
 ## 4. Voice

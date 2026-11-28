@@ -6,7 +6,7 @@ import path from "node:path";
 import { after, before, test } from "node:test";
 import { FEET_Y, FIGURE_PX, HAT_BRIM, drawStickman, hatFit, skeleton } from "../page/stickman.js";
 import { setLibrary } from "../page/library.js";
-import { FIX, fixturePart, jobOk, renderNamed } from "./batch.mjs";
+import { FIX, jobOk, renderNamed } from "./batch.mjs";
 
 /** fake canvas: records every fill / stroke with its style and the path points (pre-transform canvas px) */
 function record(o) {
@@ -100,7 +100,7 @@ test("every hat sits down on the head: band past the outline at forehead level, 
     }
 });
 
-test("two props: each follows its own arm through every pose, seated in the car included", () => {
+test("two props: each follows its own arm through every pose, seated included", () => {
   const props = [{ kind: "clipboard", hand: "right" }, { kind: "stopwatch", hand: "left" }];
   const prev = {};
   for (const pose of POSES) {
@@ -115,7 +115,7 @@ test("two props: each follows its own arm through every pose, seated in the car 
   }
 });
 
-test("seated: prop hands come up to the chest (above the car panel); a waving right arm keeps waving", () => {
+test("seated: prop hands come up to the chest (above a vehicle's panel); a waving right arm keeps waving", () => {
   const props = [{ kind: "bottle", hand: "right" }, { kind: "apple", hand: "left" }];
   const o = { ...BASE, action: "ride", props }, standing = skeleton(o), seated = skeleton({ ...o, seated: true });
   for (const i of [0, 1]) {
@@ -167,23 +167,10 @@ const TWO = [{ kind: "bottle", hand: "right" }, { kind: "medal", hand: "left" }]
 const sheetDir = fs.mkdtempSync(path.join(os.tmpdir(), "scribble-costume-"));
 temps.push(sheetDir);
 fs.writeFileSync(path.join(sheetDir, "series.json"), JSON.stringify(series(TWO)));
-/** s01: bob rides a left-facing car on a dirt road */
-const ride = (bobProps) => fixturePart(temps, (s) => {
-  Object.assign(s.shots[0], { set: "dirt_road", travel: { speed: 4.0 } });
-  s.shots[0].actors = [{ cast_id: "bob", action: "ride", start_pos: [0, 0], facing: "left", expression: "neutral" }];
-  s.shots[0].vehicles = [{ id: "car1", kind: "car", action: "drive", start_pos: [0, 0], end_pos: [0, 0],
-    facing: "left", riders: ["bob"], variant: "red" }];
-  return s;
-}, series(bobProps));
-const rides = { two: ride(TWO), none: ride([]), v2: ride({ prop: { kind: "bottle", hand: "right" } }),
-  one: ride([TWO[0]]) };
-const rideJob = (k, tag = "f") => ["--part", rides[k], "--frame", "20", "--out", path.join(rides[k], `${tag}.png`)];
 let R;
 before(async () => {
-  R = await renderNamed({ sheet: ["--series", sheetDir, "--cast-sheet"], two: rideJob("two"), again: rideJob("two", "g"),
-    none: rideJob("none"), v2: rideJob("v2"), one: rideJob("one") });
+  R = await renderNamed({ sheet: ["--series", sheetDir, "--cast-sheet"] });
 });
-const img = (k, tag = "f") => fs.readFileSync(path.join(rides[k], `${tag}.png`));
 
 test("cast sheet with costumes (v3 + v1 entries): one image per pose each; idle uses the cast default expression", () => {
   jobOk(R, "sheet");
@@ -192,15 +179,6 @@ test("cast sheet with costumes (v3 + v1 entries): one image per pose each; idle 
   const f = (l) => fs.readFileSync(path.join(sheetDir, "cast-frames", m.frames.find((x) => x.label === l).file));
   assert.ok(f("bob idle").equals(f("bob cheeky")));
   assert.ok(!f("bob idle").equals(f("bob neutral")));
-});
-
-test("riders' props show in the car (both hands), deterministic; a v2 single prop reads like a one-item list", () => {
-  for (const k of ["two", "again", "none", "v2", "one"]) jobOk(R, k);
-  assert.match(R.two.out, /\[car car1 drive \(bob\)/);
-  assert.ok(img("two").equals(img("two", "g")), "costumed car frame not deterministic");
-  assert.ok(!img("two").equals(img("none")), "held props do not show in the car");
-  assert.ok(!img("two").equals(img("one")), "the second prop does not show in the car");
-  assert.ok(img("v2").equals(img("one")), "v2 prop differs from the same prop as a list");
 });
 
 test("held props draw in front of the head, hair and beard; angle tips them outward like a clock hand; grip moves the hold", () => {

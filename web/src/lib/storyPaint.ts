@@ -71,7 +71,6 @@ function camParts(arg: string): Rec | null {
   return r
 }
 export const WEATHER = ['clear', 'rain', 'snow', 'fog', 'wind', 'storm']
-export const CAR = ['arrive', 'ride', 'leave', 'off']
 export const MOODS = ['cheer', 'angry', 'gasp', 'salute', 'neutral', 'off', 'fight']
 // pipeline/scribble/background_music.py TRACKS: keep in step
 export const TRACKS = ['off', 'calm', 'mysterious', 'funny', 'scary', 'monkeys-spinning-monkeys', 'comedy-quirky-sneaky', 'sneaky-snitch',
@@ -150,9 +149,6 @@ export const KINDS: Record<string, Kind> = {
   sfx: { label: 'Sound', common: true, rank: 8, start: (c) => c.sounds[0] ?? '',
     fields: (c) => [{ key: 'id', label: 'Sound', type: 'select', options: c.sounds }, volume('as set on Sounds')],
     parse: (a) => upTo(a, 2, ['id', 'vol']), build: (r) => join(r.id, r.vol) },
-  car: { label: 'Car', common: false, rank: 4, start: () => 'arrive',
-    fields: () => [{ key: 'mode', label: 'Car', type: 'select', options: CAR }],
-    parse: (a) => upTo(a, 1, ['mode']), build: (r) => r.mode },
   dogs: { label: 'Dogs', common: false, rank: 4, start: () => '2',
     fields: () => [{ key: 'n', label: 'Dogs 0-6', type: 'number' }],
     parse: (a) => upTo(a, 1, ['n']), build: (r) => r.n },

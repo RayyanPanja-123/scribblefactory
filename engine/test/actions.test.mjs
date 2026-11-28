@@ -135,7 +135,6 @@ before(async () => {
     s.shots[2].set = "dirt_road";
     s.shots[2].actors = [actor("bob", "carried", 0), actor("amy", "carry", -0.42, { target: "bob", end_pos: [0.98, 0], facing: "right" }),
       actor("cat", "carry", 0.42, { target: "bob", end_pos: [1.82, 0], facing: "right" })];
-    s.shots[2].vehicles = [{ id: "car1", kind: "car", action: "broken", start_pos: [-2.6, -0.6], facing: "right", riders: [], variant: "red" }];
     return s;
   }, SERIES);
   R = await renderNamed({ a: frames(part, "30-30", "a"), b: frames(part, "30-30", "b"),
@@ -149,7 +148,6 @@ test("every new action renders, and the same frame renders to the same bytes", (
     assert.ok(a.length > 10000);
     assert.ok(a.equals(b), `frame ${f} differs between renders`);
   }
-  assert.match(R.a3.out, /car1 broken/);
 });
 
 test("propsByShot: @hold props win over the look's, and a set change keeps them", () => {

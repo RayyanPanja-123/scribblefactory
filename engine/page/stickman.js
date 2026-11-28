@@ -75,7 +75,7 @@ export const fitOf = (build) => Math.min(1, CARD_TOP / tallest(sizes(build)));
 /** Tallest standing figure of a build in canvas px, fitted to the card. main.js turns it into world units for framing. */
 export const figurePx = (build) => tallest(sizes(build)) * fitOf(build);
 export const FIGURE_PX = figurePx();
-/** standing hip height on the card (canvas px), fitted: car.js seats riders by it */
+/** standing hip height on the card (canvas px), fitted: a vehicle item seats riders by it */
 export const hipPx = (build) => FEET_Y - sizes(build).leg * Math.cos(deg(IDLE_LEG)) * fitOf(build);
 
 // brows per expression: [outer dy, inner dy, arch] (negative = up)

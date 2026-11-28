@@ -1,5 +1,5 @@
 // World Items drawn as cards: library objects with look "card" (pipeline schemas/library.py WorldObject). A 2D ink
-// drawing on a plane, like the car: a built-in drawer (DRAWERS) or the item's own shapes (creatures.js drawShapes).
+// drawing on a plane: a built-in drawer (DRAWERS) or the item's own shapes (creatures.js drawShapes).
 // Story items (@item: shot.items) are placed every frame by main.js and turn to face the camera; set items are built
 // into the set group by world.js and face +z. Both go through updateCard every frame.
 // Cost: each layer of a card is drawn once per (item, colours, state, layer, boil step mod BOIL_CYCLE) and kept in an

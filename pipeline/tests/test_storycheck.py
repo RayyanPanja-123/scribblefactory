@@ -31,8 +31,6 @@ Amy tried.
 @car ride
 @do bob: wave
 They drove off.
-@car off
-@do car: broken
 The end.
 @do bob: lie
 """
@@ -102,10 +100,9 @@ def test_problems_with_line_numbers(tmp_path, capsys):
     assert (9, "@do: amy is the target of give and has its own action too") in got
     assert (12, "@do: fred is not on stage on this line") in got
     assert (14, "@do: unknown action 'dance'") in got
-    assert (18, "@do: not while @car ride, except \"car: broken\"") in got
-    assert (21, "@do car: broken, but there is no car on stage") in got
-    assert (23, "@do has no text line after it to apply to") in got
-    assert len(got) == 9 and not r["ok"] and r["words"] == 17
+    assert (17, "@car is gone: a car is a World Item now") in got
+    assert (21, "@do has no text line after it to apply to") in got
+    assert len(got) == 8 and not r["ok"] and r["words"] == 17
     assert cli(["check-story", "demo", "part-01", "--library", str(tmp_path)]) == 1
     out = capsys.readouterr().out
     assert "problem: line 8: unknown set 'moon'" in out and out.rstrip().endswith("problems")
