@@ -54,6 +54,19 @@ export const STYLE = {
     wide: { margin: 0.6, maxFill: 0.33, camY: 1.35, lookY: 0.85 },
     move: { push: 0.35, pull: 0.5, truck: 0.9, crane: 1.0, orbit: 140, orbitMax: 45 },
     ease: true, reactionHold: 0.4, tilt: 0,
+    // attention (motion.js attentionAt): a stage / mid item flying >= minFlight world units (x and z) becomes the
+    // Object of Attention: the camera leaves the subject over the first `lead` of the shot, rides the item from
+    // `dist` away (side-on to its path, so depth reads; `trail` rad toward behind it, `height` above it, never nearer
+    // the backdrop than minZ), the item lands at 1 - `back`, impact shake, and the camera eases back to the framing.
+    // chase: fov while riding; lookAhead: world units the look point leads the item along its path (capped at `aheadFrac`
+    // of the frame's half-width at `dist`, so a 9:16 frame never pushes the item to its edge). hold (IMPACT_HOLD): from
+    // the landing, over `settle` of the shot the camera eases to a wider pose (`dist` / `height` / `fov`, same side
+    // as the chase) and holds it for `time` of the shot, then eases back to the framing (time < back).
+    attention: { minFlight: 2, lead: 0.2, back: 0.15, dist: 3, height: 0.9, trail: 0.5, minZ: 1.2,
+      chase: { fov: 60, lookAhead: 1.2, aheadFrac: 0.6 }, hold: { dist: 4.3, height: 1.4, fov: 40, settle: 0.03, time: 0.07 } },
+    // over_shoulder (main.js shotCamera): the look point leads the subject along its facing by `ahead` world units, capped
+    // at `frac` of the half-width at the camera's distance (a narrow 9:16 frame leads less).
+    shoulder: { ahead: 0.6, frac: 0.4 },
     // per-frame camera life (main.js cameraLife; every value a pure function of the frame, so chunks agree).
     // legacyEase: moves use the old smootherstep instead of cubic in-out / quintic out (a fast push).
     // drift: hand-held float, pos world units / rot degrees at hz, times scale[angle] (close-ups drift less).

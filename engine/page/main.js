@@ -7,7 +7,7 @@ import { CRW, RIDE, creature, creatureAnchors, drawCreature, measure as creature
 import { lookup, setLibrary } from "./library.js";
 import { BUILTIN_WARDROBE } from "./wardrobe.js";
 import { DH, DOG_FEET, DW, barkAmount, drawDog, gallopPhase } from "./dog.js";
-import { cameraProgress, isReactionClose, fovPunch, moodLook, noise1, popAt, shakeTriggers, speechEnv, trauma, gestureAmount, idleLife, lookTarget, gesturePlan, mouthCurve, mouthCycles, pointAmount, stressBob, waveAmount } from "./motion.js";
+import { attentionAt, flightU, isFlight, cameraProgress, isReactionClose, fovPunch, moodLook, noise1, popAt, shakeTriggers, speechEnv, trauma, gestureAmount, idleLife, lookTarget, gesturePlan, mouthCurve, mouthCycles, pointAmount, stressBob, waveAmount } from "./motion.js";
 import { BUILTIN_ACTIONS, CARRIED_LIFT, GIVE, donDef, heightAt, wearOn, HELD_Z, HOLD_GAP, ITEM_REACH, LIE, REST, SIT, SIT_LAND, STAND_UP, actU, passBehind, poseMix, collapseAt, customPose, eatAt, gaitPhase, giveAt, handOf, heldPlace, itemSide,
   propsByShot, sideToward, staggerAt, withProp, zzzAt } from "./actions.js";
 import { HEAD_GROW, MOOD_EXPRESSION, extraLook, fitCrowd, moodAt, placeExtras } from "./extras.js";
@@ -350,7 +350,11 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0) {
     pos = [cx, wide ? Wd.camY : A.pos[1], Math.max(fit, notCloser)]; look = [cx, wide ? Wd.lookY : A.look[1], 0];
   } else {
     const fx = sx * A.follow;
-    pos = [fx + A.pos[0], A.pos[1], A.pos[2]]; look = [fx + A.look[0], A.look[1], A.look[2]];
+    // over the shoulder: the look point leads the subject along its facing (leading room), less in a narrow frame
+    const face = { left: -1, right: 1 }[(shot.actors.find((a) => a.action !== "idle") || shot.actors[0])?.facing] || 0;
+    const half = Math.abs(A.pos[2] - A.look[2]) * Math.tan(rad(A.fov / 2)) * (W / H), Sh = C.shoulder;
+    const lead = shot.camera.angle === "over_shoulder" ? face * Math.min(Sh.ahead, Sh.frac * half) : 0;
+    pos = [fx + A.pos[0], A.pos[1], A.pos[2]]; look = [fx + A.look[0] + lead, A.look[1], A.look[2]];
   }
   // a lying subject: the framing comes down with it (drop: world units, 0 standing)
   if (drop) { pos[1] = Math.max(0.3, pos[1] - drop); look[1] -= drop; }
@@ -371,6 +375,8 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0) {
       break;
     }
   }
+  const att = attentionAt(shot, u, (it, uu) => itemPlace(it, uu, 0), W / H); // a far-flying item: ride it, then come back
+  if (att?.w) { pos = pos.map((v, i) => lerp(v, att.pos[i], att.w)); look = look.map((v, i) => lerp(v, att.focus[i], att.w)); }
   camera.position.set(...pos);
   camera.up.set(0, 1, 0);
   camera.lookAt(...look);
@@ -379,7 +385,7 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0) {
   const tilt = Math.min(2, C.tilt) * (2 * rng(data.story.seed, shot.id, "tilt")() - 1), dutch = shot.camera.dutch_deg;
   camera.rotateZ(rad(shot.camera.roll_deg ? shot.camera.roll_deg * glide(u / 0.4)
     : dutch ? dutch * (shot.twist ? glide(u / 0.4) : 1) : tilt));
-  setFov(A.fov + punch);
+  setFov(lerp(A.fov, att?.fov ?? A.fov, att?.w ?? 0) + punch);
 }
 
 const clampByShot = new Map(); // shot id -> clamped speed (fastClamp), or null when the shot's own speed fits
@@ -764,8 +770,8 @@ function travelOf(shot, kf) {
 
 /** a story item's [x, z] at shot fraction u (its path, plus a travel shot's scroll by its depth's parallax) */
 function itemPlace(it, u, shift) {
-  const e = it.end_pos || it.start_pos;
-  return [lerp(it.start_pos[0], e[0], u) + (it.driving ? 0 : shift * parallaxOf(it.start_pos[1])), lerp(it.start_pos[1], e[1], u)];
+  const e = it.end_pos || it.start_pos, k = isFlight(it) ? flightU(u) : u; // a far flight lands early (the camera follows it, then returns)
+  return [lerp(it.start_pos[0], e[0], k) + (it.driving ? 0 : shift * parallaxOf(it.start_pos[1])), lerp(it.start_pos[1], e[1], k)];
 }
 
 /** who sits in or on a World Item at frame n: cast id -> { x, z, y: hip height, clip: world y below which it is
