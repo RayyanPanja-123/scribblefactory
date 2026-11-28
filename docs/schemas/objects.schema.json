@@ -82,6 +82,16 @@
           "description": "$main: the cast member's top colour; $accent: its accent colour (else the creature's); none: outline only. For a line: its colour (default ink)",
           "title": "Fill"
         },
+        "layer": {
+          "default": "front",
+          "description": "back: behind the riders seated in the item (seat backs); front: over them (the body)",
+          "enum": [
+            "back",
+            "front"
+          ],
+          "title": "Layer",
+          "type": "string"
+        },
         "pts": {
           "description": "rect: 2 corners; circle / ellipse: the centre; line: 2+ points; poly: 3+ points (closed)",
           "items": {

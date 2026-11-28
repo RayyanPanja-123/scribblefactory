@@ -1756,6 +1756,13 @@ export interface components {
              */
             fill?: string | ("$main" | "$accent") | null;
             /**
+             * Layer
+             * @description back: behind the riders seated in the item (seat backs); front: over them (the body)
+             * @default front
+             * @enum {string}
+             */
+            layer: "back" | "front";
+            /**
              * Pts
              * @description rect: 2 corners; circle / ellipse: the centre; line: 2+ points; poly: 3+ points (closed)
              */

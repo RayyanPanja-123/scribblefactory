@@ -68,6 +68,14 @@ Write like a human storyteller, not a viral-content template. The story must fee
   @hold ethan: none
   He dropped everything.
  `
+- `@chase <creature>: <cast>[, <cast>...]`: a creature (a cast member with a creature body: dog, cat...) chases those cast
+    members from the next line until `@chase <creature>: none` or the end of the part, across `@set` changes. In a travel
+    shot (outdoors, the subject runs or walks) it runs a little behind the rearmost target and gains on them; on a plain
+    stage it runs toward the nearest target and stops short of it (if there is no room to run it stands facing them). All
+    of them must be in `@cast` for it to show. A `@do <creature>: ...` on a line overrides the chase for that line.
+    `  @chase rex: fred, amy
+  Fred and Amy ran down the road.   <- Rex runs after them
+  @chase rex: none`
 - `@ride <rider>: <creature>`: a person rides a creature (horse...) from the next line until `@ride <rider>: none` or
     the end of the part, across `@set` changes. Rider and mount are one wider actor: move the mount
     (`@do charro-horse: walk`) and the rider goes along. In the saddle the rider can only idle, talk, point, wave,
@@ -93,7 +101,7 @@ Write like a human storyteller, not a viral-content template. The story must fee
     the state to its first. `@item <tag>: state <state>` switches state from the next line on. `@do <tag>: fly left |
   right [slow | fast]` (or `drive`) carries it across the next line, off screen that way, at most 4 units/s (slow 2,
     fast 8): on a short line it crosses the middle of the view instead of rushing the whole way; flying the same way again brings it back
-    in from the other side. `remove` and `state` are reserved words, never state names.
+    in from the other side. `drive` with the whole cast inside the item (`@do <cast>: enter <tag>` on an earlier line), outdoors, is a travel shot instead: the item stays and the world scrolls past it; anyone left outside is an error. `remove` and `state` are reserved words, never state names.
     `  @item ship: saucer back
   @item ship: state flying
   @do ship: fly left

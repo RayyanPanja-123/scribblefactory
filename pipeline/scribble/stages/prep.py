@@ -297,6 +297,35 @@ def ride(rides: dict, rider: str, mount: str | None, line: int) -> dict:
     return {**rides, rider: mount}
 
 
+def parse_chase(arg: str, line: int, cast_ids=None, creatures=None) -> tuple[str, tuple[str, ...]]:
+    """@chase <creature>: <target>[, <target>...] | none -> (chaser cast id, its targets; () to stop). cast_ids: the
+    series cast, or None to check the syntax only. creatures: cast id -> anything, for the cast members that are not
+    humanoids (only they chase). Errors name the story.md line."""
+    def bad(msg):
+        raise StageError(f"story.md line {line}: @chase: {msg}")
+    chaser, sep, rest = (x.strip() for x in arg.partition(":"))
+    targets = [x.strip() for x in rest.split(",") if x.strip()]
+    if not sep or not chaser or " " in chaser or not targets or any(" " in t for t in targets):
+        bad('expected "@chase <creature>: <target>[, <target>...]", e.g. "@chase rex: fred, amy" (or "@chase rex: none")')
+    if targets == ["none"]:
+        targets = []
+    if cast_ids is not None:
+        for w in (chaser, *targets):
+            if w not in cast_ids:
+                bad(f"unknown cast id {w!r} (series cast: {', '.join(cast_ids)})")
+        if chaser not in (creatures or {}):
+            bad(f"{chaser} is a humanoid: only a creature chases (creatures in the cast: {', '.join(creatures or {}) or 'none'})")
+        if chaser in targets:
+            bad(f"{chaser} can't chase itself")
+    return chaser, tuple(targets)
+
+
+def chase(chases: dict, chaser: str, targets: tuple[str, ...]) -> dict:
+    """the chases (chaser -> targets) after one @chase; no targets: it stops. A new @chase for the chaser replaces its
+    targets."""
+    return {**{k: v for k, v in chases.items() if k != chaser}, **({chaser: targets} if targets else {})}
+
+
 def parse_hold(arg: str, line: int, cast_ids=None, props=None, handless=None) -> tuple[tuple[str, ...], str, str | None]:
     """@hold <cast>[, <cast>]: <prop> [left | right] -> (cast ids, hand, prop kind or None for an empty hand).
     "none" empties the hand, "none" without a hand both hands ("both"). Kept for the rest of the part, over the look's

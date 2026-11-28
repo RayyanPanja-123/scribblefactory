@@ -772,14 +772,14 @@ function drawShot(shot, n) {
 
 /** travel shot: the world scrolls against the car's (else the actors') facing at travel.speed; shift at held frame kf */
 function travelOf(shot, kf) {
-  const dir = shot.travel ? (((shot.vehicles || [])[0] || shot.actors[0])?.facing === "left" ? -1 : 1) : 0;
+  const dir = shot.travel ? (((shot.vehicles || [])[0] || (shot.items || []).find((i) => i.driving) || shot.actors[0])?.facing === "left" ? -1 : 1) : 0;
   return { dir, shift: shot.travel ? -dir * shot.travel.speed * ((kf - shot.start_frame) / FPS) : 0 };
 }
 
 /** a story item's [x, z] at shot fraction u (its path, plus a travel shot's scroll by its depth's parallax) */
 function itemPlace(it, u, shift) {
   const e = it.end_pos || it.start_pos;
-  return [lerp(it.start_pos[0], e[0], u) + shift * parallaxOf(it.start_pos[1]), lerp(it.start_pos[1], e[1], u)];
+  return [lerp(it.start_pos[0], e[0], u) + (it.driving ? 0 : shift * parallaxOf(it.start_pos[1])), lerp(it.start_pos[1], e[1], u)];
 }
 
 /** who sits in or on a World Item at frame n: cast id -> { x, z, y: hip height, clip: world y below which it is
@@ -847,7 +847,7 @@ function bodyLife(shot, a, o, F) {
   };
   const [p, q] = m > s0 ? [m - 1, m] : [m, m + 1]; // the speed's two frames
   // lean: world speed (own move; a travel shot's scroll is a steady speed)
-  const v = (at(q).F.place(a)[0] - at(p).F.place(a)[0]) * FPS + (shot.travel ? sgn * shot.travel.speed : 0);
+  const v = (at(q).F.place(a)[0] - at(p).F.place(a)[0]) * FPS + (shot.travel && !F.perched.has(id) ? sgn * shot.travel.speed : 0); // a rider sits: no run lean
   const velLean = Math.min(L.lean.max, Math.max(-L.lean.max, L.lean.perSpeed * v * sgn));
   // squash: hip height px plus a cheer's hop; stress bobs, breathing and a gait's stride bounce (phase 0) left out:
   // only real rises, falls and landings count. Acceleration over three frames ending at m, or the shot's first three.

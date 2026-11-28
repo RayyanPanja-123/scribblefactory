@@ -129,10 +129,12 @@ class ShotItem(Strict):
     switch: "ItemSwitch | None" = Field(default=None, description="open / close: the state it turns to, and when")
     riders: list[str] = Field(default=[], description="cast ids seated inside it (enter) for the whole shot, its "
                                                       "seats in order")
+    driving: bool = Field(default=False, description="@do <tag>: drive left | right with riders inside: a travel shot, "
+                                                     "the item keeps pace with the camera (the world scrolls past it)")
 
     @model_serializer(mode="wrap")
     def _omit_defaults(self, handler):
-        return omit_defaults(handler(self), type(self), ("switch", "riders"))
+        return omit_defaults(handler(self), type(self), ("switch", "riders", "driving"))
 
 
 class ItemSwitch(Strict):

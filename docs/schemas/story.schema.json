@@ -1038,6 +1038,12 @@
       "additionalProperties": false,
       "description": "@item: a World Item (library/objects.json card) on stage for this shot, flying a path when start and end\ndiffer (@do <tag>: fly left | right)",
       "properties": {
+        "driving": {
+          "default": false,
+          "description": "@do <tag>: drive left | right with riders inside: a travel shot, the item keeps pace with the camera (the world scrolls past it)",
+          "title": "Driving",
+          "type": "boolean"
+        },
         "end_pos": {
           "anyOf": [
             {

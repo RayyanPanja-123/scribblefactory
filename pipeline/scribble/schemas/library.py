@@ -532,6 +532,12 @@ class CreatureShape(Strict):
 class ItemShape(CreatureShape):
     """one ink shape of a card World Item (canvas px, y down, the base point at 0, 0)"""
     when: list[Slug] | None = Field(default=None, description="only in these states; none: always")
+    layer: Literal["back", "front"] = Field(default="front", description="back: behind the riders seated in the item "
+                                                                         "(seat backs); front: over them (the body)")
+
+    @model_serializer(mode="wrap")
+    def _omit_layer(self, handler):
+        return omit_defaults(handler(self), type(self), ("layer",))
 
 
 WorldObject.model_rebuild()

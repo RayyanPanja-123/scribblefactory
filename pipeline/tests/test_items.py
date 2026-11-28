@@ -342,6 +342,38 @@ def test_enter_ride_and_exit_follow_the_pod():
     assert not next(i for i in story.shots[-1].items if i.id == "pod").riders and actor(story.shots[-1]).action != "ride"
 
 
+def test_drive_with_riders_is_a_travel_shot():
+    """an item driven with riders inside (outdoors) stays put while the world scrolls: a Travel shot, no item path"""
+    story = plan_b("# D\n\n@set street\n@cast bob\n@item pod: escape-pod\nA pod.\n@do bob: enter pod\nIn he went.\n"
+                   "@do pod: drive left\nOff it drove, far away over the hills.\n")
+    drive = [s for s in story.shots if s.travel]
+    assert drive
+    for s in drive:
+        pod = next(i for i in s.items if i.id == "pod")
+        assert pod.driving and pod.facing == "left" and not pod.end_pos and pod.riders == ["bob"]
+        assert actor(s).action == "ride" and actor(s).facing == "left"
+    assert not any(i.driving for s in story.shots if not s.travel for i in s.items)
+    StoryModel.model_validate(story.model_dump(mode="json"))
+
+
+def test_seed_car_is_a_valid_vehicle_card():
+    """seed/car.json (the old @car as a World Item) loads, seats a driver + 3, and drives a whole cast off"""
+    from pathlib import Path
+    car = WorldObject.model_validate_json((Path(shots.__file__).parents[1] / "seed" / "car.json").read_bytes())
+    assert car.look == "card" and len(car.seats) == 4 and any(s.layer == "back" for s in car.shapes) and "broken" in car.states
+    story = plan("# C\n\n@set street\n@cast bob, amy\n@item ride: car stage\nA car.\n@do bob: enter ride\nIn.\n"
+                 "@do amy: enter ride\nAlso in.\n@do ride: drive right\nAway they drove, over the hills and far away.\n"
+                 "@item ride: state broken\nIt broke down.\n", {**OBJECTS, "car": car})
+    assert any(s.travel and s.items[0].driving and s.items[0].riders == ["bob", "amy"] for s in story.shots)
+    StoryModel.model_validate(story.model_dump(mode="json"))
+
+
+def test_drive_needs_everyone_inside():
+    with pytest.raises(StageError, match="stand outside"):
+        plan_b("# D\n\n@set street\n@cast bob, amy\n@item pod: escape-pod\nA pod.\n@do bob: enter pod\nIn.\n"
+               "@do pod: drive left\nOff it went.\n")
+
+
 def test_stage_items_never_overlap_actors():
     story = plan_b("# Sp\n\n@set street\n@cast bob, amy, karen\n@item b: bench\n@item pod: escape-pod\nThree people and things.\n"
                    "Amy talked.\nKaren talked.\n")

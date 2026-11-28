@@ -80,6 +80,11 @@ const DIRECTIVES: Directive[] = [
       'Move the creature (@do horse: walk) and the rider goes along. In the saddle: idle, talk, point, wave, react, gasp, angry, cheer only; other actions fall back to idle.',
       'One rider per creature. Get off (none) before riding another. @car ride seats everyone in the car instead.'],
     example: '@ride charro: charro-horse' },
+  { id: 'chase', syntax: '@chase <creature>: <cast>[, <cast>...]', what: 'Makes a creature run after those cast members from the next line on.',
+    rules: ['It stays until @chase <creature>: none, even in a new place, and resets at the start of a new part.',
+      'In a travel shot the creature runs just behind the rearmost target and gains on them. On a plain stage it runs toward the nearest target and stops short; with no room to run it stands facing them.',
+      'Only a creature can chase. The creature and its targets must all be in @cast. A @do for the creature on a line wins for that line.'],
+    example: '@chase rex: fred, amy' },
   { id: 'face', syntax: '@face <cast>: <expression>', what: 'Sets someone’s face for the next spoken line only.',
     rules: ['Faces: neutral, happy, sad, angry, surprised, sleepy, cheeky, exhausted, worried, dead, '
       + 'smug, proud, love, excited, relieved, laughing, wink, furious, annoyed, disgusted, crying, scared, embarrassed, jealous, guilty, confused, thinking, suspicious, shocked, deadpan, bored, facepalm_ready, dizzy, drunk, knocked_out, evil, crazy, blank, sick, determined.',

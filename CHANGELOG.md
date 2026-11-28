@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- New directive `@chase <creature>: <cast>[, <cast>...]` (until `@chase <creature>: none`): a cast creature runs after cast
+  members, as a trailing runner in a travel shot or toward the nearest target on a plain stage (`_chasers` in
+  stages/shots.py). First step of replacing `@dogs`; `@dogs` still works until it is removed.
+- World Items: `@do <tag>: drive left | right` with the whole cast seated inside (`enter`), outdoors, is a travel shot
+  (`ShotItem.driving`): the item keeps pace with the camera and the world scrolls past it. First step of replacing `@car`
+  with vehicles as World Items (the car itself is not an item yet).
 - A story may write up to 12 `@sfx` (the Check; was 5, `sfx.MAX_WRITTEN`); AI sound suggestions still stop at 5. A TTS line
   made only of dots (a series pronunciation such as `hush: "..."`) is exactly 1 s of silence made locally, never sent to
   the server or the voice effect, and the timing step pins every word of a TTS voice inside its own line's clip, so an

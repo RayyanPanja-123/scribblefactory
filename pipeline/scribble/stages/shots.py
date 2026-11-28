@@ -21,10 +21,10 @@ from ..io import (LIBRARY_FILES, atomic_write_json, library_of, load_part, load_
 from ..schemas import (Speech, ITEM_ACTIONS, ITEM_ASPECT, FRAME_SIZE, BUILTIN_CREATURES, BUILTIN_SETS, BUILTIN_WARDROBE, HAND_RIGS, Prop, Top, Headwear, Legwear,
                        actions_with, Actor, FaceChange, Animal, Camera, Cue, EndCard, Extra, PhrasesModel, SeriesModel,
                        ItemSwitch, Shot, ShotItem, StoryModel, Strike, Travel, Vehicle)
-from ..validate import (CAR_SPEED, CROWD_Z, DOG_RUN_SPEED, MAX_SHOT_FRAMES, MOODS, OUTDOOR_SETS, SPEEDS,
+from ..validate import (CAR_SPEED, CROWD_Z, DOG_RUN_SPEED, MAX_SHOT_FRAMES, MOODS, OUTDOOR_SETS, RUN_SPEED, SPEEDS,
                         custom_speeds, end_frame, validate)
 from .prep import (BUILTIN_PROPS, DO_CAR, ITEM_MOVES, item_state_ok, parse_item, parse_cam, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, speakers,
-                   parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride, RIDE_ACTIONS)
+                   parse_chase, chase, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride, RIDE_ACTIONS)
 from .. import background_music
 from .runner import StageError
 from .validate import load_model
@@ -67,6 +67,9 @@ DOG_GAP = 0.6              # travel: a dog never gets closer than this to the re
 DOG_STEP = 0.35            # x stagger between dogs on one stage edge
 CHASE_STEP = 0.5           # travel: x spacing between neighbouring dogs in a chase pack (min) ...
 CHASE_JITTER = 0.05        # ... plus up to this, seeded
+CHASE_GAP = 1.4            # @chase, travel: the chaser runs this far (x) behind the rearmost target ...
+CHASE_CLOSE = (0.15, 0.35)  # ... gaining on them at this rate (units/s on top of the scroll; seeded) ...
+CHASE_MARGIN = 0.1         # ... and never closer than MIN_GAP + this
 DOG_Z = 0.45               # travel: dogs alternate z bands 0.1..0.45 / -0.45..-0.1
 DOG_CLOSE = (0.15, 0.35)   # travel: units/s the pack gains on the actors (on top of the scroll), one rate per shot
 # car (@car arrive | ride | leave | off): one car "car1", colour seeded per part
@@ -181,6 +184,7 @@ class Tag(NamedTuple):
     items: dict = {}  # @item: {tag: prep.ItemOp (op "place", state updated by "@item <tag>: state <s>")}, per set
     mood: "str | None" = None  # @mood: from the directive until the next @mood or @set
     line: int = 0  # the story.md line the word is on
+    chases: dict = {}  # @chase: {creature cast id: its target cast ids}, kept across @set changes until "@chase <c>: none"
 
 
 def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=BUILTIN_PROPS, looks_of=None, actions=(),
@@ -199,7 +203,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=BUILT
     bg_music = None
     crowd, crowd_wardrobe, runners, looks, strike, face = {}, {}, 0, {}, None, None
     holds, rides, shake_next, cam, items = {}, {}, False, None, {}
-    mood = None
+    chases, mood = {}, None
     weather_of = weather_of or {}
     weather = weather_of.get(set_)
     looks_of = looks_of if looks_of is not None else {c: [] for c in cast_ids}
@@ -212,7 +216,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=BUILT
                             crowd={k: dict(v) for k, v in crowd.items()},
                             crowd_wardrobe={k: dict(v) for k, v in crowd_wardrobe.items()}, runners=runners,
                             looks=dict(looks), holds={k: dict(v) for k, v in holds.items()}, weather=weather, strike=strike, face=face, bg_music=bg_music,
-                            rides=dict(rides), shake=shake_next, cam=cam, items=dict(items), mood=mood))
+                            rides=dict(rides), shake=shake_next, cam=cam, items=dict(items), mood=mood, chases=dict(chases)))
             twist_next, strike, shake_next = False, None, False
         elif m[1] == "!":
             twist_next = True
@@ -321,11 +325,13 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=BUILT
                     holds[w] = {**holds.get(w, {}), **dict.fromkeys(["left", "right"] if hand == "both" else [hand], kind)}
             elif name == "ride":  # lasts until "none" or the part's end; a @set keeps it (the horse goes along)
                 rides = ride(rides, *parse_ride(arg, line, cast_ids, creatures), line)
+            elif name == "chase":  # lasts until "none" or the part's end; a @set keeps it
+                chases = chase(chases, *parse_chase(arg, line, cast_ids, creatures))
             else:
                 raise StageError(f"story.md line {line}: bad directive @{d.strip()} (use @set <name>, @cast a, b, "
                                  f"@dogs 0-{MAX_DOGS}, @car {' | '.join(CAR_MODES)}, @fx {' | '.join(FX_MODES)} | lightning [target], "
                                  f"@weather <type> [intensity], @mood <tense|dark|flashback|bright|off>, "
-                                 f"@do <cast>: <action>, @cam <angle> [move] [fast] [shake] [dutch <deg>], @look <cast>: <look>, @hold <cast>: <prop> [hand], @ride <cast>: <creature>, @face <cast>: <expression>, @sfx <id>, "
+                                 f"@do <cast>: <action>, @cam <angle> [move] [fast] [shake] [dutch <deg>], @look <cast>: <look>, @hold <cast>: <prop> [hand], @ride <cast>: <creature>, @chase <creature>: <cast>[, <cast>] | none, @face <cast>: <expression>, @sfx <id>, "
                                  f"@crowd <mood> [N] | <group> <mood> [N] | off, @crowd-look <group>: <wardrobe ids>, "
                                  f"@crowd-weapon <group>: <prop>, @item <tag>: <item> | state <s> | remove, or @runners 0-{MAX_RUNNERS})")
     return words, tags
@@ -768,6 +774,54 @@ def _apply_do(clauses, line, cast, pos, actors, vehicles, seconds, fallen, handl
     return [by[a.cast_id] for a in actors]
 
 
+def _chasers(actors, chases, spacers, named, pos, way, travel_speed, seconds, halves, seed, sid) -> list[Actor]:
+    """@chase: each creature on stage (not named in this line's @do) runs after its targets that are on stage.
+    Travel shot (way +1 / -1): it runs CHASE_GAP behind the rearmost target and gains on them at a seeded rate, as
+    long as its legs can cover the gain (run speed); else it keeps the pack's pace. Otherwise it runs toward the nearest
+    target and stops MIN_GAP short of anything in its way; too close to run: it stands there facing the target."""
+    by = {a.cast_id: a for a in actors}
+    for c, targets in chases.items():
+        a = by.get(c)
+        tx = [by[t].start_pos[0] for t in targets if t in by and t != c]
+        if a is None or c in named or c not in spacers or not tx:
+            continue
+        h, z = halves.get(c, HUMAN_HALF), a.start_pos[1]
+        others = [(pos[o], halves.get(o, HUMAN_HALF)) for o in spacers if o != c and o in pos]
+        if way:
+            rear = min(tx) if way > 0 else max(tx)
+            try:
+                x0 = place(round(rear - way * CHASE_GAP, 3), others, h)  # the stage edge may cut the gap short
+            except StageError:
+                continue
+            gap = (rear - x0) * way  # how far behind the rearmost target it starts
+            if gap < MIN_GAP + CHASE_MARGIN:  # no room behind them: it runs as it was planned
+                continue
+            need = max(0.0, RUN_SPEED[0] - travel_speed + 0.01)  # the gain that makes its legs a run
+            room = (gap - MIN_GAP - CHASE_MARGIN) / seconds  # the most it may gain without touching the rearmost
+            rate = max(random.Random(f"{seed}:chase:{c}:{sid}").uniform(*CHASE_CLOSE), need)
+            run = need <= room
+            end = round(x0 + way * min(rate, room) * seconds, 3) if run else x0
+            if not _free(end, others, h):
+                end = x0
+            a.action, a.start_pos, a.end_pos = ("run" if run else a.action), (x0, z), (end, z)
+        else:
+            if a.end_pos is not None:
+                continue
+            x = a.start_pos[0]
+            tgt = min(tx, key=lambda t: abs(t - x))
+            d = 1 if tgt > x else -1
+            dist = min(MOVE_SPEED["run"] * seconds, abs(tgt - x))
+            while dist > 0 and not _free(round(x + d * dist, 3), others, h):
+                dist = round(dist - 0.05, 3)
+            a.facing = "right" if d > 0 else "left"
+            if dist / seconds >= MIN_SPEED["run"]:
+                a.action, a.end_pos, end = "run", (round(x + d * dist, 3), z), round(x + d * dist, 3)
+            else:
+                a.action, end = "idle", x
+        pos[c] = end
+    return actors
+
+
 def _seat_riders(actors, rides, pos, subject=None, action=None) -> list[Actor]:
     """@ride: each rider (rides: rider -> mount, both on stage) sits on its mount: the mount's spot (the engine draws
     it wherever the mount goes), facing the mount's side, mount set; RIDE_ACTIONS only, else idle. subject / action:
@@ -1041,12 +1095,21 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                 raise StageError(f"story.md line {do[0]}: @do: not while @car ride, except \"car: broken\" "
                                  "(the cast is seated in the car)")
             car_here = ride or car_mode == "arrive" or (car_mode == "leave" and not car_left)
-            travel = set_ in outdoor and ((ride and not stalled) or (action in MOVE_SPEED and not car_here and not do))
-            tspeed = CAR_TRAVEL_SPEED if ride else MOVE_SPEED.get(action)
+            # "@do <item>: drive left" with riders inside, outdoors: a travel shot, the item keeps pace with the camera
+            driven = next((m for m in moves if m.action == "drive" and m.who[0] in inside.values()), None) if set_ in outdoor else None
+            if driven and spacers:
+                raise StageError(f"story.md line {tags[p.word_start].line}: @do: {driven.who[0]} drives off with "
+                                 f"{', '.join(inside)} inside, but {', '.join(spacers)} stand outside it (get in with "
+                                 f"\"enter {driven.who[0]}\" or leave the cast first)")
+            if driven:  # riders sit facing the way it drives (stage.seat reads the item's facing)
+                x_, _, op_ = stage.at[driven.who[0]]
+                stage.at[driven.who[0]] = (x_, driven.target, op_)
+            travel = set_ in outdoor and (bool(driven) or (ride and not stalled) or (action in MOVE_SPEED and not car_here and not do))
+            tspeed = CAR_TRAVEL_SPEED if ride or driven else MOVE_SPEED.get(action)
             if travel:  # direction and z stagger seeded once per run of travel shots, so the run keeps them
                 if travel_run is None or set_ != prev_set:
                     travel_run = sid
-                tdir = random.Random(f"{seed}:travel:{travel_run}").choice((-1, 1))
+                tdir = (1 if driven.target == "right" else -1) if driven else random.Random(f"{seed}:travel:{travel_run}").choice((-1, 1))
                 zs = {c: round(random.Random(f"{seed}:travel:{travel_run}:{c}").uniform(-TRAVEL_Z, TRAVEL_Z), 2)
                       for c in cast}
             else:
@@ -1088,6 +1151,9 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                     for v in vehicles:
                         if v.action == "broken":  # it stays where it broke down
                             park, car_left = (v.start_pos[0], v.facing), False
+                if t.chases:
+                    actors = _chasers(actors, t.chases, spacers, {w for c in do[1] for w in c.who} if do else (), pos,
+                                      tdir if travel else 0, tspeed if travel else 0.0, seconds, halves, seed, sid)
             if back and not travel and not ride:  # the back row: idle, looking at the subject (not in travel shots:
                 sx = next(ac.start_pos[0] for ac in actors if ac.cast_id == subject)  # the world scrolls past them)
                 actors = list(actors) + [
@@ -1163,7 +1229,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                               phrase_range=(i, i), camera=Camera(angle=angle, move=move, speed=speed, roll_deg=roll, **cam_extra),
                               actors=actors, animals=animals, vehicles=vehicles, extras=extras, twist=is_twist,
                               travel=Travel(speed=tspeed) if travel else None, weather=weather, mood=t.mood,
-                              items=stage.shot(t.items, actors, subject, moves, t.do, do_span, s0, s1, pos)))
+                              items=stage.shot(t.items, actors, subject, moves, t.do, do_span, s0, s1, pos, driven.who[0] if driven else None)))
             prev_angle, prev_set = angle, set_
         prev_sp, prev_line = (sp if sp in cast else None), tags[p.word_start].line
         prev_group = said and group
@@ -1364,7 +1430,8 @@ class ItemStage:
         return {"pickup": "idle", "drop": "idle", "open": "idle", "close": "idle", "push": "idle",
                 "enter": "ride", "exit": "idle"}.get(act, act), None
 
-    def shot(self, items: dict, actors, subject, moves, do, span: dict, s0: int, s1: int, pos: dict) -> list[ShotItem]:
+    def shot(self, items: dict, actors, subject, moves, do, span: dict, s0: int, s1: int, pos: dict,
+             driving: str | None = None) -> list[ShotItem]:
         """the @item cards of one shot [s0, s1), after playing its actors' item actions. A fly / drive goes from where
         the item stands to off screen that way, or from the far side when it already stands off screen that way; it
         spreads over the whole line, so the line's shots join up. A new stage item stands beside the subject."""
@@ -1426,7 +1493,10 @@ class ItemStage:
             x, facing, _ = self.at[tag]
             x0 = x1 = x
             move = next((c for c in moves if c.who[0] == tag), None)
-            if move:
+            if tag == driving:  # driving with riders: it stays put, the world scrolls past (Travel); it stands where it started
+                facing = move.target
+                self.at[tag] = (x, facing, op)
+            elif move:
                 way = 1 if move.target == "right" else -1
                 if (do[0], tag) not in self.paths:
                     to = way * P["reach"]
@@ -1452,7 +1522,8 @@ class ItemStage:
                 state = "closed" if sw.to == "open" else "open"
             out.append(ShotItem(id=tag, object=op.object, layer=layer, start_pos=(x0, P["z"]),
                                 end_pos=(x1, P["z"]) if x1 != x0 else None, y=P["y"], facing=facing, state=state,
-                                switch=sw, riders=[c for c, g in self.inside.items() if g == tag]))
+                                switch=sw, riders=[c for c, g in self.inside.items() if g == tag],
+                                driving=tag == driving))
         for act, c, g in after:  # from the next shot on: held, inside, stepped out
             if act == "pickup":
                 self.held[g] = c
