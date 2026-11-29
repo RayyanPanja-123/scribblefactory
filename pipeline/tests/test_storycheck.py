@@ -40,6 +40,7 @@ def plain(r: dict, short_ok: bool = True) -> dict:
     """a check result without its staging notes (test_staging_report covers those) and, for the deliberately tiny
     fixture stories (short_ok), without the under-45-s runtime warning (test_runtime_warning_outside_45_to_55_seconds)"""
     return {**r, "warnings": [w for w in r["warnings"] if not w["message"].startswith("staging: ")
+                              and "is on stage but never" not in w["message"]  # test_idle_cast_warns covers those
                               and not (short_ok and " s under 45 s (" in w["message"])]}
 
 
@@ -359,3 +360,9 @@ def test_cam_repeated_angle_warning_once_timed(tmp_path):
     (pdir / "phrases.json").write_text(phrases_for(story).model_dump_json(), encoding="utf-8")
     hits = [(w["line"], w["message"]) for w in check_story(pdir)["warnings"] if "missed cut" in w["message"]]
     assert hits == [(8, msg)]  # the second close; the first follows a wide
+
+
+def test_idle_cast_warns(tmp_path):
+    pdir = setup(tmp_path, "# T\n\n@set office\n@cast bob, amy\nBob sat.\n")
+    idle = [w for w in check_story(pdir)["warnings"] if "is on stage but never" in w["message"]]
+    assert [w["message"].split()[0] for w in idle] == ["amy"]

@@ -45,6 +45,7 @@ Write like a human storyteller, not a viral-content template. The story must fee
 - `@cast a, b`: the characters on stage. The character named in the narration, or named by `@do`, is staged in front.
     Maximum 12 cast members; maximum 6 fit in the front row. Remove someone by writing a new `@cast` without them.
     A sudden entrance is a new `@cast` immediately above the entrance line.
+    @cast lists only who is physically in the place; a `@set` does not clear it, so re-`@cast` at every set change. Never list the whole series cast at the top: a god who first appears in the palace must not stand in the pizza shop. (The Check warns about anyone on stage who never speaks, acts or is named before the scene changes.)
     Three or more on stage stand in depth lanes by @cast order (front, mid, back, mid, front...), so a group never lines up flat;
     two stay level. The first listed stands front.
 - `@look <cast>: <look>`: switches a cast member to a named look. Looks come only from that member's cast entry

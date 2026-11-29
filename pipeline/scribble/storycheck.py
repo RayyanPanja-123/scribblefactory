@@ -199,6 +199,13 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
     rides, ride_warned = {}, set()  # @ride: rider -> mount (kept across @set); warnings already given (no repeats)
     chases, chase_warned = {}, set()  # @chase: creature -> its targets (kept across @set); (creature, kind) warned once
     first_seen: dict[str, int] = {}  # cast id -> first line it is on stage
+    idle, used = {}, set()  # this scene (until a @set or @cast change): cast id -> first line on stage unused / those used
+
+    def flush():  # a scene ends: whoever stood there without speaking, acting or being named should not be on stage
+        for c, n in idle.items():
+            warnings.append({"line": n, "message": f"{c} is on stage but never speaks, acts or is named before the scene "
+                                                   "changes: @cast only who is in the place, add the rest on their entrance line"})
+        idle.clear(); used.clear()
     for no, line in enumerate(md.replace("\r\n", "\n").split("\n"), 1):
         s = line.strip()
         if s.startswith("@"):
@@ -211,6 +218,7 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                     if arg not in sets:
                         bad(no, f"unknown set {arg!r} (sets: {', '.join(sets)})")
                     elif arg != cur_set:
+                        flush()
                         cur_set, fresh_set, items, held, inside = arg, True, {}, {}, {}
                 elif name == "cast":
                     new = tuple(x.strip() for x in arg.split(",") if x.strip())
@@ -223,6 +231,8 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                         bad(no, f"@cast: {len(new)} on stage, at most {MAX_CAST} fit ({MAX_ON_STAGE} in front, "
                                 f"{MAX_ON_STAGE} behind; split the scene, or use @crowd for a group in the background)")
                     else:
+                        if new != cast:
+                            flush()
                         cast = new
                 elif name == "dogs" and not (arg.isdigit() and int(arg) <= MAX_DOGS):
                     bad(no, f"@dogs takes 0-{MAX_DOGS}, got {arg!r}")
@@ -330,6 +340,11 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                                                      " the voice plays, nobody's mouth moves"})
         for cid in cast:  # riders too: they are on screen
             first_seen.setdefault(cid, no)
+            if cid not in used:
+                idle.setdefault(cid, no)
+        named = set(re.findall(r"[a-z0-9_]+", line.lower())) | {said.get(no)}
+        for cid in named & set(cast):
+            used.add(cid); idle.pop(cid, None)
         for r, m in rides.items():  # each warning once per rider
             if r in cast and m not in cast and (r, "off") not in ride_warned:
                 ride_warned.add((r, "off"))
@@ -347,6 +362,10 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                         warnings.append({"line": pending_do[0], "message": f"@do {w}: {c.action}, but {w} rides "
                                          f"{rides[w]}: in the saddle only {', '.join(RIDE_ACTIONS)} (it stays idle; "
                                          f"move the mount instead, or \"@ride {w}: none\" first)"})
+            for c in pending_do[1]:
+                for w in (*c.who, c.target):
+                    if w in cast:
+                        used.add(w); idle.pop(w, None)
             _check_do(*pending_do, cast, bad)
             pending_do = None
         if pending_cam:
@@ -380,6 +399,7 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
     for no in pending_sfx:
         bad(no, "@sfx has no narration line after it to play on")
 
+    flush()
     approved = {c.id for c in series.cast if c.approved_at}
     for cid, no in first_seen.items():
         if cid in ids and cid not in approved:
