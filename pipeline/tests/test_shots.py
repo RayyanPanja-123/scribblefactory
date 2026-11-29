@@ -928,3 +928,13 @@ def test_climb_follows_the_set_trail_and_stays_up_there():
 def test_three_or_more_stand_in_depth_lanes_pairs_stay_level():
     assert shots.depth_lanes(["a", "b"]) == {"a": 0.0, "b": 0.0}
     assert list(shots.depth_lanes(list("abcde")).values()) == [0.0, -0.45, -0.9, -0.45, 0.0]
+
+
+def test_newcomer_after_a_climb_enters_up_on_the_trail_not_at_the_foot():
+    from pipeline.scribble.schemas.library import Trail
+    trail = Trail(start=(-1.5, 0.0, -0.5), end=(1.5, 3.0, -0.5), steps=12)
+    md = ("# T\n\n@set street\n@cast bob\n@do bob: climb\nBob went up the long stairs to the very top of the mountain today.\n"
+          "@cast bob, amy\nAmy was already there to greet him warmly.\n")
+    story = shots.plan(md, phrases_for(md), SERIES, 1, trails={"street": trail})
+    amy = [a for s in story.shots for a in s.actors if a.cast_id == "amy"]
+    assert amy and all(a.start_y > 0 and a.start_pos[1] == -0.5 for a in amy), amy

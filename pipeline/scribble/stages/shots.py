@@ -955,6 +955,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
     pos: dict[str, float] = {}  # where each actor stands now; reset on a set change
     prev_rides: dict[str, str] = {}  # @ride pairs on stage in the last shot's phrase
     elev: dict = {}      # cast id -> (z, y) where a @do climb left it: it stands there until the set changes
+    below: set = set()   # cast on stage before the first climb of the scene
     elev_new: dict = {}  # climbs planned in the shot being built: they start from the trail, not from elev
     donned: dict = {}  # cast id -> (wardrobe item it put on (@do don), its @look then): worn from then on while the look holds
     fallen: set = set()  # (@do line, cast id) that already collapsed
@@ -1114,6 +1115,25 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                     ac.start_pos = (ac.start_pos[0], z)
                     if ac.end_pos:
                         ac.end_pos = (ac.end_pos[0], z)
+            if not elev:
+                below = {ac.cast_id for ac in actors}  # who was on stage before anyone climbed: they stay at the foot
+            elif tr := (trails or {}).get(set_):  # a newcomer after the climb enters up there, beside the climber
+                ref = next(iter(elev))
+                sgn = 1 if tr.end[0] >= tr.start[0] else -1
+                k = 0
+                for ac in actors:
+                    if ac.cast_id not in elev and ac.cast_id not in below and ac.start_y == 0.0 and ref in pos:
+                        k += 1
+                        x = round(pos[ref] - sgn * MIN_GAP * k, 3)
+                        fr = min(max((x - tr.start[0]) / (tr.end[0] - tr.start[0]), 0.0), 1.0)
+                        if tr.steps:
+                            fr = (min(int(fr * tr.steps), tr.steps - 1) + 1) / tr.steps  # the top of the step it stands on
+                        y = round(tr.start[1] + fr * (tr.end[1] - tr.start[1]), 3)
+                        pos[ac.cast_id] = x
+                        ac.start_pos, ac.start_y = (x, elev[ref][0]), y
+                        if ac.end_pos:
+                            ac.end_pos = (x, elev[ref][0])
+                        elev[ac.cast_id] = (elev[ref][0], y)
             elev.update(elev_new)
             elev_new.clear()
             for ac in actors:  # @look: the look each cast member has on this line
