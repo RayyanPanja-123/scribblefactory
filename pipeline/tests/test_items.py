@@ -255,6 +255,13 @@ def test_sit_lasts_until_the_next_do_and_stand_gets_up():
     assert len({actor(s).start_pos for s in story.shots[first:up + 1]}) == 1  # stays where it sat down
 
 
+def test_a_sitter_faces_the_way_its_seat_faces_toward_the_rest_of_the_cast():
+    story = plan_b("# S\n\n@set street\n@cast bob, amy\n@item b: bench left\nA bench.\n@do bob: sit b\nHe sat down.\n"
+                   "He thought.\nAnd thought.\n")
+    seated = [s for s in story.shots if actor(s, "bob").action == "sit"]
+    assert seated and all(actor(s, "bob").facing == s.items[0].facing == "right" for s in seated)  # amy is on its right
+
+
 def test_another_do_ends_the_sit_and_stand_without_sitting_is_idle():
     story = plan_b("# S2\n\n@set street\n@cast bob\n@item b: bench\nA bench.\n@do bob: sit b\nHe sat down.\n"
                    "@do bob: wave\nHe waved.\n@do bob: stand\nHe stood.\n")

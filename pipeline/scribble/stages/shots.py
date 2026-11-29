@@ -989,7 +989,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
             # a rider who just got off steps down last, beside its mount (the mount keeps its spot)
             off = {r for r, m in prev_rides.items() if r not in rides and r in pos}
             for cid in sorted(spacers, key=lambda c: (c in off, c not in prev_cast or c not in pos)):
-                if cid in off or cid not in pos or cid not in prev_cast or not _free(pos[cid], placed, halves[cid]):
+                if cid in off or cid not in pos or cid not in prev_cast or (cid not in elev and not _free(pos[cid], placed, halves[cid])):
                     pos[cid] = place(pos[cid] if cid in off else home[cid], placed, halves[cid])
                 placed.append((pos[cid], halves[cid]))
         except StageError:  # where earlier moves left people splits the free room into gaps too small for a
@@ -1117,14 +1117,14 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                         ac.end_pos = (ac.end_pos[0], z)
             if not elev:
                 below = {ac.cast_id for ac in actors}  # who was on stage before anyone climbed: they stay at the foot
-            elif tr := (trails or {}).get(set_):  # a newcomer after the climb enters up there, beside the climber
+            elif tr := (trails or {}).get(set_):  # a newcomer after the climb enters up there, level beside the climber
                 ref = next(iter(elev))
                 sgn = 1 if tr.end[0] >= tr.start[0] else -1
                 k = 0
                 for ac in actors:
                     if ac.cast_id not in elev and ac.cast_id not in below and ac.start_y == 0.0 and ref in pos:
                         k += 1
-                        x = round(pos[ref] - sgn * MIN_GAP * k, 3)
+                        x = round(pos[ref] + sgn * MIN_GAP * k, 3)  # beyond the trail's end: level with the climber, on the top
                         fr = min(max((x - tr.start[0]) / (tr.end[0] - tr.start[0]), 0.0), 1.0)
                         if tr.steps:
                             fr = (min(int(fr * tr.steps), tr.steps - 1) + 1) / tr.steps  # the top of the step it stands on
@@ -1255,7 +1255,7 @@ class ItemStage:
         for c, g in (sitters or {}).items():
             x = self.at[g][0]
             out.append(Actor(cast_id=c, action="sit", item=g, start_pos=(pos[c], 0.0), expression="neutral",
-                             facing="right" if x >= pos[c] else "left"))
+                             facing=self.at[g][1]))  # a sitter faces the way its seat does
         for c, g in inside.items():
             if do and any(c in cl.who and not (cl.action == "exit" and cl.target == g) for cl in do[1]):
                 raise StageError(f"story.md line {do[0]}: @do: {c} is inside {g} (exit first: @do {c}: exit {g})")
@@ -1344,7 +1344,9 @@ class ItemStage:
             bad(f"{op.object} can't be used to {act} (it needs the {ITEM_ACTIONS[act]} capability)")
         x = self.at[g][0] if g in self.at else 0.0
         ax = ac.start_pos[0]
-        if act != "exit":
+        if act == "sit" and g in self.at:
+            ac.facing = self.at[g][1]  # seated: the way the seat faces
+        elif act != "exit":
             ac.facing = "right" if x >= ax else "left"  # toward the item
         effect = None
         if first:
@@ -1436,7 +1438,10 @@ class ItemStage:
                 if layer == "stage":
                     prefer = -1 if "left" in op.spot else 1 if "right" in op.spot else (1 if sx <= 0 else -1)
                     x = self._beside(sx, self.half(op), actor_xs, items, prefer, exclude=tag)
-                self.at[tag] = (x, "right", op)
+                face = "right"  # a seat faces the rest of the cast, so whoever sits in it looks at them
+                if (o := self._def(op)) is not None and "sit" in o.capabilities and actor_xs:
+                    face = "right" if sum(actor_xs) / len(actor_xs) >= x else "left"
+                self.at[tag] = (x, face, op)
                 self.state.pop(tag, None)
             x, facing, _ = self.at[tag]
             x0 = x1 = x
