@@ -45,6 +45,8 @@ Write like a human storyteller, not a viral-content template. The story must fee
 - `@cast a, b`: the characters on stage. The character named in the narration, or named by `@do`, is staged in front.
     Maximum 12 cast members; maximum 6 fit in the front row. Remove someone by writing a new `@cast` without them.
     A sudden entrance is a new `@cast` immediately above the entrance line.
+    Three or more on stage stand in depth lanes by @cast order (front, mid, back, mid, front...), so a group never lines up flat;
+    two stay level. The first listed stands front.
 - `@look <cast>: <look>`: switches a cast member to a named look. Looks come only from that member's cast entry
     (its `looks`, listed with the cast); `default` always exists and puts their own outfit back. The look stays on for
     the rest of the part, across `@set` changes, until another `@look`; each part starts in `default`. A look can

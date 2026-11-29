@@ -58,6 +58,10 @@ MAX_ON_STAGE = round((BOUNDS[1] - BOUNDS[0]) / MIN_GAP) + 1  # 6: that many fit 
 # A crowded scene (more @cast than MAX_ON_STAGE) gets a second row: whoever the scene features (named in its lines
 # or in an @do) stands in front, the rest stand behind in the gaps between them, idle, smaller by perspective.
 BACK_Z = -0.9              # just inside the stage clearance line (set props sit behind z -1.0)
+# Depth: three or more on stage never stand in one line. Each takes a lane by @cast order (front, mid, back, mid, front...),
+# fixed for the scene, so groups read as a 3D arrangement (perspective shrinks the back lane). Two stay level to talk.
+DEPTH_LANES = (0.0, BACK_Z / 2, BACK_Z, BACK_Z / 2)
+DEPTH_MIN_CAST = 3
 MAX_CAST = 2 * MAX_ON_STAGE  # front row + back row
 TRAVEL_Z = 0.3             # travel shots: each actor seeded in z -0.3..0.3 so a pack reads as a group
 # dogs (@dogs N): ids dog1..dogN; colours from a seeded order of the variants, unique until all are used
@@ -455,6 +459,11 @@ def spread(cast) -> dict[str, float]:
     n = len(cast)
     gap = max(2 * STAGE_X / (n - 1), MIN_GAP) if n > 1 else 0
     return {cid: round((i - (n - 1) / 2) * gap, 3) for i, cid in enumerate(cast)}
+
+
+def depth_lanes(cast) -> dict[str, float]:
+    """z per cast member for a scene's front row: DEPTH_LANES cycled in @cast order; all 0 below DEPTH_MIN_CAST"""
+    return {c: (DEPTH_LANES[i % len(DEPTH_LANES)] if len(cast) >= DEPTH_MIN_CAST else 0.0) for i, c in enumerate(cast)}
 
 
 def split_rows(cast: tuple, featured: set) -> tuple[tuple, tuple]:
@@ -1067,6 +1076,15 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
             if t.chases:
                 actors = _chasers(actors, t.chases, spacers, {w for c in do[1] for w in c.who} if do else (), pos,
                                   tdir if travel else 0, tspeed if travel else 0.0, seconds, halves, seed, sid)
+            if not travel and not back:  # (a crowded scene's back row is its depth) depth: each actor stands in its lane; a targeted @do (attack, give...) shares one lane so contact lines up
+                lane = depth_lanes(spacers)
+                tied = [c for cl in do[1] for c in (*cl.who, cl.target) if c in lane] if do else []
+                for ac in actors:
+                    if ac.cast_id in lane and ac.start_pos[1] == 0.0:
+                        z = lane[tied[0]] if ac.cast_id in tied else lane[ac.cast_id]
+                        ac.start_pos = (ac.start_pos[0], z)
+                        if ac.end_pos:
+                            ac.end_pos = (ac.end_pos[0], z)
             if back and not travel:  # the back row: idle, looking at the subject (not in travel shots:
                 sx = next(ac.start_pos[0] for ac in actors if ac.cast_id == subject)  # the world scrolls past them)
                 actors = list(actors) + [

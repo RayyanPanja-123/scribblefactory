@@ -345,7 +345,7 @@ def test_starting_spread_is_plus_minus_one():
     assert shots.spread(["bob", "amy", "karen"]) == {"bob": -1.0, "amy": 0.0, "karen": 1.0}
     assert shots.spread(["bob"]) == {"bob": 0.0}
     story, ph = plan("# S\n\n@cast bob, amy, karen\nBob sat. Amy smiled.\n")
-    assert [a.start_pos for a in story.shots[0].actors] == [(-1.0, 0.0), (0.0, 0.0), (1.0, 0.0)]
+    assert [a.start_pos for a in story.shots[0].actors] == [(-1.0, 0.0), (0.0, -0.45), (1.0, -0.9)]  # three or more: depth lanes, not one line
     assert validate(story, ph, {c.id for c in SERIES.cast}) == []
 
 
@@ -614,7 +614,7 @@ def test_too_many_featured_in_one_scene_fails():
 def test_six_or_fewer_stay_in_one_row():
     md = "# X\n\n@cast p1, p2, p3, p4, p5, p6\nAnn danced.\n"
     story = shots.plan(md, phrases_for(md), CROWD9, 1)
-    assert all(a.start_pos[1] == 0 for sh in story.shots for a in sh.actors)
+    assert all(a.start_pos[1] in shots.DEPTH_LANES for sh in story.shots for a in sh.actors)  # depth lanes, no back row
 
 
 def test_six_fit_even_after_walks_left_odd_spots():
@@ -923,3 +923,8 @@ def test_climb_follows_the_set_trail_and_stays_up_there():
         shots.plan(md, ph, SERIES, 1)
     with pytest.raises(StageError, match="too long for"):
         shots.plan(md, ph, SERIES, 1, trails={"street": Trail(start=(-10.0, 0.0, 0.0), end=(10.0, 9.0, 0.0))})
+
+
+def test_three_or_more_stand_in_depth_lanes_pairs_stay_level():
+    assert shots.depth_lanes(["a", "b"]) == {"a": 0.0, "b": 0.0}
+    assert list(shots.depth_lanes(list("abcde")).values()) == [0.0, -0.45, -0.9, -0.45, 0.0]
