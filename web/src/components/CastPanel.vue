@@ -2,7 +2,7 @@
 // The series cast: one card per character with its idle pose. Each one renders, is edited (CastEditor page) and is
 // approved on its own, so changing one character never means re-rendering the rest. Approving needs a render of the
 // character's current look (renders[id].current); live job state comes from live.ts.
-import { CheckCheck, Download, FileJson, ImageOff, Pencil, Plus, RefreshCw, Trash2, TriangleAlert, ZoomIn } from 'lucide-vue-next'
+import { CheckCheck, Check, Download, Ellipsis, FileJson, ImageOff, Pencil, Plus, RefreshCw, Trash2, TriangleAlert, ZoomIn } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, ApiError, type CastMember, type SeriesModel } from '../api/client'
@@ -14,7 +14,7 @@ import Switch from './Switch.vue'
 import { slugify } from '../lib/slug'
 
 type CastRender = components['schemas']['CastRender']
-const p = defineProps<{ series: SeriesModel; renders: Record<string, CastRender> }>()
+const p = defineProps<{ series: SeriesModel; renders: Record<string, CastRender>; compact?: boolean }>() // compact: the part page's side rail, names and buttons only
 const emit = defineEmits<{ changed: [] }>()
 
 const cast = computed(() => p.series.cast)
@@ -143,6 +143,7 @@ async function remove(c: CastMember) {
   toast(`${c.name} removed`, 'ok')
   emit('changed')
 }
+const closeMenu = (e: Event) => (e.currentTarget as HTMLElement).closest('details')?.removeAttribute('open')
 defineExpose({ renderSheet })
 </script>
 
@@ -154,13 +155,13 @@ defineExpose({ renderSheet })
         <span class="num">{{ cast.length - waiting.length }}/{{ cast.length }}</span> approved
       </span>
       <div class="ml-auto flex flex-wrap gap-2">
-        <button v-if="cast.length" class="btn btn-secondary" @click="exportJson">
+        <button v-if="cast.length && !compact" class="btn btn-secondary" @click="exportJson">
           <Download :size="16" aria-hidden="true" /> Export JSON
         </button>
         <button class="btn btn-secondary" :aria-expanded="addOpen" aria-controls="cast-add" @click="addOpen ? (addOpen = false) : openAdd()">
           <Plus :size="16" aria-hidden="true" /> Add character
         </button>
-        <button class="btn btn-secondary" :aria-expanded="importOpen" aria-controls="cast-import" @click="importOpen = !importOpen">
+        <button v-if="!compact" class="btn btn-secondary" :aria-expanded="importOpen" aria-controls="cast-import" @click="importOpen = !importOpen">
           <FileJson :size="16" aria-hidden="true" /> Import JSON
         </button>
         <button v-if="outdated.length" class="btn btn-secondary" :disabled="!!renderReason()" :title="renderReason() ?? undefined"
@@ -212,9 +213,9 @@ defineExpose({ renderSheet })
       No cast yet. Add a character any time, from the series page or any part.
     </p>
 
-    <ul v-else class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="Cast members">
+    <ul v-else class="mt-5 grid gap-4" :class="!compact && 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'" aria-label="Cast members">
       <li v-for="c in cast" :key="c.id" class="inset flex flex-col p-3">
-        <div class="relative">
+        <div v-if="!compact" class="relative">
           <button v-if="render(c).idle" class="group relative block w-full cursor-zoom-in overflow-hidden rounded-sm bg-white"
             :aria-label="`Zoom every pose of ${c.name}`" @click="zoom(render(c).sheet!, `${c.name}: every pose`)">
             <img :src="render(c).idle!" :alt="`${c.name}, idle`" loading="lazy" class="aspect-[3/4] w-full object-cover object-bottom"
@@ -233,15 +234,29 @@ defineExpose({ renderSheet })
           <span v-else-if="render(c).idle && rendering(c)" class="chip absolute top-2 left-2">Rendering…</span>
         </div>
 
-        <div class="mt-3 flex items-center gap-2">
+        <div class="flex items-center gap-2" :class="!compact && 'mt-3'">
           <span class="size-4 shrink-0 rounded-full border-2 border-ink" :style="{ background: c.top.color ?? undefined }" aria-hidden="true" />
           <span class="min-w-0 flex-1">
             <span class="block truncate text-sm font-semibold">{{ c.name }}</span>
-            <span class="block truncate text-xs text-muted">{{ c.id }}<template v-if="c.approved_at"> · approved {{ shortDate(c.approved_at) }}</template></span>
+            <span v-if="!compact" class="block truncate text-xs text-muted">{{ c.id }}<template v-if="c.approved_at"> · approved {{ shortDate(c.approved_at) }}</template></span>
           </span>
+          <!-- compact: every action lives in this menu -->
+          <details v-if="compact" class="relative shrink-0">
+            <summary class="btn btn-secondary size-8 cursor-pointer list-none justify-center p-0" :aria-label="`Actions for ${c.name}`"><Ellipsis :size="16" aria-hidden="true" /></summary>
+            <div class="raised absolute right-0 z-20 mt-1 flex w-44 flex-col gap-1 p-1" role="menu" @click="closeMenu">
+              <RouterLink :to="{ path: `/series/${series.slug}/cast/${c.id}`, query: { back: route.fullPath } }" class="btn btn-secondary justify-start" role="menuitem"><Pencil :size="14" aria-hidden="true" /> Edit</RouterLink>
+              <button class="btn btn-secondary justify-start" role="menuitem" :disabled="!render(c).sheet" :title="render(c).sheet ? undefined : 'render it first'"
+                @click="zoom(render(c).sheet!, `${c.name}: every pose`)"><ZoomIn :size="14" aria-hidden="true" /> Preview</button>
+              <button class="btn btn-secondary justify-start" role="menuitem" :disabled="!!renderReason(c)" :title="renderReason(c) ?? undefined"
+                @click="renderCast([c], `${c.name} render`)"><RefreshCw :size="14" :class="{ 'animate-spin': rendering(c) }" aria-hidden="true" /> {{ render(c).sheet ? 'Re-render' : 'Render' }}</button>
+              <button v-if="!c.approved_at" class="btn btn-secondary justify-start" role="menuitem" :disabled="!!approveReason(c)" :title="approveReason(c) ?? undefined"
+                @click="approve(c)"><Check :size="14" aria-hidden="true" /> Approve</button>
+              <button class="btn btn-secondary justify-start text-red-ink" role="menuitem" :disabled="busy" @click="remove(c)"><Trash2 :size="14" aria-hidden="true" /> Remove</button>
+            </div>
+          </details>
         </div>
 
-        <div class="mt-3 flex flex-wrap items-center gap-2">
+        <div v-if="!compact" class="mt-3 flex flex-wrap items-center gap-2">
           <RouterLink :to="{ path: `/series/${series.slug}/cast/${c.id}`, query: { back: route.fullPath } }" class="btn btn-secondary" :aria-label="`Edit ${c.name}`">
             <Pencil :size="14" aria-hidden="true" /> Edit
           </RouterLink>

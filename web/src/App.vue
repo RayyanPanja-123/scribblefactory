@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AudioLines, Backpack, Bell, Boxes, CircleHelp, ClipboardCheck, Film, History, Images, Layers, LayoutDashboard, Menu, Monitor, Moon, Mountain, PawPrint, PersonStanding, Search, Send, Settings, Shirt, SlidersHorizontal, Smile, Sun, X } from 'lucide-vue-next'
+import { AudioLines, Backpack, Bell, Boxes, CircleHelp, ClipboardCheck, Film, History, Images, Layers, LayoutDashboard, Menu, Monitor, Moon, Mountain, PanelLeftClose, PanelLeftOpen, PawPrint, PersonStanding, Search, Send, Settings, Shirt, SlidersHorizontal, Smile, Sun, X } from 'lucide-vue-next'
 import { AnimatePresence, motion, MotionConfig } from 'motion-v'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -63,6 +63,7 @@ const utilityPageActive = computed(() => utilityLinks.some((link) => isUtilityAc
 const current = computed(() => groups.flatMap((g) => g.tabs).find(isActive))
 
 const menuOpen = ref(false)
+const collapsed = ref(true) // desktop rail: icons only until opened
 const utilityOpen = ref(false)
 watch(() => route.fullPath, () => { menuOpen.value = false; utilityOpen.value = false })
 
@@ -80,33 +81,33 @@ watch(search, (q) => {
       <div v-if="menuOpen" class="fixed inset-0 z-30 bg-[var(--scrim)] lg:hidden" aria-hidden="true" @click="menuOpen = false" />
       <aside
         class="fixed inset-y-0 left-0 z-40 flex w-[var(--rail-w)] flex-col border-r border-rule bg-panel transition-transform duration-200 lg:static lg:translate-x-0"
-        :class="menuOpen ? 'translate-x-0 shadow-[var(--shadow-pop)]' : '-translate-x-full'" aria-label="Main">
-        <div class="flex items-center gap-3 border-b border-rule px-4 py-4">
+        :class="[collapsed && 'lg:w-16', menuOpen ? 'translate-x-0 shadow-[var(--shadow-pop)]' : '-translate-x-full']" aria-label="Main">
+        <div class="flex items-center gap-3 border-b border-rule px-4 py-4" :class="collapsed && 'lg:justify-center lg:px-0'">
           <BrandMark class="size-10 shrink-0" />
-          <div class="min-w-0">
+          <div class="min-w-0" :class="collapsed && 'lg:hidden'">
             <p class="font-display text-[17px] leading-tight font-semibold whitespace-nowrap">Scribble Factory</p>
             <p class="text-xs text-muted">Stickman shorts studio</p>
           </div>
           <button class="round-btn ml-auto size-9! lg:hidden" aria-label="Close menu" @click="menuOpen = false"><X :size="18" /></button>
         </div>
 
-        <nav class="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+        <nav class="min-h-0 flex-1 overflow-y-auto px-3 py-3 overflow-x-hidden">
           <section v-for="g in groups" :key="g.title" class="mb-4">
-            <h2 class="colhead px-2 pb-1.5">{{ g.title }}</h2>
+            <h2 class="colhead px-2 pb-1.5" :class="collapsed && 'lg:sr-only'">{{ g.title }}</h2>
             <ul class="space-y-0.5">
               <li v-for="t in g.tabs" :key="t.to">
-                <RouterLink :to="t.to" :aria-current="isActive(t) ? 'page' : undefined"
+                <RouterLink :to="t.to" :aria-current="isActive(t) ? 'page' : undefined" :title="collapsed ? t.name : undefined"
                   class="group relative flex items-center gap-3 rounded-md px-2 py-2 text-sm font-medium transition-colors"
-                  :class="isActive(t) ? 'bg-ink text-[var(--on-ink)]' : 'text-muted hover:bg-well hover:text-ink'">
+                  :class="[collapsed && 'lg:justify-center', isActive(t) ? 'bg-ink text-[var(--on-ink)]' : 'text-muted hover:bg-well hover:text-ink']">
                   <component :is="t.icon" :size="17" class="shrink-0" aria-hidden="true" />
-                  {{ t.name }}
+                  <span :class="collapsed && 'lg:sr-only'">{{ t.name }}</span>
                 </RouterLink>
               </li>
             </ul>
           </section>
         </nav>
 
-        <fieldset class="border-t border-rule px-4 py-4">
+        <fieldset class="border-t border-rule px-4 py-4" :class="collapsed && 'lg:hidden'">
           <legend class="colhead float-left mb-2 w-full">Theme</legend>
           <div class="clear-both grid grid-cols-3 gap-1 rounded-md border border-rule bg-well p-1">
             <label v-for="t in THEMES" :key="t.id"
@@ -117,6 +118,12 @@ watch(search, (q) => {
             </label>
           </div>
         </fieldset>
+        <button type="button" class="hidden items-center gap-3 border-t border-rule px-5 py-3 text-sm font-medium text-muted hover:text-ink lg:flex"
+          :class="collapsed && 'lg:justify-center lg:px-0'" :aria-expanded="!collapsed" :aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+          :title="collapsed ? 'Expand sidebar' : undefined" @click="collapsed = !collapsed">
+          <component :is="collapsed ? PanelLeftOpen : PanelLeftClose" :size="17" aria-hidden="true" />
+          <span :class="collapsed && 'lg:sr-only'">Collapse</span>
+        </button>
       </aside>
 
       <!-- radial utility menu: publishing and app utilities stay available without lengthening the main rail -->
