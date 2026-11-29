@@ -262,7 +262,7 @@ class Builder {
     return this.add(new THREE.BoxGeometry(w, h, d), opts.mat || this.mat(color, opts.pattern, opts.repeat, kind), pos, opts);
   }
   cyl(r0, r1, h, color, pos, opts = {}) { return this.add(new THREE.CylinderGeometry(r0, r1, h, 20), opts.mat || this.mat(color, opts.pattern), pos, opts); }
-  ball(r, color, pos, opts = {}) { return this.add(new THREE.SphereGeometry(r, 20, 14), opts.mat || this.mat(color), pos, opts); }
+  ball(r, color, pos, opts = {}) { return this.add(new THREE.SphereGeometry(r, 20, 14), opts.mat || this.mat(color, opts.pattern), pos, opts); }
   /** squashed sphere (hills, bushes): sy scales the height */
   mound(r, sy, color, pos, opts = {}) {
     return this.add(new THREE.SphereGeometry(r, 28, 12).scale(1, sy, 1), opts.mat || this.mat(color, opts.pattern, opts.repeat), pos, opts);
@@ -714,6 +714,71 @@ function foam(b, p, mesh) {
   mesh.add(m);
 }
 
+
+// --- piece textures (set JSON `texture`): a pattern drawn over the marker fill in a darker / lighter shade of the piece's colour
+const shade = (c, k) => new THREE.Color(c).multiplyScalar(k).getStyle();
+const TEXTURES = {
+  bricks: (c) => (g, s) => { // six courses, joints staggered per course
+    g.strokeStyle = shade(c, 0.7); g.lineWidth = 4;
+    for (let r = 0; r <= 6; r++) { const y = (r * s) / 6; g.beginPath(); g.moveTo(0, y); g.lineTo(s, y); g.stroke(); }
+    for (let r = 0; r < 6; r++) for (let i = 0; i < 3; i++) {
+      const x = ((i + (r % 2) / 2) * s) / 3; g.beginPath(); g.moveTo(x, (r * s) / 6); g.lineTo(x, ((r + 1) * s) / 6); g.stroke();
+    }
+  },
+  planks: (c) => (g, s, R) => { // vertical boards with a few grain ticks
+    g.strokeStyle = shade(c, 0.72); g.lineWidth = 4;
+    for (let i = 0; i <= 4; i++) { const x = (i * s) / 4; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, s); g.stroke(); }
+    g.lineWidth = 2; g.strokeStyle = shade(c, 0.85);
+    for (let i = 0; i < 18; i++) { const x = R() * s, y = R() * s; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 1, y + 20 + R() * 30); g.stroke(); }
+  },
+  tiles: (c) => (g, s) => { // a checker of two close tones with thin grout
+    g.fillStyle = shade(c, 0.93);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) g.fillRect((i * s) / 4, (j * s) / 4, s / 4, s / 4);
+    g.strokeStyle = shade(c, 0.78); g.lineWidth = 3;
+    for (let i = 0; i <= 4; i++) { const v = (i * s) / 4; g.beginPath(); g.moveTo(v, 0); g.lineTo(v, s); g.moveTo(0, v); g.lineTo(s, v); g.stroke(); }
+  },
+  marble: (c) => (g, s, R) => { // a few long wandering veins, light and dark
+    g.lineWidth = 3; g.lineCap = "round";
+    for (let i = 0; i < 7; i++) {
+      g.strokeStyle = i % 2 ? shade(c, 0.86) : shade(c, 1.08); g.globalAlpha = 0.55;
+      let x = R() * s, y = 0; g.beginPath(); g.moveTo(x, y);
+      while (y < s) { y += 20 + R() * 30; x += (R() - 0.5) * 50; g.lineTo(x, y); }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  },
+  stone: (c) => (g, s, R) => { // irregular blocks: courses of uneven height, uneven joints
+    g.strokeStyle = shade(c, 0.7); g.lineWidth = 4;
+    for (let y = 0; y < s; ) {
+      const h = s * (0.16 + R() * 0.12); g.beginPath(); g.moveTo(0, y); g.lineTo(s, y); g.stroke();
+      for (let x = s * R() * 0.3; x < s; x += s * (0.25 + R() * 0.2)) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, Math.min(s, y + h)); g.stroke(); }
+      y += h;
+    }
+  },
+};
+/** a set piece's material options: its texture, tiled about every 1.4 world units on a box (a flat decal: across its
+ *  top, width x depth) */
+const texOpts = (p) => {
+  if (!p.texture) return {};
+  const flat = p.shape === "box" && p.size[1] <= 0.05, n = (v) => Math.max(1, Math.round(v / 1.4));
+  return { pattern: TEXTURES[p.texture](p.color), repeat: p.shape !== "box" ? [1, 1] : [n(p.size[0]), n(p.size[flat ? 2 : 1])] };
+};
+
+/** a soft pool of light on the floor: an additive radial disc (set JSON `lights`), no light objects */
+function glow(b, L) {
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const g = c.getContext("2d"), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64), col = new THREE.Color(L.color);
+  const rgb = `${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)}`;
+  gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(0.45, `rgba(${rgb},0.4)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * L.radius, 2 * L.radius), new THREE.MeshBasicMaterial({
+    map: tex, transparent: true, opacity: L.strength ?? 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(L.at[0], 0.015, L.at[2]);
+  m.userData.kind = "floor"; // scrolls with the ground in a travel shot
+  b.group.add(m);
+}
+
 const DECAL_H = 0.05; // a box this flat (world units) is a floor decal: exempt from the stage clearance check
 function custom(b, spec, wide = false) {
   const water = isWater(spec);
@@ -727,13 +792,14 @@ function custom(b, spec, wide = false) {
     sky(b, spec.back, "#f7f1e1");
   }
   for (const p of spec.pieces || []) {
-    const opts = { backdrop: p.backdrop, outline: p.outline ?? true, decal: p.shape === "box" && p.size[1] <= DECAL_H };
+    const opts = { backdrop: p.backdrop, outline: p.outline ?? true, decal: p.shape === "box" && p.size[1] <= DECAL_H, ...texOpts(p) };
     b.piece(() => {
       const m = p.shape === "box" ? b.box(...p.size, p.color, p.at, opts) : p.shape === "cyl" ? b.cyl(...p.size, p.color, p.at, opts)
         : p.shape === "ball" ? b.ball(p.size[0], p.color, p.at, opts) : b.mound(p.size[0], p.size[1], p.color, p.at, opts);
       if (water) foam(b, p, m);
     });
   }
+  for (const L of spec.lights || []) glow(b, L);
   // World Objects are reusable, named scene instances. They are deliberately separate from held props: their
   // geometry is authored in object-local coordinates and translated to the instance placement in the set.
   for (const spot of spec.objects || []) {
@@ -744,7 +810,7 @@ function custom(b, spec, wide = false) {
     for (const p of object.pieces || []) {
       const at = [p.at[0] + instance.at[0], p.at[1] + instance.at[1], p.at[2] + instance.at[2]];
       const placed = { ...p, at, ...(recolour && p.color === recolour ? { color: instance.color } : {}) };
-      const opts = { backdrop: p.backdrop, outline: p.outline ?? true };
+      const opts = { backdrop: p.backdrop, outline: p.outline ?? true, ...texOpts(p) };
       b.piece(() => {
         const col = placed.color;
         const m = p.shape === "box" ? b.box(...p.size, col, at, opts) : p.shape === "cyl" ? b.cyl(...p.size, col, at, opts)

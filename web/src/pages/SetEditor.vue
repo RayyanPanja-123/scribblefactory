@@ -21,10 +21,10 @@ const copy = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
 type Weather = NonNullable<CustomSet['default_weather']>
 const WEATHER = ['clear', 'rain', 'snow', 'fog', 'wind', 'storm'] as const
 const INTENSITY = ['light', 'medium', 'heavy'] as const
-const form = reactive({ id: '', name: '', use_for: '', idEdited: false, kind: 'indoor' as SetKind, floor: '', back: '', pieces: [] as SetPiece[], objects: [] as NonNullable<CustomSet['objects']>,
+const form = reactive({ id: '', name: '', use_for: '', idEdited: false, kind: 'indoor' as SetKind, floor: '', back: '', pieces: [] as SetPiece[], objects: [] as NonNullable<CustomSet['objects']>, lights: [] as NonNullable<CustomSet['lights']>,
   weather: 'clear' as Weather['kind'] | 'clear', intensity: 'medium' as Weather['intensity'], water: 'auto' as 'auto' | 'yes' | 'no' })
 function load(s: CustomSet) {
-  Object.assign(form, { id: s.id, name: s.name, use_for: s.use_for ?? '', kind: s.kind, floor: s.floor, back: s.back, pieces: copy(s.pieces ?? []), objects: copy(s.objects ?? []),
+  Object.assign(form, { id: s.id, name: s.name, use_for: s.use_for ?? '', kind: s.kind, floor: s.floor, back: s.back, pieces: copy(s.pieces ?? []), objects: copy(s.objects ?? []), lights: copy(s.lights ?? []),
     weather: s.default_weather?.kind ?? 'clear', intensity: s.default_weather?.intensity ?? 'medium',
     water: s.water == null ? 'auto' : s.water ? 'yes' : 'no' })
 }
@@ -35,7 +35,7 @@ watch(data, (c) => {
   if (!c) return
   const s = c.custom.find((x) => x.id === props.id)
   if (s) { load(s); form.idEdited = true }
-  else if (isNew.value) Object.assign(form, { id: '', name: '', use_for: '', idEdited: false, kind: 'indoor', weather: 'clear', intensity: 'medium', water: 'auto', objects: [] }, copy(STARTER.indoor))
+  else if (isNew.value) Object.assign(form, { id: '', name: '', use_for: '', idEdited: false, kind: 'indoor', weather: 'clear', intensity: 'medium', water: 'auto', objects: [], lights: [] }, copy(STARTER.indoor))
 }, { immediate: true })
 
 /** a new set: switching kind swaps in that kind's starter until you change a piece */
@@ -45,7 +45,7 @@ function setKind(k: SetKind) {
   if (untouched) Object.assign(form, copy(STARTER[k]))
 }
 
-const draft = computed<CustomSet>(() => ({ id: form.id || 'draft', name: form.name, kind: form.kind, floor: form.floor, back: form.back, pieces: form.pieces, objects: form.objects,
+const draft = computed<CustomSet>(() => ({ id: form.id || 'draft', name: form.name, kind: form.kind, floor: form.floor, back: form.back, pieces: form.pieces, objects: form.objects, lights: form.lights,
   default_weather: form.weather === 'clear' ? null : { kind: form.weather, intensity: form.intensity },
   ...(form.kind === 'outdoor' && form.water !== 'auto' ? { water: form.water === 'yes' } : {}) }))
 const previewList = computed(() => [...(data.value?.custom ?? []).filter((s) => s.id !== draft.value.id), draft.value])

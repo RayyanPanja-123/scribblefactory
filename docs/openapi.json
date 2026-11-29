@@ -1334,6 +1334,16 @@
             "title": "Kind",
             "type": "string"
           },
+          "lights": {
+            "default": [],
+            "description": "floor light pools: where the set's torches, windows and fires throw light",
+            "items": {
+              "$ref": "#/components/schemas/SetLight"
+            },
+            "maxItems": 12,
+            "title": "Lights",
+            "type": "array"
+          },
           "name": {
             "maxLength": 40,
             "minLength": 1,
@@ -3330,6 +3340,57 @@
         "title": "SetCatalog",
         "type": "object"
       },
+      "SetLight": {
+        "additionalProperties": false,
+        "description": "a pool of light on the floor (a torch, a window, an oven glow): a soft additive disc, no light objects",
+        "properties": {
+          "at": {
+            "description": "the centre; y is ignored (the pool lies on the floor)",
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "At",
+            "type": "array"
+          },
+          "color": {
+            "default": "#ffcf7a",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          },
+          "radius": {
+            "default": 1.5,
+            "description": "world units",
+            "exclusiveMinimum": 0.0,
+            "maximum": 20.0,
+            "title": "Radius",
+            "type": "number"
+          },
+          "strength": {
+            "default": 0.5,
+            "description": "peak opacity of the glow",
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Strength",
+            "type": "number"
+          }
+        },
+        "required": [
+          "at"
+        ],
+        "title": "SetLight",
+        "type": "object"
+      },
       "SetPiece": {
         "additionalProperties": false,
         "description": "one primitive of a custom set, in world units: actors stand on y = 0, z = 0, x in -2..2; the back wall of an\nindoor set is at z -2.6. Anything across the stage (|x| < 2.2) must sit behind z -1, nothing forward of z 0.6\n(the engine checks this stage clearance when it builds the set).",
@@ -3387,6 +3448,25 @@
             "minItems": 1,
             "title": "Size",
             "type": "array"
+          },
+          "texture": {
+            "anyOf": [
+              {
+                "enum": [
+                  "bricks",
+                  "planks",
+                  "tiles",
+                  "marble",
+                  "stone"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "a surface pattern in the piece's colour (bricks, planks, tiles, marble, stone); none: a flat marker fill",
+            "title": "Texture"
           }
         },
         "required": [

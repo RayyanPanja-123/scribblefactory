@@ -93,6 +93,10 @@ class Weather(Strict):
 Point3 = tuple[float, float, float]
 
 
+# surface patterns a piece can carry (engine/page/world.js TEXTURES); each is drawn in the piece's colour
+PieceTexture = Literal["bricks", "planks", "tiles", "marble", "stone"]
+
+
 class SetPiece(Strict):
     """one primitive of a custom set, in world units: actors stand on y = 0, z = 0, x in -2..2; the back wall of an
     indoor set is at z -2.6. Anything across the stage (|x| < 2.2) must sit behind z -1, nothing forward of z 0.6
@@ -105,6 +109,12 @@ class SetPiece(Strict):
     color: HexColor
     backdrop: bool = Field(default=False, description="scenery that is never hidden behind an actor (walls, far hills)")
     outline: bool = True
+    texture: PieceTexture | None = Field(default=None, description="a surface pattern in the piece's colour (bricks, "
+                                                                   "planks, tiles, marble, stone); none: a flat marker fill")
+
+    @model_serializer(mode="wrap")
+    def _omit_texture(self, handler):
+        return omit_defaults(handler(self), type(self), ("texture",))
 
     @model_validator(mode="after")
     def _fits(self):
@@ -296,6 +306,14 @@ class Trail(Strict):
         return self
 
 
+class SetLight(Strict):
+    """a pool of light on the floor (a torch, a window, an oven glow): a soft additive disc, no light objects"""
+    at: Point3 = Field(description="the centre; y is ignored (the pool lies on the floor)")
+    color: HexColor = "#ffcf7a"
+    radius: float = Field(default=1.5, gt=0, le=20, description="world units")
+    strength: float = Field(default=0.5, gt=0, le=1, description="peak opacity of the glow")
+
+
 class CustomSet(Strict):
     id: Slug = Field(description="the name used in @set")  # checked: _not_builtin
     name: str = Field(min_length=1, max_length=40)
@@ -311,13 +329,15 @@ class CustomSet(Strict):
                                                                       "(until an @weather); none: clear")
     water: bool | None = Field(default=None, description="outdoor: the floor is a sea or lake (waves, foam, "
                                                          "ripples, reflections); none: when the floor colour reads blue")
+    lights: list[SetLight] = Field(default=[], max_length=12, description="floor light pools: where the set's torches, "
+                                                                          "windows and fires throw light")
     trail: Trail | None = Field(default=None, description="stairs or a slope a character can `@do climb` (draw the "
                                                          "steps as pieces; walk in front of them, z in front of the "
                                                          "steps' face); none: nothing to climb here")
 
     @model_serializer(mode="wrap")
     def _omit_water(self, handler):
-        return omit_defaults(handler(self), type(self), ("water", "trail"))
+        return omit_defaults(handler(self), type(self), ("water", "trail", "lights"))
 
     @model_validator(mode="after")
     def _water_outdoor(self):

@@ -1579,6 +1579,12 @@ export interface components {
              * @enum {string}
              */
             kind: "indoor" | "outdoor";
+            /**
+             * Lights
+             * @description floor light pools: where the set's torches, windows and fires throw light
+             * @default []
+             */
+            lights: components["schemas"]["SetLight"][];
             /** Name */
             name: string;
             /**
@@ -2360,6 +2366,38 @@ export interface components {
             custom: components["schemas"]["CustomSet"][];
         };
         /**
+         * SetLight
+         * @description a pool of light on the floor (a torch, a window, an oven glow): a soft additive disc, no light objects
+         */
+        SetLight: {
+            /**
+             * At
+             * @description the centre; y is ignored (the pool lies on the floor)
+             */
+            at: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Color
+             * @default #ffcf7a
+             */
+            color: string;
+            /**
+             * Radius
+             * @description world units
+             * @default 1.5
+             */
+            radius: number;
+            /**
+             * Strength
+             * @description peak opacity of the glow
+             * @default 0.5
+             */
+            strength: number;
+        };
+        /**
          * SetPiece
          * @description one primitive of a custom set, in world units: actors stand on y = 0, z = 0, x in -2..2; the back wall of an
          *     indoor set is at z -2.6. Anything across the stage (|x| < 2.2) must sit behind z -1, nothing forward of z 0.6
@@ -2398,6 +2436,11 @@ export interface components {
              * @description box: width, height, depth; cyl: top radius, bottom radius, height; ball: radius; mound: radius, height factor
              */
             size: number[];
+            /**
+             * Texture
+             * @description a surface pattern in the piece's colour (bricks, planks, tiles, marble, stone); none: a flat marker fill
+             */
+            texture?: ("bricks" | "planks" | "tiles" | "marble" | "stone") | null;
         };
         /** Settings */
         Settings: {

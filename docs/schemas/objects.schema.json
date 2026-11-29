@@ -251,6 +251,26 @@
           "minItems": 1,
           "title": "Size",
           "type": "array"
+        },
+        "texture": {
+          "anyOf": [
+            {
+              "enum": [
+                "bricks",
+                "planks",
+                "tiles",
+                "marble",
+                "stone"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "a surface pattern in the piece's colour (bricks, planks, tiles, marble, stone); none: a flat marker fill",
+          "title": "Texture"
         }
       },
       "required": [

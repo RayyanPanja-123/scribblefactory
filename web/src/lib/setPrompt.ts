@@ -8,7 +8,7 @@ import { slugify } from './slug'
 const SIZES: Record<SetPiece['shape'], number> = { box: 3, cyl: 3, ball: 1, mound: 2 }
 
 // the built-in office, written in the custom format: the AI copies its scale and layout
-const EXAMPLE: CustomSet = { id: 'office', name: 'Office', kind: 'indoor', floor: '#4fa39b', back: '#f2bd85', pieces: [
+const EXAMPLE: CustomSet = { id: 'office', name: 'Office', kind: 'indoor', floor: '#4fa39b', back: '#f2bd85', lights: [], pieces: [
   { shape: 'box', at: [0, 2.4, -2.58], size: [2.4, 1.0, 0.06], color: '#9fd3f5', backdrop: true },
   { shape: 'box', at: [-2.0, 2.3, -2.58], size: [0.7, 0.95, 0.04], color: '#e76f51', backdrop: true },
   { shape: 'box', at: [-1.8, 0.75, -2.05], size: [1.6, 0.08, 0.8], color: '#d99a4e' },
@@ -109,5 +109,5 @@ export function importSet(text: string): { set?: CustomSet; error?: string } {
   }
   const name = typeof s.name === 'string' && s.name.trim() ? s.name.trim().slice(0, 40) : 'New set'
   return { set: { id: slugify(typeof s.id === 'string' ? s.id : name) || 'set', name, kind: s.kind === 'outdoor' ? 'outdoor' : 'indoor',
-    floor: hex(s.floor, '#d9c7a3'), back: hex(s.back, '#f6e7c8'), pieces } }
+    floor: hex(s.floor, '#d9c7a3'), back: hex(s.back, '#f6e7c8'), pieces, lights: [] } }
 }
