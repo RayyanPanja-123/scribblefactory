@@ -90,7 +90,7 @@ library/<series-slug>/
 - Costumes vary per story, but always flat colour, thick outline, marker look. Stick limbs stay visible below shorts/sleeves.
 
 ## Validator rules
-- Max 90 frames per shot.
+- Max 45 frames (1.5 s) per shot: a cut at least every 1.5 s, on a word.
 - No repeated camera angle back to back.
 - Camera always creeping, never static.
 - Characters face their movement direction.

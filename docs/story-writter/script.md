@@ -112,6 +112,7 @@ Write like a human storyteller, not a viral-content template. The story must fee
   Something silver shot across the sky.   <- the ship crosses the whole line
   @item ship: remove
  `
+- `walk` / `run` go toward the middle of the stage by default; `@do danny: run right` (or `left`) picks the way, e.g. to run away from someone.
 - Using an item: `@do <cast>: <pickup | drop | open | close | push | sit | enter | exit> <tag>` (one cast member per
     clause, the item a drawn one on stage with that capability; stage items stand within reach beside the cast). A
     character out of reach walks over first, in the first part of the line (check-story warns when the line is too
@@ -177,8 +178,7 @@ fit the story's period or design.
     `@cast`. Actions include `idle`, `talk`, `point`, `react`, `wave`, `cheer`, `angry`, `gasp`, `salute`, `walk`, `run`, `stagger`,
     `lie`, `collapse`, `eat [prop]`, `give <prop> <target>`, `carry <target>`, `support <target>`, and
     custom actions. Several clauses may be comma-separated. A later `@do` before the narration line replaces the earlier one.
-- `@face <cast>: <expression>`: sets a face for the next line: `neutral`, `happy`, `cheer`, `sad`, `angry`, `surprised`, `sleepy`,
-    `cheeky`, `exhausted`, `worried`, `dead`, `smug`, `proud`, `love`, `excited`, `relieved`, `laughing`, `wink`, `furious`, `annoyed`, `disgusted`, `crying`, `scared`, `embarrassed`, `jealous`, `guilty`, `confused`, `thinking`, `suspicious`, `shocked`, `deadpan`, `bored`, `facepalm_ready`, `dizzy`, `drunk`, `knocked_out`, `evil`, `crazy`, `blank`, or `sick`.
+- `@face <cast>: <expression>`: sets a face for the next line: `neutral`, `happy`, `grin`, `cheer`, `laughing`, `giggle`, `excited`, `proud`, `smug`, `smirk`, `cool`, `cheeky`, `cheeky_grin`, `wink`, `love`, `smitten`, `starstruck`, `content`, `relieved`, `sad`, `crying`, `sobbing`, `heartbroken`, `pleading`, `pout`, `worried`, `nervous`, `scared`, `terrified`, `guilty`, `embarrassed`, `shy`, `surprised`, `startled`, `shocked`, `angry`, `furious`, `gritted`, `grumpy`, `annoyed`, `unimpressed`, `jealous`, `disgusted`, `sick`, `evil`, `sly`, `crazy`, `suspicious`, `confused`, `thinking`, `determined`, `deadpan`, `bored`, `sleepy`, `exhausted`, `defeated`, `facepalm_ready`, `dizzy`, `drunk`, `knocked_out`, `dead`, or `blank`. Pick the exact feeling (`nervous`, `smirk`, `cool`, `terrified`, `pleading`...), not just `happy`/`sad`/`angry`.
     `dead` draws X eyes. Use it for a reaction that narration words do not make
     clear; narration mood words can also change faces during the line. With no `@face` and no mood word, the line's
     punctuation picks the speaker's face: a `!!` twist line is `shocked`, a line ending in `!` is `surprised`, a line
@@ -294,7 +294,7 @@ The picture must show what the line says. For every narration line ask five ques
     - reacts: the reaction actions (`shock-jump`, `double-take`, `facepalm`, `sigh-slump`, `smug-nod`, `nervous-fidget`, `lean-in`, `point-quick`).
 3. **What do we see them holding or wearing?** Switch it on the line it first matters: `@hold <id>: <prop> [left|right]` (the note, the newspaper, the bag), `@look <id>: <look>` for a different outfit (broke / rich / emperor), `@item` for a big drawn object. Take it away with `@hold <id>: none` the moment they lose it ("lost everything").
 4. **What is the face?** `@face <id>: <expression>` on every emotional beat (smug on a power move, scared on a loss). Narration mood words also change it.
-5. **Where is the camera?** Only on the beats that matter, `@cam` (see below). Everywhere else the planner already cuts and drifts, and it arcs around the subject on medium, close and low shots.
+5. **Where is the camera?** Only on the beats that matter, `@cam` (see below). Everywhere else the planner already cuts (at least every 1.5 s, on a word, never the same angle twice) and drifts, and it arcs around the subject on medium, close and low shots.
 
 Camera (`@cam [angle] [move] [fast] [shake] [dutch deg]`, three or four key beats a part (3 is the enforced minimum), never two in a row, never the same angle twice in a row):
 - `orbit_left` / `orbit_right`: the camera arcs up to 45 degrees around the subject, who stays in the middle of the frame. The side is where the camera drifts on screen. Use it for a power move, a transformation, a reveal of what someone is (crowning, a new outfit, a villain's entrance): `@cam medium orbit_left` above the line.

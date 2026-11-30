@@ -94,6 +94,14 @@ const BROWS = {
   shocked: [-14, -14, 14], deadpan: [0, 0, 0], bored: [6, 6, 2], facepalm_ready: [10, -6, 3],
   dizzy: [0, 0, 8], drunk: [[6, 4, 6], [-8, -6, 10]], knocked_out: [6, 6, 2], evil: [-16, 22, -4],
   crazy: [[-16, -14, 16], [8, 14, 0]], blank: [0, 0, 4], sick: [12, -6, 3], determined: [-2, 12, 2],
+  // the 62-face set: grin, giggle, smirk, cool (shades hide the brows' eyes, brows ride above), cheeky_grin, smitten,
+  // starstruck, content, sobbing, heartbroken, pleading, pout, nervous, terrified, shy, startled, gritted, grumpy,
+  // unimpressed, sly, defeated
+  grin: [-6, -8, 12], giggle: [-8, -10, 12], smirk: [[2, 2, 4], [-12, -10, 12]], cool: [-6, -4, 8],
+  cheeky_grin: [[-8, -10, 12], [-14, -12, 14]], smitten: [-6, -10, 12], starstruck: [-14, -16, 14],
+  content: [-2, -6, 10], sobbing: [12, -18, 4], heartbroken: [12, -20, 4], pleading: [6, -20, 6], pout: [8, 8, -2],
+  nervous: [2, -14, 6], terrified: [-10, -22, 10], shy: [2, -10, 8], startled: [-14, -14, 14], gritted: [-8, 18, -2],
+  grumpy: [4, 14, -2], unimpressed: [[4, 4, 2], [-8, -6, 8]], sly: [[-2, 6, 2], [-12, -6, 10]], defeated: [14, 2, 2],
 };
 
 /** closed wobbly loop: stable per-character lumps (shape) + small per-boil jitter (boil) */
@@ -743,14 +751,19 @@ const EYES = {
   embarrassed: "away", jealous: "side", guilty: "down", thinking: "up", suspicious: "squint", shocked: "tiny",
   deadpan: "dot", bored: "half", facepalm_ready: "closed", dizzy: "spiral", drunk: ["half", "drunk"],
   knocked_out: "squeeze", evil: "small", crazy: ["pin", "bulge"], blank: "empty", sick: "heavy",
+  grin: "round", giggle: "squeeze", smirk: "round", cool: "shades", cheeky_grin: "arc", smitten: "shiny", starstruck: "star",
+  content: "arc", sobbing: "squeeze", heartbroken: "shiny", pleading: "shiny", pout: "away", nervous: "away",
+  terrified: "tiny", shy: "down", startled: "wide", gritted: "small", grumpy: "half", unimpressed: "half", sly: "squint",
+  defeated: "down",
 };
 // open eyes: [radius, pupil scale, pupil dx, pupil dy] (dx is toward the way the face looks)
 const ROUND = { round: [30, 1, 0, 0], wide: [36, 0.75, 0, 0], huge: [42, 1.25, 0, 4], tiny: [38, 0.35, 0, 0],
   small: [28, 0.8, 0, 2], away: [30, 1, -14, 10], down: [30, 1, 0, 14], up: [30, 1, 8, -16], empty: [32, 0, 0, 0],
-  pin: [34, 0.35, 0, 0], bulge: [38, 1.5, 0, 0], drunk: [30, 1, -10, 10] };
-const NO_BLINK = new Set(["x", "heart", "spiral", "squeeze", "dot", "closed"]);
-const BIG_BROWS = new Set(["surprised", "excited", "scared", "shocked", "crazy"]);
-const LOW_BROWS = new Set(["sleepy", "exhausted", "bored", "sick", "drunk", "annoyed", "deadpan", "knocked_out"]);
+  pin: [34, 0.35, 0, 0], bulge: [38, 1.5, 0, 0], drunk: [30, 1, -10, 10], shiny: [34, 1.3, 0, 2] };
+const NO_BLINK = new Set(["x", "heart", "spiral", "squeeze", "dot", "closed", "shades", "star"]);
+const BIG_BROWS = new Set(["surprised", "excited", "scared", "shocked", "crazy", "startled", "terrified", "starstruck"]);
+const LOW_BROWS = new Set(["sleepy", "exhausted", "bored", "sick", "drunk", "annoyed", "deadpan", "knocked_out", "grumpy", "unimpressed", "defeated"]);
+const BLUSH = new Set(["embarrassed", "shy", "smitten"]);
 const wave = (cx, cy, half, amp, waves = 2, n = 16) => Array.from({ length: n + 1 }, (_, i) => {
   const t = i / n; return [cx - half + 2 * half * t, cy + amp * Math.sin(t * waves * TAU)];
 });
@@ -758,6 +771,11 @@ const heart = (x, y, s) => Array.from({ length: 33 }, (_, i) => {
   const t = (i / 32) * TAU;
   return [x + (s * Math.sin(t) ** 3), y - (s * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))) / 16];
 });
+
+const star = (x, y, R, r) => Array.from({ length: 8 }, (_, i) => { // four-point sparkle
+  const a = (i * TAU) / 8 - TAU / 4, k = i % 2 ? r : R; return [x + k * Math.cos(a), y + k * Math.sin(a)];
+});
+const BLUE = "#5aa9e6", VEIN = "#d6322c";
 
 function face(p, boil, o, fx, hy, look) {
   const w = (k) => Math.min(FACE[k][0] * FACE_MAX, Math.max(FACE[k][0], FACE[k][1] / (o.px || 1)));
@@ -789,6 +807,13 @@ function face(p, boil, o, fx, hy, look) {
       p.stroke(jitter(ellPts(x, ey + 10, 26, 18, 200, 340, 0, 12), boil, 1.5), w("eye")); // happy: upward arc
     } else if (kind === "squeeze") {                                                     // > <, pointing in
       p.stroke(jitter([[x + side * 20, ey - 18], [x - side * 16, ey], [x + side * 20, ey + 18]], boil, 1.5), w("eye"));
+    } else if (kind === "shades") {                                                      // sunglasses: dark lenses, a glint, arms
+      p.poly(ellPts(x, ey, 38, 27, 0, 360, 0, 24), INK, 0);
+      p.stroke([[x - 18, ey - 14], [x - 4, ey - 18]], w("eye") * 0.7, "#ffffff");
+      p.stroke([[x + side * 38, ey - 6], [x + side * 76, ey - 14]], w("eye") * 0.9);
+      if (!i) p.stroke([[x + 36, ey - 6], [ex[1] - 36, ey - 6]], w("eye") * 0.9);          // the bridge, drawn once
+    } else if (kind === "star") {                                                        // starstruck: a gold sparkle each
+      p.poly(star(x, ey, 44, 14), "#ffd54a", w("eyeRim"));
     } else if (kind === "heart") {
       p.poly(heart(x, ey + 2, 34), "#e0245e", w("eyeRim"));
     } else if (kind === "spiral") {
@@ -814,6 +839,7 @@ function face(p, boil, o, fx, hy, look) {
       const [r, ps, dx, dy] = round && kind !== "half" ? ROUND[wa].map((v, j) => v + (ROUND[wb][j] - v) * fk) : ROUND[kind] || ROUND.round, dir = look || 1;
       p.poly(ellPts(x, ey, r, r, 0, 360, 0, 28), "#ffffff", w("eyeRim"));
       if (ps) p.dot(x + 8 * look + dx * dir + 10 * (o.gaze || 0), ey + 2 + dy, w("pupil") * ps); // gaze: a glance
+      if (kind === "shiny") p.dot(x + 8 * look + dx * dir - 7, ey - 8, 7, "#ffffff");   // wet eyes: a catch-light
     }
   });
   // bold curved brows (none on a blank face)
@@ -828,7 +854,19 @@ function face(p, boil, o, fx, hy, look) {
   }
   // extras: tear drops, blush lines, a scrunched nose
   if (expr === "crying") for (const x of ex) p.poly([[x, ey + 36], ...ellPts(x, ey + 58, 10, 10, -20, 200, 0, 12)], "#5aa9e6", 3);
-  if (expr === "embarrassed") for (const x of ex) for (const d of [-14, 0, 14]) p.stroke([[x + d - 6, ey + 48], [x + d + 6, ey + 36]], 5, "#e0607e");
+  if (BLUSH.has(expr)) for (const x of ex) for (const d of [-14, 0, 14]) p.stroke([[x + d - 6, ey + 48], [x + d + 6, ey + 36]], 5, "#e0607e");
+  const drop = (x, y, s = 1) => p.poly([[x, y], ...ellPts(x, y + 22 * s, 10 * s, 10 * s, -20, 200, 0, 12)], BLUE, 3);
+  if (expr === "nervous" || expr === "gritted") drop(fx + 74, hy - 116);                       // a sweat drop on the temple
+  if (expr === "terrified") { drop(fx + 74, hy - 116); drop(fx - 80, hy - 104, 0.8); }
+  if (expr === "heartbroken") drop(ex[1] + 4, ey + 36);
+  if (expr === "sobbing") for (const x of ex) p.stroke([[x, ey + 34], [x + (x < fx ? -6 : 6), ey + 96]], 9, BLUE);
+  if (expr === "furious" || expr === "grumpy") {                                                // a manga anger vein
+    const vx = fx - 72, vy = hy - 116;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const c = (Math.atan2(-sy, -sx) * 180) / Math.PI;
+      p.stroke(ellPts(vx + sx * 13, vy + sy * 13, 13, 13, c - 50, c + 50, 0, 6), 6, VEIN);
+    }
+  }
   if (expr === "disgusted") for (const d of [-10, 10]) p.stroke(jitter([[fx + d - 8, ey + 32], [fx + d, ey + 24], [fx + d + 8, ey + 32]], boil, 1), w("mouth") * 0.6);
   if (expr === "blank") return;
   // small mouth line; talking opens it
@@ -861,6 +899,14 @@ function face(p, boil, o, fx, hy, look) {
     facepalm_ready: ellPts(mx, my + 12, 22, 10, 205, 335, 0, 12),                       // tired frown
     thinking: [[mx + 6, my + 2], [mx + 26, my - 4]],                                     // pushed to one side
     drunk: ellPts(mx + 4, my - 16, 34, 22, 20, 160, 10, 12),                             // tilted goofy grin
+    smirk: quad([mx - 20, my + 2], [mx + 4, my + 4], [mx + 26, my - 14]),
+    sly: quad([mx - 24, my + 4], [mx, my + 10], [mx + 28, my - 12]),
+    content: ellPts(mx, my - 10, 20, 10, 25, 155, 0, 12), smitten: ellPts(mx, my - 8, 16, 9, 25, 155, 0, 12),
+    shy: ellPts(mx - 4, my - 4, 12, 7, 25, 155, 0, 10),
+    unimpressed: [[mx - 18, my + 4], [mx + 16, my - 2]],
+    grumpy: ellPts(mx, my + 18, 30, 15, 205, 335, 0, 12), defeated: ellPts(mx, my + 20, 22, 9, 205, 335, 0, 12),
+    pout: ellPts(mx + 6, my + 10, 11, 6, 205, 335, 0, 10),
+    pleading: wave(mx, my + 4, 14, 4, 2), heartbroken: wave(mx, my + 6, 20, 6, 1.5), nervous: wave(mx, my, 20, 5, 2.5),
   };
   const thin = w("mouth") * 0.4;
   const grin = (hw, top, bot, cols, rows) => {                                           // white grin, tooth grid
@@ -872,11 +918,15 @@ function face(p, boil, o, fx, hy, look) {
   else if (expr === "surprised") p.poly(ellPts(mx, my, 12, 15, 0, 360, 0, 20), null, w("mouth") * 0.9);
   else if (expr === "relieved") p.poly(ellPts(mx, my, 7, 7, 0, 360, 0, 12), null, w("mouth") * 0.8);  // small exhale
   else if (expr === "shocked") p.poly(ellPts(mx, my + 6, 18, 28, 0, 360, 0, 20), INK, 0);             // huge open mouth
-  else if (expr === "excited" || expr === "laughing") {                                               // wide open grin
-    const r = expr === "laughing" ? 44 : 38;
+  else if (expr === "startled") p.poly(ellPts(mx, my + 2, 9, 12, 0, 360, 0, 16), INK, 0);          // a small round gasp
+  else if (expr === "terrified") p.poly(ellPts(mx, my + 6, 22, 26, 0, 360, 0, 20), INK, 0);          // trembling wide mouth
+  else if (expr === "sobbing") p.poly(ellPts(mx, my + 14, 28, 20, 180, 360, 0, 16), INK, 0);        // open, turned down
+  else if (expr === "grin" || expr === "cool" || expr === "cheeky_grin") grin(expr === "cool" ? 32 : 34, my - 18, my + 8, 4, 1); // toothy grin
+  else if (expr === "excited" || expr === "laughing" || expr === "giggle" || expr === "starstruck" || expr === "cheer") { // wide open grin
+    const r = { laughing: 44, excited: 38, starstruck: 34, giggle: 28, cheer: 32 }[expr];
     p.poly(ellPts(mx, my - 14, r, r * 0.9, 0, 180, 0, 16), INK, 0);
     p.poly(ellPts(mx, my - 14 + r * 0.85, r * 0.45, r * 0.3, 180, 360, 0, 10), "#e05a6a", 0);        // tongue
-  } else if (expr === "furious") {                                                                  // gritted teeth
+  } else if (expr === "furious" || expr === "gritted") {                                           // gritted teeth
     p.poly([[mx - 26, my - 10], [mx + 26, my - 10], [mx + 26, my + 10], [mx - 26, my + 10]], "#ffffff", w("mouth") * 0.8);
     p.stroke([[mx - 24, my], [mx + 24, my]], thin);
     for (const d of [-13, 0, 13]) p.stroke([[mx + d, my - 10], [mx + d, my + 10]], thin);

@@ -194,6 +194,51 @@
       "title": "ItemShape",
       "type": "object"
     },
+    "PieceLabel": {
+      "additionalProperties": false,
+      "description": "text drawn on a box piece: on its front face (a sign, a screen, a door plate), or across its top when the box is\na flat decal (a floor marking). The text is scaled down to fit the face; a plate is a filled, inked backing.",
+      "properties": {
+        "color": {
+          "default": "#1c1a1a",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Color",
+          "type": "string"
+        },
+        "plate": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "a backing colour behind the text; none: bare lettering",
+          "title": "Plate"
+        },
+        "size": {
+          "default": 0.3,
+          "description": "text height, world units",
+          "exclusiveMinimum": 0,
+          "maximum": 3,
+          "title": "Size",
+          "type": "number"
+        },
+        "text": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "PieceLabel",
+      "type": "object"
+    },
     "SetPiece": {
       "additionalProperties": false,
       "description": "one primitive of a custom set, in world units: actors stand on y = 0, z = 0, x in -2..2; the back wall of an\nindoor set is at z -2.6. Anything across the stage (|x| < 2.2) must sit behind z -1, nothing forward of z 0.6\n(the engine checks this stage clearance when it builds the set).",
@@ -226,6 +271,18 @@
           "pattern": "^#[0-9a-fA-F]{6}$",
           "title": "Color",
           "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PieceLabel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "text on a box: a sign, a screen readout, a floor marking"
         },
         "outline": {
           "default": true,
@@ -260,7 +317,8 @@
                 "planks",
                 "tiles",
                 "marble",
-                "stone"
+                "stone",
+                "strata"
               ],
               "type": "string"
             },
@@ -269,7 +327,7 @@
             }
           ],
           "default": null,
-          "description": "a surface pattern in the piece's colour (bricks, planks, tiles, marble, stone); none: a flat marker fill",
+          "description": "a surface pattern in the piece's colour (bricks, planks, tiles, marble, stone, strata: soil layers in fixed earth colours); none: a flat marker fill",
           "title": "Texture"
         }
       },

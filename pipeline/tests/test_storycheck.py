@@ -241,6 +241,19 @@ def test_staging_report(tmp_path):
     assert r["ok"] and not any("no mood word" in w["message"] for w in r["warnings"])
 
 
+def test_staging_wants_reactions_and_props(tmp_path):
+    from pipeline.scribble.storycheck import staging
+    from pipeline.scribble.io import load_series
+    setup(tmp_path, "# T\n\nBob sat.\n")
+    s = load_series(tmp_path / "database" / "storage" / "demo" / "series.json")
+    bare = "# T\n\n@cast bob\n" + "Bob sat down.\n" * 8
+    msgs = [w["message"] for w in staging(bare, s, tmp_path, "part-01")]
+    assert any("0 reaction actions" in m for m in msgs) and any("no @hold or @item" in m for m in msgs)
+    rich = bare.replace("Bob sat down.\n", "@do bob: shock-jump, bob: double-take\n@hold bob: shovel\nBob sat down.\n", 2)
+    msgs = [w["message"] for w in staging(rich, s, tmp_path, "part-01")]
+    assert not any("reaction actions" in m or "no @hold or @item" in m for m in msgs)
+
+
 def test_spoken_sign_off_warns(tmp_path):
     from pipeline.scribble.storycheck import spoken_sign_off
     pdir = setup(tmp_path, "# T\n\nBob met Amy.\nPart two is on my profile.\n")

@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import ActionPreview from '../components/ActionPreview.vue'
 import { allCreatures } from '../lib/creatures'
 import { propOptions } from '../lib/props'
+import { EXPRESSIONS } from '../lib/expressions'
 import { SLOT_LABEL, SLOTS, wardrobeOptions } from '../lib/wardrobe'
 import { useApi } from '../composables/useApi'
 
@@ -86,8 +87,7 @@ const DIRECTIVES: Directive[] = [
       'Only a creature can chase. The creature and its targets must all be in @cast. A @do for the creature on a line wins for that line.'],
     example: '@chase rex: fred, amy' },
   { id: 'face', syntax: '@face <cast>: <expression>', what: 'Sets someone’s face for the next spoken line only.',
-    rules: ['Faces: neutral, happy, sad, angry, surprised, sleepy, cheeky, exhausted, worried, dead, '
-      + 'smug, proud, love, excited, relieved, laughing, wink, furious, annoyed, disgusted, crying, scared, embarrassed, jealous, guilty, confused, thinking, suspicious, shocked, deadpan, bored, facepalm_ready, dizzy, drunk, knocked_out, evil, crazy, blank, sick, determined.',
+    rules: ['Faces: ' + EXPRESSIONS.join(', ') + '.',
       'Often you don’t need it: feeling words in the line (angry, laughed, sobbed, gasped…) change the face by themselves, right on that word.',
       'Use @face when the line has no feeling word but the moment does.'],
     example: '@face caligula: angry\nCaligula stomped his little boots.' },

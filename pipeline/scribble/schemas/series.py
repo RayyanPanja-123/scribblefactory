@@ -72,8 +72,16 @@ class Style(Strict):
 FRAME_SIZE = {"9:16": (1080, 1920), "16:9": (1920, 1080)}  # aspect -> (width, height) px
 
 
-Expression = Literal["neutral", "happy", "cheer", "sad", "angry", "surprised", "sleepy", "cheeky", "exhausted", "worried", "dead",
-                     "smug", "proud", "love", "excited", "relieved", "laughing", "wink", "furious", "annoyed", "disgusted", "crying", "scared", "embarrassed", "jealous", "guilty", "confused", "thinking", "suspicious", "shocked", "deadpan", "bored", "facepalm_ready", "dizzy", "drunk", "knocked_out", "evil", "crazy", "blank", "sick", "determined"]
+Expression = Literal[
+    "neutral", "happy", "grin", "cheer", "laughing", "giggle", "excited", "proud",
+    "smug", "smirk", "cool", "cheeky", "cheeky_grin", "wink", "love", "smitten",
+    "starstruck", "content", "relieved", "sad", "crying", "sobbing", "heartbroken", "pleading",
+    "pout", "worried", "nervous", "scared", "terrified", "guilty", "embarrassed", "shy",
+    "surprised", "startled", "shocked", "angry", "furious", "gritted", "grumpy", "annoyed",
+    "unimpressed", "jealous", "disgusted", "sick", "evil", "sly", "crazy", "suspicious",
+    "confused", "thinking", "determined", "deadpan", "bored", "sleepy", "exhausted", "defeated",
+    "facepalm_ready", "dizzy", "drunk", "knocked_out", "dead", "blank",
+]
 
 
 # --- wardrobe: clothing, hair and cosmetics, one item per slot (engine/page/wardrobe.js) ---

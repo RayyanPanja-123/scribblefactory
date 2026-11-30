@@ -94,7 +94,16 @@ Point3 = tuple[float, float, float]
 
 
 # surface patterns a piece can carry (engine/page/world.js TEXTURES); each is drawn in the piece's colour
-PieceTexture = Literal["bricks", "planks", "tiles", "marble", "stone"]
+PieceTexture = Literal["bricks", "planks", "tiles", "marble", "stone", "strata"]
+
+
+class PieceLabel(Strict):
+    """text drawn on a box piece: on its front face (a sign, a screen, a door plate), or across its top when the box is
+    a flat decal (a floor marking). The text is scaled down to fit the face; a plate is a filled, inked backing."""
+    text: str = Field(min_length=1, max_length=40)
+    color: HexColor = "#1c1a1a"
+    size: float = Field(default=0.3, gt=0, le=3, description="text height, world units")
+    plate: HexColor | None = Field(default=None, description="a backing colour behind the text; none: bare lettering")
 
 
 class SetPiece(Strict):
@@ -110,14 +119,18 @@ class SetPiece(Strict):
     backdrop: bool = Field(default=False, description="scenery that is never hidden behind an actor (walls, far hills)")
     outline: bool = True
     texture: PieceTexture | None = Field(default=None, description="a surface pattern in the piece's colour (bricks, "
-                                                                   "planks, tiles, marble, stone); none: a flat marker fill")
+                                                                   "planks, tiles, marble, stone, strata: soil layers "
+                                                                   "in fixed earth colours); none: a flat marker fill")
+    label: PieceLabel | None = Field(default=None, description="text on a box: a sign, a screen readout, a floor marking")
 
     @model_serializer(mode="wrap")
     def _omit_texture(self, handler):
-        return omit_defaults(handler(self), type(self), ("texture",))
+        return omit_defaults(handler(self), type(self), ("texture", "label"))
 
     @model_validator(mode="after")
     def _fits(self):
+        if self.label and self.shape != "box":
+            raise ValueError("label: only a box can carry text")
         need = {"box": 3, "cyl": 3, "ball": 1, "mound": 2}[self.shape]
         if len(self.size) != need:
             raise ValueError(f"{self.shape} takes {need} size value{'s' if need > 1 else ''}")
@@ -314,6 +327,22 @@ class SetLight(Strict):
     strength: float = Field(default=0.5, gt=0, le=1, description="peak opacity of the glow")
 
 
+class SetShaft(Strict):
+    """a slanted beam of light from a window or lamp down to the floor: a soft additive strip with a pool where it
+    lands (no light objects). at is where it starts (y = the window's height); it reaches the floor."""
+    at: Point3 = Field(description="where the beam starts [x, y, z]; y is above the floor")
+    color: HexColor = "#fff0c2"
+    width: float = Field(default=0.8, gt=0, le=10, description="world units at the top; it widens toward the floor")
+    angle: float = Field(default=25, ge=-60, le=60, description="degrees the beam leans toward +x on its way down")
+    strength: float = Field(default=0.3, gt=0, le=1, description="peak opacity")
+
+    @model_validator(mode="after")
+    def _above_floor(self):
+        if self.at[1] <= 0:
+            raise ValueError("shaft: at[1] must be above the floor")
+        return self
+
+
 class CustomSet(Strict):
     id: Slug = Field(description="the name used in @set")  # checked: _not_builtin
     name: str = Field(min_length=1, max_length=40)
@@ -331,13 +360,18 @@ class CustomSet(Strict):
                                                          "ripples, reflections); none: when the floor colour reads blue")
     lights: list[SetLight] = Field(default=[], max_length=12, description="floor light pools: where the set's torches, "
                                                                           "windows and fires throw light")
+    shafts: list[SetShaft] = Field(default=[], max_length=8, description="slanted light beams from windows and lamps")
+    cutaway: float | None = Field(default=None, gt=0, le=30, description="a cross-section set: the ground ends at the "
+                                                                         "stage's front edge and shows its soil layers this "
+                                                                         "many units deep (pieces wholly below y 0 may sit "
+                                                                         "anywhere: tunnels, pipes, a room under the street)")
     trail: Trail | None = Field(default=None, description="stairs or a slope a character can `@do climb` (draw the "
                                                          "steps as pieces; walk in front of them, z in front of the "
                                                          "steps' face); none: nothing to climb here")
 
     @model_serializer(mode="wrap")
     def _omit_water(self, handler):
-        return omit_defaults(handler(self), type(self), ("water", "trail", "lights"))
+        return omit_defaults(handler(self), type(self), ("water", "trail", "lights", "shafts", "cutaway"))
 
     @model_validator(mode="after")
     def _water_outdoor(self):

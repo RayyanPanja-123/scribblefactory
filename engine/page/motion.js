@@ -204,6 +204,12 @@ export function fovPunch(shot, ts) {
   return pushPunch(shot, ts) + snapZoom(shot, ts);
 }
 
+/** depth-of-field blur radius in px for a shot of frame height h (style.js camera.dof): 0 = sharp (wides, no subject) */
+export function dofBlur(shot, h) {
+  const D = STYLE.camera.dof;
+  return D && shot.actors.length ? Math.round((D.px[shot.camera.angle] ?? 0) * (h / 1920) * 10) / 10 : 0;
+}
+
 /** snap-zoom of a reaction shot (style.js camera.life.snap): -zoom degrees of fov, reached over `dur` s on easeOutBack
  *  (overshoots, settles), when an actor does one of the snap actions; 0 otherwise */
 export function snapZoom(shot, ts) {
@@ -276,4 +282,21 @@ export function moodLook(shots, i, kf) {
   const out = {};
   for (const key of Object.keys(MOOD0)) out[key] = key === "tint" ? cur.tint.map((v, j) => from.tint[j] + (v - from.tint[j]) * k) : from[key] + (cur[key] - from[key]) * k;
   return out;
+}
+
+/** a cutaway set's slice (set JSON `cutaway` = earth depth): the camera that frames it whole in one shot: street above,
+ *  soil, the tunnel and the rooms at its ends. x span = everything wholly underground (boxes) plus a margin; y span = the
+ *  earth's floor to the tallest piece. Returns { cx, cy, d }: centre x / y and the distance in front of the slice. Pure. */
+export function sliceFraming(spec, fovDeg, aspect) {
+  const C = STYLE.camera.cutaway;
+  let lo = Infinity, hi = -Infinity, top = 0;
+  for (const p of spec.pieces || []) {
+    const [w, h] = p.shape === "box" ? [p.size[0] / 2, p.size[1] / 2] : p.shape === "cyl" ? [p.size[1], p.size[2] / 2] : [p.size[0], p.size[0]];
+    top = Math.max(top, p.at[1] + h);
+    if (p.shape === "box" && p.at[1] + h < -0.05) { lo = Math.min(lo, p.at[0] - w); hi = Math.max(hi, p.at[0] + w); }
+  }
+  if (lo > hi) { lo = -3; hi = 3; }
+  const tan = Math.tan((fovDeg * Math.PI) / 360), tall = top + spec.cutaway;
+  return { cx: (lo + hi) / 2, cy: (top - spec.cutaway) / 2,
+    d: Math.max((hi - lo + 2 * C.margin) / (2 * tan * aspect), (tall * (1 + C.margin / 10)) / (2 * tan)) };
 }

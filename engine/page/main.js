@@ -4,10 +4,10 @@ import * as THREE from "three";
 import { dolly, glide } from "./borrowed.js";
 import { BODY_W, CH, CW, FEET_Y, FIGURE_PX, HAT_TOP, HEAD_R, drawStickman, figurePx, hipPx, skeleton, smearsOf } from "./stickman.js";
 import { CRW, RIDE, creature, creatureAnchors, drawCreature, measure as creatureSize } from "./creatures.js";
-import { lookup, setLibrary } from "./library.js";
+import { find, lookup, setLibrary } from "./library.js";
 import { BUILTIN_WARDROBE } from "./wardrobe.js";
 import { DH, DOG_FEET, DW, barkAmount, drawDog, gallopPhase } from "./dog.js";
-import { attentionAt, flightU, isFlight, cameraProgress, isReactionClose, fovPunch, moodLook, noise1, popAt, shakeTriggers, speechEnv, trauma, gestureAmount, idleLife, lookTarget, gesturePlan, mouthCurve, mouthCycles, pointAmount, stressBob, waveAmount } from "./motion.js";
+import { sliceFraming, attentionAt, flightU, isFlight, cameraProgress, isReactionClose, dofBlur, fovPunch, moodLook, noise1, popAt, shakeTriggers, speechEnv, trauma, gestureAmount, idleLife, lookTarget, gesturePlan, mouthCurve, mouthCycles, pointAmount, stressBob, waveAmount } from "./motion.js";
 import { BUILTIN_ACTIONS, CARRIED_LIFT, GIVE, donDef, heightAt, wearOn, HELD_Z, HOLD_GAP, ITEM_REACH, LIE, REST, SIT, SIT_LAND, STAND_UP, actU, passBehind, poseMix, collapseAt, customPose, eatAt, gaitPhase, giveAt, handOf, heldPlace, itemSide,
   propsByShot, sideToward, staggerAt, withProp, zzzAt } from "./actions.js";
 import { HEAD_GROW, MOOD_EXPRESSION, extraLook, fitCrowd, moodAt, placeExtras } from "./extras.js";
@@ -129,6 +129,57 @@ function grade(mood) {
   gradeMat.uniforms.haze.value = mood.haze;
   gradeMat.uniforms.tint.value.set(...mood.tint);
   renderer.render(gradeScene, flatCam);
+}
+
+// depth of field (STYLE.camera.dof): the set alone is drawn to a half-float target with a depth texture, a full-frame quad
+// blurs it by distance from the subject's plane (golden-angle disk, a sharper sample never smears onto a blurrier
+// pixel), and the real render then draws that quad under the cast instead of the set. ponytail: set pieces nearer
+// than the cast are blurred and drawn under it; the hidden-behind-subject rule already clears most of them.
+const dofMat = new THREE.ShaderMaterial({
+  uniforms: { map: { value: null }, depth: { value: null }, px: { value: new THREE.Vector2() }, maxPx: { value: 0 },
+    focus: { value: 1 }, aperture: { value: 2 }, near: { value: 0.05 }, far: { value: 100 } },
+  defines: { TAPS: 24 },
+  vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+  fragmentShader: `uniform sampler2D map, depth; uniform vec2 px; uniform float maxPx, focus, aperture, near, far; varying vec2 vUv;
+    float dist(vec2 uv) { float z = texture2D(depth, uv).x * 2.0 - 1.0; return 2.0 * near * far / (far + near - z * (far - near)); }
+    float coc(vec2 uv) { return maxPx * clamp(aperture * abs(1.0 - focus / dist(uv)), 0.0, 1.0); }
+    void main() {
+      float c0 = coc(vUv);
+      vec4 sum = vec4(texture2D(map, vUv).rgb, 1.0);
+      for (int i = 0; i < TAPS; i++) {
+        float a = float(i) * 2.39996323, r = sqrt((float(i) + 0.5) / float(TAPS));
+        vec2 uv = vUv + vec2(cos(a), sin(a)) * r * c0 * px;
+        float w = clamp(coc(uv) / max(r * c0, 0.5), 0.0, 1.0);
+        sum += vec4(texture2D(map, uv).rgb * w, w);
+      }
+      gl_FragColor = linearToOutputTexel(vec4(sum.rgb / sum.a, 1.0));
+    }`,
+  depthTest: false, depthWrite: false,
+});
+const dofQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), dofMat);
+dofQuad.frustumCulled = false; dofQuad.renderOrder = -1;
+let dofRT = null;
+const dofType = () => (renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float")
+  ? THREE.HalfFloatType : THREE.UnsignedByteType);
+/** blur the set `group` (and the items tagged dofBack) by `maxPx` around the plane `focus` world units from the camera; returns an undo for the final render */
+function dofPass(group, maxPx, focus) {
+  if (dofRT?.width !== W || dofRT?.height !== H) {
+    dofRT?.depthTexture.dispose(); dofRT?.dispose();
+    dofRT = new THREE.WebGLRenderTarget(W, H, { type: dofType(), depthTexture: new THREE.DepthTexture(W, H) });
+  }
+  const keep = (c) => c === group || c.userData.dofBack; // the set and its sky / back / mid items blur; stage items and the cast stay sharp
+  const others = scene.children.filter((c) => !keep(c) && c.visible);
+  others.forEach((c) => { c.visible = false; });
+  renderer.setRenderTarget(dofRT); renderer.render(scene, camera); renderer.setRenderTarget(null);
+  others.forEach((c) => { c.visible = true; });
+  const D = STYLE.camera.dof, u = dofMat.uniforms;
+  if (dofMat.defines.TAPS !== D.taps) { dofMat.defines.TAPS = D.taps; dofMat.needsUpdate = true; }
+  u.map.value = dofRT.texture; u.depth.value = dofRT.depthTexture;
+  u.px.value.set(1 / W, 1 / H); u.maxPx.value = maxPx; u.focus.value = focus; u.aperture.value = D.aperture;
+  u.near.value = camera.near; u.far.value = camera.far;
+  const blurred = scene.children.filter((c) => keep(c) && c.visible);
+  blurred.forEach((c) => { c.visible = false; }); scene.add(dofQuad);
+  return () => blurred.forEach((c) => { c.visible = true; });
 }
 
 /** soft dark ellipse texture for contact shadows (radial gradient, no randomness) */
@@ -361,7 +412,13 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0) {
   // the camera creeps for the whole shot (speed >= 0.05), eased in and out; a reaction close-up holds first (motion.js);
   // an @cam hold doesn't move at all
   const k = shot.camera.speed * cameraProgress(shot, u);
-  switch (shot.camera.move) {
+  // a cutaway set: pull_out / crane_down is the reveal, from the framing to the whole slice (street, soil, tunnel, rooms)
+  const cut = find("sets", shot.set)?.cutaway && (shot.camera.move === "pull_out" || shot.camera.move === "crane_down");
+  if (cut) {
+    const S = sliceFraming(find("sets", shot.set), A.fov, W / H), t = cameraProgress(shot, u);
+    pos = pos.map((v, i) => lerp(v, [S.cx, S.cy, 0.5 + S.d][i], t)); look = look.map((v, i) => lerp(v, [S.cx, S.cy, 0.5][i], t));
+  }
+  else switch (shot.camera.move) {
     case "push_in": ({ pos, look } = dolly(pos, look, 1 - M.push * k)); break;
     case "pull_out": ({ pos, look } = dolly(pos, look, 1 + M.pull * k)); break;
     case "truck_left": pos[0] -= M.truck * k; look[0] -= M.truck * k; break;
@@ -753,7 +810,15 @@ function drawShot(shot, n) {
   drawFog(layers, t, shift);
   drawDust(t, layers);
   drawBackWeather(layers, t);
+  const blur = dofBlur(shot, H);
+  let undoDof = null;
+  if (blur) {
+    camera.updateMatrixWorld();
+    const [sx, sz] = place(subject), ahead = camera.getWorldDirection(new THREE.Vector3());
+    undoDof = dofPass(group, blur, new THREE.Vector3(sx, FIG_H * 0.6, sz).sub(camera.position).dot(ahead));
+  }
   renderer.render(scene, camera);
+  undoDof?.(); // the set group is cached across frames: show it again (the item cards are rebuilt each frame)
   const weather = drawWeather(shot, layers, n, t, place);
   grade(moodLook(data.story.shots, shotIdx.get(shot.id), kf));
   const travel = shot.travel ? { travel: `${shot.travel.speed} u/s ${dir < 0 ? "left" : "right"}, shift ${shift.toFixed(2)}`
@@ -1178,6 +1243,7 @@ function drawItems(shot, n, u, shift, sky = null) {
     // picked up: gone from the swap on; dropped: there from the swap on
     const by = shot.actors.find((a) => a.item === it.id && (a.action === "pickup" || a.action === "drop"));
     c.root.visible = !by || (by.action === "pickup" ? actU(by, u) < GIVE.swap : actU(by, u) >= GIVE.swap);
+    c.root.userData.dofBack = it.layer !== "stage"; // dofPass: scenery blurs with the set
     scene.add(c.root);
     info.push(`${it.id} ${it.object}${st ? ` ${st}` : ""} x ${c.root.position.x.toFixed(2)}`);
   }

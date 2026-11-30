@@ -1,0 +1,6909 @@
+{
+ "schema_version": 1,
+ "actions": [
+  {
+   "id": "shock-jump",
+   "name": "Shock Jump",
+   "use_for": "a character is startled: a flinch, then arms fly up; for a jump scare or a sudden reveal (pair with @face surprised or shocked)",
+   "duration": 0.8,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.08,
+     "arms": [
+      [
+       -24.0,
+       38.0
+      ],
+      [
+       24.0,
+       -38.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      52.0,
+      52.0
+     ],
+     "lean": 6.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.24,
+     "arms": [
+      [
+       -152.0,
+       -12.0
+      ],
+      [
+       152.0,
+       12.0
+      ]
+     ],
+     "legs": [
+      -4.0,
+      4.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": -9.0,
+     "ease": "back-out",
+     "snap": true
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -124.0,
+       -26.0
+      ],
+      [
+       124.0,
+       26.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      12.0,
+      12.0
+     ],
+     "lean": -5.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -120.0,
+       -30.0
+      ],
+      [
+       120.0,
+       30.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      14.0,
+      14.0
+     ],
+     "lean": -4.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "double-take",
+   "name": "Double Take",
+   "use_for": "a character glances at something, then whips back in disbelief: the second look lands the joke (pair with @face surprised or shocked)",
+   "duration": 1.3,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.14,
+     "arms": [
+      [
+       -20.0,
+       0.0
+      ],
+      [
+       20.0,
+       0.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 6.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       -14.0,
+       0.0
+      ],
+      [
+       14.0,
+       0.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 1.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.38,
+     "arms": [
+      [
+       -14.0,
+       0.0
+      ],
+      [
+       14.0,
+       0.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 1.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.52,
+     "arms": [
+      [
+       -72.0,
+       -30.0
+      ],
+      [
+       72.0,
+       30.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      10.0
+     ],
+     "knees": [
+      22.0,
+      22.0
+     ],
+     "lean": -15.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 0.8,
+     "arms": [
+      [
+       -124.0,
+       -24.0
+      ],
+      [
+       124.0,
+       24.0
+      ]
+     ],
+     "legs": [
+      -12.0,
+      12.0
+     ],
+     "knees": [
+      12.0,
+      12.0
+     ],
+     "lean": -11.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -124.0,
+       -24.0
+      ],
+      [
+       124.0,
+       24.0
+      ]
+     ],
+     "legs": [
+      -12.0,
+      12.0
+     ],
+     "knees": [
+      12.0,
+      12.0
+     ],
+     "lean": -11.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "facepalm",
+   "name": "Facepalm",
+   "use_for": "a character is exasperated by someone's stupidity: a hand slaps the face, the head bows and it is held (pair with @face facepalm_ready)",
+   "duration": 1.4,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       100.0,
+       40.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 3.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.45,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       152.0,
+       64.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 8.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 0.75,
+     "arms": [
+      [
+       -12.0,
+       6.0
+      ],
+      [
+       152.0,
+       64.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      8.0,
+      8.0
+     ],
+     "lean": 12.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -12.0,
+       6.0
+      ],
+      [
+       152.0,
+       64.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      10.0,
+      10.0
+     ],
+     "lean": 13.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "sigh-slump",
+   "name": "Sigh Slump",
+   "use_for": "a character deflates with a long sigh: bad news, defeat, giving up; shoulders drop, knees sag and the pose is held",
+   "duration": 1.6,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       -32.0,
+       0.0
+      ],
+      [
+       32.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": -4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.65,
+     "arms": [
+      [
+       -4.0,
+       0.0
+      ],
+      [
+       4.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      36.0,
+      36.0
+     ],
+     "lean": 10.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -2.0,
+       0.0
+      ],
+      [
+       2.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      40.0,
+      40.0
+     ],
+     "lean": 12.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "smug-nod",
+   "name": "Smug Nod",
+   "use_for": "a character is pleased with themselves: hand on hip, leaning back and nodding slowly (pair with @face smug)",
+   "duration": 1.8,
+   "loop": true,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -42.0,
+       98.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      8.0
+     ],
+     "lean": -4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       -42.0,
+       98.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      8.0
+     ],
+     "lean": -10.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -42.0,
+       98.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      8.0
+     ],
+     "lean": -4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.75,
+     "arms": [
+      [
+       -42.0,
+       98.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      8.0
+     ],
+     "lean": -10.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "nervous-fidget",
+   "name": "Nervous Fidget",
+   "use_for": "a character squirms, wrings their hands and shifts their weight while worried, guilty or caught out (pair with @face worried)",
+   "duration": 1.4,
+   "loop": true,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -20.0,
+       62.0
+      ],
+      [
+       20.0,
+       -62.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      6.0
+     ],
+     "knees": [
+      6.0,
+      0.0
+     ],
+     "lean": 2.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       -26.0,
+       74.0
+      ],
+      [
+       26.0,
+       -74.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": -1.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -20.0,
+       58.0
+      ],
+      [
+       20.0,
+       -58.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      6.0
+     ],
+     "lean": -2.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.75,
+     "arms": [
+      [
+       -26.0,
+       70.0
+      ],
+      [
+       26.0,
+       -70.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 1.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "lean-in",
+   "name": "Lean In",
+   "use_for": "a character leans toward someone to listen closely, whisper or take a secret; holds the lean",
+   "duration": 0.9,
+   "loop": false,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       16.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.2,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       20.0,
+       30.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": -3.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.55,
+     "arms": [
+      [
+       -14.0,
+       20.0
+      ],
+      [
+       40.0,
+       95.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      10.0
+     ],
+     "knees": [
+      10.0,
+      12.0
+     ],
+     "lean": 21.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -14.0,
+       20.0
+      ],
+      [
+       44.0,
+       96.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      10.0
+     ],
+     "knees": [
+      12.0,
+      12.0
+     ],
+     "lean": 19.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "point-quick",
+   "name": "Point Quick",
+   "use_for": "a sharp accusing or you-there point that snaps out and holds: a punchline jab",
+   "duration": 0.8,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.1,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       40.0,
+       70.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": -4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.24,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       98.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 5.0,
+     "ease": "back-out",
+     "snap": true
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       98.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 4.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "sneak",
+   "name": "Sneak",
+   "use_for": "tiptoeing past someone, creeping in to steal, a guard making sure nobody hears",
+   "duration": 1.4,
+   "loop": true,
+   "facing": "side",
+   "move": 0.45,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -20.0,
+       40.0
+      ],
+      [
+       38.0,
+       100.0
+      ]
+     ],
+     "legs": [
+      -22.0,
+      24.0
+     ],
+     "knees": [
+      30.0,
+      62.0
+     ],
+     "lean": 18.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       -8.0,
+       40.0
+      ],
+      [
+       28.0,
+       100.0
+      ]
+     ],
+     "legs": [
+      24.0,
+      -22.0
+     ],
+     "knees": [
+      62.0,
+      30.0
+     ],
+     "lean": 18.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -20.0,
+       40.0
+      ],
+      [
+       38.0,
+       100.0
+      ]
+     ],
+     "legs": [
+      -22.0,
+      24.0
+     ],
+     "knees": [
+      30.0,
+      62.0
+     ],
+     "lean": 18.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.75,
+     "arms": [
+      [
+       -8.0,
+       40.0
+      ],
+      [
+       28.0,
+       100.0
+      ]
+     ],
+     "legs": [
+      24.0,
+      -22.0
+     ],
+     "knees": [
+      62.0,
+      30.0
+     ],
+     "lean": 18.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "back-away",
+   "name": "Back Away",
+   "use_for": "walking backward with palms raised, giving ground to a threat (pair with @face scared)",
+   "duration": 1.2,
+   "loop": true,
+   "facing": "side",
+   "move": -0.5,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -70.0,
+       30.0
+      ],
+      [
+       80.0,
+       40.0
+      ]
+     ],
+     "legs": [
+      14.0,
+      -12.0
+     ],
+     "knees": [
+      10.0,
+      28.0
+     ],
+     "lean": -4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       -70.0,
+       30.0
+      ],
+      [
+       80.0,
+       40.0
+      ]
+     ],
+     "legs": [
+      -12.0,
+      14.0
+     ],
+     "knees": [
+      28.0,
+      10.0
+     ],
+     "lean": -4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -70.0,
+       30.0
+      ],
+      [
+       80.0,
+       40.0
+      ]
+     ],
+     "legs": [
+      14.0,
+      -12.0
+     ],
+     "knees": [
+      10.0,
+      28.0
+     ],
+     "lean": -4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.75,
+     "arms": [
+      [
+       -70.0,
+       30.0
+      ],
+      [
+       80.0,
+       40.0
+      ]
+     ],
+     "legs": [
+      -12.0,
+      14.0
+     ],
+     "knees": [
+      28.0,
+      10.0
+     ],
+     "lean": -4.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "march",
+   "name": "March",
+   "use_for": "soldiers, guards or a parade: stiff high knees, arms swinging in step",
+   "duration": 1.0,
+   "loop": true,
+   "facing": "side",
+   "move": 0.9,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       50.0,
+       8.0
+      ],
+      [
+       -40.0,
+       4.0
+      ]
+     ],
+     "legs": [
+      -34.0,
+      34.0
+     ],
+     "knees": [
+      0.0,
+      42.0
+     ],
+     "lean": -2.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -40.0,
+       8.0
+      ],
+      [
+       50.0,
+       4.0
+      ]
+     ],
+     "legs": [
+      34.0,
+      -34.0
+     ],
+     "knees": [
+      42.0,
+      0.0
+     ],
+     "lean": -2.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "strut",
+   "name": "Strut",
+   "use_for": "a cocky, swaggering walk: chest out, big arm swing (pair with @face smug)",
+   "duration": 1.1,
+   "loop": true,
+   "facing": "side",
+   "move": 0.8,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -34.0,
+       12.0
+      ],
+      [
+       40.0,
+       26.0
+      ]
+     ],
+     "legs": [
+      -26.0,
+      26.0
+     ],
+     "knees": [
+      0.0,
+      20.0
+     ],
+     "lean": -7.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       34.0,
+       12.0
+      ],
+      [
+       -30.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      26.0,
+      -26.0
+     ],
+     "knees": [
+      20.0,
+      0.0
+     ],
+     "lean": -7.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "limp",
+   "name": "Limp",
+   "use_for": "an injured, exhausted or beaten character dragging one leg",
+   "duration": 1.5,
+   "loop": true,
+   "facing": "side",
+   "move": 0.35,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -10.0,
+       20.0
+      ],
+      [
+       16.0,
+       30.0
+      ]
+     ],
+     "legs": [
+      -14.0,
+      12.0
+     ],
+     "knees": [
+      6.0,
+      60.0
+     ],
+     "lean": 9.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -18.0,
+       20.0
+      ],
+      [
+       6.0,
+       30.0
+      ]
+     ],
+     "legs": [
+      12.0,
+      4.0
+     ],
+     "knees": [
+      30.0,
+      6.0
+     ],
+     "lean": 14.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -10.0,
+       20.0
+      ],
+      [
+       16.0,
+       30.0
+      ]
+     ],
+     "legs": [
+      -14.0,
+      12.0
+     ],
+     "knees": [
+      6.0,
+      60.0
+     ],
+     "lean": 9.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "run-away",
+   "name": "Run Away",
+   "use_for": "fleeing in a panic, arms flailing: escape, a chase, a thief caught",
+   "duration": 0.6,
+   "loop": true,
+   "facing": "side",
+   "move": 2.2,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -150.0,
+       20.0
+      ],
+      [
+       140.0,
+       25.0
+      ]
+     ],
+     "legs": [
+      -48.0,
+      48.0
+     ],
+     "knees": [
+      20.0,
+      90.0
+     ],
+     "lean": 12.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -120.0,
+       10.0
+      ],
+      [
+       170.0,
+       15.0
+      ]
+     ],
+     "legs": [
+      48.0,
+      -48.0
+     ],
+     "knees": [
+      90.0,
+      20.0
+     ],
+     "lean": 12.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "moonwalk",
+   "name": "Moonwalk",
+   "use_for": "gliding backward with style; showing off, a victory dance, a smooth getaway",
+   "duration": 1.0,
+   "loop": true,
+   "facing": "side",
+   "move": -0.8,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       10.0,
+       12.0
+      ],
+      [
+       20.0,
+       30.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      14.0
+     ],
+     "knees": [
+      0.0,
+      24.0
+     ],
+     "lean": -3.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       20.0,
+       12.0
+      ],
+      [
+       10.0,
+       30.0
+      ]
+     ],
+     "legs": [
+      14.0,
+      -10.0
+     ],
+     "knees": [
+      24.0,
+      0.0
+     ],
+     "lean": -3.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "skip",
+   "name": "Skip",
+   "use_for": "a happy, carefree skip: good news, joy, a kid",
+   "duration": 0.7,
+   "loop": true,
+   "facing": "side",
+   "move": 1.1,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -60.0,
+       20.0
+      ],
+      [
+       70.0,
+       30.0
+      ]
+     ],
+     "legs": [
+      -30.0,
+      40.0
+     ],
+     "knees": [
+      10.0,
+      70.0
+     ],
+     "lean": 3.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       50.0,
+       20.0
+      ],
+      [
+       -50.0,
+       30.0
+      ]
+     ],
+     "legs": [
+      40.0,
+      -30.0
+     ],
+     "knees": [
+      70.0,
+      10.0
+     ],
+     "lean": 3.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "crawl",
+   "name": "Crawl",
+   "use_for": "crawling through a tunnel, vent or under a fence; an injured character dragging forward (needs a low camera)",
+   "duration": 1.6,
+   "loop": true,
+   "facing": "side",
+   "move": 0.4,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       40.0,
+       0.0
+      ],
+      [
+       100.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      60.0,
+      80.0
+     ],
+     "knees": [
+      130.0,
+      110.0
+     ],
+     "lean": 50.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       48.0,
+       0.0
+      ],
+      [
+       100.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      60.0,
+      80.0
+     ],
+     "knees": [
+      130.0,
+      110.0
+     ],
+     "lean": 50.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       100.0,
+       0.0
+      ],
+      [
+       40.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      80.0,
+      60.0
+     ],
+     "knees": [
+      110.0,
+      130.0
+     ],
+     "lean": 50.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.75,
+     "arms": [
+      [
+       100.0,
+       0.0
+      ],
+      [
+       48.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      80.0,
+      60.0
+     ],
+     "knees": [
+      110.0,
+      130.0
+     ],
+     "lean": 50.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "haul-sack",
+   "name": "Haul Sack",
+   "use_for": "lugging a heavy bag, loot, a body or crate on the shoulder",
+   "duration": 1.3,
+   "loop": true,
+   "facing": "side",
+   "move": 0.5,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -30.0,
+       140.0
+      ],
+      [
+       70.0,
+       140.0
+      ]
+     ],
+     "legs": [
+      -18.0,
+      18.0
+     ],
+     "knees": [
+      6.0,
+      30.0
+     ],
+     "lean": 14.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -30.0,
+       145.0
+      ],
+      [
+       70.0,
+       140.0
+      ]
+     ],
+     "legs": [
+      18.0,
+      -18.0
+     ],
+     "knees": [
+      30.0,
+      6.0
+     ],
+     "lean": 14.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "dig",
+   "name": "Dig",
+   "use_for": "digging with a shovel or pickaxe: a tunnel, a grave, buried treasure",
+   "duration": 1.1,
+   "loop": true,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       50.0,
+       10.0
+      ],
+      [
+       62.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      12.0
+     ],
+     "knees": [
+      10.0,
+      36.0
+     ],
+     "lean": 12.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.35,
+     "arms": [
+      [
+       130.0,
+       30.0
+      ],
+      [
+       120.0,
+       40.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      10.0
+     ],
+     "knees": [
+      8.0,
+      28.0
+     ],
+     "lean": -6.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.6,
+     "arms": [
+      [
+       46.0,
+       14.0
+      ],
+      [
+       70.0,
+       22.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      14.0
+     ],
+     "knees": [
+      12.0,
+      50.0
+     ],
+     "lean": 26.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 0.85,
+     "arms": [
+      [
+       30.0,
+       20.0
+      ],
+      [
+       54.0,
+       30.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      14.0
+     ],
+     "knees": [
+      16.0,
+      56.0
+     ],
+     "lean": 30.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       50.0,
+       10.0
+      ],
+      [
+       62.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      12.0
+     ],
+     "knees": [
+      10.0,
+      36.0
+     ],
+     "lean": 12.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "throw",
+   "name": "Throw",
+   "use_for": "throwing something overhand: a ball, a rock, a punch of paper, a coin",
+   "duration": 0.9,
+   "loop": false,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       16.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      10.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       30.0,
+       20.0
+      ],
+      [
+       -40.0,
+       70.0
+      ]
+     ],
+     "legs": [
+      -18.0,
+      22.0
+     ],
+     "knees": [
+      0.0,
+      24.0
+     ],
+     "lean": -14.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.55,
+     "arms": [
+      [
+       30.0,
+       15.0
+      ],
+      [
+       150.0,
+       10.0
+      ]
+     ],
+     "legs": [
+      -24.0,
+      30.0
+     ],
+     "knees": [
+      0.0,
+      20.0
+     ],
+     "lean": 18.0,
+     "ease": "back-out",
+     "snap": true
+    },
+    {
+     "t": 0.8,
+     "arms": [
+      [
+       10.0,
+       20.0
+      ],
+      [
+       60.0,
+       30.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      14.0
+     ],
+     "knees": [
+      0.0,
+      10.0
+     ],
+     "lean": 8.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       16.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      10.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "punch",
+   "name": "Punch",
+   "use_for": "a punch or a bar-fight swing; pair with an aimed reaction on the victim",
+   "duration": 0.7,
+   "loop": false,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -30.0,
+       100.0
+      ],
+      [
+       20.0,
+       100.0
+      ]
+     ],
+     "legs": [
+      -16.0,
+      16.0
+     ],
+     "knees": [
+      10.0,
+      20.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       -40.0,
+       120.0
+      ],
+      [
+       10.0,
+       130.0
+      ]
+     ],
+     "legs": [
+      -20.0,
+      24.0
+     ],
+     "knees": [
+      10.0,
+      30.0
+     ],
+     "lean": -8.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.45,
+     "arms": [
+      [
+       -50.0,
+       100.0
+      ],
+      [
+       92.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -20.0,
+      28.0
+     ],
+     "knees": [
+      0.0,
+      40.0
+     ],
+     "lean": 16.0,
+     "ease": "back-out",
+     "snap": true
+    },
+    {
+     "t": 0.7,
+     "arms": [
+      [
+       -30.0,
+       100.0
+      ],
+      [
+       92.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -18.0,
+      26.0
+     ],
+     "knees": [
+      0.0,
+      36.0
+     ],
+     "lean": 14.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -30.0,
+       100.0
+      ],
+      [
+       20.0,
+       100.0
+      ]
+     ],
+     "legs": [
+      -16.0,
+      16.0
+     ],
+     "knees": [
+      10.0,
+      20.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "kick",
+   "name": "Kick",
+   "use_for": "a kick: a door, a ball, a dispute",
+   "duration": 0.8,
+   "loop": false,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       16.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       -50.0,
+       30.0
+      ],
+      [
+       50.0,
+       40.0
+      ]
+     ],
+     "legs": [
+      -20.0,
+      -30.0
+     ],
+     "knees": [
+      0.0,
+      60.0
+     ],
+     "lean": -6.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.55,
+     "arms": [
+      [
+       -70.0,
+       20.0
+      ],
+      [
+       70.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -18.0,
+      78.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": -16.0,
+     "ease": "back-out",
+     "snap": true
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       16.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "swing-hammer",
+   "name": "Swing Hammer",
+   "use_for": "smashing something with a hammer, a mallet or a sledgehammer: breaking a wall or a vault",
+   "duration": 1.2,
+   "loop": true,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       60.0,
+       20.0
+      ],
+      [
+       70.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      10.0
+     ],
+     "knees": [
+      4.0,
+      12.0
+     ],
+     "lean": 6.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.35,
+     "arms": [
+      [
+       160.0,
+       60.0
+      ],
+      [
+       170.0,
+       70.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      12.0
+     ],
+     "knees": [
+      0.0,
+      10.0
+     ],
+     "lean": -10.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.55,
+     "arms": [
+      [
+       50.0,
+       10.0
+      ],
+      [
+       60.0,
+       14.0
+      ]
+     ],
+     "legs": [
+      -12.0,
+      14.0
+     ],
+     "knees": [
+      10.0,
+      24.0
+     ],
+     "lean": 30.0,
+     "ease": "back-out",
+     "snap": true
+    },
+    {
+     "t": 0.8,
+     "arms": [
+      [
+       50.0,
+       10.0
+      ],
+      [
+       60.0,
+       14.0
+      ]
+     ],
+     "legs": [
+      -12.0,
+      14.0
+     ],
+     "knees": [
+      10.0,
+      24.0
+     ],
+     "lean": 28.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       60.0,
+       20.0
+      ],
+      [
+       70.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      10.0
+     ],
+     "knees": [
+      4.0,
+      12.0
+     ],
+     "lean": 6.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "swing-sword",
+   "name": "Swing Sword",
+   "use_for": "a sword slash: a duel, a battle, a knight",
+   "duration": 0.9,
+   "loop": false,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       20.0,
+       50.0
+      ],
+      [
+       70.0,
+       60.0
+      ]
+     ],
+     "legs": [
+      -12.0,
+      14.0
+     ],
+     "knees": [
+      6.0,
+      30.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       60.0,
+       40.0
+      ],
+      [
+       160.0,
+       50.0
+      ]
+     ],
+     "legs": [
+      -16.0,
+      20.0
+     ],
+     "knees": [
+      0.0,
+      30.0
+     ],
+     "lean": -12.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.55,
+     "arms": [
+      [
+       30.0,
+       30.0
+      ],
+      [
+       60.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -20.0,
+      26.0
+     ],
+     "knees": [
+      0.0,
+      20.0
+     ],
+     "lean": 18.0,
+     "ease": "back-out",
+     "snap": true
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       20.0,
+       50.0
+      ],
+      [
+       70.0,
+       60.0
+      ]
+     ],
+     "legs": [
+      -12.0,
+      14.0
+     ],
+     "knees": [
+      6.0,
+      30.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "aim",
+   "name": "Aim",
+   "use_for": "aiming a gun, a bow, a camera or a telescope straight ahead and holding",
+   "duration": 1.2,
+   "loop": false,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       16.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.4,
+     "arms": [
+      [
+       82.0,
+       10.0
+      ],
+      [
+       92.0,
+       6.0
+      ]
+     ],
+     "legs": [
+      -14.0,
+      14.0
+     ],
+     "knees": [
+      6.0,
+      12.0
+     ],
+     "lean": 4.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       84.0,
+       14.0
+      ],
+      [
+       92.0,
+       6.0
+      ]
+     ],
+     "legs": [
+      -14.0,
+      14.0
+     ],
+     "knees": [
+      6.0,
+      12.0
+     ],
+     "lean": 4.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "snap-photo",
+   "name": "Snap Photo",
+   "use_for": "taking a photo or filming with a phone or camera held up to the face",
+   "duration": 1.4,
+   "loop": false,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       16.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.35,
+     "arms": [
+      [
+       86.0,
+       130.0
+      ],
+      [
+       94.0,
+       140.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      10.0
+     ],
+     "knees": [
+      4.0,
+      8.0
+     ],
+     "lean": 2.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.55,
+     "arms": [
+      [
+       86.0,
+       130.0
+      ],
+      [
+       94.0,
+       140.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      10.0
+     ],
+     "knees": [
+      4.0,
+      8.0
+     ],
+     "lean": 3.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.65,
+     "arms": [
+      [
+       86.0,
+       130.0
+      ],
+      [
+       94.0,
+       140.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      10.0
+     ],
+     "knees": [
+      4.0,
+      8.0
+     ],
+     "lean": -1.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       86.0,
+       130.0
+      ],
+      [
+       94.0,
+       140.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      10.0
+     ],
+     "knees": [
+      4.0,
+      8.0
+     ],
+     "lean": 2.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "phone-call",
+   "name": "Phone Call",
+   "use_for": "talking on the phone: hand to ear, a small gesture, shifting weight",
+   "duration": 1.8,
+   "loop": true,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -14.0,
+       20.0
+      ],
+      [
+       84.0,
+       150.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      10.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": -1.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       -20.0,
+       30.0
+      ],
+      [
+       84.0,
+       150.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      6.0
+     ],
+     "lean": 1.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.65,
+     "arms": [
+      [
+       -8.0,
+       40.0
+      ],
+      [
+       84.0,
+       150.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      8.0
+     ],
+     "knees": [
+      4.0,
+      0.0
+     ],
+     "lean": -1.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -14.0,
+       20.0
+      ],
+      [
+       84.0,
+       150.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      10.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": -1.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "write-notes",
+   "name": "Write Notes",
+   "use_for": "writing on a pad, signing a paper, a detective or an accountant at work",
+   "duration": 1.6,
+   "loop": true,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       50.0,
+       80.0
+      ],
+      [
+       64.0,
+       70.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 10.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       50.0,
+       80.0
+      ],
+      [
+       70.0,
+       76.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 12.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       50.0,
+       80.0
+      ],
+      [
+       62.0,
+       66.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 10.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.75,
+     "arms": [
+      [
+       50.0,
+       80.0
+      ],
+      [
+       72.0,
+       78.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 12.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       50.0,
+       80.0
+      ],
+      [
+       64.0,
+       70.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 10.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "pour-drink",
+   "name": "Pour Drink",
+   "use_for": "pouring a drink or a potion: a bartender, a toast, a poisoner",
+   "duration": 1.8,
+   "loop": false,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       16.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       30.0,
+       80.0
+      ],
+      [
+       78.0,
+       110.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      6.0
+     ],
+     "lean": 4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       30.0,
+       80.0
+      ],
+      [
+       86.0,
+       80.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      6.0
+     ],
+     "lean": 6.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.8,
+     "arms": [
+      [
+       30.0,
+       80.0
+      ],
+      [
+       86.0,
+       80.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      6.0
+     ],
+     "lean": 6.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       16.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "pull-rope",
+   "name": "Pull Rope",
+   "use_for": "hauling a rope or a heavy door: tug-of-war, a sail, a rescue",
+   "duration": 1.0,
+   "loop": true,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       60.0,
+       20.0
+      ],
+      [
+       76.0,
+       24.0
+      ]
+     ],
+     "legs": [
+      -12.0,
+      16.0
+     ],
+     "knees": [
+      8.0,
+      20.0
+     ],
+     "lean": -14.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       20.0,
+       100.0
+      ],
+      [
+       24.0,
+       100.0
+      ]
+     ],
+     "legs": [
+      -14.0,
+      18.0
+     ],
+     "knees": [
+      8.0,
+      24.0
+     ],
+     "lean": -24.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       60.0,
+       20.0
+      ],
+      [
+       76.0,
+       24.0
+      ]
+     ],
+     "legs": [
+      -12.0,
+      16.0
+     ],
+     "knees": [
+      8.0,
+      20.0
+     ],
+     "lean": -14.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "shove",
+   "name": "Shove",
+   "use_for": "shoving something heavy or someone: a boulder, a crowd, a rival",
+   "duration": 0.9,
+   "loop": true,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       80.0,
+       70.0
+      ],
+      [
+       90.0,
+       70.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 8.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.4,
+     "arms": [
+      [
+       86.0,
+       8.0
+      ],
+      [
+       90.0,
+       4.0
+      ]
+     ],
+     "legs": [
+      -30.0,
+      30.0
+     ],
+     "knees": [
+      0.0,
+      30.0
+     ],
+     "lean": 26.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 0.7,
+     "arms": [
+      [
+       86.0,
+       8.0
+      ],
+      [
+       90.0,
+       4.0
+      ]
+     ],
+     "legs": [
+      -30.0,
+      30.0
+     ],
+     "knees": [
+      0.0,
+      30.0
+     ],
+     "lean": 28.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       80.0,
+       70.0
+      ],
+      [
+       90.0,
+       70.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 8.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "pick-lock",
+   "name": "Pick Lock",
+   "use_for": "picking a lock, cracking a safe or fiddling with a wire: a thief at work",
+   "duration": 1.6,
+   "loop": true,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       50.0,
+       80.0
+      ],
+      [
+       66.0,
+       80.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      6.0,
+      0.0
+     ],
+     "lean": 10.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.2,
+     "arms": [
+      [
+       52.0,
+       84.0
+      ],
+      [
+       68.0,
+       84.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 11.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.4,
+     "arms": [
+      [
+       50.0,
+       78.0
+      ],
+      [
+       64.0,
+       76.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 9.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.6,
+     "arms": [
+      [
+       54.0,
+       86.0
+      ],
+      [
+       70.0,
+       90.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 12.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.8,
+     "arms": [
+      [
+       50.0,
+       80.0
+      ],
+      [
+       64.0,
+       78.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 10.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       50.0,
+       80.0
+      ],
+      [
+       66.0,
+       80.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      6.0,
+      0.0
+     ],
+     "lean": 10.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "stir-pot",
+   "name": "Stir Pot",
+   "use_for": "stirring a pot, cooking, brewing: a cook or a witch",
+   "duration": 1.2,
+   "loop": true,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       40.0,
+       70.0
+      ],
+      [
+       60.0,
+       70.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 12.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       40.0,
+       70.0
+      ],
+      [
+       70.0,
+       80.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 14.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       40.0,
+       70.0
+      ],
+      [
+       60.0,
+       70.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 12.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.75,
+     "arms": [
+      [
+       40.0,
+       70.0
+      ],
+      [
+       70.0,
+       80.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 14.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "peek",
+   "name": "Peek Around Corner",
+   "use_for": "peeking around a corner or a door: spying, checking if the coast is clear",
+   "duration": 1.3,
+   "loop": false,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       16.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       -30.0,
+       20.0
+      ],
+      [
+       30.0,
+       40.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      12.0
+     ],
+     "knees": [
+      6.0,
+      10.0
+     ],
+     "lean": 20.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 0.8,
+     "arms": [
+      [
+       -30.0,
+       20.0
+      ],
+      [
+       30.0,
+       40.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      12.0
+     ],
+     "knees": [
+      6.0,
+      10.0
+     ],
+     "lean": 22.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -30.0,
+       20.0
+      ],
+      [
+       30.0,
+       40.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      12.0
+     ],
+     "knees": [
+      6.0,
+      10.0
+     ],
+     "lean": 22.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "tip-hat",
+   "name": "Tip Hat",
+   "use_for": "tipping a hat in greeting or thanks: a gentleman, a cowboy, a sly goodbye",
+   "duration": 1.2,
+   "loop": false,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       16.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       110.0,
+       140.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 3.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       120.0,
+       124.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 6.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.8,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       110.0,
+       140.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 3.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       16.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "slip-fall",
+   "name": "Slip and Fall",
+   "use_for": "slipping on a peel, tripping or stumbling hard: slapstick, a stumble",
+   "duration": 1.0,
+   "loop": false,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       16.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       -130.0,
+       20.0
+      ],
+      [
+       140.0,
+       30.0
+      ]
+     ],
+     "legs": [
+      -40.0,
+      50.0
+     ],
+     "knees": [
+      0.0,
+      20.0
+     ],
+     "lean": -22.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.55,
+     "arms": [
+      [
+       -170.0,
+       10.0
+      ],
+      [
+       170.0,
+       10.0
+      ]
+     ],
+     "legs": [
+      -60.0,
+      20.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": -40.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -120.0,
+       10.0
+      ],
+      [
+       120.0,
+       10.0
+      ]
+     ],
+     "legs": [
+      -80.0,
+      -10.0
+     ],
+     "knees": [
+      0.0,
+      90.0
+     ],
+     "lean": -58.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "kneel",
+   "name": "Kneel",
+   "use_for": "kneeling to propose, plead, pray, serve a king or tie a shoe",
+   "duration": 1.2,
+   "loop": false,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       16.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -10.0,
+       20.0
+      ],
+      [
+       20.0,
+       40.0
+      ]
+     ],
+     "legs": [
+      -4.0,
+      82.0
+     ],
+     "knees": [
+      90.0,
+      100.0
+     ],
+     "lean": 8.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -10.0,
+       20.0
+      ],
+      [
+       20.0,
+       40.0
+      ]
+     ],
+     "legs": [
+      -4.0,
+      82.0
+     ],
+     "knees": [
+      90.0,
+      100.0
+     ],
+     "lean": 10.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "sit-sleep",
+   "name": "Doze Off",
+   "use_for": "dozing off sitting up: guards on a night shift, a bored audience (pair with @face sleepy)",
+   "duration": 2.4,
+   "loop": true,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -10.0,
+       40.0
+      ],
+      [
+       10.0,
+       50.0
+      ]
+     ],
+     "legs": [
+      82.0,
+      82.0
+     ],
+     "knees": [
+      92.0,
+      92.0
+     ],
+     "lean": 4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.45,
+     "arms": [
+      [
+       -10.0,
+       40.0
+      ],
+      [
+       10.0,
+       50.0
+      ]
+     ],
+     "legs": [
+      82.0,
+      82.0
+     ],
+     "knees": [
+      92.0,
+      92.0
+     ],
+     "lean": 22.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.55,
+     "arms": [
+      [
+       -10.0,
+       40.0
+      ],
+      [
+       10.0,
+       50.0
+      ]
+     ],
+     "legs": [
+      82.0,
+      82.0
+     ],
+     "knees": [
+      92.0,
+      92.0
+     ],
+     "lean": 24.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.7,
+     "arms": [
+      [
+       -10.0,
+       40.0
+      ],
+      [
+       10.0,
+       50.0
+      ]
+     ],
+     "legs": [
+      82.0,
+      82.0
+     ],
+     "knees": [
+      92.0,
+      92.0
+     ],
+     "lean": 6.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -10.0,
+       40.0
+      ],
+      [
+       10.0,
+       50.0
+      ]
+     ],
+     "legs": [
+      82.0,
+      82.0
+     ],
+     "knees": [
+      92.0,
+      92.0
+     ],
+     "lean": 4.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "military-salute",
+   "name": "Military Salute",
+   "use_for": "a crisp hand-to-brow salute held: guards, soldiers, a captain (pair with @face proud)",
+   "duration": 1.0,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -4.0,
+      4.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       118.0,
+       150.0
+      ]
+     ],
+     "legs": [
+      -3.0,
+      3.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": -2.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       118.0,
+       150.0
+      ]
+     ],
+     "legs": [
+      -3.0,
+      3.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": -2.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "bow",
+   "name": "Bow",
+   "use_for": "a deep formal bow: greeting a king, thanks, an actor's bow",
+   "duration": 1.5,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -4.0,
+      4.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.45,
+     "arms": [
+      [
+       -4.0,
+       0.0
+      ],
+      [
+       4.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      14.0,
+      14.0
+     ],
+     "lean": 34.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 0.75,
+     "arms": [
+      [
+       -4.0,
+       0.0
+      ],
+      [
+       4.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      14.0,
+      14.0
+     ],
+     "lean": 34.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -4.0,
+      4.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "pray",
+   "name": "Pray",
+   "use_for": "palms pressed together, praying, begging or thanking the heavens (pair with @face worried or relieved)",
+   "duration": 1.4,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.4,
+     "arms": [
+      [
+       -34.0,
+       132.0
+      ],
+      [
+       34.0,
+       -132.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 4.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 0.7,
+     "arms": [
+      [
+       -36.0,
+       134.0
+      ],
+      [
+       36.0,
+       -134.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 7.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -34.0,
+       132.0
+      ],
+      [
+       34.0,
+       -132.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 5.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "plead",
+   "name": "Plead",
+   "use_for": "begging with clasped hands and sagging knees: mercy, a favor, groveling (pair with @face worried or crying)",
+   "duration": 1.4,
+   "loop": true,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -40.0,
+       118.0
+      ],
+      [
+       40.0,
+       -118.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      24.0,
+      24.0
+     ],
+     "lean": 6.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       -40.0,
+       126.0
+      ],
+      [
+       40.0,
+       -126.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      30.0,
+      30.0
+     ],
+     "lean": 8.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -40.0,
+       118.0
+      ],
+      [
+       40.0,
+       -118.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      24.0,
+      24.0
+     ],
+     "lean": 6.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.75,
+     "arms": [
+      [
+       -40.0,
+       126.0
+      ],
+      [
+       40.0,
+       -126.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      30.0,
+      30.0
+     ],
+     "lean": 8.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "shrug",
+   "name": "Shrug",
+   "use_for": "an open-palmed shrug: no idea, not my problem, whatever (pair with @face deadpan)",
+   "duration": 1.2,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       -50.0,
+       -70.0
+      ],
+      [
+       50.0,
+       70.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": -2.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 0.7,
+     "arms": [
+      [
+       -50.0,
+       -70.0
+      ],
+      [
+       50.0,
+       70.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": -2.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "flex",
+   "name": "Flex",
+   "use_for": "flexing both arms: showing off strength, a hero's pose (pair with @face proud)",
+   "duration": 1.4,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.35,
+     "arms": [
+      [
+       -92.0,
+       -88.0
+      ],
+      [
+       92.0,
+       88.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      10.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 0.55,
+     "arms": [
+      [
+       -92.0,
+       -96.0
+      ],
+      [
+       92.0,
+       96.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      10.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -92.0,
+       -90.0
+      ],
+      [
+       92.0,
+       90.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      10.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "clap",
+   "name": "Clap",
+   "use_for": "applause: a crowd, a bored golf clap, a boss approving",
+   "duration": 0.6,
+   "loop": true,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -36.0,
+       100.0
+      ],
+      [
+       36.0,
+       -100.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      4.0,
+      4.0
+     ],
+     "lean": 1.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -22.0,
+       62.0
+      ],
+      [
+       22.0,
+       -62.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      4.0,
+      4.0
+     ],
+     "lean": 1.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "fist-pump",
+   "name": "Fist Pump",
+   "use_for": "a victory fist pump: a win, a goal, a heist done (pair with @face excited)",
+   "duration": 0.8,
+   "loop": true,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       150.0,
+       90.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      10.0,
+      14.0
+     ],
+     "lean": -4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       110.0,
+       80.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      24.0,
+      28.0
+     ],
+     "lean": 3.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "jumping-jacks",
+   "name": "Jumping Jacks",
+   "use_for": "bouncing with arms and legs thrown wide: exercise, panic, wild joy",
+   "duration": 0.7,
+   "loop": true,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -168.0,
+       0.0
+      ],
+      [
+       168.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -28.0,
+      28.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      14.0,
+      14.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "disco-point",
+   "name": "Disco Point",
+   "use_for": "a disco dance: one finger to the sky, then to the floor, hips swaying",
+   "duration": 1.4,
+   "loop": true,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       160.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -12.0,
+      12.0
+     ],
+     "knees": [
+      24.0,
+      10.0
+     ],
+     "lean": 6.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       30.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -12.0,
+      12.0
+     ],
+     "knees": [
+      10.0,
+      24.0
+     ],
+     "lean": -6.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -160.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -12.0,
+      12.0
+     ],
+     "knees": [
+      24.0,
+      10.0
+     ],
+     "lean": 6.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.75,
+     "arms": [
+      [
+       -30.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -12.0,
+      12.0
+     ],
+     "knees": [
+      10.0,
+      24.0
+     ],
+     "lean": -6.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "shuffle-dance",
+   "name": "Shuffle Dance",
+   "use_for": "a goofy bouncing dance: a party, a celebration, a victory at the club",
+   "duration": 1.0,
+   "loop": true,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -70.0,
+       80.0
+      ],
+      [
+       40.0,
+       90.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      10.0
+     ],
+     "knees": [
+      30.0,
+      8.0
+     ],
+     "lean": 7.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       -40.0,
+       90.0
+      ],
+      [
+       70.0,
+       80.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      10.0
+     ],
+     "knees": [
+      8.0,
+      30.0
+     ],
+     "lean": -7.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -70.0,
+       80.0
+      ],
+      [
+       40.0,
+       90.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      10.0
+     ],
+     "knees": [
+      30.0,
+      8.0
+     ],
+     "lean": 7.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.75,
+     "arms": [
+      [
+       -40.0,
+       90.0
+      ],
+      [
+       70.0,
+       80.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      10.0
+     ],
+     "knees": [
+      8.0,
+      30.0
+     ],
+     "lean": -7.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "cry-sob",
+   "name": "Sob",
+   "use_for": "sobbing into the hands: grief, a break-up, a villain's fake tears (pair with @face crying)",
+   "duration": 1.2,
+   "loop": true,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -26.0,
+       130.0
+      ],
+      [
+       26.0,
+       -130.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      8.0,
+      8.0
+     ],
+     "lean": 10.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       -26.0,
+       136.0
+      ],
+      [
+       26.0,
+       -136.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      8.0,
+      8.0
+     ],
+     "lean": 13.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -26.0,
+       130.0
+      ],
+      [
+       26.0,
+       -130.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      8.0,
+      8.0
+     ],
+     "lean": 10.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.75,
+     "arms": [
+      [
+       -26.0,
+       136.0
+      ],
+      [
+       26.0,
+       -136.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      8.0,
+      8.0
+     ],
+     "lean": 13.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "belly-laugh",
+   "name": "Belly Laugh",
+   "use_for": "doubling over laughing, hand on the belly: a great joke (pair with @face laughing)",
+   "duration": 1.0,
+   "loop": true,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -30.0,
+       80.0
+      ],
+      [
+       14.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      22.0,
+      22.0
+     ],
+     "lean": -14.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       -30.0,
+       80.0
+      ],
+      [
+       14.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      22.0,
+      22.0
+     ],
+     "lean": -4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -30.0,
+       80.0
+      ],
+      [
+       14.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      22.0,
+      22.0
+     ],
+     "lean": -14.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.75,
+     "arms": [
+      [
+       -30.0,
+       80.0
+      ],
+      [
+       14.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      22.0,
+      22.0
+     ],
+     "lean": -4.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "think-chin",
+   "name": "Think",
+   "use_for": "hand on the chin, thinking it over; planning a scheme (pair with @face thinking)",
+   "duration": 1.6,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.35,
+     "arms": [
+      [
+       -30.0,
+       60.0
+      ],
+      [
+       82.0,
+       150.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      6.0
+     ],
+     "lean": 3.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 0.7,
+     "arms": [
+      [
+       -30.0,
+       60.0
+      ],
+      [
+       82.0,
+       150.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      6.0
+     ],
+     "lean": 5.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -30.0,
+       60.0
+      ],
+      [
+       82.0,
+       150.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      6.0
+     ],
+     "lean": 3.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "scratch-head",
+   "name": "Scratch Head",
+   "use_for": "scratching the head: confused, puzzled, caught without an answer (pair with @face confused)",
+   "duration": 1.2,
+   "loop": true,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       152.0,
+       100.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      6.0
+     ],
+     "lean": 3.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       152.0,
+       114.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      6.0
+     ],
+     "lean": 3.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       152.0,
+       100.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      6.0
+     ],
+     "lean": 3.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.75,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       152.0,
+       114.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      6.0
+     ],
+     "lean": 3.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "wipe-brow",
+   "name": "Wipe Brow",
+   "use_for": "wiping the forehead with a hand and a big breath: phew, that was close (pair with @face relieved)",
+   "duration": 1.4,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       124.0,
+       140.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       130.0,
+       130.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 6.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.7,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       124.0,
+       140.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       30.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      12.0,
+      12.0
+     ],
+     "lean": 10.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "hands-up",
+   "name": "Hands Up",
+   "use_for": "surrendering: hands high, freeze, you're under arrest (pair with @face scared)",
+   "duration": 1.0,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       -132.0,
+       -10.0
+      ],
+      [
+       132.0,
+       10.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      10.0,
+      10.0
+     ],
+     "lean": -6.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -136.0,
+       -12.0
+      ],
+      [
+       136.0,
+       12.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      12.0,
+      12.0
+     ],
+     "lean": -5.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "cower",
+   "name": "Cower",
+   "use_for": "ducking and covering the head: an explosion, a thrown plate, a thunderclap",
+   "duration": 1.0,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       -120.0,
+       -140.0
+      ],
+      [
+       120.0,
+       140.0
+      ]
+     ],
+     "legs": [
+      -14.0,
+      14.0
+     ],
+     "knees": [
+      70.0,
+      70.0
+     ],
+     "lean": 18.0,
+     "ease": "back-out",
+     "snap": true
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -124.0,
+       -144.0
+      ],
+      [
+       124.0,
+       144.0
+      ]
+     ],
+     "legs": [
+      -14.0,
+      14.0
+     ],
+     "knees": [
+      80.0,
+      80.0
+     ],
+     "lean": 22.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "blow-kiss",
+   "name": "Blow Kiss",
+   "use_for": "blowing a kiss, a flirt, a showy goodbye (pair with @face love or wink)",
+   "duration": 1.2,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       110.0,
+       140.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 3.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.55,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       80.0,
+       40.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": -6.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       80.0,
+       40.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": -5.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "whisper",
+   "name": "Whisper",
+   "use_for": "cupping a hand by the mouth to whisper a secret: gossip, a conspiracy",
+   "duration": 1.4,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.35,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       110.0,
+       150.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 6.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.55,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       110.0,
+       150.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 10.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       110.0,
+       150.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 8.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "stomp-tantrum",
+   "name": "Stomp Tantrum",
+   "use_for": "a tantrum: stomping and shaking both fists, a boss losing it (pair with @face furious)",
+   "duration": 0.8,
+   "loop": true,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -60.0,
+       100.0
+      ],
+      [
+       60.0,
+       -100.0
+      ]
+     ],
+     "legs": [
+      -20.0,
+      6.0
+     ],
+     "knees": [
+      46.0,
+      0.0
+     ],
+     "lean": 4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -40.0,
+       120.0
+      ],
+      [
+       40.0,
+       -120.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      20.0
+     ],
+     "knees": [
+      0.0,
+      46.0
+     ],
+     "lean": -4.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "count-cash",
+   "name": "Count Cash",
+   "use_for": "flicking through a stack of bills: a thief gloating, a banker, a payoff (pair with @face smug)",
+   "duration": 1.2,
+   "loop": true,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -36.0,
+       112.0
+      ],
+      [
+       40.0,
+       -112.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      4.0,
+      4.0
+     ],
+     "lean": 6.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       -36.0,
+       112.0
+      ],
+      [
+       46.0,
+       -100.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      4.0,
+      4.0
+     ],
+     "lean": 6.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -36.0,
+       112.0
+      ],
+      [
+       40.0,
+       -112.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      4.0,
+      4.0
+     ],
+     "lean": 6.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.75,
+     "arms": [
+      [
+       -36.0,
+       112.0
+      ],
+      [
+       46.0,
+       -100.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      4.0,
+      4.0
+     ],
+     "lean": 6.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "stand-guard",
+   "name": "Stand Guard",
+   "use_for": "standing stiff at attention: a guard on duty, a bodyguard, a statue (pair with @face deadpan)",
+   "duration": 2.0,
+   "loop": true,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -8.0,
+       0.0
+      ],
+      [
+       8.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -2.0,
+      2.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -8.0,
+       0.0
+      ],
+      [
+       8.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -2.0,
+      2.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 1.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -8.0,
+       0.0
+      ],
+      [
+       8.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -2.0,
+      2.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "cuffed",
+   "name": "Handcuffed",
+   "use_for": "hands cuffed in front: an arrest, a prisoner being led away (pair with @face guilty)",
+   "duration": 1.6,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       -12.0,
+       80.0
+      ],
+      [
+       12.0,
+       -80.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 6.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -12.0,
+       82.0
+      ],
+      [
+       12.0,
+       -82.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 8.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "ladder-climb",
+   "name": "Ladder Climb",
+   "use_for": "climbing a ladder or a rope in place: hand over hand, alternating knees",
+   "duration": 1.0,
+   "loop": true,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -150.0,
+       -10.0
+      ],
+      [
+       90.0,
+       60.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      50.0
+     ],
+     "knees": [
+      0.0,
+      70.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -90.0,
+       -60.0
+      ],
+      [
+       150.0,
+       10.0
+      ]
+     ],
+     "legs": [
+      50.0,
+      -6.0
+     ],
+     "knees": [
+      70.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "stretch-yawn",
+   "name": "Stretch and Yawn",
+   "use_for": "a big stretch and yawn: waking up, boredom, a shift that never ends (pair with @face sleepy)",
+   "duration": 2.0,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.4,
+     "arms": [
+      [
+       -168.0,
+       -4.0
+      ],
+      [
+       168.0,
+       4.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": -8.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 0.7,
+     "arms": [
+      [
+       -168.0,
+       -4.0
+      ],
+      [
+       168.0,
+       4.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": -10.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "raise-trident",
+   "name": "Raise Trident",
+   "use_for": "a god or king raises a trident or staff overhead: Neptune rising, a ruler claiming power",
+   "duration": 1.4,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       -30.0,
+       -20.0
+      ],
+      [
+       40.0,
+       60.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      10.0
+     ],
+     "knees": [
+      30.0,
+      30.0
+     ],
+     "lean": -4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.65,
+     "arms": [
+      [
+       -70.0,
+       -30.0
+      ],
+      [
+       170.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -16.0,
+      16.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -60.0,
+       -40.0
+      ],
+      [
+       176.0,
+       -6.0
+      ]
+     ],
+     "legs": [
+      -16.0,
+      16.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 2.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "attack-with-spears",
+   "name": "Attack with Spears",
+   "use_for": "a soldier lunges and jabs forward with a spear in a charge (aim it at a target)",
+   "duration": 1.0,
+   "loop": true,
+   "facing": "side",
+   "move": 0.8,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -40.0,
+       70.0
+      ],
+      [
+       30.0,
+       90.0
+      ]
+     ],
+     "legs": [
+      -15.0,
+      15.0
+     ],
+     "knees": [
+      15.0,
+      10.0
+     ],
+     "lean": -4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       60.0,
+       25.0
+      ],
+      [
+       90.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -25.0,
+      35.0
+     ],
+     "knees": [
+      0.0,
+      40.0
+     ],
+     "lean": 10.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.55,
+     "arms": [
+      [
+       55.0,
+       25.0
+      ],
+      [
+       88.0,
+       5.0
+      ]
+     ],
+     "legs": [
+      -20.0,
+      30.0
+     ],
+     "knees": [
+      0.0,
+      35.0
+     ],
+     "lean": 8.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.85,
+     "arms": [
+      [
+       -20.0,
+       60.0
+      ],
+      [
+       45.0,
+       70.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      10.0
+     ],
+     "knees": [
+      20.0,
+      15.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "kneel-and-pick",
+   "name": "Crouch and Pick Up",
+   "use_for": "picking things up off the ground: shells, coins, loot, dropped items",
+   "duration": 2.4,
+   "loop": true,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -10.0,
+       15.0
+      ],
+      [
+       30.0,
+       110.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       10.0,
+       15.0
+      ],
+      [
+       35.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      85.0,
+      85.0
+     ],
+     "knees": [
+      160.0,
+      160.0
+     ],
+     "lean": 40.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.42,
+     "arms": [
+      [
+       10.0,
+       15.0
+      ],
+      [
+       20.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      85.0,
+      85.0
+     ],
+     "knees": [
+      160.0,
+      160.0
+     ],
+     "lean": 40.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.55,
+     "arms": [
+      [
+       10.0,
+       15.0
+      ],
+      [
+       5.0,
+       40.0
+      ]
+     ],
+     "legs": [
+      85.0,
+      85.0
+     ],
+     "knees": [
+      160.0,
+      160.0
+     ],
+     "lean": 40.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.8,
+     "arms": [
+      [
+       0.0,
+       15.0
+      ],
+      [
+       25.0,
+       100.0
+      ]
+     ],
+     "legs": [
+      35.0,
+      35.0
+     ],
+     "knees": [
+      60.0,
+      60.0
+     ],
+     "lean": 12.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -10.0,
+       15.0
+      ],
+      [
+       30.0,
+       110.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "hug",
+   "name": "Hug",
+   "use_for": "a character opens both arms wide, then wraps them in and squeezes: a hug, a warm greeting, a comfort",
+   "duration": 1.3,
+   "loop": false,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": null,
+     "legs": null,
+     "knees": null,
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       -100.0,
+       -12.0
+      ],
+      [
+       100.0,
+       12.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 0.0,
+     "ease": "back-out"
+    },
+    {
+     "t": 0.62,
+     "arms": [
+      [
+       -36.0,
+       125.0
+      ],
+      [
+       36.0,
+       -125.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 5.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.8,
+     "arms": [
+      [
+       -30.0,
+       138.0
+      ],
+      [
+       30.0,
+       -138.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 7.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -32.0,
+       132.0
+      ],
+      [
+       32.0,
+       -132.0
+      ]
+     ],
+     "legs": null,
+     "knees": null,
+     "lean": 6.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "drink-water",
+   "name": "Drink water",
+   "use_for": "When Drinking anything from bottle",
+   "duration": 2.4,
+   "loop": false,
+   "facing": "side",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       16.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      10.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.3,
+     "arms": [
+      [
+       -16.0,
+       15.0
+      ],
+      [
+       75.0,
+       130.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      10.0
+     ],
+     "knees": [
+      5.0,
+      5.0
+     ],
+     "lean": -4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.65,
+     "arms": [
+      [
+       -22.0,
+       15.0
+      ],
+      [
+       115.0,
+       135.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      10.0
+     ],
+     "knees": [
+      8.0,
+      8.0
+     ],
+     "lean": -16.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 1.0,
+     "arms": [
+      [
+       -14.0,
+       15.0
+      ],
+      [
+       22.0,
+       25.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      10.0
+     ],
+     "knees": [
+      0.0,
+      0.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    }
+   ]
+  },
+  {
+   "id": "mr-beast-dance",
+   "name": "Mr Beast Rizz Dance",
+   "use_for": "a goofy, energetic arms-up dance: a celebration, a hype moment, a giveaway",
+   "duration": 2.0,
+   "loop": true,
+   "facing": "camera",
+   "move": 0.0,
+   "keys": [
+    {
+     "t": 0.0,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      18.0,
+      18.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.125,
+     "arms": [
+      [
+       -65.0,
+       -65.0
+      ],
+      [
+       16.0,
+       0.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      10.0
+     ],
+     "knees": [
+      35.0,
+      25.0
+     ],
+     "lean": -5.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.25,
+     "arms": [
+      [
+       -16.0,
+       0.0
+      ],
+      [
+       65.0,
+       65.0
+      ]
+     ],
+     "legs": [
+      -6.0,
+      6.0
+     ],
+     "knees": [
+      18.0,
+      18.0
+     ],
+     "lean": 5.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.375,
+     "arms": [
+      [
+       -65.0,
+       -65.0
+      ],
+      [
+       65.0,
+       65.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      10.0
+     ],
+     "knees": [
+      35.0,
+      35.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.5,
+     "arms": [
+      [
+       -110.0,
+       -10.0
+      ],
+      [
+       110.0,
+       10.0
+      ]
+     ],
+     "legs": [
+      -14.0,
+      14.0
+     ],
+     "knees": [
+      15.0,
+      15.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.625,
+     "arms": [
+      [
+       -140.0,
+       -20.0
+      ],
+      [
+       140.0,
+       20.0
+      ]
+     ],
+     "legs": [
+      -16.0,
+      16.0
+     ],
+     "knees": [
+      38.0,
+      38.0
+     ],
+     "lean": -4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.75,
+     "arms": [
+      [
+       -110.0,
+       -10.0
+      ],
+      [
+       110.0,
+       10.0
+      ]
+     ],
+     "legs": [
+      -10.0,
+      10.0
+     ],
+     "knees": [
+      15.0,
+      15.0
+     ],
+     "lean": 4.0,
+     "ease": "in-out"
+    },
+    {
+     "t": 0.875,
+     "arms": [
+      [
+       -40.0,
+       -60.0
+      ],
+      [
+       40.0,
+       60.0
+      ]
+     ],
+     "legs": [
+      -8.0,
+      8.0
+     ],
+     "knees": [
+      30.0,
+      30.0
+     ],
+     "lean": 0.0,
+     "ease": "in-out"
+    }
+   ]
+  }
+ ]
+}

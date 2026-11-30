@@ -9,6 +9,8 @@ from pipeline.scribble.validate import validate
 from pipeline.tests import items_fixture as fx
 from pipeline.tests.test_shots import SERIES, phrases_for
 
+pytestmark = pytest.mark.usefixtures("long_shots")
+
 
 def plan(md, notes=None, word_s=0.4):
     ph = phrases_for(md, word_s)

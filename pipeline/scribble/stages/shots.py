@@ -1,7 +1,7 @@
 """shots: story.md directives + phrases.json + series cast -> story.json. Rule-based and seeded, no AI.
 
 Each phrase gets a shot starting at its first word (pauses stay with the earlier shot); shots over
-MAX_SHOT_FRAMES split into equal parts. Directive state (@set, @cast, @dogs, @do, !!) is read at a phrase's first
+MAX_SHOT_FRAMES (45: a cut at least every 1.5 s) split into near-equal parts cut on words (beat_cuts). Directive state (@set, @cast, @dogs, @do, !!) is read at a phrase's first
 word. @do overrides the named actors for every shot of the one line after it.
 The output must pass the validator, otherwise nothing is written.
 """
@@ -52,6 +52,7 @@ MIN_SPEED = {a: SPEEDS[a][0] for a in MOVE_SPEED}  # shortened moves never go sl
 NEEDS_HANDS = actions_with("hands")  # creatures without hands can still be carried or supported
 GROUP_SPEED = {"carry": 0.9, "support": 0.8}  # @do carry / support: the group walks toward the stage centre
 HOLD_GAP = 0.42            # carry / support: a holder stands this far (x) beside the held actor (engine actions.js)
+BEAT_SNAP, MIN_PIECE = 8, 12  # a split phrase's cut moves at most this many frames onto a word; no piece shorter
 MIN_GAP = 0.8              # actors at least this far apart in x at the start and end of every shot
 HUMAN_HALF = MIN_GAP / 2   # half a stickman's width: two of them MIN_GAP apart touch; wider bodies keep their half
 MAX_ON_STAGE = round((BOUNDS[1] - BOUNDS[0]) / MIN_GAP) + 1  # 6: that many fit side by side MIN_GAP apart
@@ -138,6 +139,20 @@ EXPRESSIONS = {
     **dict.fromkeys(["worried", "nervous", "scared", "afraid", "terrified", "panicked", "trembled"], "worried"),
     **dict.fromkeys(["sleepy", "tired", "yawned", "yawns", "asleep", "nap", "napped", "slept", "dizzy", "exhaustion",
                      "exhausted"], "sleepy"),
+    # the richer faces (only words no older group claims): the picture shows the exact feeling
+    **dict.fromkeys(["smirked", "smirks", "sneered", "snickered"], "smirk"),
+    **dict.fromkeys(["giggling", "chuckled", "chuckles", "snickering"], "giggle"),
+    **dict.fromkeys(["swooned", "blushed", "adored", "adoring"], "smitten"),
+    **dict.fromkeys(["blushing", "shyly", "bashful", "timid", "timidly"], "shy"),
+    **dict.fromkeys(["sulked", "sulking", "pouted", "pouting"], "pout"),
+    **dict.fromkeys(["begged", "begs", "pleaded", "pleads", "begging"], "pleading"),
+    **dict.fromkeys(["sweating", "sweated", "nervously", "gulped", "fidgeted"], "nervous"),
+    **dict.fromkeys(["horrified", "petrified", "horror", "dread"], "terrified"),
+    **dict.fromkeys(["startled", "flinched"], "startled"),
+    **dict.fromkeys(["heartbroken", "devastated", "mourned", "mourning"], "heartbroken"),
+    **dict.fromkeys(["grumpily", "grouchy", "grumpy", "sulky"], "grumpy"),
+    **dict.fromkeys(["unimpressed", "unfazed"], "unimpressed"),
+    **dict.fromkeys(["defeated", "slumped", "surrendered"], "defeated"),
 }
 DIRECTIONS = {"left": -1, "right": 1}
 # an @do action that is an emotion sets the face when the line names no mood (a "neutral" face shows the cast's
@@ -727,7 +742,7 @@ def _apply_do(clauses, line, cast, pos, actors, seconds, fallen, handless=None, 
                 toward = (1 if pos[c.target] >= x else -1) if c.target and c.action not in ITEM_ACTIONS else 0  # a custom action's target
                 if c.action in MOVE_SPEED or (custom and custom.move):
                     key = ("do", line, cid) if dirs is not None else None
-                    d = toward or (dirs[key] if key in (dirs or {}) else 1 if x <= 0 else -1)
+                    d = toward or {"left": -1, "right": 1}.get(c.prop) or (dirs[key] if key in (dirs or {}) else 1 if x <= 0 else -1)
                     speeds = (abs(custom.move), *custom_speeds(custom.move)) if custom else None
                     hw = halves or {}
                     move = fit_move(x, d, c.action, seconds, [(pos[o], hw.get(o, HUMAN_HALF)) for o in cast if o != cid],
@@ -883,6 +898,18 @@ def _dogs(n, xs, way, s0, s1, seed, sid, travel_speed=None):
     return out, Cue(frame=s0 + R.randrange(max(1, (s1 - s0) * 2 // 3)), kind="bark") if out else None
 
 
+def beat_cuts(a: int, b: int, beats: list[int]) -> list[int]:
+    """frames a..b as cut points, every piece <= MAX_SHOT_FRAMES: equal pieces, each cut moved onto the nearest word
+    start (a beat) within BEAT_SNAP frames when every piece still fits and none gets shorter than MIN_PIECE"""
+    parts = math.ceil((b - a) / MAX_SHOT_FRAMES)
+    cuts = [a + (b - a) * k // parts for k in range(parts + 1)]
+    for k in range(1, parts):
+        near = min((f for f in beats if cuts[k - 1] + MIN_PIECE <= f <= cuts[k + 1] - MIN_PIECE), key=lambda f: abs(f - cuts[k]), default=None)
+        if near is not None and abs(near - cuts[k]) <= BEAT_SNAP and near - cuts[k - 1] <= MAX_SHOT_FRAMES and cuts[k + 1] - near <= MAX_SHOT_FRAMES:
+            cuts[k] = near
+    return cuts
+
+
 def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, props=BUILTIN_PROPS,
          outdoor=OUTDOOR_SETS, bodies=BUILTIN_CREATURES, actions=(), weather_of=None, wardrobe=None,
          widths=None, objects=None, notes=None, trails=None) -> StoryModel:
@@ -1018,15 +1045,20 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
             puncts[p.word_start] if p.word_start < len(puncts) else None) or "neutral"
         mood = mood or (expression if expression != "neutral" else None)  # _actors gives the subject this face
         a, b = starts[i], ends[i]
-        parts = math.ceil((b - a) / MAX_SHOT_FRAMES)
+        cuts = beat_cuts(a, b, [round(phrases.words[j].start * FPS) for j in range(p.word_start, p.word_end + 1)])
+        parts = len(cuts) - 1
         for k in range(parts):
-            s0, s1 = a + (b - a) * k // parts, a + (b - a) * (k + 1) // parts
+            s0, s1 = cuts[k], cuts[k + 1]
             angle = rng.choice([x for x in ANGLES if x != prev_angle])
             if set_ != prev_set:  # first shot of the part or of a new set: establish it
                 angle = ESTABLISHING if prev_angle != ESTABLISHING else next(x for x in ANGLES if x != prev_angle)
+            if angle == "low" and sitters:  # a low camera loses a seated actor behind the seat
+                angle = next(x for x in ("medium", "close", "wide") if x != prev_angle)
             move, speed, roll = rng.choice(MOVES), round(rng.uniform(*SPEED), 3), 0.0
             if move.startswith("truck") and angle in ORBIT_ANGLES:  # a sideways drift on a subject shot arcs around them instead
                 move = move.replace("truck", "orbit")  # (no extra randomness: same plan otherwise; @cam below still wins)
+            if move.startswith("crane") and angle in ("close", "low") and sitters:  # a crane on a seated subject slides down off them to the empty seat
+                move = "push_in"
             is_twist = twist and k == 0
             # @cam: the line's first shot only, drawn after the planner's own choices (same randomness either way)
             cam_here = tags[p.word_start].cam if k == 0 else None
@@ -1036,7 +1068,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                 move = "push_in"
                 roll = round(rng.uniform(*TWIST_ROLL), 2) * rng.choice((-1, 1))
                 cues += [Cue(frame=s0, kind="music_stop"), Cue(frame=s0, kind="low_hit")]
-            group = sp in cast and set_ == prev_set and not is_twist and (  # a new voice, or the rest of a line
+            group = k == 0 and sp in cast and set_ == prev_set and not is_twist and (  # a new voice, or the rest of a line
                 prev_sp not in (None, sp) or (prev_group and prev_line == tags[p.word_start].line))
             if group:  # a back-and-forth between the cast: one held wide shot (it frames everyone), no cut per voice
                 angle, move = "wide", "hold"
@@ -1253,8 +1285,8 @@ class ItemStage:
         spot beside the item to step out to. Sitters join where they sat down (the engine seats them)."""
         out = list(actors)
         for c, g in (sitters or {}).items():
-            x = self.at[g][0]
-            out.append(Actor(cast_id=c, action="sit", item=g, start_pos=(pos[c], 0.0), expression="neutral",
+            x = pos[c] = self.at[g][0]  # the camera frames the sitter where the seat is, not where they stood before sitting
+            out.append(Actor(cast_id=c, action="sit", item=g, start_pos=(x, 0.0), expression="neutral",
                              facing=self.at[g][1]))  # a sitter faces the way its seat does
         for c, g in inside.items():
             if do and any(c in cl.who and not (cl.action == "exit" and cl.target == g) for cl in do[1]):

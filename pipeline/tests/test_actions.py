@@ -19,6 +19,8 @@ from pipeline.scribble.validate import STAGGER_SPEED, validate
 from .test_shots import phrases_for, plan
 from .test_validate import actor, rules, shot
 
+pytestmark = pytest.mark.usefixtures("long_shots")
+
 SERIES = SeriesModel.model_validate({
     "slug": "track-day", "title": "Track Day", "created_at": "2026-11-16T10:00:00Z",
     "voice": {"voice_name": "Brian"}, "style": {"preset": "default"},

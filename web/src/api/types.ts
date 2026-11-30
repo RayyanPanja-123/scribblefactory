@@ -1216,7 +1216,7 @@ export interface components {
             accessory?: components["schemas"]["WardrobeSlot"][] | null;
             back?: components["schemas"]["WardrobeSlot"] | null;
             /** Default Expression */
-            default_expression?: ("neutral" | "happy" | "cheer" | "sad" | "angry" | "surprised" | "sleepy" | "cheeky" | "exhausted" | "worried" | "dead" | "smug" | "proud" | "love" | "excited" | "relieved" | "laughing" | "wink" | "furious" | "annoyed" | "disgusted" | "crying" | "scared" | "embarrassed" | "jealous" | "guilty" | "confused" | "thinking" | "suspicious" | "shocked" | "deadpan" | "bored" | "facepalm_ready" | "dizzy" | "drunk" | "knocked_out" | "evil" | "crazy" | "blank" | "sick" | "determined") | null;
+            default_expression?: ("neutral" | "happy" | "grin" | "cheer" | "laughing" | "giggle" | "excited" | "proud" | "smug" | "smirk" | "cool" | "cheeky" | "cheeky_grin" | "wink" | "love" | "smitten" | "starstruck" | "content" | "relieved" | "sad" | "crying" | "sobbing" | "heartbroken" | "pleading" | "pout" | "worried" | "nervous" | "scared" | "terrified" | "guilty" | "embarrassed" | "shy" | "surprised" | "startled" | "shocked" | "angry" | "furious" | "gritted" | "grumpy" | "annoyed" | "unimpressed" | "jealous" | "disgusted" | "sick" | "evil" | "sly" | "crazy" | "suspicious" | "confused" | "thinking" | "determined" | "deadpan" | "bored" | "sleepy" | "exhausted" | "defeated" | "facepalm_ready" | "dizzy" | "drunk" | "knocked_out" | "dead" | "blank") | null;
             /** Eyes */
             eyes?: ("dots" | "half_closed") | null;
             /** Face */
@@ -1270,7 +1270,7 @@ export interface components {
              * @default neutral
              * @enum {string}
              */
-            default_expression: "neutral" | "happy" | "cheer" | "sad" | "angry" | "surprised" | "sleepy" | "cheeky" | "exhausted" | "worried" | "dead" | "smug" | "proud" | "love" | "excited" | "relieved" | "laughing" | "wink" | "furious" | "annoyed" | "disgusted" | "crying" | "scared" | "embarrassed" | "jealous" | "guilty" | "confused" | "thinking" | "suspicious" | "shocked" | "deadpan" | "bored" | "facepalm_ready" | "dizzy" | "drunk" | "knocked_out" | "evil" | "crazy" | "blank" | "sick" | "determined";
+            default_expression: "neutral" | "happy" | "grin" | "cheer" | "laughing" | "giggle" | "excited" | "proud" | "smug" | "smirk" | "cool" | "cheeky" | "cheeky_grin" | "wink" | "love" | "smitten" | "starstruck" | "content" | "relieved" | "sad" | "crying" | "sobbing" | "heartbroken" | "pleading" | "pout" | "worried" | "nervous" | "scared" | "terrified" | "guilty" | "embarrassed" | "shy" | "surprised" | "startled" | "shocked" | "angry" | "furious" | "gritted" | "grumpy" | "annoyed" | "unimpressed" | "jealous" | "disgusted" | "sick" | "evil" | "sly" | "crazy" | "suspicious" | "confused" | "thinking" | "determined" | "deadpan" | "bored" | "sleepy" | "exhausted" | "defeated" | "facepalm_ready" | "dizzy" | "drunk" | "knocked_out" | "dead" | "blank";
             /**
              * Eyes
              * @enum {string}
@@ -1564,6 +1564,11 @@ export interface components {
              * @description indoor: the back wall; outdoor: the sky
              */
             back: string;
+            /**
+             * Cutaway
+             * @description a cross-section set: the ground ends at the stage's front edge and shows its soil layers this many units deep (pieces wholly below y 0 may sit anywhere: tunnels, pipes, a room under the street)
+             */
+            cutaway?: number | null;
             /** @description weather each @set of this set starts with (until an @weather); none: clear */
             default_weather?: components["schemas"]["Weather"] | null;
             /** Floor */
@@ -1599,6 +1604,12 @@ export interface components {
              * @default []
              */
             pieces: components["schemas"]["SetPiece"][];
+            /**
+             * Shafts
+             * @description slanted light beams from windows and lamps
+             * @default []
+             */
+            shafts: components["schemas"]["SetShaft"][];
             /** @description stairs or a slope a character can `@do climb` (draw the steps as pieces; walk in front of them, z in front of the steps' face); none: nothing to climb here */
             trail?: components["schemas"]["Trail"] | null;
             /**
@@ -2199,6 +2210,31 @@ export interface components {
             /** Workers */
             workers: number;
         };
+        /**
+         * PieceLabel
+         * @description text drawn on a box piece: on its front face (a sign, a screen, a door plate), or across its top when the box is
+         *     a flat decal (a floor marking). The text is scaled down to fit the face; a plate is a filled, inked backing.
+         */
+        PieceLabel: {
+            /**
+             * Color
+             * @default #1c1a1a
+             */
+            color: string;
+            /**
+             * Plate
+             * @description a backing colour behind the text; none: bare lettering
+             */
+            plate?: string | null;
+            /**
+             * Size
+             * @description text height, world units
+             * @default 0.3
+             */
+            size: number;
+            /** Text */
+            text: string;
+        };
         /** Post */
         Post: {
             /** Posted At */
@@ -2421,6 +2457,8 @@ export interface components {
             backdrop: boolean;
             /** Color */
             color: string;
+            /** @description text on a box: a sign, a screen readout, a floor marking */
+            label?: components["schemas"]["PieceLabel"] | null;
             /**
              * Outline
              * @default true
@@ -2438,9 +2476,48 @@ export interface components {
             size: number[];
             /**
              * Texture
-             * @description a surface pattern in the piece's colour (bricks, planks, tiles, marble, stone); none: a flat marker fill
+             * @description a surface pattern in the piece's colour (bricks, planks, tiles, marble, stone, strata: soil layers in fixed earth colours); none: a flat marker fill
              */
-            texture?: ("bricks" | "planks" | "tiles" | "marble" | "stone") | null;
+            texture?: ("bricks" | "planks" | "tiles" | "marble" | "stone" | "strata") | null;
+        };
+        /**
+         * SetShaft
+         * @description a slanted beam of light from a window or lamp down to the floor: a soft additive strip with a pool where it
+         *     lands (no light objects). at is where it starts (y = the window's height); it reaches the floor.
+         */
+        SetShaft: {
+            /**
+             * Angle
+             * @description degrees the beam leans toward +x on its way down
+             * @default 25
+             */
+            angle: number;
+            /**
+             * At
+             * @description where the beam starts [x, y, z]; y is above the floor
+             */
+            at: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Color
+             * @default #fff0c2
+             */
+            color: string;
+            /**
+             * Strength
+             * @description peak opacity
+             * @default 0.3
+             */
+            strength: number;
+            /**
+             * Width
+             * @description world units at the top; it widens toward the floor
+             * @default 0.8
+             */
+            width: number;
         };
         /** Settings */
         Settings: {
@@ -3095,7 +3172,7 @@ export interface components {
              * When
              * @description only with these expressions (blush: happy)
              */
-            when?: ("neutral" | "happy" | "cheer" | "sad" | "angry" | "surprised" | "sleepy" | "cheeky" | "exhausted" | "worried" | "dead" | "smug" | "proud" | "love" | "excited" | "relieved" | "laughing" | "wink" | "furious" | "annoyed" | "disgusted" | "crying" | "scared" | "embarrassed" | "jealous" | "guilty" | "confused" | "thinking" | "suspicious" | "shocked" | "deadpan" | "bored" | "facepalm_ready" | "dizzy" | "drunk" | "knocked_out" | "evil" | "crazy" | "blank" | "sick" | "determined")[] | null;
+            when?: ("neutral" | "happy" | "grin" | "cheer" | "laughing" | "giggle" | "excited" | "proud" | "smug" | "smirk" | "cool" | "cheeky" | "cheeky_grin" | "wink" | "love" | "smitten" | "starstruck" | "content" | "relieved" | "sad" | "crying" | "sobbing" | "heartbroken" | "pleading" | "pout" | "worried" | "nervous" | "scared" | "terrified" | "guilty" | "embarrassed" | "shy" | "surprised" | "startled" | "shocked" | "angry" | "furious" | "gritted" | "grumpy" | "annoyed" | "unimpressed" | "jealous" | "disgusted" | "sick" | "evil" | "sly" | "crazy" | "suspicious" | "confused" | "thinking" | "determined" | "deadpan" | "bored" | "sleepy" | "exhausted" | "defeated" | "facepalm_ready" | "dizzy" | "drunk" | "knocked_out" | "dead" | "blank")[] | null;
             /**
              * Width
              * @description outline / line width; 0: no outline

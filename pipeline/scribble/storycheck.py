@@ -472,8 +472,10 @@ def _cam_repeats(part_dir: Path, cam_lines: list[int]) -> list[dict]:
             for no, (i, s) in zip(cam_lines, forced) if i and story.shots[i - 1].camera.angle == s.camera.angle]
 
 
-STAGING = ("do", "look", "hold", "ride", "chase", "face", "fx", "crowd", "dogs", "runners", "weather", "mood", "sfx", "cam")
+STAGING = ("do", "look", "hold", "ride", "chase", "face", "fx", "crowd", "dogs", "runners", "weather", "mood", "sfx", "cam", "item")
+REACTIONS = {"shock-jump", "double-take", "facepalm", "sigh-slump", "smug-nod", "nervous-fidget", "lean-in", "point-quick"}  # the planner snaps the camera in on a reaction
 MIN_CAM, MIN_MOOD, MIN_SFX = 3, 2, 2  # per part (camera and mood: a part of 8+ narration lines)
+MIN_REACTIONS = 2  # per part of 8+ narration lines
 MIN_STAGING = 10  # directives besides @set and @cast (docs/story-writter/script.md, Directives)
 
 
@@ -485,6 +487,7 @@ def staging(md: str, series, library: Path, part: str) -> list[dict]:
     lines = md.replace("\r\n", "\n").split("\n")
     names = {token(c.name): c for c in series.cast}
     used = {d: 0 for d in STAGING}
+    reactions = 0
     narration, pending, flat = 0, {}, []  # pending: cast id -> face set by @do / @face for the next line
     for no, line in enumerate(lines, 1):
         s = line.strip()
@@ -493,6 +496,8 @@ def staging(md: str, series, library: Path, part: str) -> list[dict]:
             if name in used:
                 used[name] += 1
             who, _, what = arg.partition(":")
+            if name == "do":
+                reactions += sum(c.split()[:1] == [r] for c in what.split(",") for r in REACTIONS)
             for w in (x.strip() for x in who.split(",")):
                 if name == "face" or (name == "do" and what.split()[:1] and what.split()[0] in ACTION_FACE):
                     pending[w] = True
@@ -525,6 +530,11 @@ def staging(md: str, series, library: Path, part: str) -> list[dict]:
         note(None, f"{used['cam']} @cam: put {MIN_CAM} or 4 camera beats on the key lines (orbit_left, push_in, crane_up, pull_out...), never two in a row")
     if narration >= 8 and used["mood"] < MIN_MOOD:
         note(None, f"{used['mood']} @mood: change the scene tone {MIN_MOOD} or 3 times on the turns (flashback, tense, dark, bright)")
+    if narration >= 8 and reactions < MIN_REACTIONS:
+        note(None, f"{reactions} reaction actions: add {MIN_REACTIONS} or more (shock-jump, double-take, facepalm, sigh-slump...) with a matching @face; "
+                   "each one cuts the camera in close on the beat")
+    if narration >= 8 and not used["hold"] and not used["item"]:
+        note(None, "no @hold or @item: show a prop or an object the story is about (a shovel, a bag, a sign, a vault door) so the places and acts read as real")
     # the series' unused looks, over every part's story.md
     series_md = "\n".join(f.read_text(encoding="utf-8") for f in sorted((storage_root(library) / series.slug).glob("*/story.md")))
     looked = {(w.strip(), look.strip()) for ln in series_md.split("\n") if ln.strip().startswith("@look ")

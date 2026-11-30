@@ -12,7 +12,7 @@ from typing import NamedTuple
 
 from .schemas import BUILTIN_SETS, PhrasesModel, StoryModel
 
-MAX_SHOT_FRAMES = 90
+MAX_SHOT_FRAMES = 45  # 1.5 s: the planner cuts at least this often (docs/brief.md)
 WALK_SPEED = (0.6, 1.8)   # units/s, inclusive
 RUN_SPEED = (1.8, 4.0)
 DOG_RUN_SPEED = (2.0, 5.0)

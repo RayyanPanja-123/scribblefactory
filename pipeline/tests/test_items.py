@@ -10,7 +10,13 @@ from pipeline.scribble.stages import shots
 from pipeline.scribble.stages.prep import parse_item
 from pipeline.scribble.stages.runner import StageError
 from pipeline.scribble.validate import validate
-from pipeline.tests.test_shots import DIRECTED, SERIES, phrases_for
+from pipeline.tests.test_shots import DIRECTED, SERIES, phrases_for as _phrases_for
+
+pytestmark = pytest.mark.usefixtures("long_shots")
+
+
+def phrases_for(md, word_s=0.4):  # 3 s shots (long_shots): room for a walk
+    return _phrases_for(md, word_s)
 
 SAUCER = WorldObject(id="saucer", name="Saucer", category="scifi", look="card", draw="saucer", size=1.6, layer="back",
                      states=["flying", "landed"], anims=[{"kind": "bob", "amp": 0.15, "hz": 0.6, "when": ["flying"]}])
@@ -499,7 +505,7 @@ def test_late_arrival_acts_in_the_next_shot():
     (idle after arriving), the action plays whole in the line's next shot"""
     md = ("# L\n\n@set street\n@cast bob\n@item gem: glow-crystal stage left\nBob was alone on the street.\n"
           "@do bob: walk\nHe wandered off.\n@do bob: pickup gem\nThen he went back for the glowing crystal.\nDone.\n")
-    ph = phrases_for(md, word_s=0.5)
+    ph = phrases_for(md, word_s=0.4)
     story = shots.plan(md, ph, SERIES, 1, objects=fx.OBJECTS)
     arrive = next(s for s in story.shots if actor(s).approach)
     a, nxt = actor(arrive), actor(story.shots[story.shots.index(arrive) + 1])

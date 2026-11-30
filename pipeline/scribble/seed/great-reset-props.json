@@ -1,0 +1,920 @@
+{
+ "props": [
+  {
+   "id": "pizza-box",
+   "name": "Pizza box",
+   "use_for": "Danny's delivery: carrying, handing over, a box shaking in his hands",
+   "shapes": [
+    {
+     "shape": "poly",
+     "pts": [
+      [
+       -104,
+       -64
+      ],
+      [
+       104,
+       -64
+      ],
+      [
+       78,
+       -118
+      ],
+      [
+       -78,
+       -118
+      ]
+     ],
+     "fill": "#ecd7a6",
+     "width": 8
+    },
+    {
+     "shape": "rect",
+     "pts": [
+      [
+       -104,
+       -64
+      ],
+      [
+       104,
+       2
+      ]
+     ],
+     "fill": "#d9b073",
+     "width": 9
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       -104,
+       -34
+      ],
+      [
+       104,
+       -34
+      ]
+     ],
+     "fill": "#b8884a",
+     "width": 4
+    },
+    {
+     "shape": "circle",
+     "pts": [
+      [
+       0,
+       -92
+      ]
+     ],
+     "r": 24,
+     "fill": "#d23c3c",
+     "width": 5
+    },
+    {
+     "shape": "circle",
+     "pts": [
+      [
+       0,
+       -92
+      ]
+     ],
+     "r": 11,
+     "fill": "#f6f2e8",
+     "width": 0
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       -70,
+       -104
+      ],
+      [
+       -34,
+       -104
+      ]
+     ],
+     "fill": "#b82f2f",
+     "width": 5
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       34,
+       -104
+      ],
+      [
+       70,
+       -104
+      ]
+     ],
+     "fill": "#b82f2f",
+     "width": 5
+    },
+    {
+     "shape": "rect",
+     "pts": [
+      [
+       -30,
+       -50
+      ],
+      [
+       30,
+       -22
+      ]
+     ],
+     "fill": "#f6f2e8",
+     "width": 4
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       -18,
+       -40
+      ],
+      [
+       18,
+       -40
+      ]
+     ],
+     "fill": "#d23c3c",
+     "width": 3
+    }
+   ],
+   "grip": [
+    0,
+    -30
+   ]
+  },
+  {
+   "id": "pizza-slice",
+   "name": "Pizza slice",
+   "use_for": "eating pizza, tossing a slice to a dog, Zeus's pepperoni bite",
+   "shapes": [
+    {
+     "shape": "poly",
+     "pts": [
+      [
+       -64,
+       4
+      ],
+      [
+       64,
+       4
+      ],
+      [
+       0,
+       -156
+      ]
+     ],
+     "fill": "#f4c25b",
+     "width": 9
+    },
+    {
+     "shape": "rect",
+     "pts": [
+      [
+       -68,
+       -8
+      ],
+      [
+       68,
+       18
+      ]
+     ],
+     "fill": "#d9a05a",
+     "width": 8
+    },
+    {
+     "shape": "circle",
+     "pts": [
+      [
+       -22,
+       -34
+      ]
+     ],
+     "r": 13,
+     "fill": "#d23c3c",
+     "width": 4
+    },
+    {
+     "shape": "circle",
+     "pts": [
+      [
+       24,
+       -48
+      ]
+     ],
+     "r": 13,
+     "fill": "#d23c3c",
+     "width": 4
+    },
+    {
+     "shape": "circle",
+     "pts": [
+      [
+       0,
+       -96
+      ]
+     ],
+     "r": 11,
+     "fill": "#d23c3c",
+     "width": 4
+    },
+    {
+     "shape": "circle",
+     "pts": [
+      [
+       -4,
+       -10
+      ]
+     ],
+     "r": 4,
+     "fill": "#c0463a",
+     "width": 0
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       -46,
+       4
+      ],
+      [
+       -46,
+       40
+      ]
+     ],
+     "fill": "#f8e27a",
+     "width": 7
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       22,
+       4
+      ],
+      [
+       22,
+       28
+      ]
+     ],
+     "fill": "#f8e27a",
+     "width": 6
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       -12,
+       -140
+      ],
+      [
+       -24,
+       -120
+      ]
+     ],
+     "fill": "#f8e27a",
+     "width": 4
+    }
+   ]
+  },
+  {
+   "id": "phone",
+   "name": "Phone",
+   "use_for": "an order notification, a call, checking the delivery app",
+   "shapes": [
+    {
+     "shape": "rect",
+     "pts": [
+      [
+       -36,
+       -88
+      ],
+      [
+       36,
+       64
+      ]
+     ],
+     "fill": "#2b2d33",
+     "width": 10
+    },
+    {
+     "shape": "rect",
+     "pts": [
+      [
+       -28,
+       -76
+      ],
+      [
+       28,
+       44
+      ]
+     ],
+     "fill": "#8fd0ff",
+     "width": 3
+    },
+    {
+     "shape": "rect",
+     "pts": [
+      [
+       -20,
+       -64
+      ],
+      [
+       20,
+       -50
+      ]
+     ],
+     "fill": "#f6f2e8",
+     "width": 0
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       -20,
+       -34
+      ],
+      [
+       16,
+       -34
+      ]
+     ],
+     "fill": "#f6f2e8",
+     "width": 4
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       -20,
+       -18
+      ],
+      [
+       10,
+       -18
+      ]
+     ],
+     "fill": "#f6f2e8",
+     "width": 4
+    },
+    {
+     "shape": "rect",
+     "pts": [
+      [
+       -20,
+       4
+      ],
+      [
+       20,
+       34
+      ]
+     ],
+     "fill": "#4fd16b",
+     "width": 5
+    },
+    {
+     "shape": "circle",
+     "pts": [
+      [
+       0,
+       54
+      ]
+     ],
+     "r": 4,
+     "fill": "#aab3bd",
+     "width": 2
+    },
+    {
+     "shape": "circle",
+     "pts": [
+      [
+       0,
+       -83
+      ]
+     ],
+     "r": 2,
+     "fill": "#aab3bd",
+     "width": 0
+    }
+   ]
+  },
+  {
+   "id": "lightning-bolt",
+   "name": "Lightning bolt",
+   "use_for": "Zeus's weapon, thunder, a god's anger",
+   "shapes": [
+    {
+     "shape": "poly",
+     "pts": [
+      [
+       14,
+       -236
+      ],
+      [
+       -62,
+       -20
+      ],
+      [
+       -8,
+       -20
+      ],
+      [
+       -44,
+       150
+      ],
+      [
+       66,
+       -66
+      ],
+      [
+       10,
+       -66
+      ],
+      [
+       66,
+       -236
+      ]
+     ],
+     "fill": "#f0c443",
+     "width": 10
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       16,
+       -214
+      ],
+      [
+       -34,
+       -50
+      ],
+      [
+       22,
+       -50
+      ],
+      [
+       -18,
+       90
+      ]
+     ],
+     "fill": "#f6f2e8",
+     "width": 5
+    },
+    {
+     "shape": "circle",
+     "pts": [
+      [
+       -44,
+       154
+      ]
+     ],
+     "r": 5,
+     "fill": "#e8742a",
+     "width": 0
+    }
+   ]
+  },
+  {
+   "id": "gold-bag",
+   "name": "Gold bag",
+   "use_for": "payment, Hades's tip, a sack of gold coins",
+   "shapes": [
+    {
+     "shape": "poly",
+     "pts": [
+      [
+       -56,
+       44
+      ],
+      [
+       -70,
+       -22
+      ],
+      [
+       -34,
+       -80
+      ],
+      [
+       -16,
+       -98
+      ],
+      [
+       16,
+       -98
+      ],
+      [
+       34,
+       -80
+      ],
+      [
+       70,
+       -22
+      ],
+      [
+       56,
+       44
+      ]
+     ],
+     "fill": "#d6b04a",
+     "width": 10
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       -24,
+       -98
+      ],
+      [
+       -14,
+       -126
+      ],
+      [
+       14,
+       -126
+      ],
+      [
+       24,
+       -98
+      ]
+     ],
+     "fill": "#6b4a2b",
+     "width": 9
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       -20,
+       -78
+      ],
+      [
+       20,
+       -78
+      ]
+     ],
+     "fill": "#6b4a2b",
+     "width": 7
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       14,
+       -46
+      ],
+      [
+       -12,
+       -40
+      ],
+      [
+       -14,
+       -24
+      ],
+      [
+       12,
+       -14
+      ],
+      [
+       14,
+       2
+      ],
+      [
+       -12,
+       8
+      ]
+     ],
+     "fill": "#7a5a14",
+     "width": 7
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       0,
+       -54
+      ],
+      [
+       0,
+       14
+      ]
+     ],
+     "fill": "#7a5a14",
+     "width": 6
+    },
+    {
+     "shape": "circle",
+     "pts": [
+      [
+       -70,
+       52
+      ]
+     ],
+     "r": 15,
+     "fill": "#e8c04a",
+     "width": 6
+    },
+    {
+     "shape": "circle",
+     "pts": [
+      [
+       -40,
+       58
+      ]
+     ],
+     "r": 15,
+     "fill": "#e8c04a",
+     "width": 6
+    },
+    {
+     "shape": "circle",
+     "pts": [
+      [
+       66,
+       56
+      ]
+     ],
+     "r": 15,
+     "fill": "#e8c04a",
+     "width": 6
+    }
+   ]
+  },
+  {
+   "id": "silver-coin-stack",
+   "name": "Silver coin stack",
+   "use_for": "payments, a tip, counting out coins",
+   "shapes": [
+    {
+     "shape": "rect",
+     "pts": [
+      [
+       -48,
+       -14
+      ],
+      [
+       48,
+       8
+      ]
+     ],
+     "fill": "#c6ccd4",
+     "width": 7
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       -48,
+       -4
+      ],
+      [
+       48,
+       -4
+      ]
+     ],
+     "fill": "#9aa2ac",
+     "width": 3
+    },
+    {
+     "shape": "rect",
+     "pts": [
+      [
+       -48,
+       -36
+      ],
+      [
+       48,
+       -14
+      ]
+     ],
+     "fill": "#c6ccd4",
+     "width": 7
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       -48,
+       -26
+      ],
+      [
+       48,
+       -26
+      ]
+     ],
+     "fill": "#9aa2ac",
+     "width": 3
+    },
+    {
+     "shape": "rect",
+     "pts": [
+      [
+       -48,
+       -58
+      ],
+      [
+       48,
+       -36
+      ]
+     ],
+     "fill": "#c6ccd4",
+     "width": 7
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       -48,
+       -48
+      ],
+      [
+       48,
+       -48
+      ]
+     ],
+     "fill": "#9aa2ac",
+     "width": 3
+    },
+    {
+     "shape": "rect",
+     "pts": [
+      [
+       -48,
+       -80
+      ],
+      [
+       48,
+       -58
+      ]
+     ],
+     "fill": "#c6ccd4",
+     "width": 7
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       -48,
+       -70
+      ],
+      [
+       48,
+       -70
+      ]
+     ],
+     "fill": "#9aa2ac",
+     "width": 3
+    },
+    {
+     "shape": "rect",
+     "pts": [
+      [
+       -48,
+       -102
+      ],
+      [
+       48,
+       -80
+      ]
+     ],
+     "fill": "#c6ccd4",
+     "width": 7
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       -48,
+       -92
+      ],
+      [
+       48,
+       -92
+      ]
+     ],
+     "fill": "#9aa2ac",
+     "width": 3
+    },
+    {
+     "shape": "rect",
+     "pts": [
+      [
+       -48,
+       -124
+      ],
+      [
+       48,
+       -102
+      ]
+     ],
+     "fill": "#c6ccd4",
+     "width": 7
+    },
+    {
+     "shape": "line",
+     "pts": [
+      [
+       -48,
+       -114
+      ],
+      [
+       48,
+       -114
+      ]
+     ],
+     "fill": "#9aa2ac",
+     "width": 3
+    },
+    {
+     "shape": "poly",
+     "pts": [
+      [
+       48.0,
+       -120.0
+      ],
+      [
+       44.3,
+       -115.0
+      ],
+      [
+       33.9,
+       -110.8
+      ],
+      [
+       18.4,
+       -108.0
+      ],
+      [
+       0.0,
+       -107.0
+      ],
+      [
+       -18.4,
+       -108.0
+      ],
+      [
+       -33.9,
+       -110.8
+      ],
+      [
+       -44.3,
+       -115.0
+      ],
+      [
+       -48.0,
+       -120.0
+      ],
+      [
+       -44.3,
+       -125.0
+      ],
+      [
+       -33.9,
+       -129.2
+      ],
+      [
+       -18.4,
+       -132.0
+      ],
+      [
+       -0.0,
+       -133.0
+      ],
+      [
+       18.4,
+       -132.0
+      ],
+      [
+       33.9,
+       -129.2
+      ],
+      [
+       44.3,
+       -125.0
+      ]
+     ],
+     "fill": "#e4e8ee",
+     "width": 7
+    },
+    {
+     "shape": "circle",
+     "pts": [
+      [
+       0,
+       -120
+      ]
+     ],
+     "r": 6,
+     "fill": "#9aa2ac",
+     "width": 3
+    }
+   ]
+  }
+ ]
+}

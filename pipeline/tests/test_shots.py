@@ -36,7 +36,7 @@ Amy gasped.
 """
 
 
-def phrases_for(md: str, word_s=0.4) -> PhrasesModel:
+def phrases_for(md: str, word_s=0.15) -> PhrasesModel:
     """Fake timing: words of word_s seconds, 0.5 s pause after each sentence, split like the timing stage."""
     t, words = 0.2, []
     for w in clean_markdown(strip_directives(md)).split():
@@ -45,12 +45,12 @@ def phrases_for(md: str, word_s=0.4) -> PhrasesModel:
     return PhrasesModel(duration=round(t + 0.3, 3), words=words, phrases=split_phrases(words))
 
 
-def plan(md, word_s=0.4, series=SERIES):
+def plan(md, word_s=0.15, series=SERIES):
     ph = phrases_for(md, word_s)
     return shots.plan(md, ph, series, 1), ph
 
 
-def errors(md, word_s=0.4):
+def errors(md, word_s=0.15):
     story, ph = plan(md, word_s)
     return validate(story, ph, {c.id for c in SERIES.cast})
 
@@ -115,7 +115,7 @@ def test_long_phrase_splits_with_new_angles():
     first = [s for s in story.shots if s.phrase_range == (0, 0)]
     assert len(first) >= 3
     lengths = [s.end_frame - s.start_frame for s in first]
-    assert max(lengths) <= MAX_SHOT_FRAMES and max(lengths) - min(lengths) <= 1
+    assert max(lengths) <= MAX_SHOT_FRAMES and min(lengths) >= shots.MIN_PIECE
     assert all(a.camera.angle != b.camera.angle for a, b in zip(first, first[1:]))
 
 
@@ -297,11 +297,10 @@ def test_repeated_walks_stay_inside_and_validate():
 
 def test_long_run_becomes_walk_and_validates():
     md = "# R\n\n@cast bob, amy\nAmy ran away. Amy ran away. Bob ran away. Amy smiled.\n"
-    story, ph = plan(md)  # ~2.3 s shots: a 2.5 units/s run (5.75) can't fit on the 4-unit stage
+    story, ph = plan(md)  # shots are <= 1.5 s now: a 2.5 units/s run (3.75) mostly fits the 4-unit stage
     moving = [(a, s) for s in story.shots[:3] for a in s.actors if a.action != "idle"]
     acts = [a for a, _ in moving]
-    assert acts[0].action == "walk"  # the first, longest shot (from frame 0) can't hold a run
-    assert {a.action for a in acts} <= {"walk", "run"}  # shorter shots may keep a shortened run
+    assert {a.action for a in acts} <= {"walk", "run"}  # a run that can't fit is shortened or becomes a walk
     # one phrase over two shots: amy's run never turns back on its second shot (no room on: she stops)
     assert next(a for a in story.shots[1].actors if a.cast_id == "amy").action == "idle"
     for a, s in moving:
@@ -777,7 +776,7 @@ def test_face_directive_wins_for_its_line_only():
 
 def test_face_directive_errors():
     with pytest.raises(StageError, match=r"line 4: @face: expected"):
-        plan("# T\n\n@cast bob, amy\n@face bob: grumpy\nBob sat.\n")
+        plan("# T\n\n@cast bob, amy\n@face bob: bananas\nBob sat.\n")
     with pytest.raises(StageError, match=r"line 4: @face: unknown cast id 'zed'"):
         plan("# T\n\n@cast bob, amy\n@face zed: sad\nBob sat.\n")
 
@@ -815,7 +814,7 @@ def test_parse_cam_forms_and_errors():
             parse_cam(bad, 3)
 
 
-def _cams(md, word_s=0.4):
+def _cams(md, word_s=0.15):
     story, _ = plan(md, word_s)
     return story, [s.camera for s in story.shots]
 
@@ -923,6 +922,13 @@ def test_climb_follows_the_set_trail_and_stays_up_there():
         shots.plan(md, ph, SERIES, 1)
     with pytest.raises(StageError, match="too long for"):
         shots.plan(md, ph, SERIES, 1, trails={"street": Trail(start=(-10.0, 0.0, 0.0), end=(10.0, 9.0, 0.0))})
+
+
+def test_run_takes_a_direction():
+    md = "# T\n\n@set street\n@cast {}\n@do bob: run {}\nBob ran off down the long road to the far end of town.\nAmy waited.\n"
+    for way, sign, cast in (("left", -1, "amy, bob"), ("right", 1, "bob, amy")):  # each has room on its side (it flips when it has none)
+        bob = next(a for a in shots.plan(md.format(cast, way), phrases_for(md.format(cast, way)), SERIES, 1).shots[0].actors if a.cast_id == "bob")
+        assert bob.end_pos is not None and (bob.end_pos[0] - bob.start_pos[0]) * sign > 0, (way, bob)
 
 
 def test_three_or_more_stand_in_depth_lanes_pairs_stay_level():

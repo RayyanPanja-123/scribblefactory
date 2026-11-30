@@ -8,9 +8,18 @@ from pydantic import ValidationError
 from pipeline.scribble.cli import main
 from pipeline.scribble.io import load_part, load_series, save_part, write_series
 from pipeline.scribble.schemas import PartModel, PhrasesModel, SeriesModel, StoryModel
+from pipeline.scribble import validate as validate_mod
 from pipeline.scribble.validate import validate
 
 FIX = Path(__file__).parent / "fixtures" / "story"
+
+
+pytestmark = pytest.mark.usefixtures("long_shots")  # the fixture story has 2 s shots
+
+
+def test_shot_length_cap_is_a_cut_every_1_5_s(monkeypatch):
+    monkeypatch.undo()  # back to the real cap
+    assert validate_mod.MAX_SHOT_FRAMES == 45 and "shot_length" in rules()
 
 
 def load(name):

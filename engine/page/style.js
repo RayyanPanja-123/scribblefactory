@@ -53,7 +53,15 @@ export const STYLE = {
   camera: {
     wide: { margin: 0.6, maxFill: 0.33, camY: 1.35, lookY: 0.85 },
     move: { push: 0.35, pull: 0.5, truck: 0.9, crane: 1.0, orbit: 140, orbitMax: 45 },
+    // cutaway sets (set JSON `cutaway`): a pull_out or crane_down shot there glides from its framing to the whole slice
+    // (motion.js sliceFraming) over the shot. margin: world units of room left and right of the underground rooms.
+    cutaway: { margin: 1.2 },
     ease: true, reactionHold: 0.4, tilt: 0,
+    // depth of field (main.js dofPass): the set is rendered to a target with a depth buffer and blurred by distance from
+    // the subject's plane before the cast is drawn sharp on top. px: max blur radius at a 1920 px tall frame per angle
+    // (missing or 0 = sharp, so wides stay sharp); aperture: how fast blur grows off the focus plane (|1 - focus/dist|
+    // times it, clamped 0..1); taps: samples per pixel (golden-angle disk, no randomness). null = off.
+    dof: { px: { close: 10, over_shoulder: 8, medium: 5, low: 5, high: 5 }, aperture: 2, taps: 24 },
     // attention (motion.js attentionAt): a stage / mid item flying >= minFlight world units (x and z) becomes the
     // Object of Attention: the camera leaves the subject over the first `lead` of the shot, rides the item from
     // `dist` away (side-on to its path, so depth reads; `trail` rad toward behind it, `height` above it, never nearer

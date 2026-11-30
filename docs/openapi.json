@@ -368,45 +368,66 @@
                 "enum": [
                   "neutral",
                   "happy",
+                  "grin",
                   "cheer",
-                  "sad",
-                  "angry",
-                  "surprised",
-                  "sleepy",
-                  "cheeky",
-                  "exhausted",
-                  "worried",
-                  "dead",
-                  "smug",
-                  "proud",
-                  "love",
-                  "excited",
-                  "relieved",
                   "laughing",
+                  "giggle",
+                  "excited",
+                  "proud",
+                  "smug",
+                  "smirk",
+                  "cool",
+                  "cheeky",
+                  "cheeky_grin",
                   "wink",
-                  "furious",
-                  "annoyed",
-                  "disgusted",
+                  "love",
+                  "smitten",
+                  "starstruck",
+                  "content",
+                  "relieved",
+                  "sad",
                   "crying",
+                  "sobbing",
+                  "heartbroken",
+                  "pleading",
+                  "pout",
+                  "worried",
+                  "nervous",
                   "scared",
-                  "embarrassed",
-                  "jealous",
+                  "terrified",
                   "guilty",
+                  "embarrassed",
+                  "shy",
+                  "surprised",
+                  "startled",
+                  "shocked",
+                  "angry",
+                  "furious",
+                  "gritted",
+                  "grumpy",
+                  "annoyed",
+                  "unimpressed",
+                  "jealous",
+                  "disgusted",
+                  "sick",
+                  "evil",
+                  "sly",
+                  "crazy",
+                  "suspicious",
                   "confused",
                   "thinking",
-                  "suspicious",
-                  "shocked",
+                  "determined",
                   "deadpan",
                   "bored",
+                  "sleepy",
+                  "exhausted",
+                  "defeated",
                   "facepalm_ready",
                   "dizzy",
                   "drunk",
                   "knocked_out",
-                  "evil",
-                  "crazy",
-                  "blank",
-                  "sick",
-                  "determined"
+                  "dead",
+                  "blank"
                 ],
                 "type": "string"
               },
@@ -614,45 +635,66 @@
             "enum": [
               "neutral",
               "happy",
+              "grin",
               "cheer",
-              "sad",
-              "angry",
-              "surprised",
-              "sleepy",
-              "cheeky",
-              "exhausted",
-              "worried",
-              "dead",
-              "smug",
-              "proud",
-              "love",
-              "excited",
-              "relieved",
               "laughing",
+              "giggle",
+              "excited",
+              "proud",
+              "smug",
+              "smirk",
+              "cool",
+              "cheeky",
+              "cheeky_grin",
               "wink",
-              "furious",
-              "annoyed",
-              "disgusted",
+              "love",
+              "smitten",
+              "starstruck",
+              "content",
+              "relieved",
+              "sad",
               "crying",
+              "sobbing",
+              "heartbroken",
+              "pleading",
+              "pout",
+              "worried",
+              "nervous",
               "scared",
-              "embarrassed",
-              "jealous",
+              "terrified",
               "guilty",
+              "embarrassed",
+              "shy",
+              "surprised",
+              "startled",
+              "shocked",
+              "angry",
+              "furious",
+              "gritted",
+              "grumpy",
+              "annoyed",
+              "unimpressed",
+              "jealous",
+              "disgusted",
+              "sick",
+              "evil",
+              "sly",
+              "crazy",
+              "suspicious",
               "confused",
               "thinking",
-              "suspicious",
-              "shocked",
+              "determined",
               "deadpan",
               "bored",
+              "sleepy",
+              "exhausted",
+              "defeated",
               "facepalm_ready",
               "dizzy",
               "drunk",
               "knocked_out",
-              "evil",
-              "crazy",
-              "blank",
-              "sick",
-              "determined"
+              "dead",
+              "blank"
             ],
             "title": "Default Expression",
             "type": "string"
@@ -1303,6 +1345,20 @@
             "title": "Back",
             "type": "string"
           },
+          "cutaway": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 30.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "a cross-section set: the ground ends at the stage's front edge and shows its soil layers this many units deep (pieces wholly below y 0 may sit anywhere: tunnels, pipes, a room under the street)",
+            "title": "Cutaway"
+          },
           "default_weather": {
             "anyOf": [
               {
@@ -1368,6 +1424,16 @@
             },
             "maxItems": 60,
             "title": "Pieces",
+            "type": "array"
+          },
+          "shafts": {
+            "default": [],
+            "description": "slanted light beams from windows and lamps",
+            "items": {
+              "$ref": "#/components/schemas/SetShaft"
+            },
+            "maxItems": 8,
+            "title": "Shafts",
             "type": "array"
           },
           "trail": {
@@ -2921,6 +2987,50 @@
         "title": "PcExample",
         "type": "object"
       },
+      "PieceLabel": {
+        "additionalProperties": false,
+        "description": "text drawn on a box piece: on its front face (a sign, a screen, a door plate), or across its top when the box is\na flat decal (a floor marking). The text is scaled down to fit the face; a plate is a filled, inked backing.",
+        "properties": {
+          "color": {
+            "default": "#1c1a1a",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          },
+          "plate": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "a backing colour behind the text; none: bare lettering",
+            "title": "Plate"
+          },
+          "size": {
+            "default": 0.3,
+            "description": "text height, world units",
+            "exclusiveMinimum": 0.0,
+            "maximum": 3.0,
+            "title": "Size",
+            "type": "number"
+          },
+          "text": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "PieceLabel",
+        "type": "object"
+      },
       "Post": {
         "additionalProperties": false,
         "properties": {
@@ -3424,6 +3534,17 @@
             "title": "Color",
             "type": "string"
           },
+          "label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PieceLabel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "text on a box: a sign, a screen readout, a floor marking"
+          },
           "outline": {
             "default": true,
             "title": "Outline",
@@ -3457,7 +3578,8 @@
                   "planks",
                   "tiles",
                   "marble",
-                  "stone"
+                  "stone",
+                  "strata"
                 ],
                 "type": "string"
               },
@@ -3465,7 +3587,7 @@
                 "type": "null"
               }
             ],
-            "description": "a surface pattern in the piece's colour (bricks, planks, tiles, marble, stone); none: a flat marker fill",
+            "description": "a surface pattern in the piece's colour (bricks, planks, tiles, marble, stone, strata: soil layers in fixed earth colours); none: a flat marker fill",
             "title": "Texture"
           }
         },
@@ -3476,6 +3598,65 @@
           "color"
         ],
         "title": "SetPiece",
+        "type": "object"
+      },
+      "SetShaft": {
+        "additionalProperties": false,
+        "description": "a slanted beam of light from a window or lamp down to the floor: a soft additive strip with a pool where it\nlands (no light objects). at is where it starts (y = the window's height); it reaches the floor.",
+        "properties": {
+          "angle": {
+            "default": 25,
+            "description": "degrees the beam leans toward +x on its way down",
+            "maximum": 60.0,
+            "minimum": -60.0,
+            "title": "Angle",
+            "type": "number"
+          },
+          "at": {
+            "description": "where the beam starts [x, y, z]; y is above the floor",
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "At",
+            "type": "array"
+          },
+          "color": {
+            "default": "#fff0c2",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          },
+          "strength": {
+            "default": 0.3,
+            "description": "peak opacity",
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Strength",
+            "type": "number"
+          },
+          "width": {
+            "default": 0.8,
+            "description": "world units at the top; it widens toward the floor",
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "at"
+        ],
+        "title": "SetShaft",
         "type": "object"
       },
       "Settings": {
@@ -4875,45 +5056,66 @@
                   "enum": [
                     "neutral",
                     "happy",
+                    "grin",
                     "cheer",
-                    "sad",
-                    "angry",
-                    "surprised",
-                    "sleepy",
-                    "cheeky",
-                    "exhausted",
-                    "worried",
-                    "dead",
-                    "smug",
-                    "proud",
-                    "love",
-                    "excited",
-                    "relieved",
                     "laughing",
+                    "giggle",
+                    "excited",
+                    "proud",
+                    "smug",
+                    "smirk",
+                    "cool",
+                    "cheeky",
+                    "cheeky_grin",
                     "wink",
-                    "furious",
-                    "annoyed",
-                    "disgusted",
+                    "love",
+                    "smitten",
+                    "starstruck",
+                    "content",
+                    "relieved",
+                    "sad",
                     "crying",
+                    "sobbing",
+                    "heartbroken",
+                    "pleading",
+                    "pout",
+                    "worried",
+                    "nervous",
                     "scared",
-                    "embarrassed",
-                    "jealous",
+                    "terrified",
                     "guilty",
+                    "embarrassed",
+                    "shy",
+                    "surprised",
+                    "startled",
+                    "shocked",
+                    "angry",
+                    "furious",
+                    "gritted",
+                    "grumpy",
+                    "annoyed",
+                    "unimpressed",
+                    "jealous",
+                    "disgusted",
+                    "sick",
+                    "evil",
+                    "sly",
+                    "crazy",
+                    "suspicious",
                     "confused",
                     "thinking",
-                    "suspicious",
-                    "shocked",
+                    "determined",
                     "deadpan",
                     "bored",
+                    "sleepy",
+                    "exhausted",
+                    "defeated",
                     "facepalm_ready",
                     "dizzy",
                     "drunk",
                     "knocked_out",
-                    "evil",
-                    "crazy",
-                    "blank",
-                    "sick",
-                    "determined"
+                    "dead",
+                    "blank"
                   ],
                   "type": "string"
                 },

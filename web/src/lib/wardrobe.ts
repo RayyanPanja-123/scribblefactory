@@ -5,6 +5,7 @@
 import type { components } from '../api/types'
 import seedRaw from '../../../pipeline/scribble/seed/wardrobe.json?raw'
 import { PTS_CHECK, aiCheck } from './aiCheck'
+import { EXPRESSIONS } from './expressions'
 
 export type WardrobeItem = components['schemas']['WardrobeItem']
 export type WardrobeLayer = components['schemas']['WardrobeLayer']
@@ -96,8 +97,7 @@ Reply with ONE JSON object in a \`\`\`json code block and nothing else.
 - fill: "$color" (the worn main colour), "$accent" (the worn accent: use it for the second colour of a two-tone item,
   e.g. a hat band, trim, stripes, buttons, a tie), a "#rrggbb" hex, or null (outline only). width: black outline 0 to 40 (0: none).
 - optional "behind": true draws the layer behind the head and body (long hair falling down the back, a cape).
-- optional "when": ["happy", ...] shows the layer only with those expressions (neutral, happy, cheer, sad, angry, surprised,
-  sleepy, cheeky, exhausted, worried, dead, smug, proud, love, excited, relieved, laughing, wink, furious, annoyed, disgusted, crying, scared, embarrassed, jealous, guilty, confused, thinking, suspicious, shocked, deadpan, bored, facepalm_ready, dizzy, drunk, knocked_out, evil, crazy, blank, sick, determined).
+- optional "when": ["happy", ...] shows the layer only with those expressions (${EXPRESSIONS.join(', ')}).
 - Coordinates are numbers within -600..600, in canvas px around the anchor. No other keys.
 
 ## Anchors (A): where a layer hangs; x across, y DOWN

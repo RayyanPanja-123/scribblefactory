@@ -190,6 +190,8 @@ def parse_do(arg: str, line: int, cast_ids=None, props=BUILTIN_PROPS, actions=()
             if args not in ([], ["up"], ["down"]):
                 bad('climb takes "up" (default) or "down", e.g. "@do danny: climb" or "@do danny: climb down"')
             prop = args[0] if args else "up"  # the direction
+        elif act in ("walk", "run") and args in (["left"], ["right"]):
+            prop = args[0]  # the way to go (default: toward the middle of the stage)
         elif act == "don":
             if len(args) != 1:
                 bad('don needs one wardrobe item, e.g. "don crown" (headwear or back)')
@@ -212,7 +214,7 @@ def parse_do(arg: str, line: int, cast_ids=None, props=BUILTIN_PROPS, actions=()
             target = args[0]
         elif args:
             bad(f"{act} takes no target or prop (got {' '.join(args)!r})")
-        if prop is not None and act not in ("don", "climb") and prop not in props:
+        if prop is not None and act not in ("don", "climb", "walk", "run") and prop not in props:
             bad(f"unknown prop {prop!r} (props: {', '.join(props)})")
         if target is not None and target in who:
             bad(f"{target} cannot {act} itself")
