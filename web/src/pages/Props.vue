@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { shortName } from '../lib/aiName'
-import { Backpack, Plus, Sparkles } from 'lucide-vue-next'
+import { Backpack, Ellipsis, Plus, Sparkles } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
 import LibraryCard from '../components/LibraryCard.vue'
+import PageHero from '../components/PageHero.vue'
 import LibrarySection from '../components/LibrarySection.vue'
 import AiGenerateModal from '../components/AiGenerateModal.vue'
 import PropPreview from '../components/PropPreview.vue'
@@ -55,20 +56,29 @@ async function remove(o: { id: string; name: string }) {
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
   <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading props" />
-  <div v-else class="space-y-6">
-    <div class="flex flex-wrap items-baseline gap-3">
-      <h2 class="font-display text-2xl font-semibold">Props</h2>
-      <span class="text-sm text-muted">{{ options.length }} things a cast member can hold, one per hand · {{ custom.length }} custom</span>
-      <button type="button" class="btn btn-secondary ml-auto" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
-      <RouterLink to="/props/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New prop</RouterLink>
-    </div>
-    <p class="text-sm text-muted">
-      Custom props are shared by every series: any character can hold one once it’s assigned (left / right hand) when you
-      create the series, or in its cast JSON as <code>"props": [{ "kind": "flag", "hand": "right" }]</code>. Stories use
-      them too: <code>@do fred: eat apple</code>, <code>@do fred: give flag sam</code>. Changing a prop’s drawing clears
-      the cast approval of everyone holding it.
-    </p>
-    <LibrarySection v-for="g in groups" :id="g.id" :key="g.id" :title="g.title" :count="g.items.length"
+  <div v-else>
+    <PageHero title="Props" label="Library">
+      {{ options.length }} things a cast member can hold, one per hand · {{ custom.length }} custom
+      <template #actions>
+        <details class="relative">
+          <summary class="round-btn cursor-pointer list-none" aria-label="More ways to add"><Ellipsis :size="18" aria-hidden="true" /></summary>
+          <div class="raised absolute right-0 z-10 mt-2 w-52 p-1">
+            <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-well" @click="aiOpen = true; ($event.currentTarget as HTMLElement).closest('details')!.open = false"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
+          </div>
+        </details>
+        <RouterLink to="/props/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New prop</RouterLink>
+      </template>
+    </PageHero>
+    <details class="mb-10 max-w-prose text-sm text-muted">
+      <summary class="cursor-pointer">How props work</summary>
+      <p class="mt-2">
+        Custom props are shared by every series: any character can hold one once it’s assigned (left / right hand) when you
+        create the series, or in its cast JSON as <code>"props": [{ "kind": "flag", "hand": "right" }]</code>. Stories use
+        them too: <code>@do fred: eat apple</code>, <code>@do fred: give flag sam</code>. Changing a prop’s drawing clears
+        the cast approval of everyone holding it.
+      </p>
+    </details>
+    <div class="space-y-12"><LibrarySection v-for="g in groups" :id="g.id" :key="g.id" :title="g.title" :count="g.items.length"
       empty="No custom props yet: draw one with New prop, or Generate with AI.">
       <LibraryCard v-for="o in g.items" :key="o.id" :name="o.name" :code="o.id" :tag="isBuiltin(o.id) ? 'built in' : 'custom'"
         :note="isBuiltin(o.id) ? builtinNote(o.id as BuiltinProp) : undefined" :users="holders[o.id] ?? []" used-by="held by"
@@ -76,7 +86,7 @@ async function remove(o: { id: string; name: string }) {
         :deletable="!isBuiltin(o.id) && !holders[o.id]?.length" readonly="hand-drawn: read only" :json="custom.find((c) => c.id === o.id)" @delete="remove(o)">
         <template #preview><PropPreview :kind="o.id" :custom="custom" :label="`Stickman holding ${o.name}`" class="h-full w-full" /></template>
       </LibraryCard>
-    </LibrarySection>
+    </LibrarySection></div>
   </div>
   <AiGenerateModal :open="aiOpen" title="Generate a prop" description-hint="A red umbrella with a curved wooden handle" :prompt-builder="aiPrompt" :parser="aiParse" :save="aiSave" :initial="aiId.replaceAll('-', ' ')" @close="aiOpen = false; aiId = ''" @done="aiOpen = false; aiId = ''" />
 </template>

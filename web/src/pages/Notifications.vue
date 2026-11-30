@@ -2,6 +2,7 @@
 import { ArrowUpRight, Bell, Info } from 'lucide-vue-next'
 import EmptyState from '../components/EmptyState.vue'
 import ErrorCard from '../components/ErrorCard.vue'
+import PageHero from '../components/PageHero.vue'
 import { markNotificationsRead, notificationError, notificationLoading, notifications, refreshNotifications } from '../composables/notifications'
 import { onMounted, watch } from 'vue'
 
@@ -17,18 +18,15 @@ watch(data, markNotificationsRead, { deep: true })
 </script>
 
 <template>
-  <div class="space-y-6">
-    <div class="flex items-baseline gap-3">
-      <h2 class="font-display text-2xl font-semibold">Notifications</h2>
-      <span v-if="data?.length" class="text-sm text-muted">{{ data.length }} informational notice{{ data.length === 1 ? '' : 's' }}</span>
-    </div>
+  <div>
+    <PageHero title="Notifications" :label="data?.length ? `${data.length} notice${data.length === 1 ? '' : 's'}` : 'Library notes'" />
 
     <ErrorCard v-if="error" :message="error" @retry="reload" />
     <div v-else-if="loading" class="raised h-28 animate-pulse" aria-busy="true" aria-label="Loading notifications" />
     <EmptyState v-else-if="!data?.length" :icon="Bell" title="You're all caught up"
       text="Library notes that don't need to interrupt story checks will appear here." />
 
-    <ul v-else class="grid gap-6 lg:grid-cols-2">
+    <ul v-else class="space-y-3">
       <li v-for="notice in data" :key="notice.id" class="raised flex items-start gap-4 p-4">
         <span class="round-btn mt-0.5 shrink-0 text-blue-ink"><Info :size="18" aria-hidden="true" /></span>
         <div class="min-w-0 flex-1">

@@ -3,6 +3,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, Plus, Trash2 } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
 import { api } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
+import PageHero from '../components/PageHero.vue'
 import SetPreview from '../components/SetPreview.vue'
 import { useLibraryEditor } from '../composables/libraryEditor'
 import { useApi } from '../composables/useApi'
@@ -71,16 +72,19 @@ const num = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink outli
 </script>
 
 <template>
-  <div class="space-y-6">
-    <RouterLink to="/sets" class="btn btn-secondary"><ArrowLeft :size="16" aria-hidden="true" /> All sets</RouterLink>
+  <div>
     <ErrorCard v-if="error" :message="error" @retry="reload" />
     <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading set" />
     <ErrorCard v-else-if="missing" :message="`No custom set “${id}”.`" @retry="reload" />
-    <form v-else class="grid items-start gap-6 lg:grid-cols-[1fr_300px]" @submit.prevent="save">
-      <div class="raised min-w-0 space-y-5 p-6">
-        <div class="flex flex-wrap items-center gap-3">
-          <h2 class="font-display text-3xl font-semibold">{{ isNew ? 'New set' : form.name || id }}</h2>
-        </div>
+    <form v-else @submit.prevent="save">
+      <PageHero :title="isNew ? 'New set' : form.name || id" label="Set">
+        <RouterLink to="/sets" class="inline-flex items-center gap-1 underline"><ArrowLeft :size="14" aria-hidden="true" /> All sets</RouterLink>
+        <template #actions>
+          <button class="btn btn-primary" :disabled="!valid || saving">{{ saving ? 'Saving…' : isNew ? 'Create set' : 'Save set' }}</button>
+        </template>
+      </PageHero>
+      <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+      <div class="order-2 min-w-0 space-y-8 lg:order-1">
 
         <div class="grid gap-4 sm:grid-cols-2">
           <label class="block text-xs font-semibold text-muted">Name
@@ -110,26 +114,28 @@ const num = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink outli
         </div>
         <p class="text-xs text-muted">{{ form.kind === 'indoor'
           ? 'Indoor: a floor and a back wall at z −2.6. No travelling shots.'
-          : 'Outdoor: a wide floor and a sky. Walking actors get travelling shots: pieces in x −14…14 wrap around as the world scrolls.' }}</p>
+          : 'Outdoor: a wide floor and a sky. Pieces in x −14…14 wrap around as the world scrolls.' }}</p>
 
-        <div class="flex flex-wrap items-end gap-4">
-          <label class="block w-40 text-xs font-semibold text-muted">Default weather
-            <select v-model="form.weather" :class="field">
-              <option v-for="w in WEATHER" :key="w" :value="w">{{ w }}</option>
-            </select>
-          </label>
-          <label class="block w-40 text-xs font-semibold text-muted">Intensity
-            <select v-model="form.intensity" :class="field" :disabled="form.weather === 'clear'">
-              <option v-for="i in INTENSITY" :key="i" :value="i">{{ i }}</option>
-            </select>
-          </label>
-        </div>
-        <p class="text-xs text-muted">Every <code>@set</code> of this set starts with this weather, until an <code>@weather</code> line changes it.</p>
-        <label v-if="form.kind === 'outdoor'" class="block w-56 text-xs font-semibold text-muted">Water floor
-          <select v-model="form.water" :class="field">
-            <option value="auto">auto (a blue floor is water)</option><option value="yes">yes: sea or lake</option><option value="no">no: solid ground</option>
-          </select>
-        </label>
+        <details>
+          <summary class="cursor-pointer text-sm text-muted">Weather and water</summary>
+          <div class="mt-3 flex flex-wrap items-end gap-4">
+            <label class="block w-40 text-xs font-semibold text-muted">Default weather
+              <select v-model="form.weather" :class="field">
+                <option v-for="w in WEATHER" :key="w" :value="w">{{ w }}</option>
+              </select>
+            </label>
+            <label class="block w-40 text-xs font-semibold text-muted">Intensity
+              <select v-model="form.intensity" :class="field" :disabled="form.weather === 'clear'">
+                <option v-for="i in INTENSITY" :key="i" :value="i">{{ i }}</option>
+              </select>
+            </label>
+            <label v-if="form.kind === 'outdoor'" class="block w-56 text-xs font-semibold text-muted">Water floor
+              <select v-model="form.water" :class="field">
+                <option value="auto">auto (a blue floor is water)</option><option value="yes">yes: sea or lake</option><option value="no">no: solid ground</option>
+              </select>
+            </label>
+          </div>
+        </details>
 
         <fieldset class="space-y-3">
           <legend class="font-display text-lg font-semibold">World Items</legend>
@@ -151,9 +157,7 @@ const num = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink outli
 
         <fieldset class="space-y-3">
           <legend class="font-display text-lg font-semibold">Pieces</legend>
-          <p class="text-xs text-muted">World units (about metres). Actors stand on z 0 between x −2 and 2, about 1.6 tall. Anything across
-            x −2.2…2.2 must sit behind z −1, and nothing may come forward of z 0.6: the preview says so if a piece breaks this.
-            “at” is the piece's centre. Backdrop pieces are never hidden behind an actor.</p>
+          <p class="text-xs text-muted">World units (about metres); actors stand on z 0, x −2…2, 1.6 tall. Keep wide pieces behind z −1 and nothing forward of z 0.6. “at” is the piece's centre.</p>
           <div v-for="(p, i) in form.pieces" :key="i" class="inset space-y-2 rounded-md p-3">
             <div class="grid items-end gap-2 sm:grid-cols-[8rem_1fr_auto]">
               <label class="block text-xs font-semibold text-muted">Shape
@@ -189,20 +193,21 @@ const num = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink outli
           </div>
         </fieldset>
 
-        <div class="flex flex-wrap justify-end gap-2">
-          <button v-if="!isNew" type="button" class="btn btn-secondary mr-auto text-red-ink" @click="remove"><Trash2 :size="16" aria-hidden="true" /> Delete</button>
-          <button class="btn btn-primary" :disabled="!valid || saving">{{ saving ? 'Saving…' : isNew ? 'Create set' : 'Save set' }}</button>
-        </div>
+        <details v-if="!isNew">
+          <summary class="cursor-pointer text-sm text-muted">More</summary>
+          <button type="button" class="btn btn-secondary mt-3 text-red-ink" @click="remove"><Trash2 :size="16" aria-hidden="true" /> Delete set</button>
+        </details>
       </div>
 
-      <aside class="raised p-6 space-y-3 lg:sticky lg:top-0 lg:self-start">
+      <aside class="order-1 space-y-3 lg:sticky lg:top-6 lg:order-2">
         <SetPreview :id="draft.id" :custom="previewList" :objects="objectData?.objects ?? []" :weather="showWeather ? draft.default_weather : null"
           :label="`Preview of ${form.name || 'the set'}`" class="aspect-[9/16] w-full" />
         <label v-if="draft.default_weather" class="flex h-11 items-center justify-center gap-2 text-sm">
           <input v-model="showWeather" type="checkbox" class="size-4" /> Preview weather ({{ form.weather }}, {{ form.intensity }})
         </label>
-        <p class="text-center text-xs text-muted">Built by the render engine through its wide camera. The grey figures show where actors stand.</p>
+        <p class="text-center text-xs text-muted">Grey figures show where actors stand.</p>
       </aside>
+      </div>
     </form>
   </div>
 </template>

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { shortName } from '../lib/aiName'
-import { Braces, Plus, Sparkles, Trash2 } from 'lucide-vue-next'
+import { Box, Braces, Ellipsis, Package, Pencil, Plus, Sparkles, Trash2, Truck } from 'lucide-vue-next'
 import { computed, reactive, ref } from 'vue'
 import { api } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
+import PageHero from '../components/PageHero.vue'
 import ItemPreview from '../components/ItemPreview.vue'
 import { act, confirm, copyJson } from '../composables/feedback'
 import { useApi } from '../composables/useApi'
@@ -66,14 +67,29 @@ const num = 'inset mt-1 block h-9 w-full rounded-md px-2 text-sm text-ink outlin
   <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading World Items" />
   <div v-else class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
     <section class="space-y-5">
-      <div class="flex flex-wrap items-baseline gap-3"><h2 class="font-display text-2xl font-semibold">World Items</h2><span class="text-sm text-muted">{{ data?.objects.length ?? 0 }} reusable scene items</span><button class="btn btn-secondary ml-auto" @click="aiOpen = true"><Sparkles :size="16" /> Build with AI</button><button class="btn btn-secondary" @click="fresh('card')"><Plus :size="16" /> New drawn item</button><button class="btn btn-primary" @click="fresh()"><Plus :size="16" /> New built item</button></div>
-      <p class="text-sm text-muted">Things that live in a scene, not in a hand. <strong>Built</strong> items are 3D pieces placed in a set (crates, barrels). <strong>Drawn</strong> items are ink cards that animate and can be placed, flown and switched between states in a story with <code>@item</code> (planets, ships).</p>
-      <div v-if="!data?.objects.length" class="raised p-8 text-center text-sm text-muted">No World Items yet. Draw a planet or a ship, or build a barrel.</div>
-      <div v-for="o in data?.objects" :key="o.id" class="raised flex items-center gap-4 p-4" :class="selected === o.id && 'ring-2 ring-blue'" @click="edit(o)">
-        <div class="grid size-16 shrink-0 place-items-center rounded-md bg-well text-3xl" aria-hidden="true">{{ o.look === 'card' ? '✎' : o.category === 'vehicle' ? '🚚' : o.category === 'container' ? '🛢️' : '◼' }}</div>
-        <div class="min-w-0"><h3 class="font-display text-lg font-semibold">{{ o.name }}</h3><p class="text-xs text-muted"><code>{{ o.id }}</code> · {{ o.look === 'card' ? `drawn ${o.draw ?? 'shapes'}, ${o.layer ?? 'mid'}` : 'built' }} · {{ o.category }}<template v-if="o.states?.length"> · states {{ o.states.join(', ') }}</template> · {{ o.capabilities.join(', ') || 'static' }}</p></div>
+      <PageHero title="World Items" label="Library">
+        {{ data?.objects.length ?? 0 }} reusable scene items
+        <template #actions>
+          <details class="relative">
+            <summary class="round-btn cursor-pointer list-none" aria-label="More ways to add"><Ellipsis :size="18" aria-hidden="true" /></summary>
+            <div class="raised absolute right-0 z-10 mt-2 w-52 p-1">
+              <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-well" @click="aiOpen = true; ($event.currentTarget as HTMLElement).closest('details')!.open = false"><Sparkles :size="16" aria-hidden="true" /> Build with AI</button>
+              <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-well" @click="fresh('card'); ($event.currentTarget as HTMLElement).closest('details')!.open = false"><Plus :size="16" aria-hidden="true" /> New drawn item</button>
+            </div>
+          </details>
+          <button type="button" class="btn btn-primary" @click="fresh()"><Plus :size="16" aria-hidden="true" /> New built item</button>
+        </template>
+      </PageHero>
+      <details class="max-w-prose text-sm text-muted">
+        <summary class="cursor-pointer">How World Items work</summary>
+        <p class="mt-2">Things that live in a scene, not in a hand. <strong>Built</strong> items are 3D pieces placed in a set (crates, barrels). <strong>Drawn</strong> items are ink cards that animate and can be placed, flown and switched between states in a story with <code>@item</code> (planets, ships).</p>
+      </details>
+      <div v-if="!data?.objects.length" class="py-10 text-center text-sm text-muted">No World Items yet. Draw a planet or a ship, or build a barrel.</div>
+      <div v-for="o in data?.objects" :key="o.id" class="raised group flex items-center gap-4 p-4" :class="selected === o.id && 'ring-2 ring-blue'" @click="edit(o)">
+        <div class="grid size-16 shrink-0 place-items-center rounded-md bg-well text-muted" aria-hidden="true"><component :is="o.look === 'card' ? Pencil : o.category === 'vehicle' ? Truck : o.category === 'container' ? Package : Box" :size="28" /></div>
+        <div class="min-w-0"><h3 class="font-display text-lg font-semibold">{{ o.name }}</h3><p class="text-xs text-muted"><code>{{ o.id }}</code> · {{ o.look === 'card' ? `drawn ${o.draw ?? 'shapes'}` : 'built' }} · {{ o.category }}<template v-if="o.states?.length"> · states {{ o.states.join(', ') }}</template></p></div>
         <button class="btn btn-secondary ml-auto" @click.stop="edit(o)">Edit</button>
-        <button type="button" class="btn btn-secondary" :aria-label="`Copy ${o.name} JSON`" title="Copy JSON" @click.stop="copyJson(o, o.name)"><Braces :size="16" aria-hidden="true" /> JSON</button>
+        <button type="button" class="btn btn-secondary transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100" :aria-label="`Copy ${o.name} JSON`" title="Copy JSON" @click.stop="copyJson(o, o.name)"><Braces :size="16" aria-hidden="true" /> JSON</button>
       </div>
     </section>
     <form class="raised space-y-5 p-5" @submit.prevent="save">

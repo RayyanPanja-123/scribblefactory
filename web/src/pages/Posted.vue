@@ -5,6 +5,8 @@ import { api, type PartSummary, type Platform } from '../api/client'
 import Card from '../components/Card.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ErrorCard from '../components/ErrorCard.vue'
+import PageHero from '../components/PageHero.vue'
+import StatTile from '../components/StatTile.vue'
 import { refetchOn } from '../composables/live'
 import { useApi } from '../composables/useApi'
 import { shortDate } from '../composables/ui'
@@ -29,10 +31,12 @@ const PLATFORMS: { key: Platform; name: string; icon: typeof Youtube; color: str
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
   <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading posted" />
-  <div v-else class="space-y-6">
-    <div class="flex items-baseline gap-3">
-      <h2 class="font-display text-2xl font-semibold">Posted</h2>
-      <span class="text-sm text-muted">{{ counts.youtube }} on YouTube · {{ counts.instagram }} on Instagram · {{ rows.length }} parts</span>
+  <div v-else>
+    <PageHero title="Posted" label="Every part and where it went live" />
+    <div class="mb-8 grid gap-4 sm:grid-cols-3">
+      <StatTile label="On YouTube" :value="counts.youtube" />
+      <StatTile label="On Instagram" :value="counts.instagram" />
+      <StatTile label="Parts" :value="rows.length" />
     </div>
     <EmptyState v-if="!rows.length" :icon="Send" title="No parts yet" text="Parts show up here once a series has some." />
     <Card v-else class="overflow-hidden p-2">

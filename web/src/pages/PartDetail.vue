@@ -96,9 +96,14 @@ api.settings().then((v) => { workers.value = v.workers_now }).catch(() => {}) //
 async function run(steps: string[]) {
   await act(() => api.submitJob(props.slug, props.part, steps), `Job queued: ${steps.join(' → ')}`)
 }
+// plain names for the pipeline commands the Next card would run
+const STEP_NAME: Record<string, string> = { prep: 'Read the story', tts: 'Make the voice', import_check: 'Check the voice', timing: 'Time the lines',
+  shots: 'Plan the shots', validate: 'Validate the plan', audio: 'Mix the sound', finish: 'Finish the video', render: 'Render every frame',
+  'render-stills': 'Render the stills sheet', 'cast-sheet': 'Render the cast sheet' }
+const stepName = (cmd: string) => STEP_NAME[cmd.match(/--stage (\w+)/)?.[1] ?? cmd.split(' ')[0]] ?? cmd
 async function rerun(stage: string) {
   if (stage === 'render') {
-    const ok = await confirm({ title: 'Re-render everything?', body: 'render --force deletes all frames of this part and renders them again.', confirm: 'Re-render', danger: true })
+    const ok = await confirm({ title: 'Re-render everything?', body: 'Deletes all frames of this part and renders them again.', confirm: 'Re-render', danger: true })
     if (!ok) return
     return run(['render --force'])
   }
@@ -127,7 +132,7 @@ const LIB_PAGE: Partial<Record<Group['kind'], string>> = { set: '/sets', prop: '
 const AI_PAGES = ['set', 'prop', 'action'] // these open their AI generator with the story's id (?ai=<id>)
 const lines = (g: Group) => g.issues.map((i) => i.line).filter(Boolean).join(', ')
 const addCastIds = ref<string[]>([])
-const showCast = () => goTo('cast')
+const showCast = () => { const el = document.getElementById('cast'); if (el instanceof HTMLDetailsElement) el.open = true; goTo('cast') }
 async function castAdded() { await refresh(); await checkStory() }
 const at = (line: number | null) => (line ? `line ${line}` : 'story')
 async function copyStoryFix() {
@@ -162,6 +167,7 @@ async function saveStory() {
 const directorOpen = ref(false)
 const directorView = ref<'text' | 'painter'>('painter')
 const stageOpen = ref(false)
+const stageMenu = ref<HTMLDetailsElement>()
 const painterCast = computed(() => (series.value?.cast ?? []).map((c) => ({ id: c.id, name: c.name, looks: Object.keys(c.looks ?? {}) })))
 function openDirectorScript() {
   directorView.value = 'painter'
@@ -297,7 +303,10 @@ function approvalReason(a: (typeof APPROVALS)[number]): string | null {
   return busy.value
 }
 async function approve(a: (typeof APPROVALS)[number]) {
-  if (a.key === 'final') {
+  if (a.key === 'stills') {
+    const ok = await confirm({ title: 'Approve the stills?', body: 'Approvals are kept for good. Approving the stills lets the full video render start, which is the slow step: check every frame of the sheet first.', confirm: 'Approve stills' })
+    if (!ok) return
+  } else {
     const ok = await confirm({ title: 'Approve the final video?', body: 'Approvals are kept for good: only approve after watching final.mp4 to the end. Approving also deletes what only made it (frames, audio stems) to free space: changing the video later means rendering it again. final.mp4, voice and story are kept.', confirm: 'Approve final' })
     if (!ok) return
   }
@@ -313,7 +322,6 @@ const REDO: Record<Approval, { steps: string[]; body: string }> = {
   final: { steps: [...FROM_STORY, 'render-stills', 'render --force', 'run --stage audio --force', 'run --stage finish --force'],
     body: 'Redoes every step from story.md and voice.mp3 (save the new story and upload the new voice first), renders new stills, deletes every frame and renders the whole video again, then the sound and final.mp4. This is the slow one.' },
 }
-const canReject = (a: (typeof APPROVALS)[number]) => !approved(a.key) && has(a.file)
 async function reject(a: (typeof APPROVALS)[number]) {
   const ok = await confirm({ title: `Reject the ${a.label.toLowerCase()} and render again?`, body: REDO[a.key].body,
     confirm: 'Render again', danger: a.key === 'final' })
@@ -345,7 +353,8 @@ async function exportPart() {
   if (exporting.value) return
   exporting.value = true
   try {
-    await act(() => api.exportPart(props.slug, props.part), 'Video exported to D:\\personal\\short-animations\\reels')
+    const r = await act(() => api.exportPart(props.slug, props.part), 'Video exported')
+    if (r) toast(`Saved to ${r.path}`, 'ok')
   } finally {
     exporting.value = false
   }
@@ -408,37 +417,79 @@ watch(() => props.part, () => { chosen.value = null })
 
   <div v-else-if="loading" class="space-y-6" aria-busy="true" aria-label="Loading part">
     <div class="skeleton h-44" />
-    <div class="grid grid-cols-[360px_1fr] gap-6"><div class="skeleton h-[720px]" /><div class="skeleton h-[720px]" /></div>
+    <div class="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)_19rem]"><div class="skeleton h-[720px]" /><div class="skeleton h-[720px]" /><div class="skeleton h-[720px]" /></div>
   </div>
 
   <div v-else-if="d && p && series" class="space-y-6" @click="onAnchor">
     <RouterLink :to="`/series/${slug}`" class="btn btn-secondary"><ArrowLeft :size="16" aria-hidden="true" /> {{ series.title }}</RouterLink>
 
     <!-- header: series: part, and what is running now -->
-    <div ref="header" class="raised origin-top-left p-6">
-      <div class="flex flex-wrap items-center gap-3">
-        <span class="num text-3xl text-muted">{{ String(p.number).padStart(2, '0') }}</span>
-        <h2 class="font-display text-3xl font-semibold">{{ series.title }}: {{ p.title }}</h2>
-        <span class="chip" title="Disk: frames / whole part"><HardDrive :size="14" aria-hidden="true" /> <span class="num">{{ bytes(d.part_bytes) }}</span> · frames {{ bytes(d.frames_bytes) }}</span>
-        <button v-if="approved('final') && has('final.mp4')" type="button" class="btn btn-primary ml-auto" :disabled="exporting" @click="exportPart">
+    <div ref="header" class="origin-top-left">
+      <div class="flex flex-wrap items-end gap-x-6 gap-y-3">
+        <div class="min-w-0 flex-1">
+          <h1 class="font-display text-4xl leading-[1.1] font-normal tracking-tight text-balance sm:text-5xl">{{ p.title || `Part ${p.number}` }}</h1>
+          <p class="colhead mt-2">Part {{ String(p.number).padStart(2, '0') }} · {{ series.title }}</p>
+        </div>
+        <button v-if="approved('final') && has('final.mp4')" type="button" class="btn btn-primary" :disabled="exporting" @click="exportPart">
           <Download :size="16" aria-hidden="true" /> {{ exporting ? 'Exporting…' : 'Export' }}
         </button>
       </div>
-      <p class="mt-2 flex items-center gap-2 text-sm text-muted" role="status" aria-live="polite">
-        <span class="size-2 shrink-0 rounded-full" :class="busy ? 'pulse bg-blue' : failedStage ? 'bg-red' : 'bg-faint'" aria-hidden="true" />
-        {{ busy ?? (failedStage ? `${failedStage.stage} failed` : 'No job running') }}
+      <p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted" role="status" aria-live="polite">
+        <span class="flex items-center gap-2">
+          <span class="size-2 shrink-0 rounded-full" :class="busy ? 'pulse bg-blue' : failedStage ? 'bg-red' : 'bg-faint'" aria-hidden="true" />
+          {{ busy ?? (failedStage ? `${failedStage.stage} failed` : 'No job running') }}
+        </span>
+        <span class="flex items-center gap-1.5" title="Whole part on disk, of which frames"><HardDrive :size="14" aria-hidden="true" /> <span class="num">{{ bytes(d.part_bytes) }}</span> · frames {{ bytes(d.frames_bytes) }}</span>
       </p>
-      <PartStepper class="mt-4" :steps="steps" />
+      <PartStepper class="mt-6" :steps="steps" />
+      <!-- the one thing to do next (lib/partNext): under the stepper, so the strip and its next move read as one -->
+      <div class="tile mt-4 flex items-start gap-3 p-5" role="status" aria-live="polite">
+        <CircleCheck v-if="next.kind === 'done'" :size="20" class="mt-0.5 shrink-0 text-green-ink" aria-hidden="true" />
+        <CircleX v-else-if="failedStage && next.kind === 'run'" :size="20" class="mt-0.5 shrink-0 text-red-ink" aria-hidden="true" />
+        <span v-else class="mt-1.5 size-2.5 shrink-0 rounded-full" :class="next.kind === 'wait' ? 'pulse bg-blue' : 'bg-amber'" aria-hidden="true" />
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-medium text-ink">{{ next.text }}</p>
+          <details v-if="next.kind === 'run'" class="mt-2 text-xs text-muted">
+            <summary class="cursor-pointer">Show the {{ next.steps.length }} step{{ next.steps.length === 1 ? '' : 's' }}</summary>
+            <ol class="mt-1 list-decimal space-y-0.5 pl-5"><li v-for="s in next.steps" :key="s">{{ stepName(s) }}</li></ol>
+          </details>
+          <div class="mt-3 flex flex-wrap gap-2 whitespace-nowrap">
+            <button v-if="next.kind === 'run'" class="btn btn-primary" @click="run(next.steps)">
+              <Play :size="16" aria-hidden="true" /> {{ failedStage ? 'Run again' : 'Run' }}
+            </button>
+            <template v-else-if="next.kind === 'voice'">
+              <label class="btn btn-primary" :class="{ 'pointer-events-none opacity-50': uploading }">
+                <Upload :size="16" aria-hidden="true" /> {{ uploading ? 'Uploading…' : 'Upload mp3' }}
+                <input type="file" accept=".mp3,audio/mpeg" class="sr-only" :disabled="uploading" @change="uploadVoice" />
+              </label>
+              <button v-if="d?.tts_script" type="button" class="btn btn-secondary" @click="copyTts">
+                <Copy :size="14" aria-hidden="true" /> Copy TTS script
+              </button>
+            </template>
+            <RouterLink v-else-if="next.kind === 'cast'" :to="`/series/${slug}`" class="btn btn-primary">
+              Go to the cast <ArrowRight :size="16" aria-hidden="true" />
+            </RouterLink>
+            <template v-else-if="next.kind === 'approve'">
+              <button v-if="next.approval === 'stills'" class="btn btn-secondary" @click="zoom(src('stills-sheet.png'), 'Stills sheet')">
+                View stills sheet
+              </button>
+              <a v-else href="#video" class="btn btn-secondary">Watch <ArrowRight :size="16" aria-hidden="true" /></a>
+              <button class="btn btn-primary" @click="approve(approvalOf(next.approval))">
+                <Check :size="16" aria-hidden="true" /> Approve {{ approvalOf(next.approval).label.toLowerCase() }}
+              </button>
+              <button class="btn btn-secondary text-red-ink" @click="reject(approvalOf(next.approval))">
+                <RefreshCw :size="16" aria-hidden="true" /> Reject and render again
+              </button>
+            </template>
+            <a v-else-if="next.kind === 'post'" href="#posting" class="btn btn-primary">Add the links <ArrowRight :size="16" aria-hidden="true" /></a>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <div class="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)_19rem]">
-      <!-- left: the cast, names and buttons only -->
-      <aside class="order-2 min-w-0 lg:order-none">
-        <CastPanel v-if="series && data" compact :series="series" :renders="data[1].cast" @changed="refresh" />
-      </aside>
-
+    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
       <!-- middle: tabs -->
-      <div class="order-1 min-w-0 space-y-6 lg:order-none">
+      <div class="order-1 min-w-0 space-y-6">
     <div class="sticky top-0 z-10 flex items-center border-b border-rule bg-page/90 backdrop-blur-md">
      <div class="flex min-w-0 flex-1 gap-1 overflow-x-auto" role="tablist" aria-label="Part sections">
       <button v-for="t in tabs" :id="`tab-${t.id}`" :key="t.id" type="button" role="tab" :aria-selected="tab === t.id" :aria-controls="`panel-${t.id}`"
@@ -447,14 +498,14 @@ watch(() => props.part, () => { chosen.value = null })
         <motion.span v-if="tab === t.id" layout-id="part-tab-pill" class="absolute inset-x-2 -bottom-px h-[3px] rounded-t-sm bg-ink"
           :transition="SPRING" aria-hidden="true" />
         <span class="relative">{{ t.label }}</span>
-        <span v-if="t.id === stepTab && tab !== t.id" class="relative ml-1.5 inline-block size-2 rounded-full bg-amber align-middle" aria-label="current step" />
+        <template v-if="t.id === stepTab && tab !== t.id"><span class="relative ml-1.5 inline-block size-2 rounded-full bg-amber align-middle" aria-hidden="true" /><span class="sr-only"> (current step)</span></template>
       </button>
      </div>
      <!-- force-run one step -->
-     <details class="relative shrink-0">
+     <details ref="stageMenu" class="relative shrink-0" @keydown.esc="stageMenu!.open = false">
        <summary class="btn btn-secondary size-9 cursor-pointer list-none justify-center p-0" aria-label="Pipeline stages (re-run one)" title="Pipeline stages (re-run one)"><Ellipsis :size="16" aria-hidden="true" /></summary>
        <div class="absolute right-0 z-20 mt-2 w-max max-w-[min(32rem,80vw)]">
-         <StageChips :stages="stages" :errors="errors" menu :disabled="busy" @rerun="rerun" />
+         <StageChips :stages="stages" :errors="errors" menu :disabled="busy" @rerun="(st: string) => { stageMenu!.open = false; rerun(st) }" />
        </div>
      </details>
     </div>
@@ -468,12 +519,13 @@ watch(() => props.part, () => { chosen.value = null })
           <span v-if="storyDirty" class="size-2.5 rounded-full bg-amber" title="Unsaved changes" aria-label="Unsaved changes" />
         </div>
         <div class="mt-3 flex flex-wrap items-center gap-2">
-          <button class="btn btn-secondary" :disabled="checking || storyDirty" :title="storyDirty ? 'Save first: the check reads the saved file' : undefined" @click="checkStory">
+          <button type="button" class="btn btn-secondary" :disabled="!series" @click="stageOpen = true"><Sparkles :size="16" aria-hidden="true" /> Stage with AI</button>
+          <button type="button" class="btn btn-secondary" :disabled="!series" @click="openDirectorScript"><ExternalLink :size="16" aria-hidden="true" /> Director Script</button>
+          <button type="button" class="btn" :class="storyDirty ? 'btn-primary' : 'btn-secondary'" :disabled="!storyDirty || !!busy" :title="busy ?? undefined" @click="saveStory"><Save :size="16" aria-hidden="true" /> Save</button>
+          <button type="button" class="btn btn-secondary" :disabled="checking || storyDirty" :aria-describedby="storyDirty ? 'check-why' : undefined" @click="checkStory">
             <CircleCheck :size="16" aria-hidden="true" /> Check
           </button>
-          <button class="btn btn-secondary" :disabled="!series" @click="stageOpen = true"><Sparkles :size="16" aria-hidden="true" /> Stage with AI</button>
-          <button class="btn btn-primary" :disabled="!series" @click="openDirectorScript"><ExternalLink :size="16" aria-hidden="true" /> Director Script</button>
-          <button class="btn btn-primary" :disabled="!storyDirty || !!busy" :title="busy ?? undefined" @click="saveStory"><Save :size="16" aria-hidden="true" /> Save</button>
+          <span v-if="storyDirty" id="check-why" class="text-xs text-muted">Save first: the check reads the saved file.</span>
         </div>
         <AddCastModal v-if="series" :open="addCastIds.length > 0" :slug="slug" :ids="addCastIds" :taken="series.cast.length"
           @close="addCastIds = []" @done="castAdded" />
@@ -536,7 +588,6 @@ watch(() => props.part, () => { chosen.value = null })
             </li>
           </ul>
         </div>
-        <p class="mt-4 text-sm text-muted">Open Director Script to edit the story in fullscreen.</p>
       </section>
       <!-- the series cast, editable from every part: add, edit or remove a character at any point -->
     </div>
@@ -712,74 +763,33 @@ watch(() => props.part, () => { chosen.value = null })
     </div>
       </div>
 
-      <!-- right: approvals, tools, danger zone -->
-      <aside class="order-3 min-w-0 space-y-6">
-      <!-- the one thing to do next (lib/partNext) -->
-      <div class="inset flex items-start gap-3 p-4" role="status" aria-live="polite">
-        <CircleCheck v-if="next.kind === 'done'" :size="20" class="mt-0.5 shrink-0 text-green-ink" aria-hidden="true" />
-        <CircleX v-else-if="failedStage && next.kind === 'run'" :size="20" class="mt-0.5 shrink-0 text-red-ink" aria-hidden="true" />
-        <span v-else class="mt-1.5 size-2.5 shrink-0 rounded-full" :class="next.kind === 'wait' ? 'pulse bg-blue' : 'bg-amber'" aria-hidden="true" />
-        <div class="min-w-0 flex-1">
-          <p class="text-sm font-medium text-ink">{{ next.text }}</p>
-          <details v-if="next.kind === 'run'" class="mt-2 text-xs text-muted">
-            <summary class="cursor-pointer">Show the {{ next.steps.length }} step{{ next.steps.length === 1 ? '' : 's' }}</summary>
-            <ol class="mt-1 list-decimal space-y-0.5 pl-5"><li v-for="s in next.steps" :key="s"><code>{{ s }}</code></li></ol>
-          </details>
-          <div class="mt-3 flex flex-wrap gap-2 whitespace-nowrap">
-            <button v-if="next.kind === 'run'" class="btn btn-primary" @click="run(next.steps)">
-              <Play :size="16" aria-hidden="true" /> {{ failedStage ? 'Run again' : 'Run' }}
-            </button>
-            <template v-else-if="next.kind === 'voice'">
-              <label class="btn btn-primary" :class="{ 'pointer-events-none opacity-50': uploading }">
-                <Upload :size="16" aria-hidden="true" /> {{ uploading ? 'Uploading…' : 'Upload mp3' }}
-                <input type="file" accept=".mp3,audio/mpeg" class="sr-only" :disabled="uploading" @change="uploadVoice" />
-              </label>
-              <button v-if="d?.tts_script" type="button" class="btn btn-secondary" @click="copyTts">
-                <Copy :size="14" aria-hidden="true" /> Copy TTS script
-              </button>
-            </template>
-            <RouterLink v-else-if="next.kind === 'cast'" :to="`/series/${slug}`" class="btn btn-primary">
-              Go to the cast <ArrowRight :size="16" aria-hidden="true" />
-            </RouterLink>
-            <template v-else-if="next.kind === 'approve'">
-              <button v-if="next.approval === 'stills'" class="btn btn-secondary" @click="zoom(src('stills-sheet.png'), 'Stills sheet')">
-                View stills sheet
-              </button>
-              <a v-else href="#video" class="btn btn-secondary">Watch <ArrowRight :size="16" aria-hidden="true" /></a>
-              <button class="btn btn-primary" @click="approve(approvalOf(next.approval))">
-                <Check :size="16" aria-hidden="true" /> Approve {{ approvalOf(next.approval).label.toLowerCase() }}
-              </button>
-              <button class="btn btn-secondary text-red-ink" @click="reject(approvalOf(next.approval))">
-                <RefreshCw :size="16" aria-hidden="true" /> Reject and render again
-              </button>
-            </template>
-            <a v-else-if="next.kind === 'post'" href="#posting" class="btn btn-primary">Add the links <ArrowRight :size="16" aria-hidden="true" /></a>
-          </div>
-        </div>
-      </div>
+      <!-- right: approvals, then the quiet tools (cast, redo, danger) -->
+      <aside class="order-2 min-w-0 space-y-6">
           <!-- approvals -->
           <section v-if="show.approvals" id="approvals" :class="{ 'next-target': focus === 'approvals' }" class="raised p-6">
             <h3 class="font-display text-lg font-semibold">Approvals</h3>
             <div class="mt-4 flex flex-wrap gap-x-8 gap-y-4">
               <div v-for="a in APPROVALS" :key="a.key">
-                <Switch :on="approved(a.key)" :label="a.label" :reason="approved(a.key) ? null : approvalReason(a)" @request="approve(a)" />
+                <Switch v-if="approved(a.key)" :on="true" :label="a.label" :reason="null" @request="approve(a)" />
+                <p v-else class="text-sm font-semibold text-muted">{{ a.label }}: not approved</p>
                 <p class="mt-1 text-xs text-muted">
-                  {{ approved(a.key) ? shortDate(p.approvals[a.key].approved_at) : approvalReason(a) ?? 'ready to approve' }}
+                  {{ approved(a.key) ? shortDate(p.approvals[a.key].approved_at) : approvalReason(a) ?? 'ready: approve it in the Next step card at the top' }}
                 </p>
-                <button v-if="canReject(a)" class="btn btn-secondary mt-2 text-red-ink" :disabled="!!busy" :title="busy ?? undefined" @click="reject(a)">
-                  <RefreshCw :size="14" aria-hidden="true" /> Reject and render again
-                </button>
               </div>
             </div>
           </section>
+      <details id="cast" class="raised p-6">
+        <summary class="cursor-pointer list-none font-display text-lg font-semibold">Cast <span class="num text-xs font-normal text-muted">{{ series.cast.length }}</span></summary>
+        <div class="mt-4"><CastPanel v-if="data" compact :series="series" :renders="data[1].cast" @changed="refresh" /></div>
+      </details>
       <!-- run controls -->
-      <section id="run" class="raised p-6">
-        <h3 class="font-display text-lg font-semibold">Manual controls</h3>
-        <p class="text-xs text-muted">The Next step card runs these for you; use them to redo one step by hand.</p>
+      <details id="run" class="raised p-6">
+        <summary class="cursor-pointer list-none font-display text-lg font-semibold">Redo a step <span class="text-xs font-normal text-muted">by hand</span></summary>
+        <p class="mt-1 text-xs text-muted">The Next step card runs these for you; use them to redo one step yourself.</p>
         <div class="mt-4 grid gap-3">
           <div v-for="c in [{ cmd: 'render-stills', label: 'Render stills' }, { cmd: 'cast-sheet', label: 'Render whole cast' }]"
             :key="c.cmd" class="flex flex-col">
-            <button class="btn btn-secondary justify-center" :disabled="!!why(c.cmd)" :title="why(c.cmd) ?? undefined"
+            <button type="button" class="btn btn-secondary justify-center" :disabled="!!why(c.cmd)" :title="why(c.cmd) ?? undefined"
               @click="run([c.cmd])">{{ c.label }}</button>
             <span v-if="why(c.cmd)" class="mt-1 text-xs text-muted">{{ why(c.cmd) }}</span>
           </div>
@@ -789,22 +799,22 @@ watch(() => props.part, () => { chosen.value = null })
                 @click="run([`render --workers ${workers}`])">Full render</button>
               <div class="inset flex items-center px-1" role="group" aria-label="Render workers">
                 <button class="grid size-7 place-items-center rounded-sm hover:bg-panel disabled:opacity-40" aria-label="Fewer workers"
-                  :disabled="workers <= 1" @click="workers--"><Minus :size="14" /></button>
-                <span class="num w-5 text-center" :aria-label="`${workers} workers`">{{ workers }}</span>
+                  :disabled="workers <= 1" @click="workers--"><Minus :size="14" aria-hidden="true" /></button>
+                <span class="num w-5 text-center" role="status" :aria-label="`${workers} workers`">{{ workers }}</span>
                 <button class="grid size-7 place-items-center rounded-sm hover:bg-panel disabled:opacity-40" aria-label="More workers"
-                  :disabled="workers >= 16" @click="workers++"><Plus :size="14" /></button>
+                  :disabled="workers >= 16" @click="workers++"><Plus :size="14" aria-hidden="true" /></button>
               </div>
             </div>
             <span class="mt-1 text-xs text-muted">{{ why('render') ?? `${workers} parallel browser${workers > 1 ? 's' : ''}` }}</span>
           </div>
         </div>
-      </section>
+      </details>
 
       <!-- disk + danger zone -->
-      <section id="disk" class="raised p-6">
-        <div class="rounded-md border tint-red p-4">
-          <p class="flex items-center gap-2 text-sm font-semibold text-red-ink"><HardDrive :size="16" aria-hidden="true" /> Danger zone</p>
-          <p class="mt-1 text-xs text-muted">Delete frames/ once final.mp4 is finished. Frees {{ bytes(d.frames_bytes) }}.</p>
+      <details id="disk" class="raised p-6">
+        <summary class="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-red-ink"><HardDrive :size="16" aria-hidden="true" /> Danger zone</summary>
+        <div class="mt-3 rounded-md border tint-red p-4">
+          <p class="text-xs text-muted">Delete frames/ once final.mp4 is finished. Frees {{ bytes(d.frames_bytes) }}.</p>
           <button class="btn btn-secondary mt-3 text-red-ink" :disabled="!!cleanReason" :title="cleanReason ?? undefined" @click="clean">
             <Trash2 :size="16" aria-hidden="true" /> Clean frames
           </button>
@@ -816,7 +826,7 @@ watch(() => props.part, () => { chosen.value = null })
             </button>
           </div>
         </div>
-      </section>
+      </details>
       </aside>
     </div>
 

@@ -4,6 +4,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { api, type CustomAction } from '../api/client'
 import ActionPreview from '../components/ActionPreview.vue'
 import ErrorCard from '../components/ErrorCard.vue'
+import PageHero from '../components/PageHero.vue'
 import { useLibraryEditor } from '../composables/libraryEditor'
 import { useApi } from '../composables/useApi'
 
@@ -63,16 +64,19 @@ const ARM_SLIDERS = [[0, 0, 'Left arm'], [0, 1, 'Left bend'], [1, 0, 'Right arm'
 </script>
 
 <template>
-  <div class="space-y-6">
-    <RouterLink to="/actions" class="btn btn-secondary"><ArrowLeft :size="16" aria-hidden="true" /> All actions</RouterLink>
+  <div>
     <ErrorCard v-if="error" :message="error" @retry="reload" />
     <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading action" />
     <ErrorCard v-else-if="missing" :message="`No custom action “${id}”.`" @retry="reload" />
-    <form v-else class="grid items-start gap-6 lg:grid-cols-[1fr_300px]" @submit.prevent="save">
-      <div class="raised min-w-0 space-y-5 p-6">
-        <div class="flex flex-wrap items-center gap-3">
-          <h2 class="font-display text-3xl font-semibold">{{ isNew ? 'New action' : form.name || id }}</h2>
-        </div>
+    <form v-else @submit.prevent="save">
+      <PageHero :title="isNew ? 'New action' : form.name || id" label="Action">
+        <RouterLink to="/actions" class="inline-flex items-center gap-1 underline"><ArrowLeft :size="14" aria-hidden="true" /> All actions</RouterLink>
+        <template #actions>
+          <button class="btn btn-primary" :disabled="!valid || saving">{{ saving ? 'Saving…' : isNew ? 'Create action' : 'Save action' }}</button>
+        </template>
+      </PageHero>
+      <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+      <div class="order-2 min-w-0 space-y-8 lg:order-1">
         <div class="grid gap-4 sm:grid-cols-2">
           <label class="block text-xs font-semibold text-muted">Name
             <input v-model="form.name" required maxlength="40" placeholder="Salute" :class="field" />
@@ -88,35 +92,44 @@ const ARM_SLIDERS = [[0, 0, 'Left arm'], [0, 1, 'Left bend'], [1, 0, 'Right arm'
           <label class="block text-xs font-semibold text-muted">Duration (seconds for one pass)
             <input v-model.number="form.duration" type="number" min="0.2" max="10" step="0.1" required :class="field" />
           </label>
-          <fieldset class="text-xs font-semibold text-muted">
-            <legend>Timing</legend>
-            <div class="mt-3 flex gap-4 text-sm font-normal text-ink">
-              <label class="flex items-center gap-2"><input v-model="form.loop" type="radio" :value="true" /> Loop for the whole shot</label>
-              <label class="flex items-center gap-2"><input v-model="form.loop" type="radio" :value="false" /> Play once, hold the end</label>
-            </div>
-          </fieldset>
-          <fieldset class="text-xs font-semibold text-muted">
-            <legend>Facing</legend>
-            <div class="mt-3 flex flex-wrap gap-4 text-sm font-normal text-ink">
-              <label class="flex items-center gap-2"><input v-model="form.facing" type="radio" value="camera" /> Face camera</label>
-              <label class="flex items-center gap-2"><input v-model="form.facing" type="radio" value="side" /> Face sideways</label>
-            </div>
-          </fieldset>
-          <label class="block text-xs font-semibold text-muted">Move speed (units/second)
-            <input v-model.number="form.move" type="number" min="-2.5" max="2.5" step="0.1" :disabled="form.facing !== 'side'" :class="field" />
-            <span class="mt-1 block font-normal">Positive moves forward; negative glides backward. Use 0 to stay in place.</span>
-          </label>
         </div>
+        <details :open="form.facing === 'side' || !form.loop || undefined">
+          <summary class="cursor-pointer font-display text-lg font-semibold">Timing and movement</summary>
+          <div class="mt-3 grid gap-4 sm:grid-cols-2">
+            <fieldset class="text-xs font-semibold text-muted">
+              <legend>Timing</legend>
+              <div class="mt-3 flex flex-wrap gap-4 text-sm font-normal text-ink">
+                <label class="flex items-center gap-2"><input v-model="form.loop" type="radio" :value="true" /> Loop for the whole shot</label>
+                <label class="flex items-center gap-2"><input v-model="form.loop" type="radio" :value="false" /> Play once, hold the end</label>
+              </div>
+            </fieldset>
+            <fieldset class="text-xs font-semibold text-muted">
+              <legend>Facing</legend>
+              <div class="mt-3 flex flex-wrap gap-4 text-sm font-normal text-ink">
+                <label class="flex items-center gap-2"><input v-model="form.facing" type="radio" value="camera" /> Face camera</label>
+                <label class="flex items-center gap-2"><input v-model="form.facing" type="radio" value="side" /> Face sideways</label>
+              </div>
+            </fieldset>
+            <label class="block text-xs font-semibold text-muted">Move speed (units/second)
+              <input v-model.number="form.move" type="number" min="-2.5" max="2.5" step="0.1" :disabled="form.facing !== 'side'" :class="field" />
+              <span class="mt-1 block font-normal">Positive forward, negative backward, 0 stays put.</span>
+            </label>
+          </div>
+        </details>
 
+        <section class="space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h3 class="font-display text-lg font-semibold">Keyframes</h3>
           <button type="button" class="btn btn-secondary" :disabled="form.keys.length >= 40" @click="addKey"><Plus :size="16" aria-hidden="true" /> Add key</button>
         </div>
-        <p class="text-xs text-muted">Angles in degrees from straight down, + toward screen right: an arm at 0 hangs, 90 points
-          right, 180 straight up (the left arm rests at −16, the right at +16). Bend turns the forearm (the elbow; facing sideways both bends are 0 or more, an elbow only bends forward). Legs rest at −6 / +6; the
-          feet stay on the ground. Knee bends the shin back (0 straight, 90 a right angle); with bent knees, lean bends at the
-          hips. Face sideways for these: a one-knee kneel is legs 0 / 90, knees 90 / 90; a deep squat is legs 85 / 85,
-          knees 160 / 160, and with lean 40 the front hand reaches the ground. A key without arms or legs keeps them at rest. The engine eases between keys in time order.</p>
+        <details>
+          <summary class="cursor-pointer text-sm text-muted">Angle guide</summary>
+          <p class="mt-2 text-xs text-muted">Degrees from straight down, + toward screen right: an arm at 0 hangs, 90 points
+            right, 180 straight up (left arm rests at −16, right at +16). Bend turns the forearm; sideways, an elbow only bends forward. Legs rest at −6 / +6; the
+            feet stay on the ground. Knee bends the shin back (0 straight, 90 a right angle); with bent knees, lean bends at the
+            hips. Face sideways for these: a one-knee kneel is legs 0 / 90, knees 90 / 90; a deep squat is legs 85 / 85,
+            knees 160 / 160, and with lean 40 the front hand reaches the ground. A key without arms or legs keeps them at rest.</p>
+        </details>
         <ol class="space-y-3">
           <li v-for="(k, i) in form.keys" :key="i" class="inset space-y-3 rounded-md p-4">
             <div class="flex flex-wrap items-end gap-3">
@@ -164,17 +177,17 @@ const ARM_SLIDERS = [[0, 0, 'Left arm'], [0, 1, 'Left bend'], [1, 0, 'Right arm'
             </div>
           </li>
         </ol>
+        </section>
 
-        <div class="flex flex-wrap justify-end gap-2">
-          <button v-if="!isNew" type="button" class="btn btn-secondary mr-auto text-red-ink" @click="remove"><Trash2 :size="16" aria-hidden="true" /> Delete</button>
-          <button class="btn btn-primary" :disabled="!valid || saving">{{ saving ? 'Saving…' : isNew ? 'Create action' : 'Save action' }}</button>
-        </div>
+        <details v-if="!isNew">
+          <summary class="cursor-pointer text-sm text-muted">More</summary>
+          <button type="button" class="btn btn-secondary mt-3 text-red-ink" @click="remove"><Trash2 :size="16" aria-hidden="true" /> Delete action</button>
+        </details>
       </div>
 
-      <aside class="raised p-6 space-y-3 lg:sticky lg:top-0 lg:self-start">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="font-display text-lg font-semibold">Preview</h3>
-          <label class="flex items-center gap-2 text-xs text-muted">Colour
+      <aside class="order-1 space-y-3 lg:sticky lg:top-6 lg:order-2">
+        <div class="flex items-center justify-end gap-2">
+          <label class="flex items-center gap-2 text-xs text-muted">Preview colour
             <input v-model="color" type="color" class="h-9 w-12 cursor-pointer rounded-md" aria-label="Preview colour" />
           </label>
         </div>
@@ -185,8 +198,8 @@ const ARM_SLIDERS = [[0, 0, 'Left arm'], [0, 1, 'Left bend'], [1, 0, 'Right arm'
           <input type="range" min="0" max="1" step="0.01" :value="scrub ?? 0" class="mt-1 block w-full" @input="scrub = +($event.target as HTMLInputElement).value" />
         </label>
         <button type="button" class="btn btn-secondary w-full justify-center" :disabled="scrub === undefined" @click="scrub = undefined">Play</button>
-        <p class="text-center text-xs text-muted">Drawn by the render engine: what you see is what renders.</p>
       </aside>
+      </div>
     </form>
   </div>
 </template>

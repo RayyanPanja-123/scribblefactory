@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { shortName } from '../lib/aiName'
-import { Plus, Shirt, Sparkles } from 'lucide-vue-next'
+import { Ellipsis, Plus, Shirt, Sparkles } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { api } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
 import LibraryCard from '../components/LibraryCard.vue'
+import PageHero from '../components/PageHero.vue'
 import LibrarySection from '../components/LibrarySection.vue'
 import AiGenerateModal from '../components/AiGenerateModal.vue'
 import WardrobePreview from '../components/WardrobePreview.vue'
@@ -42,26 +43,35 @@ async function remove(o: { id: string; name: string }) {
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
   <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading wardrobe" />
-  <div v-else class="space-y-6">
-    <div class="flex flex-wrap items-baseline gap-3">
-      <h2 class="font-display text-2xl font-semibold">Wardrobe</h2>
-      <span class="text-sm text-muted">{{ wardrobeOptions(data?.catalog).length }} items in {{ SLOTS.length }} slots · {{ custom.length }} custom</span>
-      <button type="button" class="btn btn-secondary ml-auto" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
-      <RouterLink to="/wardrobe/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New item</RouterLink>
-    </div>
-    <p class="text-sm text-muted">
-      Clothing, hair and cosmetics for humanoid cast members, one item per slot (accessory and face: up to 3). In the cast
-      JSON: <code>"hair": {"id": "wild_hair", "color": "#e8e8e8"}</code>, or just <code>"hair": "wild_hair"</code>;
-      <code>null</code> for none. A look (<code>@look</code>) can swap any of them; <code>"none"</code> takes one off.
-      Items scale with every build and move with every pose. Changing an item clears the cast approval of everyone wearing it.
-    </p>
-    <LibrarySection v-for="g in bySlot" :id="g.slot" :key="g.slot" :title="SLOT_LABEL[g.slot]" :count="g.items.length">
+  <div v-else>
+    <PageHero title="Wardrobe" label="Library">
+      {{ wardrobeOptions(data?.catalog).length }} items in {{ SLOTS.length }} slots · {{ custom.length }} custom
+      <template #actions>
+        <details class="relative">
+          <summary class="round-btn cursor-pointer list-none" aria-label="More ways to add"><Ellipsis :size="18" aria-hidden="true" /></summary>
+          <div class="raised absolute right-0 z-10 mt-2 w-52 p-1">
+            <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-well" @click="aiOpen = true; ($event.currentTarget as HTMLElement).closest('details')!.open = false"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
+          </div>
+        </details>
+        <RouterLink to="/wardrobe/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New item</RouterLink>
+      </template>
+    </PageHero>
+    <details class="mb-10 max-w-prose text-sm text-muted">
+      <summary class="cursor-pointer">How the wardrobe works</summary>
+      <p class="mt-2">
+        Clothing, hair and cosmetics for humanoid cast members, one item per slot (accessory and face: up to 3). In the cast
+        JSON: <code>"hair": {"id": "wild_hair", "color": "#e8e8e8"}</code>, or just <code>"hair": "wild_hair"</code>;
+        <code>null</code> for none. A look (<code>@look</code>) can swap any of them; <code>"none"</code> takes one off.
+        Items scale with every build and move with every pose. Changing an item clears the cast approval of everyone wearing it.
+      </p>
+    </details>
+    <div class="space-y-12"><LibrarySection v-for="g in bySlot" :id="g.slot" :key="g.slot" :title="SLOT_LABEL[g.slot]" :count="g.items.length">
       <LibraryCard v-for="o in g.items" :key="o.id" :name="o.name" :code="o.id" :tag="o.builtin ? 'built in' : 'custom'"
         :users="worn[o.id]" used-by="worn by" unused="nobody wears it" :icon="Shirt" :edit-to="o.builtin ? undefined : `/wardrobe/${o.id}`"
         :deletable="!o.builtin && !worn[o.id]?.length" readonly="hand-drawn: read only" :json="custom.find((c) => c.id === o.id)" @delete="remove(o)">
         <template #preview><WardrobePreview :id="o.id" :slot="o.slot" :custom="custom" :color="colorOf(o.id)" :label="`Stickman wearing ${o.name}`" class="h-full w-full" /></template>
       </LibraryCard>
-    </LibrarySection>
+    </LibrarySection></div>
   </div>
   <AiGenerateModal :open="aiOpen" title="Generate wardrobe" description-hint="A bright red baker's hat with a soft, floppy crown" choice-label="Wardrobe slot" :choice-options="SLOTS.map((s) => ({ value: s, label: SLOT_LABEL[s] }))" v-model:choice="aiSlot" :prompt-builder="aiPrompt" :parser="aiParse" :save="aiSave" @close="aiOpen = false" @done="aiOpen = false" />
 </template>

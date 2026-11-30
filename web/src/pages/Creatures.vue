@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { shortName } from '../lib/aiName'
 import { DEFAULT_TOP_COLOR } from '../lib/wardrobe'
-import { Maximize2, PawPrint, Plus, Sparkles } from 'lucide-vue-next'
+import { Ellipsis, Maximize2, PawPrint, Plus, Sparkles } from 'lucide-vue-next'
 import { computed, nextTick, ref } from 'vue'
 import { api } from '../api/client'
 import CreaturePreview from '../components/CreaturePreview.vue'
 import CreatureSheet from '../components/CreatureSheet.vue'
 import ErrorCard from '../components/ErrorCard.vue'
 import LibraryCard from '../components/LibraryCard.vue'
+import PageHero from '../components/PageHero.vue'
 import LibrarySection from '../components/LibrarySection.vue'
 import AiGenerateModal from '../components/AiGenerateModal.vue'
 import { act, confirm } from '../composables/feedback'
@@ -63,21 +64,30 @@ async function remove(o: { id: string; name: string }) {
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
   <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading creatures" />
-  <div v-else class="space-y-6">
-    <div class="flex flex-wrap items-baseline gap-3">
-      <h2 class="font-display text-2xl font-semibold">Creatures</h2>
-      <span class="text-sm text-muted">{{ creatures.length }} bodies for cast members · {{ custom }} custom</span>
-      <button type="button" class="btn btn-secondary ml-auto" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
-      <RouterLink to="/creatures/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New creature</RouterLink>
-    </div>
-    <p class="text-sm text-muted">
-      Every cast member has a body: <code>"body": "cat"</code> in its cast entry (or the Body choice when you create a
-      series), <code>human</code> when it says none. Humanoids are stickmen with their own proportions and head colour:
-      face, expressions, costume and hands. Every other creature is drawn in the top colour and accent colour, with eyes
-      and a mouth only; <code>"headless": true</code> swaps its head for a stump, and bipeds have hands. Changing a
-      creature clears the cast approval of everyone using it.
-    </p>
-    <LibrarySection v-for="g in byRig" :id="g.rig" :key="g.rig" :title="g.rig[0].toUpperCase() + g.rig.slice(1)" :count="g.items.length" :note="RIG_NOTES[g.rig]"
+  <div v-else>
+    <PageHero title="Creatures" label="Library">
+      {{ creatures.length }} bodies for cast members · {{ custom }} custom
+      <template #actions>
+        <details class="relative">
+          <summary class="round-btn cursor-pointer list-none" aria-label="More ways to add"><Ellipsis :size="18" aria-hidden="true" /></summary>
+          <div class="raised absolute right-0 z-10 mt-2 w-52 p-1">
+            <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-well" @click="aiOpen = true; ($event.currentTarget as HTMLElement).closest('details')!.open = false"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
+          </div>
+        </details>
+        <RouterLink to="/creatures/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New creature</RouterLink>
+      </template>
+    </PageHero>
+    <details class="mb-10 max-w-prose text-sm text-muted">
+      <summary class="cursor-pointer">How bodies work</summary>
+      <p class="mt-2">
+        Every cast member has a body: <code>"body": "cat"</code> in its cast entry (or the Body choice when you create a
+        series), <code>human</code> when it says none. Humanoids are stickmen with their own proportions and head colour:
+        face, expressions, costume and hands. Every other creature is drawn in the top colour and accent colour, with eyes
+        and a mouth only; <code>"headless": true</code> swaps its head for a stump, and bipeds have hands. Changing a
+        creature clears the cast approval of everyone using it.
+      </p>
+    </details>
+    <div class="space-y-12"><LibrarySection v-for="g in byRig" :id="g.rig" :key="g.rig" :title="g.rig[0].toUpperCase() + g.rig.slice(1)" :count="g.items.length" :note="RIG_NOTES[g.rig]"
       :empty="`No ${g.rig} bodies yet.`">
       <LibraryCard v-for="c in g.items" :key="c.id" tall :name="c.name" :code="c.id" :tag="tagOf(c.id)"
         :class="{ 'border-ink!': open === c.id }"
@@ -96,7 +106,7 @@ async function remove(o: { id: string; name: string }) {
       <template #after>
         <CreatureSheet v-if="sheet?.rig === g.rig" :key="sheet.id" :creature="sheet" :color="users[sheet.id]?.[0]?.color" :tag="tagOf(sheet.id)" @close="close" />
       </template>
-    </LibrarySection>
+    </LibrarySection></div>
   </div>
   <AiGenerateModal :open="aiOpen" title="Generate a creature" description-hint="A grumpy goose with a long neck" choice-label="Body rig" :choice-options="RIG_LIST.map((r) => ({ value: r, label: r }))" v-model:choice="aiRig" :prompt-builder="aiPrompt" :parser="aiParse" :save="aiSave" @close="aiOpen = false" @done="aiOpen = false" />
 </template>

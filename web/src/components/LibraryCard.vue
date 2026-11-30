@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // One library item as every library page lists it: the engine's own drawing, name, id (as a story or cast writes
-// it), who uses it, and Edit / Delete for custom items (built-ins are read only, or copyable).
+// it), who uses it. Edit / JSON / Delete for custom items appear on hover or focus (always on touch screens).
 import { Braces, Trash2 } from 'lucide-vue-next'
 import type { Component } from 'vue'
 import { copyJson } from '../composables/feedback'
@@ -16,22 +16,23 @@ defineEmits<{ delete: [] }>()
 </script>
 
 <template>
-  <li class="inset flex gap-3 rounded-md p-3" :class="{ 'flex-col': tall }">
-    <div class="shrink-0" :class="tall ? 'h-52 w-full' : 'h-32 w-20'"><slot name="preview" /></div>
-    <div class="min-w-0 flex-1 space-y-1">
+  <li class="inset group flex gap-4 rounded-md p-4" :class="{ 'flex-col': tall }">
+    <div class="shrink-0" :class="tall ? 'h-56 w-full' : 'h-32 w-20'"><slot name="preview" /></div>
+    <div class="flex min-w-0 flex-1 flex-col gap-1">
       <p class="font-semibold">{{ name }}</p>
       <p class="text-xs text-muted"><code>{{ code }}</code> · {{ tag }}</p>
       <p v-if="note" class="text-xs text-muted">{{ note }}</p>
       <template v-if="users">
         <p v-if="users.length" class="text-xs">
-          {{ usedBy ?? 'used by' }} <template v-for="(u, i) in users.slice(0, 3)" :key="`${u.slug}/${u.name}/${u.detail}/${i}`"><template v-if="i">, </template>
+          {{ usedBy ?? 'used by' }} <template v-for="(u, i) in users.slice(0, 2)" :key="`${u.slug}/${u.name}/${u.detail}/${i}`"><template v-if="i">, </template>
             <RouterLink :to="`/series/${u.slug}`" class="font-semibold hover:underline">{{ u.name }}</RouterLink><span v-if="u.detail" class="text-muted"> ({{ u.detail }})</span></template>
-          <span v-if="users.length > 3" class="text-muted"> +{{ users.length - 3 }} more</span>
+          <span v-if="users.length > 2" class="text-muted"> +{{ users.length - 2 }} more</span>
         </p>
         <p v-else class="flex items-center gap-1 text-xs text-muted"><component :is="icon" v-if="icon" :size="12" aria-hidden="true" /> {{ unused ?? 'nobody uses it' }}</p>
       </template>
       <p v-if="!editTo && !deletable && readonly" class="text-xs text-muted">{{ readonly }}</p>
-      <div v-if="editTo || deletable || json" class="flex flex-wrap gap-2 pt-1">
+      <div v-if="editTo || deletable || json"
+        class="mt-auto flex flex-wrap gap-2 pt-2 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
         <RouterLink v-if="editTo" :to="editTo" class="btn btn-secondary">{{ editLabel ?? 'Edit' }}</RouterLink>
         <button v-if="json" type="button" class="btn btn-secondary" :aria-label="`Copy ${name} JSON`" title="Copy JSON" @click="copyJson(json, name)"><Braces :size="16" aria-hidden="true" /> JSON</button>
         <button v-if="deletable" type="button" class="btn btn-secondary text-red-ink" :aria-label="`Delete ${name}`" @click="$emit('delete')"><Trash2 :size="16" aria-hidden="true" /></button>

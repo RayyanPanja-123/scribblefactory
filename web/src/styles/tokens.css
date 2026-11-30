@@ -1,47 +1,54 @@
-/* Scribble Factory design tokens: the exposure sheet. Rules and rationale: docs/DESIGN.md.
+/* Scribble Factory design tokens: blue and gold glass.
    Tailwind utilities read these variables (`text-ink` -> var(--color-ink)), so each theme only swaps values.
-   Light = ruled production paper on a desk. Dark = the same sheet on a lightbox at night. */
+   Light = a pale blue sky with a gold horizon, navy ink. Dark = dusk: deep navy to royal blue, gold glow.
+   Surfaces (.raised, .inset, .tile, .btn-secondary) are translucent glass over the sky; the colour tokens stay opaque so text contrast is predictable.
+   Glass, radii and motion follow the portfolio: 24 / 14 / 10 px steps, pill buttons, 20px blur at 150% saturation, layered soft shadows. */
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Shantell Sans", "Inter", ui-sans-serif, sans-serif; /* marker hand: headings + pencil notes */
 
-  --color-page: #e7ebf0;     /* the desk */
-  --color-surface: #e7ebf0;
-  --color-panel: #fdfdfb;    /* the sheet */
-  --color-well: #f2f5f8;     /* ruled cells, inputs */
-  --color-rule: #d3dde7;     /* pale blue ruled lines */
-  --color-rule-strong: #9fb2c5;
-  --color-ink: #1b2531;
-  --color-muted: #4c5a69;    /* secondary text: 6.5:1 on sheet, 5.6:1 on desk */
-  --color-faint: #8797a8;    /* icons and rules only, never text */
+  --color-page: #dce8fb;     /* the sky, flat fallback */
+  --color-surface: #dce8fb;
+  --color-panel: #f7faff;    /* the sheet */
+  --color-well: #e8f0fc;     /* ruled cells, inputs */
+  --color-rule: #c3d4ee;     /* pale blue ruled lines */
+  --color-rule-strong: #8da6cc;
+  --color-ink: #0f2247;
+  --color-muted: #3b4f78;    /* secondary text: >= 7:1 on the sheet */
+  --color-faint: #7a90b4;    /* icons and rules only, never text */
 
   /* status. *-ink is the text colour on a tinted chip or on the sheet (all >= 5:1) */
-  --color-green: #1b2531;    /* done is written in ink, not green */
+  --color-green: #0f2247;    /* done is written in ink, not green */
   --color-red: #d23b2f;
-  --color-amber: #e8692c;    /* grease pencil: "needs you" */
-  --color-blue: #2f6db3;     /* col-erase pencil: running, links, focus */
-  --color-green-ink: #1b2531;
+  --color-amber: #d99a0b;    /* gold: "needs you" */
+  --color-blue: #1f5fbf;     /* running, links, focus */
+  --color-green-ink: #0f2247;
   --color-red-ink: #a52a20;
-  --color-amber-ink: #a2410c;
-  --color-blue-ink: #24578f;
-  --color-grey-ink: #4c5a69;
+  --color-amber-ink: #7a4f00;
+  --color-blue-ink: #17438a;
+  --color-grey-ink: #3b4f78;
 
   --color-youtube: #e5482f;
   --color-instagram: #a43fd6;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-frame: 10px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --radius-frame: 14px;
 }
 
 :root {
   color-scheme: light;
-  --on-ink: #fdfdfb; /* text on an ink fill (primary button, selected nav) */
-  --shadow-sheet: 0 1px 2px rgb(27 37 49 / 0.06), 0 10px 24px -14px rgb(27 37 49 / 0.22);
-  --shadow-pop: 0 2px 6px rgb(27 37 49 / 0.1), 0 18px 40px -12px rgb(27 37 49 / 0.3);
-  --scrim: rgb(27 37 49 / 0.32);
+  --on-ink: #f7faff; /* text on an ink fill (selected tab, segmented toggle) */
+  --gold: #f2c94c;   /* primary buttons */
+  --gold-hover: #f7d768;
+  --on-gold: #10224a;
+  --sky: radial-gradient(34rem 26rem at 12% 22%, rgb(47 111 201 / 0.55), transparent 70%), radial-gradient(30rem 24rem at 88% 40%, rgb(242 201 76 / 0.6), transparent 70%), radial-gradient(40rem 22rem at 45% 105%, rgb(242 201 76 / 0.7), transparent 70%), linear-gradient(180deg, #a9c8f7 0%, #cfe0fb 55%, #f6e4a0 100%);
+  --glass: 50%;      /* how much of a surface colour shows: the rest is the sky */
+  --shadow-sheet: 0 1px 2px rgb(15 34 71 / 0.06), 0 8px 24px rgb(15 34 71 / 0.08), 0 24px 64px -8px rgb(15 34 71 / 0.12);
+  --shadow-pop: 0 2px 6px rgb(15 34 71 / 0.1), 0 18px 40px -12px rgb(15 34 71 / 0.3);
+  --scrim: rgb(15 34 71 / 0.32);
   --rail-w: 232px;
 }
 
@@ -50,64 +57,72 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --color-page: #0d1116;
-    --color-surface: #0d1116;
-    --color-panel: #141a21;
-    --color-well: #1a222b;
-    --color-rule: #26313d;
-    --color-rule-strong: #3d4d5f;
-    --color-ink: #e6ecf2;
-    --color-muted: #a2b0be;
-    --color-faint: #66778a;
-    --color-green: #e6ecf2;
+    --color-page: #081a45;
+    --color-surface: #081a45;
+    --color-panel: #10285c;
+    --color-well: #153370;
+    --color-rule: #2b4a8c;
+    --color-rule-strong: #5278be;
+    --color-ink: #f4f8ff;
+    --color-muted: #bccae6;
+    --color-faint: #7f98c6;
+    --color-green: #f4f8ff;
     --color-red: #ff6a5c;
-    --color-amber: #ff8f4d;
+    --color-amber: #f2c94c;
     --color-blue: #6aa6ec;
-    --color-green-ink: #e6ecf2;
-    --color-red-ink: #ff9d92;
-    --color-amber-ink: #ffb37f;
-    --color-blue-ink: #9cc4f3;
-    --color-grey-ink: #b3c0cc;
+    --color-green-ink: #f4f8ff;
+    --color-red-ink: #ffaaa0;
+    --color-amber-ink: #ffd96a;
+    --color-blue-ink: #bcd7ff;
+    --color-grey-ink: #bccae6;
     --color-youtube: #ff6b4f;
     --color-instagram: #c97bf0;
-    --on-ink: #0d1116;
-    --shadow-sheet: 0 0 0 1px rgb(0 0 0 / 0.2), 0 12px 28px -16px rgb(0 0 0 / 0.7);
-    --shadow-pop: 0 0 0 1px rgb(0 0 0 / 0.3), 0 20px 44px -12px rgb(0 0 0 / 0.75);
-    --scrim: rgb(0 0 0 / 0.55);
+    --on-ink: #10224a;
+    --sky: radial-gradient(60rem 26rem at 50% 108%, rgb(242 201 76 / 0.5), transparent 70%), radial-gradient(40rem 30rem at 8% 35%, rgb(60 130 255 / 0.35), transparent 70%), linear-gradient(180deg, #081a45 0%, #0f3a8a 45%, #2f6fc9 75%, #c9a64a 100%);
+    --glass: 42%;
+    --shadow-sheet: 0 1px 2px rgb(4 14 45 / 0.25), 0 8px 24px rgb(4 14 45 / 0.25), 0 24px 64px rgb(4 14 45 / 0.35);
+    --shadow-pop: 0 2px 6px rgb(4 14 45 / 0.3), 0 20px 44px -12px rgb(4 14 45 / 0.6);
+    --scrim: rgb(2 8 28 / 0.55);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-page: #0d1116;
-  --color-surface: #0d1116;
-  --color-panel: #141a21;
-  --color-well: #1a222b;
-  --color-rule: #26313d;
-  --color-rule-strong: #3d4d5f;
-  --color-ink: #e6ecf2;
-  --color-muted: #a2b0be;
-  --color-faint: #66778a;
-  --color-green: #e6ecf2;
+  --color-page: #081a45;
+  --color-surface: #081a45;
+  --color-panel: #10285c;
+  --color-well: #153370;
+  --color-rule: #2b4a8c;
+  --color-rule-strong: #5278be;
+  --color-ink: #f4f8ff;
+  --color-muted: #bccae6;
+  --color-faint: #7f98c6;
+  --color-green: #f4f8ff;
   --color-red: #ff6a5c;
-  --color-amber: #ff8f4d;
+  --color-amber: #f2c94c;
   --color-blue: #6aa6ec;
-  --color-green-ink: #e6ecf2;
-  --color-red-ink: #ff9d92;
-  --color-amber-ink: #ffb37f;
-  --color-blue-ink: #9cc4f3;
-  --color-grey-ink: #b3c0cc;
+  --color-green-ink: #f4f8ff;
+  --color-red-ink: #ffaaa0;
+  --color-amber-ink: #ffd96a;
+  --color-blue-ink: #bcd7ff;
+  --color-grey-ink: #bccae6;
   --color-youtube: #ff6b4f;
   --color-instagram: #c97bf0;
-  --on-ink: #0d1116;
-  --shadow-sheet: 0 0 0 1px rgb(0 0 0 / 0.2), 0 12px 28px -16px rgb(0 0 0 / 0.7);
-  --shadow-pop: 0 0 0 1px rgb(0 0 0 / 0.3), 0 20px 44px -12px rgb(0 0 0 / 0.75);
-  --scrim: rgb(0 0 0 / 0.55);
+  --on-ink: #10224a;
+  --sky: radial-gradient(60rem 26rem at 50% 108%, rgb(242 201 76 / 0.5), transparent 70%), radial-gradient(40rem 30rem at 8% 35%, rgb(60 130 255 / 0.35), transparent 70%), linear-gradient(180deg, #081a45 0%, #0f3a8a 45%, #2f6fc9 75%, #c9a64a 100%);
+  --glass: 42%;
+  --shadow-sheet: 0 1px 2px rgb(4 14 45 / 0.25), 0 8px 24px rgb(4 14 45 / 0.25), 0 24px 64px rgb(4 14 45 / 0.35);
+  --shadow-pop: 0 2px 6px rgb(4 14 45 / 0.3), 0 20px 44px -12px rgb(4 14 45 / 0.6);
+  --scrim: rgb(2 8 28 / 0.55);
 }
 
-html, body, #app { height: 100%; }
+html, body, #app { min-height: 100%; }
 body {
   margin: 0;
-  background: var(--color-page);
+  background-color: var(--color-page);
+  background-image: var(--sky);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  background-size: cover;
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -129,18 +144,32 @@ select, input[type="date"] { background-color: var(--color-well); color: var(--c
   /* the sheet: paper with a hairline rule and one soft shadow */
   .raised {
     position: relative;
-    background: var(--color-panel);
-    border: 1px solid var(--color-rule);
+    background: color-mix(in oklab, var(--color-panel) var(--glass), transparent);
+    border: 1px solid color-mix(in oklab, var(--color-rule-strong) 45%, transparent);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sheet);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(20px) saturate(150%);
+    box-shadow: var(--shadow-sheet), inset 0 1px 0 rgb(255 255 255 / 0.25);
   }
   .raised.lift { transition: border-color 0.15s ease, box-shadow 0.15s ease; }
   .raised.lift:hover { border-color: var(--color-rule-strong); box-shadow: var(--shadow-pop); }
 
+  /* a calm tile: large radius, a ruled fill, no shadow. The page's summary rows are made of these. */
+  .tile {
+    background: color-mix(in oklab, var(--color-panel) var(--glass), transparent);
+    border: 1px solid color-mix(in oklab, var(--color-rule-strong) 45%, transparent);
+    border-radius: var(--radius-lg);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(20px) saturate(150%);
+    box-shadow: var(--shadow-sheet), inset 0 1px 0 rgb(255 255 255 / 0.25);
+  }
+  .tile-link { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+  .tile-link:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); }
+
   /* a ruled cell / well: inputs, previews, empty states */
   .inset {
-    background: var(--color-well);
-    border: 1px solid var(--color-rule);
+    background: color-mix(in oklab, var(--color-well) 72%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-rule-strong) 35%, transparent);
     border-radius: var(--radius-md);
   }
 
@@ -160,8 +189,8 @@ select, input[type="date"] { background-color: var(--color-well); color: var(--c
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 1px 8px;
-    border-radius: var(--radius-sm);
+    padding: 1px 10px;
+    border-radius: 9999px;
     font-size: 12px;
     font-weight: 600;
     line-height: 20px;
@@ -182,21 +211,22 @@ select, input[type="date"] { background-color: var(--color-well); color: var(--c
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-height: 38px;
-    padding: 7px 14px;
-    border-radius: var(--radius-md);
+    min-height: 40px;
+    padding: 7px 18px;
+    border-radius: 9999px;
     border: 1px solid transparent;
     font-weight: 600;
     font-size: 14px;
     cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
+  .btn:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgb(15 34 71 / 0.18), 0 6px 16px rgb(15 34 71 / 0.12); }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .btn-primary { background: var(--color-ink); color: var(--on-ink); }
-  .btn-primary:not(:disabled):hover { background: color-mix(in oklab, var(--color-ink) 86%, var(--color-blue)); }
-  .btn-primary:not(:disabled):active { background: color-mix(in oklab, var(--color-ink) 75%, var(--color-blue)); }
-  .btn-secondary { background: var(--color-panel); color: var(--color-ink); border-color: var(--color-rule-strong); }
-  .btn-secondary:not(:disabled):hover { background: var(--color-well); border-color: var(--color-ink); }
+  .btn-primary { background: var(--gold); color: var(--on-gold); box-shadow: 0 6px 18px rgb(217 154 11 / 0.28); }
+  .btn-primary:not(:disabled):hover { background: var(--gold-hover); }
+  .btn-primary:not(:disabled):active { background: var(--gold); }
+  .btn-secondary { background: color-mix(in oklab, var(--color-panel) var(--glass), transparent); color: var(--color-ink); border-color: color-mix(in oklab, var(--color-rule-strong) 70%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .btn-secondary:not(:disabled):hover { background: color-mix(in oklab, var(--color-panel) 85%, transparent); border-color: var(--color-ink); }
   .btn-secondary:not(:disabled):active { background: color-mix(in oklab, var(--color-rule) 60%, var(--color-well)); }
 
   :where(.btn, a, button, input, textarea, select, summary, [tabindex]):focus-visible {
@@ -209,10 +239,12 @@ select, input[type="date"] { background-color: var(--color-well); color: var(--c
     place-items: center;
     width: 40px;
     height: 40px;
-    border-radius: var(--radius-md);
+    border-radius: 9999px;
     color: var(--color-muted);
-    background: var(--color-panel);
-    border: 1px solid var(--color-rule);
+    background: color-mix(in oklab, var(--color-panel) var(--glass), transparent);
+    border: 1px solid color-mix(in oklab, var(--color-rule-strong) 45%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   }
   .round-btn:hover { color: var(--color-ink); border-color: var(--color-rule-strong); }
@@ -252,7 +284,8 @@ select, input[type="date"] { background-color: var(--color-well); color: var(--c
   .pulse { animation: fade 1.6s ease-in-out infinite; }
   .reel { animation: fade 1.6s ease-in-out infinite; }
   .grease { animation: none; stroke-dashoffset: 0; }
-  .raised.lift, .btn, .round-btn { transition-duration: 0s; }
+  .raised.lift, .btn, .round-btn, .tile-link { transition-duration: 0s; }
+  .btn:not(:disabled):hover, .tile-link:hover { transform: none; }
 }
 @keyframes fade { 50% { opacity: 0.55; } }
 
@@ -260,4 +293,9 @@ select, input[type="date"] { background-color: var(--color-well); color: var(--c
 @custom-variant dark {
   &:where([data-theme="dark"], [data-theme="dark"] *) { @slot; }
   @media (prefers-color-scheme: dark) { &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) { @slot; } }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass: 100%; }
+  .raised, .tile, .btn-secondary, .round-btn { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }

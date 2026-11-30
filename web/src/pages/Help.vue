@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { api } from '../api/client'
 import ActionPreview from '../components/ActionPreview.vue'
+import PageHero from '../components/PageHero.vue'
 import { allCreatures } from '../lib/creatures'
 import { propOptions } from '../lib/props'
 import { EXPRESSIONS } from '../lib/expressions'
@@ -137,72 +138,87 @@ const DIRECTIVES: Directive[] = [
 </script>
 
 <template>
-  <div class="grid items-start gap-6 lg:grid-cols-2">
-    <div class="space-y-2 lg:col-span-2">
-      <h2 class="font-display text-2xl font-semibold">Help: directing your story</h2>
-      <p class="text-sm text-muted">Your <code>story.md</code> has two kinds of lines. Normal lines are <b>spoken</b> by the narrator.
-        Lines that start with <code>@</code> are <b>stage directions</b>: they are never spoken, they tell the video what to show.
-        Most of them work on the spoken line right under them.</p>
-      <p class="text-sm text-muted">Who speaks is your choice per series: <b>single narration</b> (one narrator reads every line)
-        or <b>cast voice acting</b> (the narrator plus the characters saying their own lines, <code>kai: Everyone alive?</code>,
-        each in their own TTS voice). Decide before writing: the AI helpers ask you first. See <a href="#speaker" class="underline">cast lines</a>.</p>
+  <div class="mx-auto max-w-3xl">
+    <PageHero title="Help" label="Directing your story">
+      Your <code>story.md</code> has two kinds of lines. Normal lines are <b>spoken</b> by the narrator.
+      Lines that start with <code>@</code> are <b>stage directions</b>: never spoken, they tell the video what to show.
+      Most work on the spoken line right under them.
+    </PageHero>
+
+    <div class="space-y-4 text-sm text-muted">
+      <p>Who speaks is your choice per series: <b>single narration</b> (one narrator reads every line)
+        or <b>cast voice acting</b> (the narrator plus characters saying their own lines, each in their own TTS voice).
+        Decide before writing: the AI helpers ask you first. See <a href="#speaker" class="underline">cast lines</a>.</p>
       <pre class="inset overflow-x-auto rounded-md px-3 py-2 font-mono text-xs"><span class="text-muted">@set beach                      ← where
 @cast caligula, marcus          ← who is there
 @do marcus: run                 ← what Marcus does…</span>
 Marcus ran into the waves.      <span class="text-muted">← …while this is spoken</span></pre>
-      <div class="rounded-md border border-subtle bg-surface/50 p-3 text-xs text-muted">
-        <p class="font-semibold text-foreground">Useful details</p>
-        <p class="mt-1">Directive lines may be indented and several may stack above one spoken line. <code>@do</code>,
+      <details>
+        <summary class="cursor-pointer hover:text-ink">Useful details</summary>
+        <p class="mt-2 text-xs">Directive lines may be indented and several may stack above one spoken line. <code>@do</code>,
           <code>@face</code>, <code>@fx</code>, <code>@fx lightning</code>, and <code>@sfx</code> affect the next spoken line;
           other directives persist until changed. Multiple <code>@face</code>/<code>@look</code> targets can be comma-separated.
           Without explicit staging, actions and faces are inferred from narration words. A prop-targeted lightning strike
           resolves to whoever holds that prop on the next line.</p>
-      </div>
+      </details>
     </div>
-    <nav aria-label="Directives" class="flex flex-wrap gap-1.5 lg:col-span-2">
-      <a v-for="d in DIRECTIVES" :key="d.id" :href="`#${d.id}`" class="chip font-mono hover:underline">{{ d.nav ?? d.syntax.split(' ')[0] }}</a>
+
+    <nav aria-label="Directives" class="mt-10">
+      <h2 class="colhead">Contents</h2>
+      <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
+        <li v-for="d in DIRECTIVES" :key="d.id"><a :href="`#${d.id}`" class="font-mono text-sm hover:underline">{{ d.nav ?? d.syntax.split(' ')[0] }}</a></li>
+        <li><a href="#props" class="font-mono text-sm hover:underline">props</a></li>
+        <li><a href="#wardrobe" class="font-mono text-sm hover:underline">wardrobe</a></li>
+      </ul>
     </nav>
-    <section v-for="d in DIRECTIVES" :id="d.id" :key="d.id" class="raised scroll-mt-4 space-y-3 p-5">
+
+    <section v-for="d in DIRECTIVES" :id="d.id" :key="d.id" class="mt-10 scroll-mt-6 space-y-3 border-t border-rule pt-8">
       <div>
         <h3 class="font-mono text-base font-semibold">{{ d.syntax }}</h3>
-        <p class="text-sm">{{ d.what }}</p>
+        <p class="mt-1 text-sm">{{ d.what }}</p>
       </div>
       <ul class="list-disc space-y-1 pl-5 text-sm text-muted">
         <li v-for="r in d.rules" :key="r">{{ r }}</li>
       </ul>
       <pre class="inset overflow-x-auto rounded-md px-3 py-2 font-mono text-xs select-all">{{ d.example }}</pre>
-      <div v-if="d.id === 'do' && gallery.length" class="space-y-1">
-        <p class="text-xs font-semibold text-muted">What they look like</p>
-        <ul class="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7">
+      <details v-if="d.id === 'do' && gallery.length" class="text-xs">
+        <summary class="cursor-pointer font-semibold text-muted hover:text-ink">What they look like</summary>
+        <ul class="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
           <li v-for="g in gallery" :key="g.key" class="text-center">
             <ActionPreview :action="g.action" :label="`Stickman: ${g.note}`" class="aspect-[27/32] w-full" />
             <code class="block truncate text-xs">{{ g.name }}</code>
             <span class="block truncate text-[11px] text-muted">{{ g.note }}</span>
           </li>
         </ul>
-      </div>
-      <div v-if="d.list && live" class="text-xs text-muted">
-        <span class="font-semibold">You can use:</span>
-        <span class="ml-1 inline-flex flex-wrap gap-1 align-middle"><code v-for="x in live[d.list]" :key="x" class="chip">{{ x }}</code></span>
-      </div>
+      </details>
+      <details v-if="d.list && live" class="text-xs text-muted">
+        <summary class="cursor-pointer font-semibold hover:text-ink">You can use</summary>
+        <span class="mt-2 flex flex-wrap gap-1"><code v-for="x in live[d.list]" :key="x" class="chip">{{ x }}</code></span>
+      </details>
     </section>
-    <section id="props" class="raised scroll-mt-4 space-y-2 p-5">
+    <section id="props" class="mt-10 scroll-mt-6 space-y-2 border-t border-rule pt-8">
       <h3 class="font-semibold">Props</h3>
       <p class="text-sm text-muted">Things people hold: set them on a cast member or a look, eat them with <code>@do … eat</code>,
         hand them over with <code>@do … give</code>. Make your own on the Props page.</p>
-      <p v-if="live" class="flex flex-wrap gap-1"><code v-for="x in live.props" :key="x" class="chip">{{ x }}</code></p>
+      <details v-if="live" class="text-xs text-muted">
+        <summary class="cursor-pointer font-semibold hover:text-ink">All props</summary>
+        <p class="mt-2 flex flex-wrap gap-1"><code v-for="x in live.props" :key="x" class="chip">{{ x }}</code></p>
+      </details>
     </section>
-    <section id="wardrobe" class="raised scroll-mt-4 space-y-2 p-5">
+    <section id="wardrobe" class="mt-10 scroll-mt-6 space-y-2 border-t border-rule pt-8">
       <h3 class="font-semibold">Wardrobe</h3>
       <p class="text-sm text-muted">What stickmen wear, one item per slot (accessories and face: up to 3), set in the cast:
         <code>"hair": "wild_hair"</code> or <code>"hair": {"id": "wild_hair", "color": "#e8e8e8"}</code>, <code>null</code> for none.
         <code>@look</code> swaps a whole outfit. Make your own on the Wardrobe page.</p>
-      <dl v-if="live" class="grid gap-1 text-xs sm:grid-cols-[8rem_1fr]">
-        <template v-for="g in live.wardrobe" :key="g.slot">
-          <dt class="font-semibold">{{ SLOT_LABEL[g.slot] }} <code class="text-muted">{{ g.slot }}</code></dt>
-          <dd class="flex flex-wrap gap-1"><code v-for="x in g.ids" :key="x" class="chip">{{ x }}</code><span v-if="!g.ids.length" class="text-muted">none yet</span></dd>
-        </template>
-      </dl>
+      <details v-if="live" class="text-xs">
+        <summary class="cursor-pointer font-semibold text-muted hover:text-ink">All items by slot</summary>
+        <dl class="mt-2 grid gap-1 sm:grid-cols-[8rem_1fr]">
+          <template v-for="g in live.wardrobe" :key="g.slot">
+            <dt class="font-semibold">{{ SLOT_LABEL[g.slot] }} <code class="text-muted">{{ g.slot }}</code></dt>
+            <dd class="flex flex-wrap gap-1"><code v-for="x in g.ids" :key="x" class="chip">{{ x }}</code><span v-if="!g.ids.length" class="text-muted">none yet</span></dd>
+          </template>
+        </dl>
+      </details>
     </section>
   </div>
 </template>

@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 import { api } from '../api/client'
 import CreaturePreview from '../components/CreaturePreview.vue'
 import ErrorCard from '../components/ErrorCard.vue'
+import PageHero from '../components/PageHero.vue'
 import { useLibraryEditor } from '../composables/libraryEditor'
 import { useApi } from '../composables/useApi'
 import { DEFAULT_BUILD, RIG_LIST, RIG_NOTES, allCreatures, builtinCreatures, isBuiltinCreature, posesFor, rigParts, type CustomCreature, type Rig } from '../lib/creatures'
@@ -76,16 +77,19 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
 </script>
 
 <template>
-  <div class="space-y-6">
-    <RouterLink to="/creatures" class="btn btn-secondary"><ArrowLeft :size="16" aria-hidden="true" /> All creatures</RouterLink>
+  <div>
     <ErrorCard v-if="error" :message="error" @retry="reload" />
     <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading creature" />
     <ErrorCard v-else-if="missing" :message="`No custom creature “${id}”.`" @retry="reload" />
-    <form v-else class="grid items-start gap-6 lg:grid-cols-[1fr_360px]" @submit.prevent="save">
-      <div class="raised min-w-0 space-y-5 p-6">
-        <div class="flex flex-wrap items-center gap-3">
-          <h2 class="font-display text-3xl font-semibold">{{ isNew ? 'New creature' : form.name || id }}</h2>
-        </div>
+    <form v-else @submit.prevent="save">
+      <PageHero :title="isNew ? 'New creature' : form.name || id" label="Creature">
+        <RouterLink to="/creatures" class="inline-flex items-center gap-1 underline"><ArrowLeft :size="14" aria-hidden="true" /> All creatures</RouterLink>
+        <template #actions>
+          <button class="btn btn-primary" :disabled="!valid || saving">{{ saving ? 'Saving…' : isNew ? 'Create creature' : 'Save creature' }}</button>
+        </template>
+      </PageHero>
+      <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+      <div class="order-2 min-w-0 space-y-8 lg:order-1">
 
         <div class="grid gap-4 sm:grid-cols-2">
           <label class="block text-xs font-semibold text-muted">Name
@@ -119,8 +123,6 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
             <span class="flex justify-between">{{ label }} <span class="font-mono font-normal">{{ form.build[k].toFixed(2) }}×</span></span>
             <input v-model.number="form.build[k]" type="range" min="0.7" max="1.3" step="0.05" class="mt-2 block w-full" />
           </label>
-          <p class="text-xs text-muted sm:col-span-2">A humanoid is a stickman: the cast entry's top, headwear, legwear,
-            props, eyes and expressions all apply. A build taller than the card is drawn a little smaller to fit.</p>
         </fieldset>
         <template v-else>
           <label class="block text-xs font-semibold text-muted" for="drawing">Drawing: joints, face and parts (JSON)
@@ -128,21 +130,22 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
               class="inset mt-1 block w-full resize-y rounded-md p-4 font-mono text-xs leading-5 text-ink outline-none focus:border-blue" />
           </label>
           <p v-if="parsed.err" class="text-sm text-red-ink" role="alert">{{ parsed.err }}</p>
-          <p class="text-xs text-muted">Side view facing right, y down, the ground at y 0. The body is drawn around the ground
-            point; every other part around its joint, at rest (legs hang down to the ground). Fills: <code>$main</code>,
-            <code>$accent</code>, or a fixed colour. Generate custom creatures from the Creatures page, or copy a built-in.</p>
+          <details>
+            <summary class="cursor-pointer text-sm text-muted">Drawing rules</summary>
+            <p class="mt-2 text-xs text-muted">Side view facing right, y down, the ground at y 0. The body is drawn around the ground
+              point; every other part around its joint, at rest. Fills: <code>$main</code>, <code>$accent</code>, or a fixed colour.</p>
+          </details>
         </template>
 
-        <div class="flex flex-wrap justify-end gap-2">
-          <button v-if="!isNew" type="button" class="btn btn-secondary mr-auto text-red-ink" @click="remove"><Trash2 :size="16" aria-hidden="true" /> Delete</button>
-          <button class="btn btn-primary" :disabled="!valid || saving">{{ saving ? 'Saving…' : isNew ? 'Create creature' : 'Save creature' }}</button>
-        </div>
+        <details v-if="!isNew">
+          <summary class="cursor-pointer text-sm text-muted">More</summary>
+          <button type="button" class="btn btn-secondary mt-3 text-red-ink" @click="remove"><Trash2 :size="16" aria-hidden="true" /> Delete creature</button>
+        </details>
       </div>
 
-      <aside class="raised p-6 space-y-3 lg:sticky lg:top-0 lg:self-start">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="font-display text-lg font-semibold">Poses</h3>
-          <label class="flex items-center gap-2 text-xs text-muted">Colour
+      <aside class="order-1 space-y-3 lg:sticky lg:top-6 lg:order-2">
+        <div class="flex items-center justify-end gap-2">
+          <label class="flex items-center gap-2 text-xs text-muted">Preview colour
             <input v-model="color" type="color" class="h-9 w-12 cursor-pointer rounded-md" aria-label="Preview colour ($main)" />
           </label>
         </div>
@@ -156,8 +159,8 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
             <figcaption class="text-center text-xs text-muted">headless</figcaption>
           </figure>
         </div>
-        <p class="text-center text-xs text-muted">Drawn by the render engine: what you see is what renders.</p>
       </aside>
+      </div>
     </form>
   </div>
 </template>

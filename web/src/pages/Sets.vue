@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { shortName } from '../lib/aiName'
-import { Eye, Plus, Sparkles, X } from 'lucide-vue-next'
+import { Ellipsis, Eye, Plus, Sparkles, X } from 'lucide-vue-next'
 import { computed, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
 import LibraryCard from '../components/LibraryCard.vue'
+import PageHero from '../components/PageHero.vue'
 import LibrarySection from '../components/LibrarySection.vue'
 import AiGenerateModal from '../components/AiGenerateModal.vue'
 import SetPreview from '../components/SetPreview.vue'
@@ -51,19 +52,28 @@ async function remove(s: { id: string; name: string }) {
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
   <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading sets" />
-  <div v-else class="space-y-6">
-    <div class="flex flex-wrap items-baseline gap-3">
-      <h2 class="font-display text-2xl font-semibold">Sets</h2>
-      <span class="text-sm text-muted">{{ all.length }} places a story can happen · {{ custom.length }} custom</span>
-      <button type="button" class="btn btn-secondary ml-auto" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
-      <RouterLink to="/sets/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New set</RouterLink>
-    </div>
-    <p class="text-sm text-muted">
-      A story picks its set with a line like <code>@set kitchen</code> before the narration. Custom sets are shared by
-      every series. Outdoor sets allow travelling shots (the world scrolls past walking actors); indoor ones have a
-      back wall. Changing a set changes every part that uses it on its next render.
-    </p>
-    <LibrarySection v-for="g in groups" :id="g.kind" :key="g.kind" :title="g.title" :count="g.items.length" :note="g.note">
+  <div v-else>
+    <PageHero title="Sets" label="Library">
+      {{ all.length }} places a story can happen · {{ custom.length }} custom
+      <template #actions>
+        <details class="relative">
+          <summary class="round-btn cursor-pointer list-none" aria-label="More ways to add"><Ellipsis :size="18" aria-hidden="true" /></summary>
+          <div class="raised absolute right-0 z-10 mt-2 w-52 p-1">
+            <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-well" @click="aiOpen = true; ($event.currentTarget as HTMLElement).closest('details')!.open = false"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
+          </div>
+        </details>
+        <RouterLink to="/sets/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New set</RouterLink>
+      </template>
+    </PageHero>
+    <details class="mb-10 max-w-prose text-sm text-muted">
+      <summary class="cursor-pointer">How sets work</summary>
+      <p class="mt-2">
+        A story picks its set with a line like <code>@set kitchen</code> before the narration. Custom sets are shared by
+        every series. Outdoor sets allow travelling shots (the world scrolls past walking actors); indoor ones have a
+        back wall. Changing a set changes every part that uses it on its next render.
+      </p>
+    </details>
+    <div class="space-y-12"><LibrarySection v-for="g in groups" :id="g.kind" :key="g.kind" :title="g.title" :count="g.items.length" :note="g.note">
       <LibraryCard v-for="s in g.items" :key="s.id" :name="s.name" :code="`@set ${s.id}`" :tag="s.builtin ? 'built in' : 'custom'"
         :note="s.builtin ? builtinNote(s.id) : undefined" :edit-to="s.builtin ? undefined : `/sets/${s.id}`" :deletable="!s.builtin"
         readonly="built in: read only" :json="custom.find((c) => c.id === s.id)" @delete="remove(s)">
@@ -76,7 +86,7 @@ async function remove(s: { id: string; name: string }) {
           </button>
         </template>
       </LibraryCard>
-    </LibrarySection>
+    </LibrarySection></div>
   </div>
   <Teleport to="body">
     <div v-if="big" class="fixed inset-0 z-50 grid place-items-center bg-[var(--scrim)] p-4" role="presentation" @click.self="big = null" @keydown.esc="big = null">

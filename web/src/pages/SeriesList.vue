@@ -5,6 +5,8 @@ import { api } from '../api/client'
 import Card from '../components/Card.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ErrorCard from '../components/ErrorCard.vue'
+import PageHero from '../components/PageHero.vue'
+import StatTile from '../components/StatTile.vue'
 import { refetchOn } from '../composables/live'
 import { useApi } from '../composables/useApi'
 import { bytes, search, statusChip } from '../composables/ui'
@@ -19,6 +21,9 @@ const shown = computed(() => {
       && (!q || s.title.toLowerCase().includes(q) || s.slug.includes(q)))
     .sort((a, b) => b.created_at.localeCompare(a.created_at) || a.slug.localeCompare(b.slug))
 })
+const totals = computed(() => (data.value ?? []).reduce((t, s) => ({
+  parts: t.parts + s.part_count, posted: t.posted + s.posted.youtube + s.posted.instagram, disk: t.disk + s.disk_usage,
+}), { parts: 0, posted: 0, disk: 0 }))
 const filtered = computed(() => !!search.value.trim() || status.value !== 'all')
 function clearFilters() { search.value = ''; status.value = 'all' }
 </script>
@@ -31,12 +36,18 @@ function clearFilters() { search.value = ''; status.value = 'all' }
   </div>
 
   <template v-else-if="data">
-    <div class="mb-5 flex flex-wrap items-center gap-3">
-      <h2 class="font-display text-2xl font-semibold">Series</h2>
-      <span class="text-sm text-muted">{{ shown.length }} of {{ data.length }}</span>
-      <RouterLink to="/new-series" class="btn btn-primary ml-auto"><Plus :size="16" aria-hidden="true" /> New series</RouterLink>
+    <PageHero title="Series" :label="filtered ? `${shown.length} of ${data.length} shown` : `${data.length} in the library`">
+      <template #actions>
+        <RouterLink to="/new-series" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New series</RouterLink>
+      </template>
+    </PageHero>
+    <div v-if="data.length" class="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <StatTile label="Series" :value="data.length" :note="`${data.filter((s) => s.status === 'active').length} active`" />
+      <StatTile label="Parts" :value="totals.parts" />
+      <StatTile label="Posted" :value="totals.posted" note="YouTube and Instagram" />
+      <StatTile label="On disk" :value="bytes(totals.disk)" to="/storage" note="Library storage" />
     </div>
-    <form class="raised mb-5 flex flex-wrap items-end gap-3 p-4" aria-label="Filter series" @submit.prevent>
+    <form class="mb-6 flex flex-wrap items-end gap-3" aria-label="Filter series" @submit.prevent>
       <label class="min-w-48 flex-1 text-xs font-semibold text-muted">Search
         <input v-model="search" type="search" placeholder="Title or slug" class="inset mt-1 block h-10 w-full rounded-md px-4 text-sm font-normal text-ink outline-none focus:border-blue" />
       </label>
@@ -81,14 +92,7 @@ function clearFilters() { search.value = ''; status.value = 'all' }
           </div>
         </div>
 
-        <div class="relative z-10 flex shrink-0 flex-col items-end justify-between gap-3 self-stretch py-1 pr-1 sm:pr-3">
-          <RouterLink :to="`/series/${s.slug}/new-part`" class="btn btn-secondary">
-            <Plus :size="16" aria-hidden="true" /> New part
-          </RouterLink>
-          <RouterLink :to="`/series/${s.slug}`" class="btn btn-primary" aria-label="Open series">
-            Open <ArrowRight :size="16" aria-hidden="true" />
-          </RouterLink>
-        </div>
+        <ArrowRight :size="18" class="shrink-0 text-faint" aria-hidden="true" />
       </Card>
     </div>
   </template>

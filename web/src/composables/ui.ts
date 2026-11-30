@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 
-/** Top-bar search, shared with the Series page. */
+/** The Series page search box. */
 export const search = ref('')
 
 export const SPRING = { type: 'spring', stiffness: 320, damping: 30 } as const

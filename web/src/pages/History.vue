@@ -3,6 +3,8 @@ import { ChevronDown, Copy, History, Trash2 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { api, type Job } from '../api/client'
 import EmptyState from '../components/EmptyState.vue'
+import PageHero from '../components/PageHero.vue'
+import StatTile from '../components/StatTile.vue'
 import { act, confirm, toast } from '../composables/feedback'
 import { jobs } from '../composables/live'
 import { statusChip, today } from '../composables/ui'
@@ -58,20 +60,25 @@ async function cleanup(cut: string | null) {
   const left = await act(() => api.cleanupJobs(cut), `Deleted ${n} job${n === 1 ? '' : 's'} from the history`)
   if (left) jobs.value = left
 }
+const countOf = (st: string) => finished.value.filter((j) => j.status === st).length
 const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink outline-none focus:border-blue'
 </script>
 
 <template>
-  <div class="space-y-6">
-    <div class="flex flex-wrap items-baseline gap-3">
-      <h2 class="font-display text-2xl font-semibold">History</h2>
-      <span class="text-sm text-muted">{{ finished.length }} finished job{{ finished.length === 1 ? '' : 's' }} · the last 500 are kept</span>
+  <div class="space-y-8">
+    <PageHero title="History" label="Finished jobs, newest first" />
+    <div class="grid gap-4 sm:grid-cols-3">
+      <StatTile label="Finished" :value="finished.length" note="The last 500 are kept" />
+      <StatTile label="Done" :value="countOf('done')" />
+      <StatTile label="Failed" :value="countOf('failed')" />
     </div>
 
     <div class="grid items-start gap-6 lg:grid-cols-[1fr_300px]">
       <!-- filters + list -->
       <div class="min-w-0 space-y-4">
-        <form class="raised flex flex-wrap items-end gap-3 p-4" aria-label="Filter history" @submit.prevent>
+        <details class="raised" :open="filtered">
+          <summary class="cursor-pointer list-none px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">Filter<span v-if="filtered" class="font-normal text-muted"> · on</span></summary>
+        <form class="flex flex-wrap items-end gap-3 px-4 pb-4" aria-label="Filter history" @submit.prevent>
           <label class="min-w-36 flex-1 text-xs font-semibold text-muted">From
             <input v-model="from" type="date" :max="to || today()" :class="field" />
           </label>
@@ -91,12 +98,13 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
           </label>
           <button v-if="filtered" type="button" class="btn btn-secondary" @click="clearFilters">Clear</button>
         </form>
+        </details>
 
         <EmptyState v-if="!shown.length" :icon="History" :title="filtered ? 'Nothing matches' : 'No history yet'"
           :text="filtered ? 'No finished jobs in these dates with this status.' : 'Finished jobs show up here.'" />
 
-        <section v-for="[d, list] in days" :key="d" class="raised p-4" :aria-label="longDay(d)">
-          <h3 class="px-1 pb-2 text-sm font-semibold">{{ longDay(d) }} <span class="font-normal text-muted">· {{ list.length }}</span></h3>
+        <section v-for="[d, list] in days" :key="d" :aria-label="longDay(d)">
+          <h3 class="px-1 pb-1 pt-2 text-sm font-semibold">{{ longDay(d) }} <span class="font-normal text-muted">· {{ list.length }}</span></h3>
           <ul class="divide-y divide-rule">
             <li v-for="j in list" :key="j.id">
               <details class="group">
@@ -127,21 +135,23 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
       </div>
 
       <!-- cleanup -->
-      <aside class="raised space-y-4 p-5 lg:sticky lg:top-0" aria-label="Clean up history">
-        <h3 class="font-display text-lg font-semibold">Clean up</h3>
-        <p class="text-xs text-muted">Deletes finished jobs and their logs. Queued and running jobs, and your series, are never touched.</p>
-        <label class="block text-xs font-semibold text-muted">Delete everything before
-          <input v-model="before" type="date" :max="today()" :class="field" />
-        </label>
-        <button type="button" class="btn btn-secondary w-full justify-center text-red-ink" :disabled="!olderCount" @click="cleanup(before)">
-          <Trash2 :size="16" aria-hidden="true" /> {{ before ? `Delete ${olderCount} older job${olderCount === 1 ? '' : 's'}` : 'Pick a date' }}
-        </button>
-        <div class="border-t border-rule pt-4">
-          <button type="button" class="btn btn-secondary w-full justify-center text-red-ink" :disabled="!finished.length" @click="cleanup(null)">
-            <Trash2 :size="16" aria-hidden="true" /> Delete all history
+      <details class="raised p-5 lg:sticky lg:top-6">
+        <summary class="cursor-pointer list-none font-display text-lg font-semibold [&::-webkit-details-marker]:hidden">Clean up</summary>
+        <div class="mt-4 space-y-4" aria-label="Clean up history">
+          <p class="text-xs text-muted">Deletes finished jobs and their logs. Queued and running jobs, and your series, are never touched.</p>
+          <label class="block text-xs font-semibold text-muted">Delete everything before
+            <input v-model="before" type="date" :max="today()" :class="field" />
+          </label>
+          <button type="button" class="btn btn-secondary w-full justify-center text-red-ink" :disabled="!olderCount" @click="cleanup(before)">
+            <Trash2 :size="16" aria-hidden="true" /> {{ before ? `Delete ${olderCount} older job${olderCount === 1 ? '' : 's'}` : 'Pick a date' }}
           </button>
+          <div class="border-t border-rule pt-4">
+            <button type="button" class="btn btn-secondary w-full justify-center text-red-ink" :disabled="!finished.length" @click="cleanup(null)">
+              <Trash2 :size="16" aria-hidden="true" /> Delete all history
+            </button>
+          </div>
         </div>
-      </aside>
+      </details>
     </div>
   </div>
 </template>
