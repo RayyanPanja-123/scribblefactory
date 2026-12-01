@@ -12,7 +12,8 @@ import { orbit, orbitOf, type StageActor, type View } from '../lib/stage3d'
 const p = withDefaults(defineProps<{
   setId: string | null; custom?: CustomSet[]; objects?: WorldObject[]; actors?: StageActor[]
   view: View; scout?: boolean; landscape?: boolean
-}>(), { custom: () => [], objects: () => [], actors: () => [], scout: false, landscape: false })
+  cast?: object[]; slug?: string; library?: { props?: object[]; creatures?: object[]; wardrobe?: object[] } // real figures: the series cast and the custom items they wear / hold
+}>(), { custom: () => [], objects: () => [], actors: () => [], scout: false, landscape: false, cast: () => [], slug: 'series', library: () => ({}) })
 const emit = defineEmits<{ floor: [kind: 'down' | 'move' | 'up' | 'drop', pt: { x: number; z: number } | null, ev: PointerEvent | DragEvent] }>()
 
 const cv = ref<HTMLCanvasElement>()
@@ -32,9 +33,15 @@ function draw() {
   try { stage.draw(shown.value) } catch (e) { error.value = (e as Error).message }
 }
 
-onMounted(() => { stage = createStage(cv.value!); stage.setActors(p.actors); sets() })
+function figures() {
+  stage?.setLibrary(p.library)
+  stage?.setCast(p.cast, p.slug)
+  draw()
+}
+onMounted(() => { stage = createStage(cv.value!); stage.setLibrary(p.library); stage.setCast(p.cast, p.slug); stage.setActors(p.actors); sets() })
 onBeforeUnmount(() => stage?.dispose())
 watch(() => [p.setId, p.custom, p.objects], sets, { deep: true })
+watch(() => [p.cast, p.library, p.slug], figures, { deep: true })
 watch(() => p.actors, () => { stage?.setActors(p.actors); draw() }, { deep: true })
 watch(() => [p.view, p.scout, o.value, p.landscape], draw, { deep: true })
 watch(() => p.scout, (on) => { if (on) o.value = orbitOf(p.view) })

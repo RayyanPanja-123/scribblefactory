@@ -23,6 +23,8 @@ const { data: creatures } = useApi(() => api.creatures())
 const { data: propCat } = useApi(() => api.props())
 const { data: detail } = useApi(() => api.part(props.slug, props.part))
 const { data: sfxCat } = useApi(() => api.sfx())
+const { data: wardrobe } = useApi(() => api.wardrobe())
+const library = computed(() => ({ props: propCat.value?.custom, creatures: creatures.value?.custom, wardrobe: wardrobe.value?.custom }))
 const items = computed(() => drawerItems({ sets: sets.value, cast: series.value?.series.cast, creatures: allCreatures(creatures.value), props: propCat.value?.custom, objects: objectData.value?.objects, sounds: sfxCat.value?.sfx }))
 
 const paint = ref<Painting>({ title: '', beats: [] })
@@ -58,7 +60,7 @@ const beat = computed(() => paint.value.beats[idx.value])
 const view = computed(() => st.value.cam?.view ?? ANGLES.wide)
 const shown = computed<StageActor[]>(() => [
   ...st.value.placed.map((a) => (a.id === selected.value ? { ...a, color: '#2f6fb4' } : a)),
-  ...st.value.items.map((i) => ({ id: i.tag, x: i.x, z: ITEM_Z, item: true, color: i.tag === selected.value ? '#2f6fb4' : undefined })),
+  ...st.value.items.map((i) => ({ id: i.tag, x: i.x, z: ITEM_Z, item: true, object: i.object, color: i.tag === selected.value ? '#2f6fb4' : undefined })),
 ])
 const warn = computed(() => crowded(st.value.placed))
 const unpinned = computed(() => st.value.cast.filter((c) => !st.value.placed.some((a) => a.id === c)))
@@ -184,7 +186,7 @@ async function save() {
       </header>
       <div class="flex min-h-0 flex-1 justify-center">
         <StageCanvas ref="canvas" :set-id="st.setId" :custom="sets?.custom ?? []" :objects="objectData?.objects ?? []" :actors="shown"
-          :view="view" :scout="scout" :landscape="landscape" class="h-full max-w-full" @floor="floor" />
+          :view="view" :scout="scout" :landscape="landscape" :cast="series?.series.cast ?? []" :slug="slug" :library="library" class="h-full max-w-full" @floor="floor" />
       </div>
       <textarea v-if="beat" v-model="beat.text" rows="2" class="input w-full text-sm" placeholder="What is said in this shot…" aria-label="Narration" @input="dirty = true; checked = null" />
       <nav class="flex items-stretch gap-2 overflow-x-auto pb-1" aria-label="Shots">

@@ -1,13 +1,20 @@
 // Live stage for the dashboard's Stage Builder (web/src/components/StageCanvas.vue): one set built by the render
-// engine's own code, stand-ins for the cast placed on its floor, seen through any camera. Not used by renders.
-// Shares setPreview.js's single WebGL renderer idea (browsers cap live contexts): one renderer, copied into the
-// caller's 2D canvas.
+// engine's own code, the cast drawn by the engine's own figure drawers (stickman.js / creatures.js) and World Items
+// by items.js, placed on its floor and seen through any camera. Not used by renders. One shared WebGL renderer
+// (browsers cap live contexts), copied into the caller's 2D canvas.
 import * as THREE from "three";
-import { setLibrary } from "./library.js";
+import { CRW, creature, drawCreature, measure as creatureSize } from "./creatures.js";
+import { find, setLibrary } from "./library.js";
+import { itemCard, updateCard } from "./items.js";
+import { CH, CW, FEET_Y, drawStickman, figurePx } from "./stickman.js";
 import { buildSet, setInk, setKind } from "./world.js";
 
 let gl = null;
 const grey = new THREE.MeshBasicMaterial({ color: 0x9a948a });
+const CARD_H = 1.6, CARD_W = CARD_H * (CW / CH); // main.js: the whole figure canvas, held props included
+const feet = (w) => new THREE.PlaneGeometry(w, CARD_H).translate(0, CARD_H / 2 - CARD_H * (1 - FEET_Y / CH), 0);
+const CARD_GEO = feet(CARD_W), CREATURE_GEO = feet(CARD_W * (CRW / CW));
+CARD_GEO.userData.shared = CREATURE_GEO.userData.shared = true;
 
 function label(text, color) {
   const c = Object.assign(document.createElement("canvas"), { width: 128, height: 64 });
@@ -21,14 +28,66 @@ function label(text, color) {
   return s;
 }
 
-/** a stand-in person at (x, z): grey body, head, a name tag; `facing` turns a small nose marker */
-function standIn(a) {
+const ring = (color) => { // under a selected figure
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.38, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true }));
+  m.position.y = 0.01; m.renderOrder = 5;
+  return m;
+};
+
+/** the cast member `c` (series.json entry) drawn idle on a card the way main.js figure() / castOf() do; null for
+ *  anyone the drawers cannot draw (the caller falls back to the grey stand-in) */
+function figureCard(a, c, slug) {
+  try {
+    const bodyId = !c.body || c.body === "stickman" ? "human" : c.body, d = creature(bodyId), humanoid = d.rig === "humanoid";
+    const top = c.top || { style: "plain", color: c.outfit_color || "#888888" };
+    const o = { seed: `${slug}:${c.id}`, color: top.color, top, headwear: c.headwear ?? { kind: "none" }, legwear: c.legwear ?? { kind: "none" },
+      props: c.props || [], eyes: c.eyes, headless: !!c.headless, flame: c.flame, flame_color: c.flame_color, hair: c.hair,
+      facial_hair: c.facial_hair, footwear: c.footwear, back: c.back, accessory: c.accessory, face: c.face, build: d.build,
+      creature: humanoid ? null : d, boil: 0, lid: 0, breath: 0, mouth: 0, t: 0.3, phase: 0, action: "idle",
+      facing: a.facing ?? "camera", expression: c.default_expression ?? "neutral" };
+    const cv = Object.assign(document.createElement("canvas"), { width: humanoid ? CW : CRW, height: CH });
+    if (humanoid) drawStickman(cv, o); else drawCreature(cv, d, { ...o, room: 0 });
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const mesh = new THREE.Mesh(humanoid ? CARD_GEO : CREATURE_GEO,
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.05, depthWrite: false }));
+    mesh.renderOrder = 1;
+    return { mesh, top: (CARD_H * (humanoid ? figurePx(d.build) : creatureSize(d).top)) / CH };
+  } catch (e) {
+    console.warn(`stage: ${a.id} drawn as a stand-in: ${e.message}`);
+    return null;
+  }
+}
+
+/** one thing on the floor at (x, z): a cast member as its real figure (cast: id -> series entry), a World Item as its
+ *  real card, else the grey stand-in / marker box */
+function standIn(a, cast, slug) {
   const g = new THREE.Group();
-  if (a.item) { // a World Item marker: a card-sized box with its tag
-    const card = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.05), new THREE.MeshBasicMaterial({ color: new THREE.Color(a.color || "#6a8f3a") }));
-    card.position.y = 0.3;
-    const tag = label(a.id, "#6a8f3a"); tag.position.y = 0.85;
-    g.add(card, tag); g.position.set(a.x, 0, a.z);
+  g.position.set(a.x, 0, a.z);
+  if (a.item) {
+    const def = find("objects", a.object);
+    let top = 0.85;
+    try {
+      if (!def || def.look !== "card") throw new Error("not a card item");
+      const c = itemCard(def, { tag: a.id, layer: "stage" });
+      updateCard(c, { t: 0, boil: 0, facing: "right" });
+      c.meshes.forEach((m) => { m.userData.keep = true; });
+      g.add(c.root);
+      top = (def.size || 1) + 0.15;
+    } catch {
+      const card = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.05), new THREE.MeshBasicMaterial({ color: new THREE.Color("#6a8f3a") }));
+      card.position.y = 0.3; g.add(card);
+    }
+    const tag = label(a.id, a.color || "#6a8f3a"); tag.position.y = top;
+    g.add(tag);
+    if (a.color) g.add(ring(a.color));
+    return g;
+  }
+  const real = cast?.get(a.id) && figureCard(a, cast.get(a.id), slug);
+  if (real) {
+    g.add(real.mesh);
+    const tag = label(a.id, a.color || "#b4562b"); tag.position.y = real.top + 0.15;
+    g.add(tag);
+    if (a.color) g.add(ring(a.color));
     return g;
   }
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.1), grey); body.position.y = 0.55;
@@ -38,7 +97,6 @@ function standIn(a) {
   const dir = { left: -Math.PI / 2, right: Math.PI / 2, camera: 0 }[a.facing] ?? 0;
   nose.position.set(Math.sin(dir) * 0.22, 1.35, Math.cos(dir) * 0.22); nose.rotation.set(Math.PI / 2, 0, -dir);
   g.add(body, head, nose, tag);
-  g.position.set(a.x, 0, a.z);
   return g;
 }
 
@@ -46,8 +104,10 @@ function dispose(o) {
   o.traverse((m) => {
     if (m.isSprite) { m.material.map?.dispose(); m.material.dispose(); return; }
     if (!m.isMesh) return;
-    m.geometry.dispose();
-    if (m.material !== grey) { m.material.map?.dispose(); m.material.dispose(); }
+    if (!m.geometry.userData.shared) m.geometry.dispose();
+    if (m.material === grey) return;
+    if (!m.userData.keep) m.material.map?.dispose(); // an item card's textures are items.js's cache
+    m.material.dispose();
   });
 }
 
@@ -63,18 +123,30 @@ export function floorAt(cam, nx, ny) {
 /** a stage drawing into the 2D canvas `out`. draw(view) renders the current set and actors through
  *  view = { pos, target, fov }; throws the builder's error (stage clearance) from setSet */
 export function createStage(out) {
-  let scene = null, set = null, set_id = null, actors = [];
+  let scene = null, set = null, set_id = null, actors = [], group = null, cast = null, slug = "series";
   const camera = new THREE.PerspectiveCamera(50, out.width / out.height, 0.05, 100);
-  const sync = () => {
+  const people = () => { // the actors alone: the set stays built
+    if (group) { scene?.remove(group); dispose(group); group = null; }
+    if (!scene) return;
+    group = new THREE.Group().add(...actors.map((a) => standIn(a, cast, slug)));
+    scene.add(group);
+  };
+  const rebuild = () => {
     scene && dispose(scene);
-    scene = new THREE.Scene();
+    group = null;
+    scene = null;
     if (!set) return;
-    scene.add(set, ...actors.map(standIn));
+    scene = new THREE.Scene().add(set);
     scene.background = set.userData.background;
     scene.fog = set.userData.fog || null;
+    people();
   };
   return {
     camera,
+    /** the custom library kinds the figures need ({ props, creatures, wardrobe, actions }: arrays; those left out keep theirs) */
+    setLibrary(lib) { setLibrary(lib); },
+    /** the series cast (series.json entries) and its slug (the figures' seed, as in a render) */
+    setCast(list, seriesSlug) { cast = new Map((list || []).map((c) => [c.id, c])); slug = seriesSlug || slug; people(); },
     /** build set `id` (built-in or one of `custom`, with World Items `objects`); null clears the stage */
     setSet(id, custom, objects) {
       set = null; set_id = id;
@@ -84,10 +156,10 @@ export function createStage(out) {
         for (const f of set.userData.anims) f(0, 0);
         setInk(0, set.userData.background, setKind(id) === "outdoor");
       }
-      sync();
+      rebuild();
     },
-    /** [{ id, x, z, facing: left|right|camera, color? }] */
-    setActors(list) { actors = list; sync(); },
+    /** [{ id, x, z, facing: left|right|camera, color?, item?, object? }] */
+    setActors(list) { actors = list; people(); },
     draw(view) {
       const { width: w, height: h } = out;
       gl ??= new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -103,6 +175,6 @@ export function createStage(out) {
     /** stage floor point under pixel (px, py) of the canvas, or null */
     floor(px, py) { return floorAt(camera, (px / out.width) * 2 - 1, 1 - (py / out.height) * 2); },
     get setId() { return set_id; },
-    dispose() { scene && dispose(scene); scene = set = null; },
+    dispose() { scene && dispose(scene); scene = set = group = null; },
   };
 }
