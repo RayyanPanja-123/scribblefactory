@@ -58,4 +58,17 @@ describe('stageBeat', () => {
     applyState(p.beats[1], u.base, u)
     expect(rows(p.beats[1])).toEqual(['item ship: saucer stage at -1'])
   })
+  it('walks and camera moves round-trip', () => {
+    const p = parseStory('# T\n\n@set street\n@cast kai\nOne.\n@at kai: -1 0\n@to kai: 1.5 -0.2\n@cam push_in fast\nTwo.\n')
+    const s = stateAt(p.beats, 1)
+    expect(s.moves).toEqual([{ id: 'kai', x: 1.5, z: -0.2 }])
+    expect(s.cam).toMatchObject({ preset: '', rest: ['push_in', 'fast'] })
+    s.moves = [{ id: 'kai', x: 0.5, z: 0 }]
+    s.cam = { ...s.cam!, preset: 'close' }
+    applyState(p.beats[1], s.base, s)
+    expect(rows(p.beats[1])).toEqual(['at kai: -1 0 camera', 'to kai: 0.5 0', 'cam close push_in fast'])
+    s.cam = { ...s.cam!, preset: '' }
+    applyState(p.beats[1], s.base, s)
+    expect(rows(p.beats[1]).at(-1)).toBe('cam push_in fast')
+  })
 })

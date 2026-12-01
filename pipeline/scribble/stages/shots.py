@@ -192,6 +192,7 @@ class Tag(NamedTuple):
     shake: bool = False  # @fx shake: the first word of the line after it (camera shake, story.shakes)
     cam: "tuple | None" = None  # @cam: (story.md line, prep.parse_cam parts) for the words of the line after it
     at: "dict | None" = None  # @at: {cast id: (x, z, facing or None)} for the words of the line after it
+    to: "tuple | None" = None  # @to: (story.md line, {cast id: (x, z)}): walk / run there over the line after it
     items: dict = {}  # @item: {tag: prep.ItemOp (op "place", state updated by "@item <tag>: state <s>")}, per set
     mood: "str | None" = None  # @mood: from the directive until the next @mood or @set
     line: int = 0  # the story.md line the word is on
@@ -213,7 +214,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
     set_, cast, twist_next, dogs, do = DEFAULT_SET, tuple(default_cast), False, 0, None
     bg_music = None
     crowd, crowd_wardrobe, runners, looks, strike, face = {}, {}, 0, {}, None, None
-    holds, rides, shake_next, cam, items, at = {}, {}, False, None, {}, None
+    holds, rides, shake_next, cam, items, at, to = {}, {}, False, None, {}, None, None
     chases, mood = {}, None
     weather_of = weather_of or {}
     weather = weather_of.get(set_)
@@ -227,7 +228,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                             crowd={k: dict(v) for k, v in crowd.items()},
                             crowd_wardrobe={k: dict(v) for k, v in crowd_wardrobe.items()}, runners=runners,
                             looks=dict(looks), holds={k: dict(v) for k, v in holds.items()}, weather=weather, strike=strike, face=face, bg_music=bg_music,
-                            rides=dict(rides), shake=shake_next, cam=cam, at=at, items=dict(items), mood=mood, chases=dict(chases)))
+                            rides=dict(rides), shake=shake_next, cam=cam, at=at, to=to, items=dict(items), mood=mood, chases=dict(chases)))
             twist_next, strike, shake_next = False, None, False
         elif m[1] == "!":
             twist_next = True
@@ -238,7 +239,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                     break
                 tags[k] = tags[k]._replace(line=no)
         elif m[1] == "/":
-            do = face = cam = at = None  # the @do / @face / @cam / @at line is over
+            do = face = cam = at = to = None  # the @do / @face / @cam / @at / @to line is over
         else:
             line, d = directives[int(m[1])]
             name, _, arg = d.strip().partition(" ")
@@ -323,6 +324,8 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                 face = {**(face or {}), **parse_face(arg, line, cast_ids)}
             elif name == "at":
                 at = {**(at or {}), **parse_at(arg, line, cast_ids)}
+            elif name == "to":
+                to = (line, {**(to[1] if to else {}), **{k: v[:2] for k, v in parse_at(arg, line, cast_ids, "to").items()}})
             elif name == "sfx":
                 pass  # sound effect: the audio stage reads it
             elif name in ("pause", "pace"):
@@ -344,7 +347,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                 raise StageError(f"story.md line {line}: bad directive @{d.strip()} (use @set <name>, @cast a, b, "
                                  f"@dogs 0-{MAX_DOGS}, @fx {' | '.join(FX_MODES)} | lightning [target], "
                                  f"@weather <type> [intensity], @mood <tense|dark|flashback|bright|off>, "
-                                 f"@do <cast>: <action>, @cam <angle> [move] [fast] [shake] [dutch <deg>], @look <cast>: <look>, @hold <cast>: <prop> [hand], @ride <cast>: <creature>, @chase <creature>: <cast>[, <cast>] | none, @face <cast>: <expression>, @at <cast>: <x> <z> [left|right|camera], @sfx <id>, "
+                                 f"@do <cast>: <action>, @cam <angle> [move] [fast] [shake] [dutch <deg>], @look <cast>: <look>, @hold <cast>: <prop> [hand], @ride <cast>: <creature>, @chase <creature>: <cast>[, <cast>] | none, @face <cast>: <expression>, @at <cast>: <x> <z> [left|right|camera], @to <cast>: <x> <z>, @sfx <id>, "
                                  f"@crowd <mood> [N] | <group> <mood> [N] | off, @crowd-look <group>: <wardrobe ids>, "
                                  f"@crowd-weapon <group>: <prop>, @item <tag>: <item> | state <s> | remove, or @runners 0-{MAX_RUNNERS})")
     return words, tags
@@ -642,6 +645,31 @@ def _actors(cast, pos, subject, words, seconds, travel_dir=0, zs=None, mood=None
             out.append(Actor(cast_id=cid, action=act, start_pos=(x, 0.0), facing="camera", expression=expression,
                              prop="apple" if act == "eat" else None))  # "Bob ate.": an apple unless @do says
     return out
+
+
+def _walk_to(ac, line: int, to: tuple, starts: dict, span: list[int], s0: int, s1: int, do, pos: dict) -> None:
+    """@to: one steady walk (or run) from where the actor starts the line to `to`, spread over the whole line so every
+    shot of it moves at the same speed (the validator's gliding check) and the next shot starts where this one ended."""
+    if do and any(ac.cast_id in c.who or ac.cast_id == c.target for c in do[1]):
+        raise StageError(f"story.md line {line}: @to: {ac.cast_id} also has a @do on this line (give each its own line)")
+    a = starts.setdefault((line, ac.cast_id), ac.start_pos)
+    L0, L1 = span
+    dist, seconds = math.dist(a, to), (L1 - L0) / FPS
+    if dist < 0.01:
+        ac.action, ac.start_pos, ac.end_pos = "idle", a, None
+        return
+    speed = dist / seconds
+    kind = next((k for k in ("walk", "run") if SPEEDS[k][0] <= speed <= SPEEDS[k][1]), None)
+    if kind is None:
+        lo, hi = SPEEDS["walk"][0], SPEEDS["run"][1]
+        raise StageError(f"story.md line {line}: @to {ac.cast_id}: {dist:.2f} units in {seconds:.1f} s is {speed:.2f} units/s "
+                         f"(walking is {lo}..{hi}): {'move it further' if speed < lo else 'move it closer'} or "
+                         f"{'shorten' if speed < lo else 'lengthen'} the line")
+    at = lambda f: (round(a[0] + (to[0] - a[0]) * (f - L0) / (L1 - L0), 3), round(a[1] + (to[1] - a[1]) * (f - L0) / (L1 - L0), 3))  # noqa: E731
+    ac.action, ac.item, ac.prop, ac.start_pos, ac.end_pos = kind, None, None, at(s0), at(s1)
+    if abs(to[0] - a[0]) > 1e-6:
+        ac.facing = "right" if to[0] > a[0] else "left"
+    pos[ac.cast_id] = ac.end_pos[0]
 
 
 def _group_move(xs: list[float], role: str, seconds: float) -> float:
@@ -954,6 +982,12 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
         if d := tags[p.word_start].do:
             span = do_span.setdefault(d[0], [starts[i], ends[i]])
             span[0], span[1] = min(span[0], starts[i]), max(span[1], ends[i])
+    to_span: dict[int, list[int]] = {}  # @to story.md line -> [first frame, end frame] of the line it applies to
+    for i, p in enumerate(phrases.phrases):
+        if tg := tags[p.word_start].to:
+            span = to_span.setdefault(tg[0], [starts[i], ends[i]])
+            span[0], span[1] = min(span[0], starts[i]), max(span[1], ends[i])
+    to_from: dict = {}  # (@to line, cast id) -> where it starts: the same for every shot of the line
     names = {}
     for c in series.cast:
         names.setdefault(token(c.name), c.id)
@@ -1037,6 +1071,8 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
         action = next((ACTIONS[w] for w in pw if w in ACTIONS), None)
         if action and (subject in stage.sitting or subject in inside):
             action = None  # seated on or inside an item: a walk word in the line moves nobody
+        if tags[p.word_start].to:
+            action = None  # @to moves its people itself: no keyword walk or travel shot on its line
         if action in MOVE_SPEED and not mentioned and not PRONOUNS.intersection(pw):
             action = None  # "the saucer came back": a walk word moves only a character the phrase names (or a pronoun)
         sp = said.get(tags[p.word_start].line)
@@ -1217,6 +1253,8 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                     if pin[2]:
                         ac.facing = pin[2]
                     pos[ac.cast_id] = pin[0]
+                if (tg := tags[p.word_start].to) and (tp := tg[1].get(ac.cast_id)) and ac.cast_id not in elev:
+                    _walk_to(ac, tg[0], tp, to_from, to_span[tg[0]], s0, s1, do, pos)
             if said:  # the engine frames the first actor that is not idle, else the first: on a narrator line
                 actors = sorted(actors, key=lambda ac: ac.cast_id != subject)  # (nobody talks) that is the subject
             shots.append(Shot(id=sid, start_frame=s0, end_frame=s1, set=set_,

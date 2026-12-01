@@ -11,7 +11,7 @@ import { useApi } from '../composables/useApi'
 import { act, toast } from '../composables/feedback'
 import { allCreatures } from '../lib/creatures'
 import { ANGLES, ITEM_X, ITEM_Z, clamp, clampToStage, crowded, type Facing, type StageActor } from '../lib/stage3d'
-import { applyState, put as putRow, stateAt, type BeatState } from '../lib/stageBeat'
+import { CAM_MOVES, applyState, put as putRow, stateAt, type BeatState } from '../lib/stageBeat'
 import { DRAG_TYPE, drawerItems, type DrawerItem } from '../lib/stageDrawer'
 import { parseStory, writeStory, type Painting } from '../lib/storyPaint'
 
@@ -29,7 +29,7 @@ const items = computed(() => drawerItems({ sets: sets.value, cast: series.value?
 
 const paint = ref<Painting>({ title: '', beats: [] })
 const idx = ref(0)
-const st = ref<BeatState>({ setId: null, cast: [], placed: [], crowd: null, cam: null, items: [], holds: [] })
+const st = ref<BeatState>({ setId: null, cast: [], placed: [], crowd: null, cam: null, items: [], holds: [], moves: [] })
 let base = { setId: null, cast: [], crowd: null, items: [] } as ReturnType<typeof stateAt>['base']
 const dirty = ref(false)
 const scout = ref(false)
@@ -60,11 +60,24 @@ const beat = computed(() => paint.value.beats[idx.value])
 const view = computed(() => st.value.cam?.view ?? ANGLES.wide)
 const shown = computed<StageActor[]>(() => [
   ...st.value.placed.map((a) => (a.id === selected.value ? { ...a, color: '#2f6fb4' } : a)),
+  ...st.value.moves.map((m) => ({ id: `${m.id}>`, x: m.x, z: m.z, ghost: true })),
   ...st.value.items.map((i) => ({ id: i.tag, x: i.x, z: ITEM_Z, item: true, object: i.object, color: i.tag === selected.value ? '#2f6fb4' : undefined })),
 ])
 const warn = computed(() => crowded(st.value.placed))
 const unpinned = computed(() => st.value.cast.filter((c) => !st.value.placed.some((a) => a.id === c)))
 
+const camRest = computed(() => {
+  const r = st.value.cam?.rest ?? [], d = r.indexOf('dutch')
+  return { move: r.find((t) => CAM_MOVES.includes(t)) ?? '', fast: r.includes('fast'), shake: r.includes('shake'), dutch: d >= 0 ? Number(r[d + 1]) || 0 : 0 }
+})
+/** the camera's move / fast / shake / dutch tokens, kept beside whatever angle (or free camera) is set */
+function setCamRest(p: Partial<{ move: string; fast: boolean; shake: boolean; dutch: number }>) {
+  const m = { ...camRest.value, ...p }
+  const rest = [m.move, m.fast && 'fast', m.shake && 'shake', m.dutch && `dutch ${m.dutch}`].filter(Boolean).flatMap((x) => String(x).split(' '))
+  const cam = st.value.cam ?? { preset: '', view: structuredClone(ANGLES.wide), rest: [] }
+  st.value.cam = rest.length || cam.preset !== '' ? { ...cam, rest } : null
+  commit()
+}
 function usePreset(a: string | null) {
   st.value.cam = a ? { preset: a, view: structuredClone(ANGLES[a]), rest: st.value.cam?.rest ?? [] } : null
   scout.value = false
@@ -128,6 +141,7 @@ function pick(it: DrawerItem, pt: { x: number; z: number } | null = null) {
   else return
   commit()
 }
+const walking = ref<string | null>(null) // armed by "Walk to": the next floor click is where they walk to
 let moving: string | null = null
 function floor(kind: string, pt: { x: number; z: number } | null, ev: PointerEvent | DragEvent) {
   if (kind === 'drop') {
@@ -136,17 +150,22 @@ function floor(kind: string, pt: { x: number; z: number } | null, ev: PointerEve
     const it: DrawerItem = JSON.parse(raw)
     if (it.kind === 'cast' && pt) { put(it.id, pt.x, pt.z); commit() } else pick(it, pt)
   } else if (scout.value || !pt) return
-  else if (kind === 'down') { // grab the nearest placed person or item within reach
+  else if (kind === 'down' && walking.value) {
+    const t = clampToStage(pt.x, pt.z), id = walking.value
+    st.value.moves = [...st.value.moves.filter((m) => m.id !== id), { id, ...t }]
+    walking.value = null
+    commit()
+  } else if (kind === 'down') { // grab the nearest placed person or item within reach
     const d = (a: StageActor) => Math.hypot(a.x - pt.x, a.z - pt.z)
     const near = shown.value.filter((a) => d(a) < 0.45).sort((a, b) => d(a) - d(b))[0]
     moving = near?.id ?? null
     selected.value = moving
   } else if (kind === 'move' && moving && (ev as PointerEvent).buttons) {
-    const it = st.value.items.find((i) => i.tag === moving)
-    if (it) it.x = Math.round(clamp(pt.x, ITEM_X) * 1000) / 1000
+    const it = st.value.items.find((i) => i.tag === moving), goal = st.value.moves.find((m) => `${m.id}>` === moving)
+    if (goal) Object.assign(goal, clampToStage(pt.x, pt.z))
+    else if (it) it.x = Math.round(clamp(pt.x, ITEM_X) * 1000) / 1000
     else put(moving, pt.x, pt.z)
-  }
-  else if (kind === 'up' && moving) { moving = null; commit() }
+  } else if (kind === 'up' && moving) { moving = null; commit() }
 }
 function face(f: Facing) { const a = st.value.placed.find((x) => x.id === selected.value); if (a) { a.facing = f; commit() } }
 function removeItem() { st.value.items = st.value.items.filter((i) => i.tag !== selected.value); selected.value = null; commit() }
@@ -154,7 +173,8 @@ function unpin() { st.value.placed = st.value.placed.filter((a) => a.id !== sele
 function setCrowdN(e: Event) { if (st.value.crowd) { st.value.crowd.n = Math.min(12, Math.max(1, +(e.target as HTMLInputElement).value || 1)); commit() } }
 
 function addBeat() { // a new shot after this one, keeping the same people where they stand
-  const next = { rows: st.value.placed.map((a) => ({ name: 'at', arg: `${a.id}: ${a.x} ${a.z} ${a.facing ?? 'camera'}` })), text: '', twist: false }
+  const end = (a: StageActor) => st.value.moves.find((m) => m.id === a.id) ?? a // someone who walked starts the next shot where they arrived
+  const next = { rows: st.value.placed.map((a) => ({ name: 'at', arg: `${a.id}: ${end(a).x} ${end(a).z} ${a.facing ?? 'camera'}` })), text: '', twist: false }
   paint.value.beats.splice(idx.value + 1, 0, next)
   dirty.value = true
   go(idx.value + 1)
@@ -205,8 +225,18 @@ async function save() {
       <section class="flex flex-col gap-2">
           <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">Camera</h2>
           <div class="flex flex-wrap gap-1">
-            <button class="btn text-xs" :class="!st.cam ? 'btn-primary' : ''" @click="usePreset(null)">planner picks</button>
+            <button class="btn text-xs" :class="!st.cam || st.cam.preset === '' ? 'btn-primary' : ''" @click="usePreset(null)">planner picks</button>
             <button v-for="(_, a) in ANGLES" :key="a" class="btn text-xs" :class="st.cam?.preset === a ? 'btn-primary' : ''" @click="usePreset(a)">{{ a.replace('_', ' ') }}</button>
+          </div>
+          <label>Move
+            <select class="input mt-1 w-full" :value="camRest.move" @change="setCamRest({ move: ($event.target as HTMLSelectElement).value })">
+              <option value="">planner picks</option>
+              <option v-for="m in CAM_MOVES" :key="m" :value="m">{{ m.replace('_', ' ') }}</option>
+            </select></label>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="flex items-center gap-1"><input type="checkbox" :checked="camRest.fast" :disabled="!camRest.move || camRest.move === 'hold'" @change="setCamRest({ fast: ($event.target as HTMLInputElement).checked })" /> fast</label>
+            <label class="flex items-center gap-1"><input type="checkbox" :checked="camRest.shake" @change="setCamRest({ shake: ($event.target as HTMLInputElement).checked })" /> shake</label>
+            <label class="flex items-center gap-1">tilt <input type="number" min="-25" max="25" class="input w-16" :value="camRest.dutch" @change="setCamRest({ dutch: Math.max(-25, Math.min(25, Number(($event.target as HTMLInputElement).value) || 0)) })" /></label>
           </div>
           <label>Field of view {{ Math.round(view.fov) }}°<input type="range" min="20" max="90" :value="view.fov" class="w-full" @change="setFov" /></label>
           <label class="flex items-center gap-2"><input v-model="scout" type="checkbox" /> Scout view (drag turns, wheel zooms)</label>
@@ -221,7 +251,11 @@ async function save() {
             <b class="mr-1">{{ selected }}</b>
             <button v-for="f in (['left', 'camera', 'right'] as const)" :key="f" class="btn text-xs" @click="face(f)">{{ f }}</button>
             <button class="btn text-xs" @click="unpin">Let planner place</button>
+            <button v-if="st.placed.some((a) => a.id === selected)" class="btn text-xs" :class="walking ? 'btn-primary' : ''" @click="walking = walking ? null : selected">{{ walking ? 'Click the floor…' : 'Walk to…' }}</button>
           </div>
+          <p v-for="m in st.moves" :key="m.id" class="flex items-center gap-2">{{ m.id }} walks to ({{ m.x }}, {{ m.z }})
+            <button class="btn text-xs" @click="st.moves = st.moves.filter((x) => x !== m); commit()">Stay</button></p>
+          <p v-if="st.moves.length" class="opacity-70">One steady walk over the whole line (0.6–4 units/s): the story check says if it is too slow or fast once the voice is timed.</p>
           <div v-if="st.items.some((i) => i.tag === selected)" class="flex flex-wrap items-center gap-1">
             <b class="mr-1">{{ selected }}</b><button class="btn text-xs" @click="removeItem">Remove item</button>
           </div>

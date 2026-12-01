@@ -7,15 +7,18 @@ import { CROWD_MOODS } from './stageDrawer'
 
 export interface Cam { preset: string | null; view: View; rest: string[] } // rest: move, fast, shake, dutch... kept as written
 export interface Crowd { mood: string; n: number }
+export interface Move { id: string; x: number; z: number } // @to <cast>: <x> <z>
+export const CAM_MOVES = ['push_in', 'pull_out', 'truck_left', 'truck_right', 'crane_up', 'crane_down', 'orbit_left', 'orbit_right', 'hold'] // pipeline CamMove + hold
 export interface PlacedItem { tag: string; object: string; x: number } // @item <tag>: <object> stage at <x>
 export interface Hold { id: string; prop: string } // @hold <cast>: <prop>
-export interface BeatState { setId: string | null; cast: string[]; placed: StageActor[]; crowd: Crowd | null; cam: Cam | null; items: PlacedItem[]; holds: Hold[] }
+export interface BeatState { setId: string | null; cast: string[]; placed: StageActor[]; crowd: Crowd | null; cam: Cam | null; items: PlacedItem[]; holds: Hold[]; moves: Move[] }
 export type Base = Pick<BeatState, 'setId' | 'cast' | 'crowd' | 'items'>
 
 const w = (s: string) => s.split(/\s+/).filter(Boolean)
 const CROWD = new RegExp(`^(off|(${CROWD_MOODS.join('|')})( \\d+)?)$`) // a plain default-group crowd row: the stage's
 const isCrowd = (r: Row) => r.name === 'crowd' && CROWD.test(r.arg.trim())
 const ITEM = /^([a-z0-9]+(?:-[a-z0-9]+)*):\s*([a-z0-9_-]+)(?:\s+stage)?\s+at\s+(-?[\d.]+)$/ // an item row the stage wrote (or could have)
+const TO = /^([^:,\s]+)\s*:\s*(-?[\d.]+)\s+(-?[\d.]+)$/
 const HOLD = /^([^:,\s]+):\s*([^\s:,]+)$/ // a plain @hold (right hand)
 const itemOf = (r: Row): PlacedItem | null => { const m = r.name === 'item' ? ITEM.exec(r.arg.trim()) : null; return m ? { tag: m[1], object: m[2], x: +m[3] } : null }
 const removeOf = (r: Row) => (r.name === 'item' ? /^([a-z0-9-]+):\s*remove$/.exec(r.arg.trim())?.[1] : undefined)
@@ -30,12 +33,15 @@ export function parseCam(arg: string): Cam | null {
     return { preset: null, view: { pos: pos as Vec3, target: target as Vec3, fov: f >= 0 ? Number(t[f + 1]) : 50 }, rest: t.filter((_, k) => !used.has(k)) }
   }
   const a = t.find((x) => x in ANGLES)
-  return a ? { preset: a, view: structuredClone(ANGLES[a]), rest: t.filter((x) => x !== a) } : null
+  if (a) return { preset: a, view: structuredClone(ANGLES[a]), rest: t.filter((x) => x !== a) }
+  // no angle: only a move / fast / shake / dutch (the planner picks the angle): preset '' keeps them
+  return t.length && t.every((x) => CAM_MOVES.includes(x) || ['fast', 'shake', 'dutch'].includes(x) || !Number.isNaN(Number(x)))
+    ? { preset: '', view: structuredClone(ANGLES.wide), rest: t } : null
 }
 export const camArg = (c: Cam) => {
   const r3 = (n: number) => Math.round(n * 1000) / 1000, f = (a: Vec3) => a.map(r3).join(' ')
-  const head = c.preset ?? `at ${f(c.view.pos)} look ${f(c.view.target)} fov ${r3(c.view.fov)}`
-  return [head, ...c.rest].join(' ')
+  const head = c.preset === '' ? '' : c.preset ?? `at ${f(c.view.pos)} look ${f(c.view.target)} fov ${r3(c.view.fov)}`
+  return [head, ...c.rest].filter(Boolean).join(' ')
 }
 
 function pins(arg: string): StageActor[] {
@@ -49,7 +55,7 @@ export function stateAt(beats: Beat[], i: number): BeatState & { base: Base } {
   let setId: string | null = null, cast: string[] = [], crowd: Crowd | null = null
   let items: PlacedItem[] = []
   let base: Base = { setId, cast, crowd, items }
-  const placed: StageActor[] = [], holds: Hold[] = []
+  const placed: StageActor[] = [], holds: Hold[] = [], moves: Move[] = []
   let cam: Cam | null = null
   for (let k = 0; k <= i && k < beats.length; k++) {
     if (k === i) base = { setId, cast, crowd, items: [...items] }
@@ -60,11 +66,12 @@ export function stateAt(beats: Beat[], i: number): BeatState & { base: Base } {
       else if (itemOf(r)) { const it = itemOf(r)!; items = [...items.filter((x) => x.tag !== it.tag), it] }
       else if (removeOf(r)) items = items.filter((x) => x.tag !== removeOf(r))
       else if (k === i && r.name === 'hold' && HOLD.test(r.arg.trim())) { const m = HOLD.exec(r.arg.trim())!; holds.push({ id: m[1], prop: m[2] }) }
+      else if (k === i && r.name === 'to') { const m = TO.exec(r.arg.trim()); if (m) moves.push({ id: m[1], x: +m[2], z: +m[3] }) }
       else if (k === i && r.name === 'at') placed.push(...pins(r.arg))
       else if (k === i && r.name === 'cam') cam = parseCam(r.arg) ?? cam
     }
   }
-  return { setId, cast, placed: placed.filter((a) => cast.includes(a.id)), crowd, cam, items, holds, base }
+  return { setId, cast, placed: placed.filter((a) => cast.includes(a.id)), crowd, cam, items, holds, moves: moves.filter((m) => cast.includes(m.id)), base }
 }
 
 export const put = (rows: Row[], name: string, arg: string) => {
@@ -77,7 +84,7 @@ export function applyState(b: Beat, base: Base, s: BeatState): void {
   const managedCam = (r: Row) => r.name === 'cam' && !!parseCam(r.arg)
   const tags = new Set([...base.items, ...s.items].map((x) => x.tag))
   b.rows = b.rows.filter((r) => !['set', 'cast', 'at'].includes(r.name) && !isCrowd(r) && !itemOf(r) && !(removeOf(r) && tags.has(removeOf(r)!)) &&
-    !(r.name === 'hold' && HOLD.test(r.arg.trim())) && !(s.cam ? r.name === 'cam' : managedCam(r)))
+    !(r.name === 'hold' && HOLD.test(r.arg.trim())) && !(r.name === 'to' && TO.test(r.arg.trim())) && !(s.cam ? r.name === 'cam' : managedCam(r)))
   const setChanged = s.setId !== base.setId
   if (s.setId && setChanged) put(b.rows, 'set', s.setId)
   if (s.cast.join() !== base.cast.join()) put(b.rows, 'cast', s.cast.join(', '))
@@ -91,5 +98,6 @@ export function applyState(b: Beat, base: Base, s: BeatState): void {
   for (const it of s.items) if (!had.some((x) => x.tag === it.tag && x.object === it.object && x.x === it.x)) put(b.rows, 'item', `${it.tag}: ${it.object} stage at ${it.x}`)
   for (const h of s.holds) put(b.rows, 'hold', `${h.id}: ${h.prop}`)
   for (const a of s.placed) put(b.rows, 'at', `${a.id}: ${a.x} ${a.z}${a.facing ? ' ' + a.facing : ''}`)
+  for (const m of s.moves) put(b.rows, 'to', `${m.id}: ${m.x} ${m.z}`)
   if (s.cam) put(b.rows, 'cam', camArg(s.cam))
 }

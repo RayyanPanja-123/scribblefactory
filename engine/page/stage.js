@@ -63,6 +63,11 @@ function figureCard(a, c, slug) {
 function standIn(a, cast, slug) {
   const g = new THREE.Group();
   g.position.set(a.x, 0, a.z);
+  if (a.ghost) { // where a person walks to (@to): a ring and a tag
+    const tag = label(a.id.replace(/>$/, "→"), a.color || "#2f6fb4"); tag.position.y = 0.3;
+    g.add(ring(a.color || "#2f6fb4"), tag);
+    return g;
+  }
   if (a.item) {
     const def = find("objects", a.object);
     let top = 0.85;

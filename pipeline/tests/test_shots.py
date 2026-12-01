@@ -966,3 +966,21 @@ def test_free_camera_and_at_pins():
     amy = next(a for a in shot.actors if a.cast_id == "amy")
     assert amy.start_pos == (1.4, -0.4) and amy.facing == "left"
     assert story.shots[0].camera.pos is None
+
+
+def test_to_walks_one_steady_path_over_the_line():
+    from pipeline.scribble.stages.prep import parse_at
+    assert parse_at("bob: 1.2 -0.3", 4, None, "to") == {"bob": (1.2, -0.3, None)}
+    for bad, msg in [("bob: 1 0 left", "expected"), ("bob: 3 0", "off the stage")]:
+        with pytest.raises(StageError, match=re.escape(msg)):
+            parse_at(bad, 4, None, "to")
+    md = "# T\n\n@cast bob\nBob stood.\n@at bob: -1.5 0\n@to bob: 1.5 0\nBob crossed the whole stage while he talked about the weather and the news.\nHe stopped.\n"
+    story, ph = plan(md, 0.2)
+    moves = [a for s in story.shots for a in s.actors if a.cast_id == "bob" and a.action in ("walk", "run")]
+    assert len(moves) >= 2
+    assert moves[0].start_pos == (-1.5, 0.0) and moves[-1].end_pos == (1.5, 0.0)
+    assert all(a.action in ("walk", "run") and a.facing == "right" for a in moves)
+    assert all(a.end_pos == b.start_pos for a, b in zip(moves, moves[1:]))  # no jump between its shots
+    assert not validate(story, ph, {c.id for c in SERIES.cast})
+    with pytest.raises(StageError, match="units/s"):  # a tiny step over a long line is too slow to walk
+        plan(md.replace("@at bob: -1.5 0", "@at bob: 1.4 0"), 0.2)

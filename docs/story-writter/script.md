@@ -2,7 +2,7 @@
 
 - Line 1 `# Title`, then a blank line.
 - One directive per line, alone.
-- `@do`, `@face`, `@at`, `@cam`, `@fx`, `@sfx`: next narration line only (one must follow). Others last until changed.
+- `@do`, `@face`, `@at`, `@to`, `@cam`, `@fx`, `@sfx`: next narration line only (one must follow). Others last until changed.
 - Narration: plain text, numbers as words; no digits, symbols, abbreviations, parentheses, markdown.
 - A cast member's own line: `<cast id>: words` (the id in lowercase, e.g. `kai: Everyone alive?`); quotes around the words are optional. Every other text line is the narrator's. The narrator and the cast never speak at once: one line, one voice. A spoken twist is `!! kai: Then we walk.` Only start a line with `word:` for a speaker: a narrator line never begins with a lowercase word and a colon. The speaker must be on stage (`@cast`) to be seen talking; the others turn to them, and a quick back-and-forth plays in one held wide shot. In a story with cast lines nobody mouths the narrator's lines (use `@do` for what people do meanwhile).
 
@@ -27,7 +27,7 @@ Write like a human storyteller, not a viral-content template. The story must fee
 ## Directives
 
 - Directives are silent and must occupy their own line. They are never sent to TTS.
-- Persistent directives (`@set`, `@weather`, `@mood`, `@cast`...) remain active until changed. `@do`, `@face`, `@at`, `@cam`, `@fx`, `@fx lightning`, and `@sfx` apply to the next narration line only.
+- Persistent directives (`@set`, `@weather`, `@mood`, `@cast`...) remain active until changed. `@do`, `@face`, `@at`, `@to`, `@cam`, `@fx`, `@fx lightning`, and `@sfx` apply to the next narration line only.
 
 ### Persistent scene state
 
@@ -184,6 +184,7 @@ fit the story's period or design.
     punctuation picks the speaker's face: a `!!` twist line is `shocked`, a line ending in `!` is `surprised`, a line
     ending in `?` is `confused` (a `!` or `?` mid-line does nothing). Use `@face <cast>: neutral` to keep a plain face.
 - `@at <cast>: <x> <z> [left|right|camera]`: pins where cast stand on the next line (written by the Stage Builder; x -2..2, z -0.9..0.6). `@cam ... at <x y z> look <x y z> [fov N]` is a free camera.
+- `@to <cast>: <x> <z>`: walk or run to that spot, steadily over the whole next line (pace 0.6-4.0 units/s).
 - `@cam [angle] [move] [fast] [shake] [dutch <deg>]`: picks the camera for the next line's first shot; the planner
     chooses everything you leave out (and every other shot). angle: `wide`, `medium`, `close`, `low`, `high`,
     `over_shoulder` (needs two on stage); move: `push_in`, `pull_out`, `truck_left`, `truck_right`, `crane_up`,

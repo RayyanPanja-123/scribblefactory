@@ -152,6 +152,11 @@ export const KINDS: Record<string, Kind> = {
   item: { label: 'Item', common: false, rank: 4, start: () => 'tag: item',
     fields: () => [{ key: 'text', label: 'Item (tag: item layer spot state)', type: 'text' }],
     parse: (a) => ({ text: a }), build: (r) => r.text },
+  // @to <cast>: <x> <z>: walk or run there over the next line (written by the Stage Builder)
+  to: { label: 'Walk to', common: false, rank: 6, start: (c) => `${first(c)}: 0 0`,
+    fields: (c) => [who(c), { key: 'x', label: 'Across (-2..2)', type: 'number' }, { key: 'z', label: 'Depth (-0.9 back..0.6)', type: 'number' }],
+    parse: (a) => { const p = pair(a, 'rest'), [x = '', z = '', ...more] = words(p?.rest ?? ''); return p && x && z && !more.length ? { who: p.who, x, z } : null },
+    build: (r) => `${r.who}: ${join(r.x, r.z)}` },
   fx: { label: 'Effect', common: true, rank: 7, start: () => 'pop',
     fields: (c, r) => [{ key: 'fx', label: 'Effect', type: 'select', options: FX },
       ...(r.fx === 'lightning' ? [{ key: 'at', label: 'Beside', type: 'select' as const, options: ['', ...ids(c), ...c.props] }] : [])],

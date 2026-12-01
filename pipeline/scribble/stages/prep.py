@@ -489,24 +489,25 @@ def parse_face(arg: str, line: int, cast_ids=None) -> dict[str, str]:
 AT_X, AT_Z = (-2.0, 2.0), (-0.9, 0.6)  # @at: where an actor may stand (the stage's x range, front lane to back lane)
 
 
-def parse_at(arg: str, line: int, cast_ids=None) -> dict[str, tuple]:
+def parse_at(arg: str, line: int, cast_ids=None, name: str = "at") -> dict[str, tuple]:
     """@at <cast>[, <cast>]: <x> <z> [left|right|camera] -> {cast id: (x, z, facing or None)} for the next narration
     line: they stand there instead of where the planner would put them (spread several by giving each its own @at)."""
     who_txt, sep, rest = arg.partition(":")
     who, toks = [w.strip() for w in who_txt.split(",") if w.strip()], rest.split()
-    usage = 'expected "@at <cast>: <x> <z> [left|right|camera]", e.g. "@at kai: -1.2 0 right"'
+    usage = ('expected "@at <cast>: <x> <z> [left|right|camera]", e.g. "@at kai: -1.2 0 right"' if name == "at"
+             else f'expected "@{name} <cast>: <x> <z>", e.g. "@{name} kai: 1.2 0"')
     try:
         x, z = float(toks[0]), float(toks[1])
     except (IndexError, ValueError):
-        raise StageError(f"story.md line {line}: @at: {usage}") from None
-    if not sep or not who or len(toks) > 3 or (len(toks) == 3 and toks[2] not in ("left", "right", "camera")):
-        raise StageError(f"story.md line {line}: @at: {usage}")
+        raise StageError(f"story.md line {line}: @{name}: {usage}") from None
+    if not sep or not who or len(toks) > (3 if name == "at" else 2) or (len(toks) == 3 and toks[2] not in ("left", "right", "camera")):
+        raise StageError(f"story.md line {line}: @{name}: {usage}")
     if not AT_X[0] <= x <= AT_X[1] or not AT_Z[0] <= z <= AT_Z[1]:
-        raise StageError(f"story.md line {line}: @at: ({x:g}, {z:g}) is off the stage (x {AT_X[0]:g}..{AT_X[1]:g}, "
+        raise StageError(f"story.md line {line}: @{name}: ({x:g}, {z:g}) is off the stage (x {AT_X[0]:g}..{AT_X[1]:g}, "
                          f"z {AT_Z[0]:g}..{AT_Z[1]:g}; z 0 is the front, lower is further back)")
     for w in who if cast_ids is not None else ():
         if w not in cast_ids:
-            raise StageError(f"story.md line {line}: @at: unknown cast id {w!r} (series cast: {', '.join(cast_ids)})")
+            raise StageError(f"story.md line {line}: @{name}: unknown cast id {w!r} (series cast: {', '.join(cast_ids)})")
     return dict.fromkeys(who, (x, z, toks[2] if len(toks) == 3 else None))
 
 
@@ -561,7 +562,7 @@ def mark_directives(md: str) -> tuple[str, list[tuple[int, str]]]:
         if _is_directive(line):
             out.append(MARKER.format(len(found)))
             found.append((no, line.strip()[1:]))
-            close = close or line.strip()[1:].split(None, 1)[:1] in (["do"], ["face"], ["cam"], ["at"])
+            close = close or line.strip()[1:].split(None, 1)[:1] in (["do"], ["face"], ["cam"], ["at"], ["to"])
         else:
             twist = TWIST_PREFIX.match(line)
             line = spoken(line)

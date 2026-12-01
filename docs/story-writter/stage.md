@@ -1,7 +1,7 @@
 ## Format
 - Line 1 `# Title`, blank line. One directive per line, alone, above its narration line.
 - Keep narration as given. Speaker lines `<cast id>: words`; the speaker must be in `@cast`. `!! line` = final twist, nothing after it.
-- Next line only: `@do @face @at @cam @fx @sfx @pause @pace` (a narration line must follow). Everything else (`@mood` too) persists until changed.
+- Next line only: `@do @face @at @to @cam @fx @sfx @pause @pace` (a narration line must follow). Everything else (`@mood` too) persists until changed.
 
 ## Directives
 - `@set <id>`: new place/time jump; required before line 1. Resets crowds, positions. Then `@weather clear|rain|snow|fog|wind|storm [light|medium|heavy]` (storm = war/gods/villain, rain = loss, fog = mystery, snow/wind = journey).
@@ -16,6 +16,7 @@
 - `@face <cast>: <expression>`: neutral happy grin cheer laughing giggle excited proud smug smirk cool cheeky cheeky_grin wink love smitten starstruck content relieved sad crying sobbing heartbroken pleading pout worried nervous scared terrified guilty embarrassed shy surprised startled shocked angry furious gritted grumpy annoyed unimpressed jealous disgusted sick evil sly crazy suspicious confused thinking determined deadpan bored sleepy exhausted defeated facepalm_ready dizzy drunk knocked_out dead blank. Beyond the basics: `cool` (sunglasses grin), `smirk`, `cheeky_grin`, `giggle`, `nervous` (sweat drop), `terrified`, `startled`, `shy`/`smitten` (blush), `pleading`, `pout`, `sobbing`, `heartbroken`, `gritted`, `grumpy`, `unimpressed`, `sly`, `defeated`, `starstruck`: pick the exact feeling, not just `happy`/`sad`/`angry`.
 - `@cam [wide|medium|close|low|high|over_shoulder] [push_in|pull_out|truck_left|truck_right|crane_up|crane_down|orbit_left|orbit_right|hold] [fast] [shake] [dutch deg] [at x y z look x y z [fov 20-90]]`: key beats only (3-4 per part, never two in a row). `at ... look ...` is a free camera (world units: x sideways, y height, z toward the camera; the wide camera is `at 0 1.5 6.5 look 0 1 0 fov 50`) that replaces the angle's framing; the move, dutch and shake still apply. Written by the Stage Builder.
 - `@at <cast>[, <cast>]: <x> <z> [left|right|camera]`: stand there for the next line (x -2..2, z -0.9 front-lane 0 .. back, up to 0.6 forward; keep 0.8 between people). The planner places everyone else. Written by the Stage Builder.
+- `@to <cast>[, <cast>]: <x> <z>`: walk (or run) from where they start the line (their `@at`, else the planner's spot) to this spot, one steady move over the whole line; the pace must be 0.6-4.0 units/s (a longer line wants a longer move), else the planner says so. Someone with a `@do` on the same line cannot also `@to`. Written by the Stage Builder.
 - `@fx drop|shake|pop` (caption), `@fx lightning [cast|prop]` (max 3 per part). `@sfx <id> [vol 0-1]` (2-4 per part, max 5, never back-to-back lines). `@background-music calm|mysterious|funny|scary|off [vol]`. `@pause 0-3`, `@pace slow|fast`.
 
 ## Staging rules

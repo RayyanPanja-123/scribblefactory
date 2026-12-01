@@ -30,7 +30,7 @@ from .stages.shots import (ACTION_FACE, DEFAULT_CAST_SIZE, EXPRESSIONS, MAX_CAST
                            MAX_RUNNERS, parse_crowd, parse_crowd_look, parse_crowd_weapon, plan_part, token)
 from .validate import END_SCREEN_S, TAIL_S
 
-DIRECTIVES = ("set", "cast", "dogs", "car", "fx", "do", "look", "hold", "ride", "chase", "crowd", "crowd-look", "crowd-weapon", "runners", "weather", "mood", "sfx", "face", "at", "cam", "background-music", "item", "pause", "pace")
+DIRECTIVES = ("set", "cast", "dogs", "car", "fx", "do", "look", "hold", "ride", "chase", "crowd", "crowd-look", "crowd-weapon", "runners", "weather", "mood", "sfx", "face", "at", "to", "cam", "background-music", "item", "pause", "pace")
 LINE_PREFIX = re.compile(r"^story\.md line [0-9]+: ")
 FALLBACK_WPS = 2.6  # words per second before any part has been finished
 # a first line that opens on a date or backstory instead of the hook
@@ -259,6 +259,9 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                 elif name == "at":
                     parse_at(arg, no, ids)
                     pending_at = no
+                elif name == "to":
+                    parse_at(arg, no, ids, "to")
+                    pending_at = no
                 elif name == "cam":
                     spec = parse_cam(arg, no)
                     if pending_cam:
@@ -394,7 +397,7 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
     if pending_face:
         bad(pending_face, "@face has no narration line after it")
     if pending_at:
-        bad(pending_at, "@at has no narration line after it")
+        bad(pending_at, "@at / @to has no narration line after it")
     if pending_cam:
         bad(pending_cam[0], "@cam has no narration line after it")
     if cam_lines and not problems:
