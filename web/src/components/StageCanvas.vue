@@ -64,7 +64,14 @@ function move(e: PointerEvent) {
   emit('floor', 'move', pt(e), e)
 }
 const up = (e: PointerEvent) => { drag = null; emit('floor', 'up', pt(e), e) }
-defineExpose({ current: () => shown.value })
+const px = (e: PointerEvent | DragEvent) => { const r = cv.value!.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * w.value, ((e.clientY - r.top) / r.height) * h.value] as const }
+defineExpose({
+  current: () => shown.value,
+  /** the person / item / goal under the pointer: { id, y }, or null */
+  hitAt: (e: PointerEvent): { id: string; y: number } | null => stage?.hit(...px(e)) ?? null,
+  /** the point at height y under the pointer (a drag along a plane through the grabbed body) */
+  planeAt: (e: PointerEvent, y: number): { x: number; z: number } | null => stage?.plane(...px(e), y) ?? null,
+})
 const wheel = (e: WheelEvent) => { if (p.scout) o.value = { ...o.value, dist: Math.min(30, Math.max(1.5, o.value.dist * (1 + Math.sign(e.deltaY) * 0.1))) } }
 </script>
 

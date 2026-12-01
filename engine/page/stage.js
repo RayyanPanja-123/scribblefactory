@@ -177,6 +177,27 @@ export function createStage(out) {
       gl.render(scene, camera);
       g.drawImage(gl.domElement, 0, 0, w, h);
     },
+    /** the nearest thing standing on the stage under pixel (px, py): { id, y } (y: its grab height), or null. Hit-tested
+     *  on screen (a figure's body, not the floor point behind it) */
+    hit(px, py) {
+      const P = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return [((v.x + 1) / 2) * out.width, ((1 - v.y) / 2) * out.height]; };
+      let best = null;
+      for (const a of actors) {
+        const H = a.ghost ? 0.15 : a.item ? 0.8 : 1.7, W = a.ghost ? 0.35 : a.item ? 0.4 : 0.35;
+        const f = P(a.x, 0, a.z), t = P(a.x, H, a.z), hw = Math.abs(P(a.x + W, H / 2, a.z)[0] - f[0]);
+        const inside = px >= f[0] - hw && px <= f[0] + hw && py >= Math.min(f[1], t[1]) - 6 && py <= Math.max(f[1], t[1]) + 6;
+        if (inside && (!best || a.z > best.z)) best = { id: a.id, y: H / 2, z: a.z };
+      }
+      return best && { id: best.id, y: best.y };
+    },
+    /** the point at height y under pixel (px, py) (a drag along a plane through the grabbed body), or null */
+    plane(px, py, y) {
+      const ray = new THREE.Raycaster(); ray.setFromCamera({ x: (px / out.width) * 2 - 1, y: 1 - (py / out.height) * 2 }, camera);
+      const o = ray.ray.origin, d = ray.ray.direction;
+      if (Math.abs(d.y) < 1e-6) return null;
+      const t = (y - o.y) / d.y;
+      return t > 0 ? { x: o.x + d.x * t, z: o.z + d.z * t } : null;
+    },
     /** stage floor point under pixel (px, py) of the canvas, or null */
     floor(px, py) { return floorAt(camera, (px / out.width) * 2 - 1, 1 - (py / out.height) * 2); },
     get setId() { return set_id; },

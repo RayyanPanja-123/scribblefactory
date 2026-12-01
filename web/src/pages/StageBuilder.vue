@@ -149,29 +149,38 @@ function pick(it: DrawerItem, pt: { x: number; z: number } | null = null) {
 }
 const walking = ref<string | null>(null) // armed by "Walk to": the next floor click is where they walk to
 let moving: string | null = null
+let grab: { y: number; dx: number; dz: number } | null = null
 function floor(kind: string, pt: { x: number; z: number } | null, ev: PointerEvent | DragEvent) {
   if (kind === 'drop') {
     const raw = (ev as DragEvent).dataTransfer?.getData(DRAG_TYPE)
     if (!raw) return
     const it: DrawerItem = JSON.parse(raw)
     if (it.kind === 'cast' && pt) { put(it.id, pt.x, pt.z); commit() } else pick(it, pt)
-  } else if (scout.value || !pt) return
+  } else if (scout.value) return
   else if (kind === 'down' && walking.value) {
+    if (!pt) return
     const t = clampToStage(pt.x, pt.z), id = walking.value
     st.value.moves = [...st.value.moves.filter((m) => m.id !== id), { id, ...t }]
     walking.value = null
     commit()
-  } else if (kind === 'down') { // grab the nearest placed person or item within reach
-    const d = (a: StageActor) => Math.hypot(a.x - pt.x, a.z - pt.z)
-    const near = shown.value.filter((a) => d(a) < 0.45).sort((a, b) => d(a) - d(b))[0]
-    moving = near?.id ?? null
+  } else if (kind === 'down') { // grab the person / item / goal under the pointer (hit-tested on screen)
+    const hit = canvas.value?.hitAt(ev as PointerEvent) ?? null, a = hit && shown.value.find((s) => s.id === hit.id)
+    moving = hit?.id ?? null
     selected.value = moving
-    if (near && auto.value.some((a) => a.id === near.id)) put(near.id, near.x, near.z) // grabbing an unpinned person pins them where they stand
-  } else if (kind === 'move' && moving && (ev as PointerEvent).buttons) {
+    grab = null
+    if (hit && a) {
+      const p = canvas.value!.planeAt(ev as PointerEvent, hit.y)
+      if (p) grab = { y: hit.y, dx: a.x - p.x, dz: a.z - p.z } // keep the spot you pressed on under the pointer
+      if (auto.value.some((s) => s.id === hit.id)) put(a.id, a.x, a.z) // grabbing an unpinned person pins them where they stand
+    }
+  } else if (kind === 'move' && moving && grab && (ev as PointerEvent).buttons) {
+    const p = canvas.value?.planeAt(ev as PointerEvent, grab.y)
+    if (!p) return
+    const x = p.x + grab.dx, z = p.z + grab.dz
     const it = st.value.items.find((i) => i.tag === moving), goal = st.value.moves.find((m) => `${m.id}>` === moving)
-    if (goal) Object.assign(goal, clampToStage(pt.x, pt.z))
-    else if (it) it.x = Math.round(clamp(pt.x, ITEM_X) * 1000) / 1000
-    else put(moving, pt.x, pt.z)
+    if (goal) Object.assign(goal, clampToStage(x, z))
+    else if (it) it.x = Math.round(clamp(x, ITEM_X) * 1000) / 1000
+    else put(moving, x, z)
   } else if (kind === 'up' && moving) { moving = null; commit() }
 }
 function face(f: Facing) { const a = st.value.placed.find((x) => x.id === selected.value); if (a) { a.facing = f; commit() } }
