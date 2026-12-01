@@ -46,6 +46,14 @@ describe('storyPaint', () => {
       expect(KINDS.hold.build(KINDS.hold.parse(arg)!)).toBe(arg)
   })
 
+  it('@mood, @pause and @pace are known directions that round-trip', () => {
+    for (const [name, arg] of [['mood', 'tense'], ['mood', 'off'], ['pause', '1.2'], ['pace', 'slow']] as const) {
+      const k = KINDS[name]
+      expect(k, name).toBeDefined()
+      const rec = k.parse(arg)
+      expect(rec && k.build(rec)).toBe(arg)
+    }
+  })
   it('@ride: rider and mount (or none) round-trip', () => {
     for (const arg of ['charro: charro-horse', 'charro: none'])
       expect(KINDS.ride.build(KINDS.ride.parse(arg)!)).toBe(arg)

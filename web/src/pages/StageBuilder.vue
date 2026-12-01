@@ -2,7 +2,7 @@
 // Stage Builder: a part as a strip of shots. Each shot is one narration line with its stage: drag a set from the
 // drawer, drop cast on the floor, move them, aim the camera. Edits write straight back into the part's story.md
 // rows (lib/stageBeat.ts), so Check, the voice and the planner all read the same text.
-import { Settings, X } from 'lucide-vue-next'
+import { Film, Settings, X } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api, sfxAudio, ttsClip } from '../api/client'
@@ -13,6 +13,7 @@ import { act, toast } from '../composables/feedback'
 import { allCreatures } from '../lib/creatures'
 import { ANGLES, ITEM_X, ITEM_Z, clamp, clampToStage, crowded, defaultSpots, type Facing, type StageActor } from '../lib/stage3d'
 import { EXPRESSIONS } from '../lib/expressions'
+import { SCENE_MOODS, TRACKS, WEATHER, FX } from '../lib/storyPaint'
 import { CAM_MOVES, ITEM_ACTIONS, PLAIN_ACTIONS, applyState, mergeShot, put as putRow, stateAt, type BeatState, type Hand } from '../lib/stageBeat'
 import { DRAG_TYPE, drawerItems, type DrawerItem } from '../lib/stageDrawer'
 import { parseStory, writeStory, type Beat, type Painting } from '../lib/storyPaint'
@@ -54,11 +55,10 @@ const checked = ref<Awaited<ReturnType<typeof api.checkStory>> | null>(null)
 watch(() => detail.value?.story_md, (md) => {
   if (md == null || dirty.value) return
   paint.value = parseStory(md)
-  if (!paint.value.beats.length) paint.value.beats.push({ rows: [], text: '', twist: false })
   ids.value = paint.value.beats.map(() => nextId++)
   snap.value = paint.value.beats.map((b, i) => ({ id: ids.value[i], beat: json(b) }))
   deleted.value = false
-  idx.value = Math.min(idx.value, paint.value.beats.length - 1)
+  idx.value = Math.max(0, Math.min(idx.value, paint.value.beats.length - 1))
   load()
 }, { immediate: true })
 
@@ -168,6 +168,54 @@ function addSound(id: string) {
   if (!rows.some((r) => r.name === 'sfx' && r.arg === id)) putRow(rows, 'sfx', id)
 }
 const sounds = computed(() => beat.value?.rows.filter((r) => r.name === 'sfx') ?? [])
+
+// ---- getting started: four plain steps that tick themselves off; "Got it" hides them for good ----
+const guideHidden = ref(false)
+try { guideHidden.value = localStorage.getItem('sb-guide') === 'hidden' } catch { /* private window: the guide just shows */ }
+function hideGuide() { guideHidden.value = true; try { localStorage.setItem('sb-guide', 'hidden') } catch { /* not remembered */ } }
+const guideSteps = computed(() => [
+  { done: !!st.value.setId, text: 'Drag a place from the left onto the stage.' },
+  { done: st.value.placed.length > 0, text: 'Drag a character onto it, then drag them to where they should stand.' },
+  { done: st.value.dos.length > 0 || st.value.holds.length > 0, text: 'Click a character and choose what they do or hold.' },
+  { done: false, text: 'Press ▶ under the stage to watch the shot, then Save.' },
+])
+
+// ---- directives the stage only writes as rows (nothing is drawn from them): the scene's weather, mood and music, and
+// this line's effect, pause and pace. The first three carry on from earlier shots until changed.
+const w = (s: string) => s.split(/\s+/).filter(Boolean)
+const own = (name: string) => beat.value?.rows.find((r) => r.name === name)?.arg.trim() ?? ''
+/** what earlier shots left for a carried directive ('' none; a new @set resets weather and mood) */
+function inherited(name: string): string {
+  const resets = name === 'weather' || name === 'mood'
+  let v = ''
+  for (let k = 0; k <= idx.value; k++) for (const r of paint.value.beats[k].rows) {
+    if (k === idx.value && r.name === name) break // this shot's own row is not "before"
+    if (resets && r.name === 'set') v = ''
+    else if (r.name === name) v = r.arg.trim()
+  }
+  return v
+}
+const current = (name: string) => own(name) || inherited(name)
+/** write (or, empty, remove) this shot's row of a directive; a carried one equal to what earlier shots left is not written */
+function setRow(name: string, arg: string, carried = false) {
+  const b = beat.value
+  b.rows = b.rows.filter((r) => r.name !== name)
+  if (arg && !(carried && arg === inherited(name))) putRow(b.rows, name, arg)
+  checked.value = null
+}
+const weather = computed(() => w(current('weather')))
+const setWeather = (kind: string, level: string) => setRow('weather', kind ? [kind, kind !== 'clear' ? level : ''].filter(Boolean).join(' ') : '', true)
+const lineFx = computed(() => w(own('fx')))
+const setFx = (name: string, target = '') => setRow('fx', name ? [name, name === 'lightning' ? target : ''].filter(Boolean).join(' ') : '')
+const setPause = (e: Event) => { const el = e.target as HTMLInputElement, n = Number(el.value); setRow('pause', el.value !== '' && Number.isFinite(n) ? String(Math.max(0, Math.min(3, n))) : '') }
+/** a duel: everyone placed turns toward the nearest other person placed */
+function faceEachOther() {
+  for (const p of st.value.placed) {
+    const o = st.value.placed.filter((x) => x.id !== p.id).sort((m, n) => Math.abs(m.x - p.x) - Math.abs(n.x - p.x))[0]
+    if (o) p.facing = o.x >= p.x ? 'right' : 'left'
+  }
+  commit()
+}
 function pick(it: DrawerItem, pt: { x: number; z: number } | null = null) {
   if (it.kind === 'sfx') addSound(it.id)
   else if (it.kind === 'set') st.value.setId = it.id
@@ -367,16 +415,17 @@ function setCrowdN(e: Event) { if (st.value.crowd) { st.value.crowd.n = Math.min
 function addBeat() { // a new shot after this one, keeping the same people where they stand
   const end = (a: StageActor) => st.value.moves.find((m) => m.id === a.id) ?? a // someone who walked starts the next shot where they arrived
   const next = { rows: st.value.placed.map((a) => ({ name: 'at', arg: `${a.id}: ${end(a).x} ${end(a).z} ${a.facing ?? 'camera'}` })), text: '', twist: false }
-  paint.value.beats.splice(idx.value + 1, 0, next)
-  ids.value.splice(idx.value + 1, 0, nextId++)
-  go(idx.value + 1)
+  const at = paint.value.beats.length ? idx.value + 1 : 0
+  paint.value.beats.splice(at, 0, next)
+  ids.value.splice(at, 0, nextId++)
+  go(at)
 }
 function removeBeat() {
-  if (paint.value.beats.length < 2) return
+  if (!paint.value.beats.length) return
   paint.value.beats.splice(idx.value, 1)
   ids.value.splice(idx.value, 1)
   deleted.value = true
-  go(Math.min(idx.value, paint.value.beats.length - 1))
+  go(Math.max(0, Math.min(idx.value, paint.value.beats.length - 1)))
 }
 /** the story as saved, with shot i's current rows and text put in: other shots keep what was last saved (a new shot
  *  goes after the nearest earlier shot that is already saved) */
@@ -393,7 +442,7 @@ async function write(merged: { id: number; beat: Beat }[], ok: string) {
   const md = writeStory({ title: paint.value.title, beats: merged.map((m) => m.beat) })
   if (!(await act(() => api.saveStory(props.slug, props.part, md), ok))) return false
   snap.value = merged.map((m) => ({ id: m.id, beat: json(m.beat) }))
-  checked.value = await api.checkStory(props.slug, props.part)
+  checked.value = merged.length ? await api.checkStory(props.slug, props.part) : null
   return true
 }
 /** save this shot only (other shots' unsaved edits stay pending); next: then on to the following shot (a new one after the last) */
@@ -405,7 +454,7 @@ async function saveShot(next = false) {
 async function saveAll() {
   if (await write(paint.value.beats.map((b, i) => ({ id: ids.value[i], beat: json(b) })), 'story.md saved')) deleted.value = false
 }
-const onKey = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveShot() } }
+const onKey = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); paint.value.beats.length ? saveShot() : saveAll() } }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
@@ -417,16 +466,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <header class="col-span-3 flex h-[88px] items-center gap-4 border-b border-rule bg-panel px-24 pt-[30px] pb-3 text-sm">
       <div class="min-w-0">
         <RouterLink :to="`/series/${slug}/${part}`" class="block truncate text-xs text-muted underline">← {{ paint.title || part }}</RouterLink>
-        <b class="block text-base">Stage builder <span class="font-normal text-muted">· shot {{ idx + 1 }} of {{ paint.beats.length }}</span></b>
+        <b class="block text-base">Stage builder <span class="font-normal text-muted">· {{ paint.beats.length ? `shot ${idx + 1} of ${paint.beats.length}` : 'no shots yet' }}</span></b>
       </div>
       <div class="ml-auto flex items-center gap-2">
-        <button class="btn size-8 justify-center !p-0" title="Settings: camera motion, field of view, frame, sound" aria-label="Settings" :aria-expanded="settingsOpen" @click.stop="settingsOpen = !settingsOpen"><Settings :size="22" aria-hidden="true" /></button>
+        <button v-if="paint.beats.length" class="btn size-8 justify-center !p-0" title="Settings: camera motion, field of view, frame, sound" aria-label="Settings" :aria-expanded="settingsOpen" @click.stop="settingsOpen = !settingsOpen"><Settings :size="22" aria-hidden="true" /></button>
         <span v-if="dirty" class="mr-1 flex items-center gap-1 text-xs text-muted"><span class="inline-block size-2 rounded-full bg-amber" aria-hidden="true" />{{ deleted ? 'unsaved changes' : `${dirtyCount} unsaved` }}</span>
-        <button v-if="dirty && dirtyCount + (deleted ? 1 : 0) > (shotDirty(idx) ? 1 : 0)" class="btn" @click="saveAll">Save all</button>
-        <button class="btn" title="Save this shot, then go to the next one (a new shot after the last)" @click="saveShot(true)">Save &amp; next →</button>
-        <button class="btn btn-primary" :disabled="!shotDirty(idx)" title="Saves this shot into story.md (Ctrl+S)" @click="saveShot()">Save shot {{ idx + 1 }}</button>
+        <button v-if="dirty && (!paint.beats.length || dirtyCount + (deleted ? 1 : 0) > (shotDirty(idx) ? 1 : 0))" class="btn" :class="paint.beats.length ? '' : 'btn-primary'" @click="saveAll">Save all</button>
+        <button v-if="paint.beats.length" class="btn" title="Save this shot, then go to the next one (a new shot after the last)" @click="saveShot(true)">Save &amp; next →</button>
+        <button v-if="paint.beats.length" class="btn btn-primary" :disabled="!shotDirty(idx)" title="Saves this shot into story.md (Ctrl+S)" @click="saveShot()">Save shot {{ idx + 1 }}</button>
       </div>
     </header>
+    <template v-if="paint.beats.length">
     <!-- settings: what used to crowd the right dock. No dimmed backdrop, so the stage stays visible while you tune it -->
     <div v-if="settingsOpen" class="glass fixed top-[92px] right-4 z-40 w-80 space-y-4 rounded-md border border-rule p-4 text-sm" role="dialog" aria-label="Stage builder settings" @click.stop @keydown.esc="settingsOpen = false">
       <div class="flex items-center">
@@ -446,6 +496,30 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <label class="flex items-center gap-1">tilt <input type="number" min="-25" max="25" class="input w-16" :value="camRest.dutch" @change="setCamRest({ dutch: Math.max(-25, Math.min(25, Number(($event.target as HTMLInputElement).value) || 0)) })" /></label>
           </div>
           <label>Field of view {{ Math.round(view.fov) }}°<input type="range" min="20" max="90" :value="view.fov" class="w-full" @change="setFov" /></label>
+      </section>
+      <section class="flex flex-col gap-2">
+        <h3 class="text-xs font-semibold uppercase tracking-wide opacity-70">Scene (from this shot on)</h3>
+        <div class="flex flex-col gap-1"><span class="text-muted">Weather</span>
+          <span class="flex gap-1">
+            <select class="input min-w-0 flex-1" aria-label="Weather" :value="weather[0] ?? ''" @change="setWeather(($event.target as HTMLSelectElement).value, weather[1] ?? '')">
+              <option value="">the set's own</option>
+              <option v-for="k in WEATHER" :key="k" :value="k">{{ k }}</option>
+            </select>
+            <select v-if="weather[0] && weather[0] !== 'clear'" class="input w-24" aria-label="How strong" :value="weather[1] ?? ''" @change="setWeather(weather[0], ($event.target as HTMLSelectElement).value)">
+              <option value="">default</option><option value="light">light</option><option value="medium">medium</option><option value="heavy">heavy</option>
+            </select>
+          </span></div>
+        <label class="flex flex-col gap-1"><span class="text-muted">Mood (lighting and haze)</span>
+          <select class="input w-full" :value="current('mood')" @change="setRow('mood', ($event.target as HTMLSelectElement).value, true)">
+            <option value="">as before</option>
+            <option v-for="m in SCENE_MOODS" :key="m" :value="m">{{ m === 'off' ? 'neutral (off)' : m }}</option>
+          </select></label>
+        <label class="flex flex-col gap-1"><span class="text-muted">Music</span>
+          <select class="input w-full" :value="current('background-music').split(' ')[0]" @change="setRow('background-music', ($event.target as HTMLSelectElement).value, true)">
+            <option value="">as before</option>
+            <option v-for="t in TRACKS" :key="t" :value="t">{{ t === 'off' ? 'none (off)' : t }}</option>
+          </select></label>
+        <p class="text-xs opacity-70">Weather and mood reset at a new set. They are written into the story; the stage picture does not draw them yet.</p>
       </section>
       <section class="flex flex-col gap-2">
         <h3 class="text-xs font-semibold uppercase tracking-wide opacity-70">Stage</h3>
@@ -471,7 +545,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <span class="ml-2 font-mono text-sm tabular-nums">{{ tc(head) }} <span class="text-muted">/ {{ tc(total) }}</span></span>
         <span class="ml-auto flex items-center gap-2">
           <button class="btn" @click="addBeat">+ Shot</button>
-          <button class="btn" :disabled="paint.beats.length < 2" @click="removeBeat">Delete shot</button>
+          <button class="btn" :disabled="!paint.beats.length" @click="removeBeat">Delete shot</button>
         </span>
       </div>
       <textarea v-if="beat" v-model="beat.text" rows="2" class="input w-full resize-none text-sm" placeholder="What is said in this shot (required: every shot is one spoken line)…" aria-label="Narration" @input="checked = null" />
@@ -512,19 +586,31 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       </template>
     </div>
     <div class="min-h-0 space-y-3 overflow-y-auto border-l border-rule bg-panel p-4 text-sm [&>section]:border-t [&>section]:border-rule [&>section]:pt-3 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
-      <section class="flex flex-col gap-2">
-          <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">Camera</h2>
-          <div class="grid grid-cols-3 gap-1 [&>.btn]:justify-center">
-            <button class="btn text-xs" :class="!st.cam || st.cam.preset === '' ? 'btn-primary' : ''" @click="usePreset(null)">planner picks</button>
-            <button v-for="(_, a) in ANGLES" :key="a" class="btn text-xs" :class="st.cam?.preset === a ? 'btn-primary' : ''" @click="usePreset(a)">{{ a.replace('_', ' ') }}</button>
-          </div>
-          <label class="flex items-center gap-2"><input v-model="scout" type="checkbox" /> Scout view (drag turns, wheel zooms)</label>
-          <button class="btn" :disabled="!scout" @click="aimFromHere">Aim shot camera from here</button>
-        </section>
+      <section v-if="!guideHidden" class="flex flex-col gap-2" aria-label="Getting started">
+        <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">Getting started</h2>
+        <ol class="space-y-1">
+          <li v-for="(g, i) in guideSteps" :key="i" class="flex gap-2" :class="g.done ? 'opacity-60' : ''">
+            <span class="w-4 shrink-0 text-center" aria-hidden="true">{{ g.done ? '✓' : i + 1 }}</span>
+            <span><span v-if="g.done" class="sr-only">done: </span>{{ g.text }}</span>
+          </li>
+        </ol>
+        <button class="btn self-start text-xs" @click="hideGuide">Got it, hide this</button>
+      </section>
+        <p v-if="!selectedCast && st.placed.length" class="text-xs opacity-70">Click a character on the stage to choose what they do.</p>
         <section v-if="selectedCast" class="flex flex-col gap-2" aria-label="Selected person">
           <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">{{ selectedCast }}</h2>
+          <label class="flex flex-col gap-1"><span class="text-muted">Doing</span>
+            <select class="input w-full" :value="actOf(selectedCast)?.action ?? ''" @change="setAct(selectedCast, ($event.target as HTMLSelectElement).value, actOf(selectedCast)?.tag ?? '')">
+              <option value="">nothing (just stands)</option>
+              <option v-for="a in actionChoices(selectedCast)" :key="a.id" :value="a.id" :disabled="!!a.need">{{ a.id }}{{ a.need ? ` (needs ${a.need})` : '' }}</option>
+            </select></label>
+          <label v-if="actOf(selectedCast) && !PLAIN_ACTIONS.includes(actOf(selectedCast)!.action)" class="flex flex-col gap-1"><span class="text-muted">Doing it to</span>
+            <select class="input w-full" :value="actOf(selectedCast)!.tag" @change="setAct(selectedCast, actOf(selectedCast)!.action, ($event.target as HTMLSelectElement).value)">
+              <option value="">nobody</option>
+              <option v-for="c in effCast.filter((x) => x !== selectedCast)" :key="c" :value="c">{{ c }}</option>
+            </select></label>
           <div class="flex flex-col gap-1">
-            <span class="text-muted">Holds</span>
+            <span class="text-muted">Holding</span>
             <p v-for="h in st.holds.filter((x) => x.id === selectedCast)" :key="h.hand" class="flex items-center gap-1">
               <b class="min-w-0 flex-1 truncate">{{ h.prop }}</b>
               <select class="input w-20" :value="h.hand" aria-label="Hand" @change="setHold(h.id, h.prop, ($event.target as HTMLSelectElement).value as Hand)">
@@ -533,37 +619,42 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               <button class="btn text-xs" @click="releaseHold(h)">Let go</button>
             </p>
             <select class="input w-full" aria-label="Pick up a prop" @change="($event.target as HTMLSelectElement).value && setHold(selectedCast, ($event.target as HTMLSelectElement).value, 'right'); ($event.target as HTMLSelectElement).value = ''">
-              <option value="">Hold a prop…</option>
+              <option value="">Pick up a prop…</option>
               <option v-for="k in holdChoices" :key="k" :value="k">{{ k }}</option>
             </select>
           </div>
-          <label class="flex flex-col gap-1"><span class="text-muted">Does</span>
-            <select class="input w-full" :value="actOf(selectedCast)?.action ?? ''" @change="setAct(selectedCast, ($event.target as HTMLSelectElement).value, actOf(selectedCast)?.tag ?? '')">
-              <option value="">nothing special</option>
-              <option v-for="a in actionChoices(selectedCast)" :key="a.id" :value="a.id" :disabled="!!a.need">{{ a.id }}{{ a.need ? ` (needs ${a.need})` : '' }}</option>
-            </select></label>
-          <label v-if="actOf(selectedCast) && !PLAIN_ACTIONS.includes(actOf(selectedCast)!.action)" class="flex flex-col gap-1"><span class="text-muted">Aimed at</span>
-            <select class="input w-full" :value="actOf(selectedCast)!.tag" @change="setAct(selectedCast, actOf(selectedCast)!.action, ($event.target as HTMLSelectElement).value)">
-              <option value="">nobody</option>
-              <option v-for="c in effCast.filter((x) => x !== selectedCast)" :key="c" :value="c">{{ c }}</option>
-            </select></label>
-          <label class="flex flex-col gap-1"><span class="text-muted">Face this line</span>
+          <label class="flex flex-col gap-1"><span class="text-muted">Expression</span>
             <select class="input w-full" :value="st.faces[selectedCast] ?? ''" @change="setFace(selectedCast, ($event.target as HTMLSelectElement).value)">
               <option value="">automatic</option>
               <option v-for="f in EXPRESSIONS" :key="f" :value="f">{{ f.replace('_', ' ') }}</option>
             </select></label>
+          <div class="flex flex-col gap-1">
+            <span class="text-muted">Position</span>
+            <div class="flex flex-wrap gap-1">
+              <button v-for="f in (['left', 'camera', 'right', 'away'] as const)" :key="f" class="btn text-xs" :title="f === 'away' ? 'Seen from behind, facing into the set' : undefined" @click="face(f)">{{ f === 'camera' ? 'toward you' : f === 'away' ? 'back' : f }}</button>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              <button v-if="st.placed.some((a) => a.id === selectedCast)" class="btn text-xs" :class="walking ? 'btn-primary' : ''" @click="walking = walking ? null : selectedCast">{{ walking ? 'Click the floor…' : 'Walk to…' }}</button>
+              <button class="btn text-xs" @click="unpin">Let the planner place</button>
+              <button class="btn text-xs" title="Takes them off from this shot on, until a later @cast" @click="removeCast(selectedCast)">Remove from frame</button>
+            </div>
+          </div>
+        </section>
+      <section class="flex flex-col gap-2">
+          <details><summary class="cursor-pointer text-xs font-semibold uppercase tracking-wide opacity-70">Camera</summary><div class="mt-2 flex flex-col gap-2">
+          <div class="grid grid-cols-3 gap-1 [&>.btn]:justify-center">
+            <button class="btn text-xs" :class="!st.cam || st.cam.preset === '' ? 'btn-primary' : ''" @click="usePreset(null)">planner picks</button>
+            <button v-for="(_, a) in ANGLES" :key="a" class="btn text-xs" :class="st.cam?.preset === a ? 'btn-primary' : ''" @click="usePreset(a)">{{ a.replace('_', ' ') }}</button>
+          </div>
+          <label class="flex items-center gap-2"><input v-model="scout" type="checkbox" /> Scout view (drag turns, wheel zooms)</label>
+          <button class="btn" :disabled="!scout" @click="aimFromHere">Aim shot camera from here</button>
+        </div></details>
         </section>
         <section class="flex flex-col gap-2">
-          <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">On stage</h2>
+          <details :open="warn.length > 0 || st.items.some((i) => i.tag === selected) || undefined"><summary class="cursor-pointer text-xs font-semibold uppercase tracking-wide opacity-70">Everything in this shot{{ warn.length ? ' (a problem)' : '' }}</summary><div class="mt-2 flex flex-col gap-2">
           <p v-if="!st.setId" class="opacity-70">Drag a set from the drawer onto the stage.</p>
           <p v-else-if="!st.placed.length" class="opacity-70">Cast stand where the planner puts them. Drag one to choose a spot.</p>
-          <div v-if="selected" class="flex flex-wrap items-center gap-1">
-            <b class="mr-1">{{ selected }}</b>
-            <button v-for="f in (['left', 'camera', 'right', 'away'] as const)" :key="f" class="btn text-xs" :title="f === 'away' ? 'Seen from behind, facing into the set' : undefined" @click="face(f)">{{ f === 'away' ? 'back' : f }}</button>
-            <button class="btn text-xs" @click="unpin">Let planner place</button>
-            <button v-if="effCast.includes(selected)" class="btn text-xs" title="Takes them off from this shot on, until a later @cast" @click="removeCast(selected)">Remove from frame</button>
-            <button v-if="st.placed.some((a) => a.id === selected)" class="btn text-xs" :class="walking ? 'btn-primary' : ''" @click="walking = walking ? null : selected">{{ walking ? 'Click the floor…' : 'Walk to…' }}</button>
-          </div>
+          <button v-if="st.placed.length > 1" class="btn text-xs" title="Everyone placed turns toward the nearest other person: set up a duel" @click="faceEachOther">Face each other</button>
           <p v-for="d in st.dos" :key="d.id" class="flex items-center gap-2">{{ d.id }} {{ d.action }}s {{ d.tag }}
             <button class="btn text-xs" @click="setInteract(d.id, null)">Stop</button></p>
           <p v-for="m in st.moves" :key="m.id" class="flex items-center gap-2">{{ m.id }} walks to ({{ m.x }}, {{ m.z }})
@@ -580,6 +671,29 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <button class="btn text-xs" @click="st.crowd = null; commit()">Remove</button>
           </div>
           <p v-if="warn.length" class="text-red-ink" role="alert">{{ warn.join(', ') }} stand too close (keep 0.8 apart).</p>
+        </div></details>
+        </section>
+        <section class="flex flex-col gap-2">
+          <details><summary class="cursor-pointer text-xs font-semibold uppercase tracking-wide opacity-70">Effects, pause and pace</summary><div class="mt-2 flex flex-col gap-2">
+          <label class="flex flex-col gap-1"><span class="text-muted">Effect</span>
+            <select class="input w-full" :value="lineFx[0] ?? ''" @change="setFx(($event.target as HTMLSelectElement).value, lineFx[1] ?? '')">
+              <option value="">none</option>
+              <option v-for="f in FX.filter((x) => x !== 'none')" :key="f" :value="f">{{ f }}</option>
+            </select></label>
+          <label v-if="lineFx[0] === 'lightning'" class="flex flex-col gap-1"><span class="text-muted">Strikes beside</span>
+            <select class="input w-full" :value="lineFx[1] ?? ''" @change="setFx('lightning', ($event.target as HTMLSelectElement).value)">
+              <option value="">nobody in particular</option>
+              <option v-for="t in [...effCast, ...holdChoices]" :key="t" :value="t">{{ t }}</option>
+            </select></label>
+          <div class="flex items-end gap-2">
+            <label class="flex flex-col gap-1"><span class="text-muted">Pause before (s)</span>
+              <input type="number" min="0" max="3" step="0.1" class="input w-24" :value="own('pause')" @change="setPause" /></label>
+            <label class="flex min-w-0 flex-1 flex-col gap-1"><span class="text-muted">Spoken</span>
+              <select class="input w-full" :value="own('pace')" @change="setRow('pace', ($event.target as HTMLSelectElement).value)">
+                <option value="">normal</option><option value="slow">slower</option><option value="fast">faster</option>
+              </select></label>
+          </div>
+        </div></details>
         </section>
         <section v-if="sounds.length" class="flex flex-col gap-1">
           <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">Sounds on this line</h2>
@@ -627,6 +741,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </div>
           <div class="pointer-events-none absolute top-0 bottom-0 z-10 w-0.5 bg-[#ff5a4d]" :style="{ left: head * zoom + 'px' }" aria-hidden="true" />
         </div>
+      </div>
+    </div>
+    </template>
+    <div v-else class="col-span-3 grid place-items-center bg-[#0d0f13] p-8">
+      <div class="max-w-md space-y-4 text-center">
+        <Film :size="40" class="mx-auto opacity-60" aria-hidden="true" />
+        <h2 class="font-display text-2xl font-semibold">No shots yet</h2>
+        <p class="text-muted">A shot is one spoken line with its own stage: a place, the characters, what they do and where the camera looks. Add the first one, then drag a place and characters onto the stage.</p>
+        <button class="btn btn-primary" @click="addBeat">+ Add the first shot</button>
+        <p v-if="deleted" class="text-xs text-muted">You deleted every shot. Press <b>Save all</b> at the top to empty story.md, or add a shot to keep working.</p>
       </div>
     </div>
   </div>

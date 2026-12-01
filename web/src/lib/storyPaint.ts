@@ -71,6 +71,8 @@ function camParts(arg: string): Rec | null {
   return r
 }
 export const WEATHER = ['clear', 'rain', 'snow', 'fog', 'wind', 'storm']
+// pipeline prep.py MOODS: the scene's lighting and haze (a new @set is neutral)
+export const SCENE_MOODS = ['tense', 'dark', 'flashback', 'bright', 'off']
 export const MOODS = ['cheer', 'angry', 'gasp', 'salute', 'neutral', 'off', 'fight']
 // pipeline/scribble/background_music.py TRACKS: keep in step
 export const TRACKS = ['off', 'calm', 'mysterious', 'funny', 'scary', 'monkeys-spinning-monkeys', 'comedy-quirky-sneaky', 'sneaky-snitch',
@@ -122,6 +124,17 @@ export const KINDS: Record<string, Kind> = {
     fields: (c) => [who(c), { key: 'mount', label: 'Rides', type: 'select', options: ['none', ...ids(c)], names: { none: 'Gets off (none)' } }],
     parse: (a) => (p => (p && p.mount && !/\s/.test(p.mount) ? p : null))(pair(a, 'mount')),
     build: (r) => `${r.who}: ${r.mount}` },
+  // @mood tense|dark|flashback|bright|off: carried until changed (a new @set is neutral)
+  mood: { label: 'Mood', common: false, rank: 1, start: () => 'tense',
+    fields: () => [{ key: 'mood', label: 'Mood', type: 'select', options: SCENE_MOODS }],
+    parse: (a) => upTo(a, 1, ['mood']), build: (r) => r.mood },
+  // @pause <seconds 0-3> / @pace slow|fast: the silence before, and the speed of, the next line in a TTS voice
+  pause: { label: 'Pause', common: false, rank: 7, start: () => '0.5',
+    fields: () => [{ key: 'secs', label: 'Seconds (0-3)', type: 'number' }],
+    parse: (a) => upTo(a, 1, ['secs']), build: (r) => r.secs },
+  pace: { label: 'Pace', common: false, rank: 7, start: () => 'slow',
+    fields: () => [{ key: 'pace', label: 'Pace', type: 'select', options: ['slow', 'fast'] }],
+    parse: (a) => upTo(a, 1, ['pace']), build: (r) => r.pace },
   do: { label: 'Action', common: true, rank: 5, start: (c) => `${first(c)}: talk`,
     fields: (c) => [who(c), { key: 'action', label: 'Does', type: 'select', options: c.actions },
       { key: 'extra', label: 'Prop / target', type: 'text' }],
