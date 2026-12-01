@@ -28,6 +28,12 @@ export const clamp = (v: number, [lo, hi]: [number, number]) => Math.min(hi, Mat
 /** a dropped floor point snapped onto the stage (3 decimals, what @at writes) */
 export const clampToStage = (x: number, z: number) => ({ x: r3(clamp(x, AT_X)), z: r3(clamp(z, AT_Z)) })
 
+/** where the planner stands cast nobody pinned (shots.py spread + depth_lanes, a preview: a very big cast splits into rows there) */
+export function defaultSpots(ids: string[]): StageActor[] {
+  const n = ids.length, gap = n > 1 ? Math.max(2 / (n - 1), MIN_GAP) : 0, lanes = [0, AT_Z[0] / 2, AT_Z[0], AT_Z[0] / 2]
+  return ids.map((id, i) => ({ id, x: r3(clamp((i - (n - 1) / 2) * gap, AT_X)), z: n >= 3 ? lanes[i % 4] : 0, facing: 'camera' as Facing }))
+}
+
 /** ids whose spots are closer than MIN_GAP in x on the same lane band: what the validator would reject */
 export function crowded(actors: StageActor[]): string[] {
   const bad = new Set<string>()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ANGLES, atLine, camLine, clampToStage, crowded, orbit, orbitOf } from './stage3d'
+import { ANGLES, atLine, camLine, clampToStage, crowded, defaultSpots, orbit, orbitOf } from './stage3d'
 
 describe('stage3d', () => {
   it('clamps drops onto the stage', () => {
@@ -18,5 +18,10 @@ describe('stage3d', () => {
     expect(camLine('close')).toBe('@cam close')
     expect(camLine({ pos: [0, 1.2, 3], target: [0, 1, 0], fov: 55 })).toBe('@cam at 0 1.2 3 look 0 1 0 fov 55')
     expect(atLine({ id: 'kai', x: -1.2, z: 0, facing: 'right' })).toBe('@at kai: -1.2 0 right')
+  })
+  it('stands unpinned cast where the planner does', () => {
+    expect(defaultSpots(['a', 'b']).map((s) => [s.x, s.z])).toEqual([[-1, 0], [1, 0]])
+    expect(defaultSpots(['a', 'b', 'c']).map((s) => [s.x, s.z])).toEqual([[-1, 0], [0, -0.45], [1, -0.9]])
+    expect(defaultSpots(['a']).map((s) => s.x)).toEqual([0])
   })
 })

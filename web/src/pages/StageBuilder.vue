@@ -10,7 +10,7 @@ import LibraryDrawer from '../components/stage/LibraryDrawer.vue'
 import { useApi } from '../composables/useApi'
 import { act, toast } from '../composables/feedback'
 import { allCreatures } from '../lib/creatures'
-import { ANGLES, ITEM_X, ITEM_Z, clamp, clampToStage, crowded, type Facing, type StageActor } from '../lib/stage3d'
+import { ANGLES, ITEM_X, ITEM_Z, clamp, clampToStage, crowded, defaultSpots, type Facing, type StageActor } from '../lib/stage3d'
 import { CAM_MOVES, applyState, put as putRow, stateAt, type BeatState } from '../lib/stageBeat'
 import { DRAG_TYPE, drawerItems, type DrawerItem } from '../lib/stageDrawer'
 import { parseStory, writeStory, type Painting } from '../lib/storyPaint'
@@ -59,12 +59,17 @@ function commit() { applyState(paint.value.beats[idx.value], base, st.value); di
 const beat = computed(() => paint.value.beats[idx.value])
 const view = computed(() => st.value.cam?.view ?? ANGLES.wide)
 const shown = computed<StageActor[]>(() => [
+  ...auto.value,
   ...st.value.placed.map((a) => (a.id === selected.value ? { ...a, color: '#2f6fb4' } : a)),
   ...st.value.moves.map((m) => ({ id: `${m.id}>`, x: m.x, z: m.z, ghost: true })),
   ...st.value.items.map((i) => ({ id: i.tag, x: i.x, z: ITEM_Z, item: true, object: i.object, color: i.tag === selected.value ? '#2f6fb4' : undefined })),
 ])
+// who is on stage: the @cast in effect, else the planner's default (the series' first two)
+const effCast = computed(() => (st.value.cast.length ? st.value.cast : (series.value?.series.cast ?? []).slice(0, 2).map((c) => c.id)))
+const unpinned = computed(() => effCast.value.filter((c) => !st.value.placed.some((a) => a.id === c)))
+// unpinned cast stand where the planner would put them (grab one to pin it there)
+const auto = computed(() => defaultSpots(effCast.value).filter((a) => unpinned.value.includes(a.id)))
 const warn = computed(() => crowded(st.value.placed))
-const unpinned = computed(() => st.value.cast.filter((c) => !st.value.placed.some((a) => a.id === c)))
 
 const camRest = computed(() => {
   const r = st.value.cam?.rest ?? [], d = r.indexOf('dutch')
@@ -94,6 +99,7 @@ function setFov(e: Event) {
 }
 
 function put(id: string, x: number, z: number) {
+  if (!st.value.cast.length) st.value.cast = [...effCast.value] // pinning from the default cast keeps all of them
   if (!st.value.cast.includes(id)) st.value.cast = [...st.value.cast, id]
   const at = clampToStage(x, z), i = st.value.placed.findIndex((a) => a.id === id)
   if (i < 0) st.value.placed.push({ id, ...at, facing: 'camera' })
@@ -160,6 +166,7 @@ function floor(kind: string, pt: { x: number; z: number } | null, ev: PointerEve
     const near = shown.value.filter((a) => d(a) < 0.45).sort((a, b) => d(a) - d(b))[0]
     moving = near?.id ?? null
     selected.value = moving
+    if (near && auto.value.some((a) => a.id === near.id)) put(near.id, near.x, near.z) // grabbing an unpinned person pins them where they stand
   } else if (kind === 'move' && moving && (ev as PointerEvent).buttons) {
     const it = st.value.items.find((i) => i.tag === moving), goal = st.value.moves.find((m) => `${m.id}>` === moving)
     if (goal) Object.assign(goal, clampToStage(pt.x, pt.z))
@@ -246,7 +253,7 @@ async function save() {
         <section class="flex flex-col gap-2">
           <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">On stage</h2>
           <p v-if="!st.setId" class="opacity-70">Drag a set from the drawer onto the stage.</p>
-          <p v-else-if="!st.placed.length" class="opacity-70">Drag cast onto the floor to choose where they stand.</p>
+          <p v-else-if="!st.placed.length" class="opacity-70">Cast stand where the planner puts them. Drag one to choose a spot.</p>
           <div v-if="selected" class="flex flex-wrap items-center gap-1">
             <b class="mr-1">{{ selected }}</b>
             <button v-for="f in (['left', 'camera', 'right'] as const)" :key="f" class="btn text-xs" @click="face(f)">{{ f }}</button>
