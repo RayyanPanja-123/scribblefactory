@@ -258,7 +258,10 @@ def test_sit_lasts_until_the_next_do_and_stand_gets_up():
     first, up = acts.index("sit"), acts.index("stand")
     assert set(acts[first:up]) == {"sit"} and all(actor(s).item == "b" for s in story.shots[first:up + 1])
     assert acts[up + 1:] and "sit" not in acts[up + 1:] and "stand" not in acts[up + 1:]
-    assert len({actor(s).start_pos for s in story.shots[first:up + 1]}) == 1  # stays where it sat down
+    # the sitter is framed at the seat (planner: ItemStage.seat), and stays there until it stands
+    bench = story.shots[first].items[0].start_pos[0]
+    k = next(i for i in range(first, up + 1) if actor(story.shots[i]).start_pos[0] == bench)
+    assert {actor(s).start_pos for s in story.shots[k:up + 1]} == {(bench, 0.0)}
 
 
 def test_a_sitter_faces_the_way_its_seat_faces_toward_the_rest_of_the_cast():
@@ -298,7 +301,8 @@ def test_approach_walk_then_act():
 
 def test_in_reach_plays_as_before():
     """an actor already in reach gets no approach walk: no approach field, nothing new in the plan"""
-    story = plan_b(fx.STORY)
+    # (no bench: a sitter is framed at the seat, so a pod on the far side of the stage is a real walk)
+    story = plan_b(fx.STORY.replace("@item seat: bench\nThere was a bench.\n@do bob: sit seat\nBob sat down to think it over.\n", ""))
     assert all(a.approach is None for s in story.shots for a in s.actors)
     assert '"approach"' not in json.dumps(story.model_dump(mode="json"))
 
