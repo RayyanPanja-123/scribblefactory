@@ -20,6 +20,7 @@ const router = createRouter({
     { path: '/series/:slug/new-part', name: 'new-part', component: () => import('./pages/NewPart.vue'), props: true },
     { path: '/series/:slug', name: 'series-detail', component: () => import('./pages/SeriesDetail.vue'), props: true },
     { path: '/series/:slug/cast/:id', name: 'cast-edit', component: () => import('./pages/CastEditor.vue'), props: true },
+    { path: '/series/:slug/stage', name: 'stage', component: () => import('./pages/StageBuilder.vue'), props: true, meta: { full: true } },
     { path: '/series/:slug/:part', name: 'part', component: () => import('./pages/PartDetail.vue'), props: true, meta: { full: true } },
     { path: '/review', name: 'review', component: () => import('./pages/Review.vue') },
     { path: '/gallery', name: 'gallery', component: () => import('./pages/Gallery.vue') },
