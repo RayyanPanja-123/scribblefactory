@@ -4,7 +4,7 @@
 // rows (lib/stageBeat.ts), so Check, the voice and the planner all read the same text.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { api } from '../api/client'
+import { api, sfxAudio, ttsClip } from '../api/client'
 import StageCanvas from '../components/StageCanvas.vue'
 import LibraryDrawer from '../components/stage/LibraryDrawer.vue'
 import { useApi } from '../composables/useApi'
@@ -161,17 +161,49 @@ function pick(it: DrawerItem, pt: { x: number; z: number } | null = null) {
 // ---- play the shot: walks, the camera move and item animation over the line's estimated duration ----
 const playState = ref<InstanceType<typeof StageCanvas>['$props']['play']>(null)
 const WPS = 2.7 // words per second (the story check's estimate)
-const shotSeconds = computed(() => Math.max(1.5, (beat.value?.text.trim().split(/\s+/).filter(Boolean).length ?? 0) / WPS))
+const shotSeconds = computed(() => (beat.value ? secsOf(beat.value) : 1.5))
 let raf = 0
-function stopPlay() { cancelAnimationFrame(raf); playState.value = null }
-function playShot() {
+let seq = false // playing every shot from this one on, not just this one
+// ---- sound while playing: the line's voice clip (TTS parts) and its @sfx, anchored to the shot ----
+const muted = ref(false)
+let voice: HTMLAudioElement | null = null
+let fx: { a: HTMLAudioElement; timer: number }[] = []
+function stopAudio() {
+  voice?.pause(); voice = null
+  fx.forEach((s) => { clearTimeout(s.timer); s.a.pause() }); fx = []
+}
+function startAudio(b: Beat, T: number) {
+  if (muted.value) return
+  voice?.pause()
+  const l = lineOf(b)
+  voice = l ? new Audio(ttsClip(l.clip)) : null
+  voice?.play().catch(() => {})
+  for (const r of sfxOf(b)) {
+    const e = sfxCat.value?.sfx.find((x) => x.id === r.arg)
+    if (!e || e.missing) continue
+    const a = new Audio(sfxAudio(e.id))
+    a.volume = Math.min(1, Math.max(0, e.default_volume))
+    fx.push({ a, timer: window.setTimeout(() => a.play().catch(() => {}), (e.anchor === 'after_line' ? T : 0) * 1000) })
+  }
+}
+function stopPlay() { cancelAnimationFrame(raf); playState.value = null; seq = false; stopAudio() }
+function playShot(all = false) {
   if (playState.value) return stopPlay()
+  seq = all
+  runShot()
+}
+function runShot() {
   const T = shotSeconds.value, t0 = performance.now()
   const spots = [...st.value.placed, ...auto.value]
   const moves = st.value.moves.flatMap((m) => { const f = spots.find((a) => a.id === m.id); return f ? [{ id: m.id, from: { x: f.x, z: f.z }, to: { x: m.x, z: m.z } }] : [] })
   const cam = { move: camRest.value.move, fast: camRest.value.fast }
+  startAudio(beat.value, T)
   const tick = (now: number) => {
     const t = (now - t0) / 1000
+    if (seq && t > T) { // straight on to the next shot (the playhead keeps running), or stop after the last
+      if (idx.value >= paint.value.beats.length - 1) return stopPlay()
+      idx.value++; load(); return runShot()
+    }
     if (t > T + 0.6) return stopPlay() // a moment on the last frame, then everyone is back where they stand
     playState.value = { t: Math.min(t, T), T, moves, cam }
     raf = requestAnimationFrame(tick)
@@ -179,6 +211,19 @@ function playShot() {
   raf = requestAnimationFrame(tick)
 }
 onBeforeUnmount(stopPlay)
+// ---- timeline: every shot is a clip as long as its line takes to say ----
+const zoom = ref(44) // timeline pixels per second
+// a TTS part has each line's voice clip: its real length replaces the words-per-second estimate
+const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()
+const lineOf = (b: Beat) => detail.value?.tts_lines?.find((l) => norm(l.text) === norm(b.text))
+const secsOf = (b: Beat) => { const l = lineOf(b); return l ? Math.max(0.5, l.end - l.start) : Math.max(1.5, b.text.trim().split(/\s+/).filter(Boolean).length / WPS) }
+const starts = computed(() => { let t = 0; return paint.value.beats.map((b) => { const s = t; t += secsOf(b); return s }) })
+const total = computed(() => paint.value.beats.reduce((n, b) => n + secsOf(b), 0))
+const head = computed(() => (starts.value[idx.value] ?? 0) + (playState.value?.t ?? 0)) // playhead
+const tc = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}.${Math.floor((s % 1) * 10)}`
+const ticks = computed(() => Array.from({ length: Math.ceil(total.value / 5) + 2 }, (_, i) => i * 5))
+const camLabel = (b: Beat) => b.rows.find((r) => r.name === 'cam')?.arg.trim() ?? ''
+const sfxOf = (b: Beat) => b.rows.filter((r) => r.name === 'sfx')
 const walking = ref<string | null>(null) // armed by "Walk to": the next floor click is where they walk to
 let moving: string | null = null
 let grab: { y: number; dx: number; dz: number } | null = null
@@ -317,29 +362,45 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <!-- full screen: the library is a sidebar on the left edge, the shot's controls on the right edge -->
-  <div class="fixed inset-0 z-10 flex" @keydown.esc="menu = null" @click="menu = null">
-    <div class="glass flex w-72 shrink-0 flex-col p-3 pt-20 sm:w-80">
-      <LibraryDrawer class="min-h-0 flex-1" :items="items" :custom="sets?.custom ?? []" :objects="objectData?.objects ?? []" @pick="pick" />
+  <!-- full screen editor: top bar, library | monitor | inspector, timeline along the bottom. Flat hard colours (see <style>) -->
+  <div class="sb fixed inset-0 z-10 grid grid-cols-[17rem_minmax(0,1fr)_20rem] grid-rows-[auto_minmax(0,1fr)_auto]" @keydown.esc="menu = null" @click="menu = null">
+    <header class="col-span-3 flex h-[88px] items-center gap-4 border-b border-rule bg-panel px-24 pt-[30px] pb-3 text-sm">
+      <div class="min-w-0">
+        <RouterLink :to="`/series/${slug}/${part}`" class="block truncate text-xs text-muted underline">← {{ paint.title || part }}</RouterLink>
+        <b class="block text-base">Stage builder <span class="font-normal text-muted">· shot {{ idx + 1 }} of {{ paint.beats.length }}</span></b>
+      </div>
+      <div class="ml-auto flex items-center gap-2">
+        <span v-if="dirty" class="mr-1 flex items-center gap-1 text-xs text-muted"><span class="inline-block size-2 rounded-full bg-amber" aria-hidden="true" />{{ deleted ? 'unsaved changes' : `${dirtyCount} unsaved` }}</span>
+        <button v-if="dirty && dirtyCount + (deleted ? 1 : 0) > (shotDirty(idx) ? 1 : 0)" class="btn" @click="saveAll">Save all</button>
+        <button class="btn" title="Save this shot, then go to the next one (a new shot after the last)" @click="saveShot(true)">Save &amp; next →</button>
+        <button class="btn btn-primary" :disabled="!shotDirty(idx)" title="Saves this shot into story.md (Ctrl+S)" @click="saveShot()">Save shot {{ idx + 1 }}</button>
+      </div>
+    </header>
+    <div class="min-h-0 overflow-hidden border-r border-rule bg-panel p-3">
+      <LibraryDrawer class="h-full" :items="items" :custom="sets?.custom ?? []" :objects="objectData?.objects ?? []" @pick="pick" />
     </div>
-    <div class="flex min-w-0 flex-1 flex-col gap-2 px-4 pt-5 pb-3">
-      <header class="flex items-center gap-3 text-sm">
-        <RouterLink :to="`/series/${slug}/${part}`" class="underline">← {{ paint.title || part }}</RouterLink>
-        <span class="opacity-70">Stage builder</span>
-      </header>
-      <div class="flex min-h-0 flex-1 justify-center">
+    <div class="flex min-h-0 min-w-0 flex-col gap-2 bg-[#0d0f13] p-3">
+      <!-- program monitor -->
+      <div class="flex min-h-0 flex-1 items-center justify-center rounded-md border border-rule bg-black p-2">
         <StageCanvas ref="canvas" :set-id="st.setId" :custom="sets?.custom ?? []" :objects="objectData?.objects ?? []" :actors="shown"
           :view="view" :scout="scout" :landscape="landscape" :play="playState" :cast="series?.series.cast ?? []" :slug="slug" :library="library" class="h-full max-w-full" @floor="floor" />
       </div>
-      <textarea v-if="beat" v-model="beat.text" rows="2" class="input w-full text-sm" placeholder="What is said in this shot (required: every shot is one spoken line)…" aria-label="Narration" @input="checked = null" />
-      <nav class="flex items-stretch gap-2 overflow-x-auto pb-1" aria-label="Shots">
-        <button v-for="(b, i) in paint.beats" :key="i" class="raised w-36 shrink-0 p-2 text-left text-xs" :class="i === idx ? 'ring-2 ring-current' : ''" @click="go(i)">
-          <b>{{ i + 1 }}</b> <span v-if="shotDirty(i)" class="ml-1 inline-block size-2 rounded-full bg-amber align-middle" title="Unsaved" aria-label="Unsaved" /> <span class="line-clamp-2">{{ b.text || '(no line)' }}</span>
-        </button>
-        <button class="btn shrink-0" @click="addBeat">+ Shot</button>
-        <button class="btn shrink-0" :disabled="paint.beats.length < 2" @click="removeBeat">Delete shot</button>
-      </nav>
+      <!-- transport -->
+      <div class="flex items-center gap-2 rounded-md border border-rule bg-panel px-2 py-1.5 text-sm" role="toolbar" aria-label="Transport">
+        <button class="btn size-8 justify-center p-0" :disabled="idx < 1" title="Previous shot" aria-label="Previous shot" @click="go(idx - 1)">⏮</button>
+        <button class="btn btn-primary size-8 justify-center p-0" :title="`Plays about ${shotSeconds.toFixed(1)} s: walks, the camera move, item animation`" :aria-label="playState ? 'Stop' : 'Play shot'" @click="playShot()">{{ playState ? '■' : '▶' }}</button>
+        <button class="btn h-8 px-2 text-xs" :disabled="!!playState" :title="`Plays every shot from shot ${idx + 1} on, in order (about ${tc(total - (starts[idx] ?? 0))})`" @click="playShot(true)">▶ All</button>
+        <button class="btn size-8 justify-center p-0" :disabled="idx >= paint.beats.length - 1" title="Next shot" aria-label="Next shot" @click="go(idx + 1)">⏭</button>
+        <label class="ml-1 flex items-center gap-1 text-xs text-muted" title="Voice and sounds while playing"><input v-model="muted" type="checkbox" /> mute</label>
+        <span class="ml-2 font-mono text-sm tabular-nums">{{ tc(head) }} <span class="text-muted">/ {{ tc(total) }}</span></span>
+        <span class="ml-auto flex items-center gap-2">
+          <button class="btn" @click="addBeat">+ Shot</button>
+          <button class="btn" :disabled="paint.beats.length < 2" @click="removeBeat">Delete shot</button>
+        </span>
+      </div>
+      <textarea v-if="beat" v-model="beat.text" rows="2" class="input w-full resize-none text-sm" placeholder="What is said in this shot (required: every shot is one spoken line)…" aria-label="Narration" @input="checked = null" />
     </div>
-    <div v-if="menu" class="glass fixed z-40 w-56 space-y-2 rounded-lg p-3 text-sm shadow-lg" :style="{ left: menu.x + 'px', top: menu.y + 'px' }" role="menu" @click.stop @contextmenu.prevent>
+    <div v-if="menu" class="glass fixed z-40 w-56 space-y-2 rounded-md border border-rule p-3 text-sm" :style="{ left: menu.x + 'px', top: menu.y + 'px' }" role="menu" @click.stop @contextmenu.prevent>
       <b class="block truncate">{{ isGoal(menu.id) ? `${menu.id.slice(0, -1)}'s goal` : menu.id }}</b>
       <template v-if="isGoal(menu.id)">
         <button class="btn w-full text-xs" role="menuitem" @click="removeGoal(menu.id)">Remove goal (stay put)</button>
@@ -374,19 +435,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <button class="btn w-full text-xs" role="menuitem" title="Takes them off from this shot on, until a later @cast" @click="removeCast(menu.id)">Remove from frame</button>
       </template>
     </div>
-    <div class="glass flex w-72 shrink-0 flex-col gap-3 overflow-y-auto p-4 pt-20 text-sm sm:w-80">
-      <div class="flex items-center gap-2">
-        <button class="btn btn-primary flex-1" :disabled="!shotDirty(idx)" title="Saves this shot into story.md (Ctrl+S)" @click="saveShot()">Save shot {{ idx + 1 }}</button>
-        <button class="btn btn-secondary" title="Save this shot, then go to the next one (a new shot after the last)" @click="saveShot(true)">Save &amp; next →</button>
-      </div>
-      <button class="btn btn-secondary w-full" :title="`Plays about ${shotSeconds.toFixed(1)} s: walks, the camera move, item animation`" @click="playShot">{{ playState ? '■ Stop' : `▶ Play shot (~${shotSeconds.toFixed(1)} s)` }}</button>
-      <div v-if="dirty && dirtyCount + (deleted ? 1 : 0) > (shotDirty(idx) ? 1 : 0)" class="flex items-center gap-2 text-xs opacity-80">
-        {{ deleted ? 'A shot was deleted' : `${dirtyCount} shot${dirtyCount > 1 ? 's' : ''} unsaved` }}
-        <button class="btn text-xs" @click="saveAll">Save all</button>
-      </div>
+    <div class="min-h-0 space-y-3 overflow-y-auto border-l border-rule bg-panel p-4 text-sm [&>section]:border-t [&>section]:border-rule [&>section]:pt-3 [&>section:first-child]:border-t-0 [&>section:first-child]:pt-0">
       <section class="flex flex-col gap-2">
           <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">Camera</h2>
-          <div class="flex flex-wrap gap-1">
+          <div class="grid grid-cols-3 gap-1 [&>.btn]:justify-center">
             <button class="btn text-xs" :class="!st.cam || st.cam.preset === '' ? 'btn-primary' : ''" @click="usePreset(null)">planner picks</button>
             <button v-for="(_, a) in ANGLES" :key="a" class="btn text-xs" :class="st.cam?.preset === a ? 'btn-primary' : ''" @click="usePreset(a)">{{ a.replace('_', ' ') }}</button>
           </div>
@@ -445,5 +497,57 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <p v-for="p in checked.warnings.slice(0, 4)" :key="'w' + p.line + p.message" class="opacity-70">{{ p.line ? `line ${p.line}: ` : '' }}{{ p.message }}</p>
         </section>
     </div>
+    <!-- timeline -->
+    <div class="col-span-3 flex h-48 border-t border-rule bg-[#14161a] text-xs" aria-label="Timeline">
+      <div class="w-24 shrink-0 border-r border-rule bg-panel">
+        <div class="flex h-6 items-center justify-between px-2 text-muted"><span>Zoom</span><input v-model.number="zoom" type="range" min="20" max="100" class="w-12" aria-label="Timeline zoom" /></div>
+        <div class="flex h-16 items-center border-t border-rule px-2 font-semibold">Shots</div>
+        <div class="flex h-9 items-center border-t border-rule px-2 text-muted">Camera</div>
+        <div class="flex h-9 items-center border-t border-rule px-2 text-muted">Sound</div>
+      </div>
+      <div class="min-w-0 flex-1 overflow-x-auto overflow-y-hidden">
+        <div class="relative" :style="{ width: Math.max(total * zoom + 160, 300) + 'px' }">
+          <div class="relative h-6 bg-panel" aria-hidden="true">
+            <span v-for="t in ticks" :key="t" class="absolute top-0 h-full border-l border-rule-strong pl-1 font-mono text-[10px] leading-6 text-muted" :style="{ left: t * zoom + 'px' }">{{ tc(t).slice(0, -2) }}</span>
+          </div>
+          <div class="relative h-16 border-t border-rule">
+            <button v-for="(b, i) in paint.beats" :key="ids[i]" class="absolute top-1.5 bottom-1.5 overflow-hidden rounded border p-1.5 text-left text-white" :class="i === idx ? 'border-[#f2c94c] bg-[#3b6cc0] ring-1 ring-[#f2c94c]' : 'border-[#4a78c8] bg-[#2a4f8f] hover:bg-[#33609f]'"
+              :style="{ left: starts[i] * zoom + 'px', width: secsOf(b) * zoom - 2 + 'px' }" :aria-current="i === idx" @click="go(i)">
+              <b>{{ i + 1 }}</b> <span v-if="shotDirty(i)" class="inline-block size-2 rounded-full bg-amber align-middle" title="Unsaved" aria-label="Unsaved" />
+              <span class="line-clamp-2 opacity-90">{{ b.text || '(no line)' }}</span>
+            </button>
+          </div>
+          <div class="relative h-9 border-t border-rule">
+            <span v-for="(b, i) in paint.beats" v-show="camLabel(b)" :key="ids[i]" class="absolute top-1 bottom-1 truncate rounded bg-[#5b4a99] px-1.5 leading-6 text-white" :style="{ left: starts[i] * zoom + 'px', width: secsOf(b) * zoom - 2 + 'px' }">{{ camLabel(b).replace('_', ' ') }}</span>
+          </div>
+          <div class="relative h-9 border-t border-rule">
+            <span v-for="(b, i) in paint.beats" :key="ids[i]" class="absolute top-1 bottom-1 flex gap-1 overflow-hidden" :style="{ left: starts[i] * zoom + 'px', width: secsOf(b) * zoom - 2 + 'px' }">
+              <span v-for="r in sfxOf(b)" :key="r.arg" class="truncate rounded bg-[#1f7a6e] px-1.5 leading-6 text-white">♪ {{ r.arg }}</span>
+            </span>
+          </div>
+          <div class="pointer-events-none absolute top-0 bottom-0 z-10 w-0.5 bg-[#ff5a4d]" :style="{ left: head * zoom + 'px' }" aria-hidden="true" />
+        </div>
+      </div>
+    </div>
   </div>
 </template>
+
+<style>
+/* Stage Builder only: flat hard colours instead of the app's glass. Tokens are re-pointed here, so every utility and
+   component inside (library drawer, buttons, inputs, the context menu) picks the editor palette up. */
+.sb {
+  --color-panel: #1b1e25; --color-well: #262a33; --color-rule: #343a47; --color-rule-strong: #4c5466;
+  --color-ink: #e9ecf2; --color-muted: #aab2c2; --color-faint: #7a8396; --color-blue: #6aa6ec; --color-red-ink: #ff9a8f;
+  --glass: 100%; color-scheme: dark; background: #12141a; color: var(--color-ink);
+}
+.sb .glass, .sb .raised, .sb .tile, .sb .inset, .sb .btn-secondary {
+  background: var(--color-panel); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border-color: var(--color-rule);
+}
+.sb .raised { border-radius: 8px; }
+.sb .raised:hover { background: var(--color-well); border-color: var(--color-rule-strong); }
+.sb .btn { min-height: 32px; padding: 4px 12px; border-radius: 6px; font-size: 13px; background: var(--color-well); color: var(--color-ink); border-color: var(--color-rule); box-shadow: none; }
+.sb .btn:not(:disabled):hover { transform: none; box-shadow: none; background: var(--color-rule); }
+.sb .btn-primary { background: var(--gold); color: var(--on-gold); border-color: transparent; }
+.sb .btn-primary:not(:disabled):hover { background: var(--gold-hover); }
+.sb .input, .sb select { background: var(--color-well); color: var(--color-ink); border: 1px solid var(--color-rule); border-radius: 6px; padding: 4px 8px; }
+</style>
