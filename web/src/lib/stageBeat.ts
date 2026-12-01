@@ -108,3 +108,14 @@ export function applyState(b: Beat, base: Base, s: BeatState): void {
   for (const m of s.moves) put(b.rows, 'to', `${m.id}: ${m.x} ${m.z}`)
   if (s.cam) put(b.rows, 'cam', camArg(s.cam))
 }
+
+/** the story as last saved (snap), with shot i's current beat put in: every other shot keeps what was saved. A shot not
+ *  saved yet goes after the nearest earlier shot that is. ids: each current shot's id (a snap entry has the same id) */
+export function mergeShot<T>(snap: { id: number; beat: T }[], ids: number[], beats: T[], i: number): { id: number; beat: T }[] {
+  const out = snap.map((s) => ({ ...s })), id = ids[i], at = out.findIndex((s) => s.id === id)
+  if (at >= 0) { out[at] = { id, beat: beats[i] }; return out }
+  let pos = 0
+  for (let k = i - 1; k >= 0; k--) { const j = out.findIndex((s) => s.id === ids[k]); if (j >= 0) { pos = j + 1; break } }
+  out.splice(pos, 0, { id, beat: beats[i] })
+  return out
+}

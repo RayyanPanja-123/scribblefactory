@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyState, stateAt } from './stageBeat'
+import { applyState, mergeShot, stateAt } from './stageBeat'
 import { parseStory, writeStory } from './storyPaint'
 
 const MD = `# T
@@ -84,5 +84,12 @@ describe('stageBeat', () => {
     s.looks = { kai: 'armor' }
     applyState(p.beats[2], s.base, s)
     expect(rows(p.beats[2])).toEqual(['item pod: capsule stage at 1 closed']) // same as carried: no row
+  })
+  it('saving one shot keeps the others as saved and places a new shot after its saved neighbour', () => {
+    const snap = [{ id: 1, beat: 'a0' }, { id: 2, beat: 'b0' }, { id: 3, beat: 'c0' }]
+    expect(mergeShot(snap, [1, 2, 3], ['a1', 'b1', 'c1'], 1).map((s) => s.beat)).toEqual(['a0', 'b1', 'c0']) // only shot 2
+    expect(mergeShot(snap, [1, 4, 2, 3], ['a1', 'new', 'b1', 'c1'], 1).map((s) => s.beat)).toEqual(['a0', 'new', 'b0', 'c0']) // new, after shot 1
+    expect(mergeShot(snap, [5, 4, 1, 2, 3], ['x', 'y', 'a', 'b', 'c'], 1).map((s) => s.beat)).toEqual(['y', 'a0', 'b0', 'c0']) // nothing saved before it: first
+    expect(snap.map((s) => s.beat)).toEqual(['a0', 'b0', 'c0']) // the snapshot is untouched
   })
 })

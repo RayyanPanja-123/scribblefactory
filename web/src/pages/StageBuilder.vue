@@ -2,7 +2,7 @@
 // Stage Builder: a part as a strip of shots. Each shot is one narration line with its stage: drag a set from the
 // drawer, drop cast on the floor, move them, aim the camera. Edits write straight back into the part's story.md
 // rows (lib/stageBeat.ts), so Check, the voice and the planner all read the same text.
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api } from '../api/client'
 import StageCanvas from '../components/StageCanvas.vue'
@@ -11,9 +11,9 @@ import { useApi } from '../composables/useApi'
 import { act, toast } from '../composables/feedback'
 import { allCreatures } from '../lib/creatures'
 import { ANGLES, ITEM_X, ITEM_Z, clamp, clampToStage, crowded, defaultSpots, type Facing, type StageActor } from '../lib/stage3d'
-import { CAM_MOVES, applyState, put as putRow, stateAt, type BeatState } from '../lib/stageBeat'
+import { CAM_MOVES, applyState, mergeShot, put as putRow, stateAt, type BeatState } from '../lib/stageBeat'
 import { DRAG_TYPE, drawerItems, type DrawerItem } from '../lib/stageDrawer'
-import { parseStory, writeStory, type Painting } from '../lib/storyPaint'
+import { parseStory, writeStory, type Beat, type Painting } from '../lib/storyPaint'
 
 const props = defineProps<{ slug: string; part: string }>()
 const { data: sets } = useApi(() => api.sets())
@@ -31,7 +31,15 @@ const paint = ref<Painting>({ title: '', beats: [] })
 const idx = ref(0)
 const st = ref<BeatState>({ setId: null, cast: [], placed: [], crowd: null, cam: null, items: [], holds: [], moves: [], looks: {} })
 let base = { setId: null, cast: [], crowd: null, items: [], looks: {} } as ReturnType<typeof stateAt>['base']
-const dirty = ref(false)
+// unsaved work is tracked per shot: each shot has an id, and a snapshot of the story as last saved
+let nextId = 1
+const ids = ref<number[]>([])
+const snap = ref<{ id: number; beat: Beat }[]>([])
+const deleted = ref(false) // a shot was removed since the last full save
+const json = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
+const shotDirty = (i: number) => { const s = snap.value.find((x) => x.id === ids.value[i]); return !s || JSON.stringify(s.beat) !== JSON.stringify(paint.value.beats[i]) }
+const dirty = computed(() => deleted.value || paint.value.beats.some((_, i) => shotDirty(i)))
+const dirtyCount = computed(() => paint.value.beats.filter((_, i) => shotDirty(i)).length)
 const scout = ref(false)
 const landscape = ref(false)
 const selected = ref<string | null>(null)
@@ -42,6 +50,9 @@ watch(() => detail.value?.story_md, (md) => {
   if (md == null || dirty.value) return
   paint.value = parseStory(md)
   if (!paint.value.beats.length) paint.value.beats.push({ rows: [], text: '', twist: false })
+  ids.value = paint.value.beats.map(() => nextId++)
+  snap.value = paint.value.beats.map((b, i) => ({ id: ids.value[i], beat: json(b) }))
+  deleted.value = false
   idx.value = Math.min(idx.value, paint.value.beats.length - 1)
   load()
 }, { immediate: true })
@@ -54,7 +65,7 @@ function load() {
 }
 function go(i: number) { idx.value = i; load() }
 /** write the stage's state into the current beat's rows */
-function commit() { applyState(paint.value.beats[idx.value], base, st.value); dirty.value = true; checked.value = null }
+function commit() { applyState(paint.value.beats[idx.value], base, st.value); checked.value = null }
 
 const beat = computed(() => paint.value.beats[idx.value])
 const view = computed(() => st.value.cam?.view ?? ANGLES.wide)
@@ -226,21 +237,38 @@ function addBeat() { // a new shot after this one, keeping the same people where
   const end = (a: StageActor) => st.value.moves.find((m) => m.id === a.id) ?? a // someone who walked starts the next shot where they arrived
   const next = { rows: st.value.placed.map((a) => ({ name: 'at', arg: `${a.id}: ${end(a).x} ${end(a).z} ${a.facing ?? 'camera'}` })), text: '', twist: false }
   paint.value.beats.splice(idx.value + 1, 0, next)
-  dirty.value = true
+  ids.value.splice(idx.value + 1, 0, nextId++)
   go(idx.value + 1)
 }
 function removeBeat() {
   if (paint.value.beats.length < 2) return
   paint.value.beats.splice(idx.value, 1)
-  dirty.value = true
+  ids.value.splice(idx.value, 1)
+  deleted.value = true
   go(Math.min(idx.value, paint.value.beats.length - 1))
 }
-async function save() {
-  const md = writeStory(paint.value)
-  if (!(await act(() => api.saveStory(props.slug, props.part, md), 'story.md saved'))) return
-  dirty.value = false
+/** the story as saved, with shot i's current rows and text put in: other shots keep what was last saved (a new shot
+ *  goes after the nearest earlier shot that is already saved) */
+const mergedFor = (i: number) => mergeShot(snap.value, ids.value, paint.value.beats.map((b) => json(b)), i)
+async function write(merged: { id: number; beat: Beat }[], ok: string) {
+  const md = writeStory({ title: paint.value.title, beats: merged.map((m) => m.beat) })
+  if (!(await act(() => api.saveStory(props.slug, props.part, md), ok))) return false
+  snap.value = merged.map((m) => ({ id: m.id, beat: json(m.beat) }))
   checked.value = await api.checkStory(props.slug, props.part)
+  return true
 }
+/** save this shot only (other shots' unsaved edits stay pending); next: then on to the following shot (a new one after the last) */
+async function saveShot(next = false) {
+  const i = idx.value
+  if (!(await write(mergedFor(i), `Shot ${i + 1} saved`))) return
+  if (next) { if (i === paint.value.beats.length - 1) addBeat(); else go(i + 1) }
+}
+async function saveAll() {
+  if (await write(paint.value.beats.map((b, i) => ({ id: ids.value[i], beat: json(b) })), 'story.md saved')) deleted.value = false
+}
+const onKey = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveShot() } }
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
@@ -258,10 +286,10 @@ async function save() {
         <StageCanvas ref="canvas" :set-id="st.setId" :custom="sets?.custom ?? []" :objects="objectData?.objects ?? []" :actors="shown"
           :view="view" :scout="scout" :landscape="landscape" :cast="series?.series.cast ?? []" :slug="slug" :library="library" class="h-full max-w-full" @floor="floor" />
       </div>
-      <textarea v-if="beat" v-model="beat.text" rows="2" class="input w-full text-sm" placeholder="What is said in this shot…" aria-label="Narration" @input="dirty = true; checked = null" />
+      <textarea v-if="beat" v-model="beat.text" rows="2" class="input w-full text-sm" placeholder="What is said in this shot…" aria-label="Narration" @input="checked = null" />
       <nav class="flex items-stretch gap-2 overflow-x-auto pb-1" aria-label="Shots">
         <button v-for="(b, i) in paint.beats" :key="i" class="raised w-36 shrink-0 p-2 text-left text-xs" :class="i === idx ? 'ring-2 ring-current' : ''" @click="go(i)">
-          <b>{{ i + 1 }}</b> <span class="line-clamp-2">{{ b.text || '(no line)' }}</span>
+          <b>{{ i + 1 }}</b> <span v-if="shotDirty(i)" class="ml-1 inline-block size-2 rounded-full bg-amber align-middle" title="Unsaved" aria-label="Unsaved" /> <span class="line-clamp-2">{{ b.text || '(no line)' }}</span>
         </button>
         <button class="btn shrink-0" @click="addBeat">+ Shot</button>
         <button class="btn shrink-0" :disabled="paint.beats.length < 2" @click="removeBeat">Delete shot</button>
@@ -296,8 +324,12 @@ async function save() {
     </div>
     <div class="glass flex w-72 shrink-0 flex-col gap-3 overflow-y-auto p-4 pt-20 text-sm sm:w-80">
       <div class="flex items-center gap-2">
-        <button class="btn btn-primary flex-1" :disabled="!dirty" @click="save">Save story</button>
-        <span v-if="dirty" class="opacity-70">Unsaved</span>
+        <button class="btn btn-primary flex-1" :disabled="!shotDirty(idx)" title="Saves this shot into story.md (Ctrl+S)" @click="saveShot()">Save shot {{ idx + 1 }}</button>
+        <button class="btn btn-secondary" title="Save this shot, then go to the next one (a new shot after the last)" @click="saveShot(true)">Save &amp; next →</button>
+      </div>
+      <div v-if="dirty && dirtyCount + (deleted ? 1 : 0) > (shotDirty(idx) ? 1 : 0)" class="flex items-center gap-2 text-xs opacity-80">
+        {{ deleted ? 'A shot was deleted' : `${dirtyCount} shot${dirtyCount > 1 ? 's' : ''} unsaved` }}
+        <button class="btn text-xs" @click="saveAll">Save all</button>
       </div>
       <section class="flex flex-col gap-2">
           <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">Camera</h2>
@@ -349,7 +381,7 @@ async function save() {
         <section v-if="sounds.length" class="flex flex-col gap-1">
           <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">Sounds on this line</h2>
           <p v-for="r in sounds" :key="r.arg" class="flex items-center gap-2">{{ r.arg }}
-            <button class="btn text-xs" @click="beat.rows = beat.rows.filter((x) => x !== r); dirty = true; checked = null">Remove</button></p>
+            <button class="btn text-xs" @click="beat.rows = beat.rows.filter((x) => x !== r); checked = null">Remove</button></p>
         </section>
         <section v-if="checked" class="flex flex-col gap-1" aria-live="polite">
           <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">Check</h2>
