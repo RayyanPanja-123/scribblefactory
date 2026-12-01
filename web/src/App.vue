@@ -20,11 +20,11 @@ const groups: { title: string; links: Link[] }[] = [
   { title: 'Studio', links: [
     { to: '/', name: 'Overview', icon: LayoutDashboard, match: (n) => n === 'overview' },
     { to: '/series', name: 'Series', icon: Layers, match: (n) => n.startsWith('series') || n === 'part' || n === 'new-series' || n === 'new-part' },
+    { to: '/characters', name: 'Characters', icon: Users, match: (n) => n.startsWith('character') || n === 'cast-edit' },
     { to: '/review', name: 'Review', icon: ClipboardCheck, match: (n) => n === 'review' },
     { to: '/gallery', name: 'Gallery', icon: Images, match: (n) => n === 'gallery' },
   ] },
   { title: 'Library', links: [
-    { to: '/characters', name: 'Characters', icon: Users, match: (n) => n.startsWith('character') || n === 'cast-edit' },
     { to: '/props', name: 'Props', icon: Backpack, match: (n) => n.startsWith('prop') },
     { to: '/expressions', name: 'Expressions', icon: Smile, match: (n) => n === 'expressions' },
     { to: '/creatures', name: 'Creatures', icon: PawPrint, match: (n) => n.startsWith('creature') },
@@ -81,6 +81,7 @@ const FILTERS: Record<string, { placeholder: string; options?: [string, string][
   review: { placeholder: 'Search series', options: [['all', 'All kinds'], ['stills', 'Stills'], ['final', 'Final cuts'], ['cast', 'Cast sheets']] },
   gallery: { placeholder: 'Search series or part' },
   props: { placeholder: 'Search props' },
+  sounds: { placeholder: 'Search sounds' },
 }
 const filterCfg = computed(() => FILTERS[String(route.name)])
 const filtering = computed(() => !!search.value.trim() || filterOption.value !== 'all')
@@ -141,10 +142,10 @@ const clearFilters = () => { search.value = ''; filterOption.value = 'all' }
             </header>
 
             <div class="min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-10">
-              <div class="grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
-                <section v-for="g in groups" :key="g.title" :aria-labelledby="`nav-${g.title}`">
-                  <h2 :id="`nav-${g.title}`" class="colhead pb-2">{{ g.title }}</h2>
-                  <ul class="space-y-2">
+              <div class="space-y-5">
+                <fieldset v-for="g in groups" :key="g.title" class="rounded-2xl border border-rule-strong px-4 pt-1 pb-4">
+                  <legend class="colhead px-2">{{ g.title }}</legend>
+                  <ul class="nav-row flex flex-wrap gap-2">
                     <li v-for="l in g.links" :key="l.to">
                       <RouterLink :to="l.to" class="glass-pill" :aria-current="isActive(l) ? 'page' : undefined">
                         <component :is="l.icon" :size="18" class="shrink-0" aria-hidden="true" />{{ l.name }}
@@ -156,7 +157,7 @@ const clearFilters = () => { search.value = ''; filterOption.value = 'all' }
                       </button>
                     </li>
                   </ul>
-                </section>
+                </fieldset>
               </div>
             </div>
 
@@ -213,6 +214,7 @@ const clearFilters = () => { search.value = ''; filterOption.value = 'all' }
   box-shadow: inset 0 1px 0 color-mix(in oklab, white 14%, transparent);
   transition: background-color 0.15s, border-color 0.15s;
 }
+.nav-row .glass-pill { width: auto; }
 a.glass-pill:hover { background: color-mix(in oklab, var(--color-ink) 13%, transparent); }
 a.glass-pill[aria-current='page'] { background: color-mix(in oklab, var(--color-blue) 22%, transparent); border-color: var(--color-blue); }
 .sheet-enter-active, .sheet-leave-active { transition: opacity 0.2s ease; }

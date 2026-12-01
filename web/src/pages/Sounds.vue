@@ -1,18 +1,22 @@
 <script setup lang="ts">
 import HintBanner from '../components/HintBanner.vue'
-import { AudioLines, Save, Trash2, TriangleAlert, Upload } from 'lucide-vue-next'
+import { AudioLines, Pause, Play, Save, Trash2, TriangleAlert, Upload } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
 import { api, sfxAudio } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
 import { act, confirm } from '../composables/feedback'
 import { useApi } from '../composables/useApi'
+import { search } from '../composables/ui'
 import { ANCHORS, idFromFile, type SfxEntry, type SfxView } from '../lib/sfx'
 
 // The sound effects a story plays with @sfx <id> [volume]: files in library/sfx/, their entries in sfx.json.
 // A missing file only warns (that sound is left out of the mix); deleting is refused while a story uses it.
 const { data, error, loading, reload } = useApi(() => api.sfx())
-const sounds = computed(() => data.value?.sfx ?? [])
+const sounds = computed(() => {
+  const q = search.value.trim().toLowerCase()
+  return (data.value?.sfx ?? []).filter((x) => !q || `${x.name} ${x.id}`.toLowerCase().includes(q))
+})
 
 // one editable copy per sound; tags edited as a comma list
 type Form = SfxEntry & { tagText: string }
@@ -23,6 +27,16 @@ watch(sounds, (xs) => { for (const x of xs) forms[x.id] = toForm(x) }, { immedia
 const dirty = (x: SfxView) => JSON.stringify(entry(forms[x.id])) !== JSON.stringify(entry(toForm(x)))
 const entry = ({ tagText, ...f }: Form): SfxEntry => ({ ...f, tags: tagText.split(',').map((t) => t.trim()).filter(Boolean) })
 
+let player: HTMLAudioElement | null = null
+const playing = ref('') // id of the sound currently playing
+function toggle(id: string) {
+  player?.pause()
+  if (playing.value === id) { playing.value = ''; return }
+  player = new Audio(sfxAudio(id, versions.value[id]))
+  player.onended = () => { playing.value = '' }
+  playing.value = id
+  player.play().catch(() => { playing.value = '' })
+}
 const versions = ref<Record<string, number>>({}) // re-uploaded: a new audio url, never the cached copy
 const set = (r: Awaited<ReturnType<typeof api.sfx>> | undefined) => { if (r) data.value = r }
 
@@ -69,16 +83,17 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
         starts; <b>after line</b> sounds play once it has been said. At most 12 per part, mixed under the voice. Files live in <code>library/sfx/</code>; an upload's id comes
         from its file name.
       </HintBanner>
-    <ul class="grid gap-6 lg:grid-cols-2">
+    <ul class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
       <li v-for="x in sounds" :key="x.id" class="raised space-y-3 p-5">
         <div class="flex flex-wrap items-center gap-2">
           <AudioLines :size="18" class="text-muted" aria-hidden="true" />
           <p class="font-semibold">{{ x.name }}</p>
           <code class="text-xs text-muted">{{ x.id }}</code>
           <span v-if="x.missing" class="chip chip-red"><TriangleAlert :size="12" aria-hidden="true" /> {{ x.file }} missing</span>
-          <span class="ml-auto text-xs text-muted">{{ x.users.length ? `used in ${x.users.join(', ')}` : 'not used yet' }}</span>
+          <button v-if="!x.missing" type="button" class="btn btn-primary ml-auto" :aria-label="`${playing === x.id ? 'Stop' : 'Play'} ${x.name}`" @click="toggle(x.id)">
+            <component :is="playing === x.id ? Pause : Play" :size="16" aria-hidden="true" /> {{ playing === x.id ? 'Stop' : 'Play' }}
+          </button>
         </div>
-        <audio v-if="!x.missing" :src="sfxAudio(x.id, versions[x.id])" controls preload="none" class="h-9 w-full" :aria-label="`Play ${x.name}`" />
         <details v-if="forms[x.id]" class="text-sm">
           <summary class="cursor-pointer text-muted">Edit settings</summary>
         <form class="mt-3 grid gap-3 sm:grid-cols-2" @submit.prevent="save(x)">
