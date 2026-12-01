@@ -45,7 +45,8 @@ const OVER_SHOULDER = [122, -77], HOLD_ARM = [68, 35], GIVE_ARM = [80, -10], BUC
 // crowd moods (cast members can take them too): cheer arms up in a V, angry fists up beside the head, gasp hands
 // to the cheeks; o.mood { k 0..1, shake -1..1 } animates them (extras.js moodAt)
 const CHEER_ARM = 138, FIST = [105, 60], SHAKE = 10; // cheer: hands stay outside the head outline
-const MOODS = new Set(["cheer", "angry", "gasp"]);
+const SALUTE = [105, 115]; // salute: right upper arm, forearm bend (degrees): the hand meets the brow
+const MOODS = new Set(["cheer", "angry", "gasp", "salute"]);
 const GAITS = new Set(["walk", "run", "stagger", "carry", "support", "supported", "carried"]);
 const LOOSE = new Set(["stagger", "supported"]); // wobbly gait, loose arms
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -74,7 +75,7 @@ export const fitOf = (build) => Math.min(1, CARD_TOP / tallest(sizes(build)));
 /** Tallest standing figure of a build in canvas px, fitted to the card. main.js turns it into world units for framing. */
 export const figurePx = (build) => tallest(sizes(build)) * fitOf(build);
 export const FIGURE_PX = figurePx();
-/** standing hip height on the card (canvas px), fitted: car.js seats riders by it */
+/** standing hip height on the card (canvas px), fitted: a vehicle item seats riders by it */
 export const hipPx = (build) => FEET_Y - sizes(build).leg * Math.cos(deg(IDLE_LEG)) * fitOf(build);
 
 // brows per expression: [outer dy, inner dy, arch] (negative = up)
@@ -92,7 +93,15 @@ const BROWS = {
   confused: [[-14, -12, 12], [6, 8, 2]], thinking: [[-4, -6, 10], [-12, -14, 12]], suspicious: [0, 10, 0],
   shocked: [-14, -14, 14], deadpan: [0, 0, 0], bored: [6, 6, 2], facepalm_ready: [10, -6, 3],
   dizzy: [0, 0, 8], drunk: [[6, 4, 6], [-8, -6, 10]], knocked_out: [6, 6, 2], evil: [-16, 22, -4],
-  crazy: [[-16, -14, 16], [8, 14, 0]], blank: [0, 0, 4], sick: [12, -6, 3],
+  crazy: [[-16, -14, 16], [8, 14, 0]], blank: [0, 0, 4], sick: [12, -6, 3], determined: [-2, 12, 2],
+  // the 62-face set: grin, giggle, smirk, cool (shades hide the brows' eyes, brows ride above), cheeky_grin, smitten,
+  // starstruck, content, sobbing, heartbroken, pleading, pout, nervous, terrified, shy, startled, gritted, grumpy,
+  // unimpressed, sly, defeated
+  grin: [-6, -8, 12], giggle: [-8, -10, 12], smirk: [[2, 2, 4], [-12, -10, 12]], cool: [-6, -4, 8],
+  cheeky_grin: [[-8, -10, 12], [-14, -12, 14]], smitten: [-6, -10, 12], starstruck: [-14, -16, 14],
+  content: [-2, -6, 10], sobbing: [12, -18, 4], heartbroken: [12, -20, 4], pleading: [6, -20, 6], pout: [8, 8, -2],
+  nervous: [2, -14, 6], terrified: [-10, -22, 10], shy: [2, -10, 8], startled: [-14, -14, 14], gritted: [-8, 18, -2],
+  grumpy: [4, 14, -2], unimpressed: [[4, 4, 2], [-8, -6, 8]], sly: [[-2, 6, 2], [-12, -6, 10]], defeated: [14, 2, 2],
 };
 
 /** closed wobbly loop: stable per-character lumps (shape) + small per-boil jitter (boil) */
@@ -202,6 +211,8 @@ export function skeleton(o) {
   } else if (act === "cheer") {
     const k = o.mood ? o.mood.k : 1;
     aL += (-deg(CHEER_ARM) - aL) * k; aR += (deg(CHEER_ARM) - aR) * k;
+  } else if (act === "salute") {
+    aR = deg(SALUTE[0]); bendR = deg(SALUTE[1]);
   } else if (act === "angry") {
     const sh = deg(SHAKE) * (o.mood ? o.mood.shake : 0);
     aL = -deg(FIST[0]); bendL = -deg(FIST[1]) + sh; aR = deg(FIST[0]); bendR = deg(FIST[1]) - sh;
@@ -421,6 +432,15 @@ export function drawStickman(canvas, o) {
 /** smears (style.js stickman.life.smear) for hands and feet that moved more than `min` card px since the previous
  *  frame's skeleton pk (both relative to the body: same canvas space). The path runs along the arc about the shoulder
  *  / hip from the old spot to the new one, cut to the newest `max` px. Gaits (run, walk) use the short faint caps. */
+/** just a prop on an empty card, no figure (the web library's previews): drawn as if held at the card centre, upright.
+ *  o: { kind, seed }. The caller crops to the ink. Nothing in a render calls this. */
+export function drawPropOnly(canvas, o) {
+  const g = canvas.getContext("2d");
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, CW, CH);
+  drawProp(new Pen(g, INK), rng(o.seed, "costume", 0), { kind: o.kind }, [CW / 2, CH / 2], 0, 1);
+}
+
 export function smearsOf(k, pk, o) {
   const M = STYLE.stickman.life.smear, C = GAITS.has(o.action) ? M.run : M.gesture, out = [];
   if (!M.min || !C.max || !C.alpha) return out;
@@ -624,57 +644,25 @@ function chestNumber(p, cos, num, k, flip) {
 }
 
 // custom props: library/props.json (schema CustomProp: shapes in hand space) through library.js
-const BUILTIN = new Set(["clipboard", "stopwatch", "bottle", "syringe", "apple", "medal"]);
 
 /** the held prop's angle in degrees, like a clock hand with the top tipped away from the body (0 upright, 90 level,
  *  75 = 2:30 in the right hand): the cast's own { angle } wins over the prop's (library/props.json) */
-const propAngle = (pr) => pr.angle ?? (BUILTIN.has(pr.kind) ? 0 : lookup("props", pr.kind).angle ?? 0);
+const propAngle = (pr) => pr.angle ?? lookup("props", pr.kind).angle ?? 0;
 
 /** prop in a hand: local shapes (hand at 0,0, y down, x away from the body) turned partly with the forearm, plus its
  *  angle (propAngle); a custom prop's grip is the point of it the hand holds (default 0,0). pr: { kind, angle? } */
 export function drawProp(p, cos, pr, hand, fore, side) {
   const kind = pr.kind, th = -fore * 0.35 + side * propAngle(pr) * Math.PI / 180, c = Math.cos(th), s = Math.sin(th);
-  const [gx, gy] = (!BUILTIN.has(kind) && lookup("props", kind).grip) || [0, 0];
+  const [gx, gy] = lookup("props", kind).grip || [0, 0];
   const T = (pts) => jitter(pts.map(([x0, y0]) => [x0 - gx, y0 - gy]).map(([x, y]) =>
     [hand[0] + x * side * c - y * s, hand[1] + x * side * s + y * c]), cos, 1.2);
   const poly = (pts, fill, w = OL) => p.poly(T(pts), fill, w), line = (pts, w) => p.stroke(T(pts), w);
   const circ = (x, y, r) => ellPts(x, y, r, r, 0, 360, 0, 20);
-  if (!BUILTIN.has(kind)) {
-    for (const s of lookup("props", kind).shapes) {
-      if (s.shape === "line") { line(s.pts, s.width ?? OL); continue; }
-      const [[x0, y0], [x1, y1] = [0, 0]] = s.pts;
-      const pts = s.shape === "rect" ? rect(x0, y0, x1, y1) : s.shape === "circle" ? circ(x0, y0, s.r) : s.pts;
-      poly(pts, s.fill ?? null, s.width ?? OL);
-    }
-  } else if (kind === "clipboard") {
-    poly(rect(-6, -48, 74, 58), "#a8743a");
-    poly(rect(4, -30, 64, 50), "#fbf8ef", 4);
-    poly(rect(22, -56, 46, -40), "#9e9e9e", 6);
-    for (const [y, x1] of [[-14, 56], [2, 56], [18, 46]]) line([[12, y], [x1, y]], 4);
-  } else if (kind === "stopwatch") {
-    poly(rect(2, -66, 14, -54), "#cfd3d6", 6);
-    poly(circ(8, -26, 30), "#cfd3d6");
-    poly(circ(8, -26, 20), "#ffffff", 4);
-    line([[8, -26], [17, -38]], 4);
-  } else if (kind === "bottle") {
-    poly(rect(-7, -96, 7, -68), "#7fb8d6", 7);
-    poly(rect(-9, -108, 9, -96), "#d84a3a", 6);
-    poly(rect(-15, -72, 15, 22), "#7fb8d6");
-    poly(rect(-15, -42, 15, -14), "#ffffff", 4);
-  } else if (kind === "syringe") {
-    line([[-10, 0], [-36, 0]], 7); line([[-36, -13], [-36, 13]], 7);
-    poly(rect(-10, -12, 70, 12), "#eef6f8", 7);
-    poly(rect(22, -6, 66, 6), "#e05656", 0);
-    line([[-4, -22], [-4, 22]], 6);
-    line([[70, 0], [106, 0]], 3);
-  } else if (kind === "apple") {
-    line([[6, -48], [10, -66]], 6);
-    poly(ellPts(24, -62, 13, 6, 0, 360, -30, 12), "#4f9a3a", 5);
-    poly(circ(6, -24, 27), "#d93a2b");
-  } else if (kind === "medal") {
-    poly(rect(-12, -4, 12, 48), "#2f5fb3", 6);
-    poly(circ(0, 70, 24), "#e8b923");
-    poly(circ(0, 70, 13), null, 4);
+  for (const s of lookup("props", kind).shapes) {
+    if (s.shape === "line") { line(s.pts, s.width ?? OL); continue; }
+    const [[x0, y0], [x1, y1] = [0, 0]] = s.pts;
+    const pts = s.shape === "rect" ? rect(x0, y0, x1, y1) : s.shape === "circle" ? circ(x0, y0, s.r) : s.pts;
+    poly(pts, s.fill ?? null, s.width ?? OL);
   }
 }
 
@@ -740,14 +728,19 @@ const EYES = {
   embarrassed: "away", jealous: "side", guilty: "down", thinking: "up", suspicious: "squint", shocked: "tiny",
   deadpan: "dot", bored: "half", facepalm_ready: "closed", dizzy: "spiral", drunk: ["half", "drunk"],
   knocked_out: "squeeze", evil: "small", crazy: ["pin", "bulge"], blank: "empty", sick: "heavy",
+  grin: "round", giggle: "squeeze", smirk: "round", cool: "shades", cheeky_grin: "arc", smitten: "shiny", starstruck: "star",
+  content: "arc", sobbing: "squeeze", heartbroken: "shiny", pleading: "shiny", pout: "away", nervous: "away",
+  terrified: "tiny", shy: "down", startled: "wide", gritted: "small", grumpy: "half", unimpressed: "half", sly: "squint",
+  defeated: "down",
 };
 // open eyes: [radius, pupil scale, pupil dx, pupil dy] (dx is toward the way the face looks)
 const ROUND = { round: [30, 1, 0, 0], wide: [36, 0.75, 0, 0], huge: [42, 1.25, 0, 4], tiny: [38, 0.35, 0, 0],
   small: [28, 0.8, 0, 2], away: [30, 1, -14, 10], down: [30, 1, 0, 14], up: [30, 1, 8, -16], empty: [32, 0, 0, 0],
-  pin: [34, 0.35, 0, 0], bulge: [38, 1.5, 0, 0], drunk: [30, 1, -10, 10] };
-const NO_BLINK = new Set(["x", "heart", "spiral", "squeeze", "dot", "closed"]);
-const BIG_BROWS = new Set(["surprised", "excited", "scared", "shocked", "crazy"]);
-const LOW_BROWS = new Set(["sleepy", "exhausted", "bored", "sick", "drunk", "annoyed", "deadpan", "knocked_out"]);
+  pin: [34, 0.35, 0, 0], bulge: [38, 1.5, 0, 0], drunk: [30, 1, -10, 10], shiny: [34, 1.3, 0, 2] };
+const NO_BLINK = new Set(["x", "heart", "spiral", "squeeze", "dot", "closed", "shades", "star"]);
+const BIG_BROWS = new Set(["surprised", "excited", "scared", "shocked", "crazy", "startled", "terrified", "starstruck"]);
+const LOW_BROWS = new Set(["sleepy", "exhausted", "bored", "sick", "drunk", "annoyed", "deadpan", "knocked_out", "grumpy", "unimpressed", "defeated"]);
+const BLUSH = new Set(["embarrassed", "shy", "smitten"]);
 const wave = (cx, cy, half, amp, waves = 2, n = 16) => Array.from({ length: n + 1 }, (_, i) => {
   const t = i / n; return [cx - half + 2 * half * t, cy + amp * Math.sin(t * waves * TAU)];
 });
@@ -755,6 +748,11 @@ const heart = (x, y, s) => Array.from({ length: 33 }, (_, i) => {
   const t = (i / 32) * TAU;
   return [x + (s * Math.sin(t) ** 3), y - (s * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))) / 16];
 });
+
+const star = (x, y, R, r) => Array.from({ length: 8 }, (_, i) => { // four-point sparkle
+  const a = (i * TAU) / 8 - TAU / 4, k = i % 2 ? r : R; return [x + k * Math.cos(a), y + k * Math.sin(a)];
+});
+const BLUE = "#5aa9e6", VEIN = "#d6322c";
 
 function face(p, boil, o, fx, hy, look) {
   const w = (k) => Math.min(FACE[k][0] * FACE_MAX, Math.max(FACE[k][0], FACE[k][1] / (o.px || 1)));
@@ -786,6 +784,13 @@ function face(p, boil, o, fx, hy, look) {
       p.stroke(jitter(ellPts(x, ey + 10, 26, 18, 200, 340, 0, 12), boil, 1.5), w("eye")); // happy: upward arc
     } else if (kind === "squeeze") {                                                     // > <, pointing in
       p.stroke(jitter([[x + side * 20, ey - 18], [x - side * 16, ey], [x + side * 20, ey + 18]], boil, 1.5), w("eye"));
+    } else if (kind === "shades") {                                                      // sunglasses: dark lenses, a glint, arms
+      p.poly(ellPts(x, ey, 38, 27, 0, 360, 0, 24), INK, 0);
+      p.stroke([[x - 18, ey - 14], [x - 4, ey - 18]], w("eye") * 0.7, "#ffffff");
+      p.stroke([[x + side * 38, ey - 6], [x + side * 76, ey - 14]], w("eye") * 0.9);
+      if (!i) p.stroke([[x + 36, ey - 6], [ex[1] - 36, ey - 6]], w("eye") * 0.9);          // the bridge, drawn once
+    } else if (kind === "star") {                                                        // starstruck: a gold sparkle each
+      p.poly(star(x, ey, 44, 14), "#ffd54a", w("eyeRim"));
     } else if (kind === "heart") {
       p.poly(heart(x, ey + 2, 34), "#e0245e", w("eyeRim"));
     } else if (kind === "spiral") {
@@ -811,6 +816,7 @@ function face(p, boil, o, fx, hy, look) {
       const [r, ps, dx, dy] = round && kind !== "half" ? ROUND[wa].map((v, j) => v + (ROUND[wb][j] - v) * fk) : ROUND[kind] || ROUND.round, dir = look || 1;
       p.poly(ellPts(x, ey, r, r, 0, 360, 0, 28), "#ffffff", w("eyeRim"));
       if (ps) p.dot(x + 8 * look + dx * dir + 10 * (o.gaze || 0), ey + 2 + dy, w("pupil") * ps); // gaze: a glance
+      if (kind === "shiny") p.dot(x + 8 * look + dx * dir - 7, ey - 8, 7, "#ffffff");   // wet eyes: a catch-light
     }
   });
   // bold curved brows (none on a blank face)
@@ -825,7 +831,19 @@ function face(p, boil, o, fx, hy, look) {
   }
   // extras: tear drops, blush lines, a scrunched nose
   if (expr === "crying") for (const x of ex) p.poly([[x, ey + 36], ...ellPts(x, ey + 58, 10, 10, -20, 200, 0, 12)], "#5aa9e6", 3);
-  if (expr === "embarrassed") for (const x of ex) for (const d of [-14, 0, 14]) p.stroke([[x + d - 6, ey + 48], [x + d + 6, ey + 36]], 5, "#e0607e");
+  if (BLUSH.has(expr)) for (const x of ex) for (const d of [-14, 0, 14]) p.stroke([[x + d - 6, ey + 48], [x + d + 6, ey + 36]], 5, "#e0607e");
+  const drop = (x, y, s = 1) => p.poly([[x, y], ...ellPts(x, y + 22 * s, 10 * s, 10 * s, -20, 200, 0, 12)], BLUE, 3);
+  if (expr === "nervous" || expr === "gritted") drop(fx + 74, hy - 116);                       // a sweat drop on the temple
+  if (expr === "terrified") { drop(fx + 74, hy - 116); drop(fx - 80, hy - 104, 0.8); }
+  if (expr === "heartbroken") drop(ex[1] + 4, ey + 36);
+  if (expr === "sobbing") for (const x of ex) p.stroke([[x, ey + 34], [x + (x < fx ? -6 : 6), ey + 96]], 9, BLUE);
+  if (expr === "furious" || expr === "grumpy") {                                                // a manga anger vein
+    const vx = fx - 72, vy = hy - 116;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const c = (Math.atan2(-sy, -sx) * 180) / Math.PI;
+      p.stroke(ellPts(vx + sx * 13, vy + sy * 13, 13, 13, c - 50, c + 50, 0, 6), 6, VEIN);
+    }
+  }
   if (expr === "disgusted") for (const d of [-10, 10]) p.stroke(jitter([[fx + d - 8, ey + 32], [fx + d, ey + 24], [fx + d + 8, ey + 32]], boil, 1), w("mouth") * 0.6);
   if (expr === "blank") return;
   // small mouth line; talking opens it
@@ -848,6 +866,7 @@ function face(p, boil, o, fx, hy, look) {
     smug: quad([mx - 20, my + 2], [mx + 4, my + 6], [mx + 24, my - 10]),                // closed-lip smirk
     proud: soft, love: soft, wink: soft,
     annoyed: [[mx - 20, my + 2], [mx + 20, my - 2]], suspicious: [[mx - 16, my], [mx + 16, my]],
+    determined: [[mx - 24, my + 1], [mx + 24, my + 1]],                                 // firm, set mouth
     deadpan: [[mx - 26, my], [mx + 26, my]], bored: [[mx - 18, my + 2], [mx + 18, my + 2]],
     knocked_out: [[mx - 22, my], [mx + 22, my]],
     disgusted: wave(mx, my, 24, 4), crying: wave(mx, my + 4, 22, 5), sick: wave(mx, my, 22, 4),
@@ -857,6 +876,14 @@ function face(p, boil, o, fx, hy, look) {
     facepalm_ready: ellPts(mx, my + 12, 22, 10, 205, 335, 0, 12),                       // tired frown
     thinking: [[mx + 6, my + 2], [mx + 26, my - 4]],                                     // pushed to one side
     drunk: ellPts(mx + 4, my - 16, 34, 22, 20, 160, 10, 12),                             // tilted goofy grin
+    smirk: quad([mx - 20, my + 2], [mx + 4, my + 4], [mx + 26, my - 14]),
+    sly: quad([mx - 24, my + 4], [mx, my + 10], [mx + 28, my - 12]),
+    content: ellPts(mx, my - 10, 20, 10, 25, 155, 0, 12), smitten: ellPts(mx, my - 8, 16, 9, 25, 155, 0, 12),
+    shy: ellPts(mx - 4, my - 4, 12, 7, 25, 155, 0, 10),
+    unimpressed: [[mx - 18, my + 4], [mx + 16, my - 2]],
+    grumpy: ellPts(mx, my + 18, 30, 15, 205, 335, 0, 12), defeated: ellPts(mx, my + 20, 22, 9, 205, 335, 0, 12),
+    pout: ellPts(mx + 6, my + 10, 11, 6, 205, 335, 0, 10),
+    pleading: wave(mx, my + 4, 14, 4, 2), heartbroken: wave(mx, my + 6, 20, 6, 1.5), nervous: wave(mx, my, 20, 5, 2.5),
   };
   const thin = w("mouth") * 0.4;
   const grin = (hw, top, bot, cols, rows) => {                                           // white grin, tooth grid
@@ -868,11 +895,15 @@ function face(p, boil, o, fx, hy, look) {
   else if (expr === "surprised") p.poly(ellPts(mx, my, 12, 15, 0, 360, 0, 20), null, w("mouth") * 0.9);
   else if (expr === "relieved") p.poly(ellPts(mx, my, 7, 7, 0, 360, 0, 12), null, w("mouth") * 0.8);  // small exhale
   else if (expr === "shocked") p.poly(ellPts(mx, my + 6, 18, 28, 0, 360, 0, 20), INK, 0);             // huge open mouth
-  else if (expr === "excited" || expr === "laughing") {                                               // wide open grin
-    const r = expr === "laughing" ? 44 : 38;
+  else if (expr === "startled") p.poly(ellPts(mx, my + 2, 9, 12, 0, 360, 0, 16), INK, 0);          // a small round gasp
+  else if (expr === "terrified") p.poly(ellPts(mx, my + 6, 22, 26, 0, 360, 0, 20), INK, 0);          // trembling wide mouth
+  else if (expr === "sobbing") p.poly(ellPts(mx, my + 14, 28, 20, 180, 360, 0, 16), INK, 0);        // open, turned down
+  else if (expr === "grin" || expr === "cool" || expr === "cheeky_grin") grin(expr === "cool" ? 32 : 34, my - 18, my + 8, 4, 1); // toothy grin
+  else if (expr === "excited" || expr === "laughing" || expr === "giggle" || expr === "starstruck" || expr === "cheer") { // wide open grin
+    const r = { laughing: 44, excited: 38, starstruck: 34, giggle: 28, cheer: 32 }[expr];
     p.poly(ellPts(mx, my - 14, r, r * 0.9, 0, 180, 0, 16), INK, 0);
     p.poly(ellPts(mx, my - 14 + r * 0.85, r * 0.45, r * 0.3, 180, 360, 0, 10), "#e05a6a", 0);        // tongue
-  } else if (expr === "furious") {                                                                  // gritted teeth
+  } else if (expr === "furious" || expr === "gritted") {                                           // gritted teeth
     p.poly([[mx - 26, my - 10], [mx + 26, my - 10], [mx + 26, my + 10], [mx - 26, my + 10]], "#ffffff", w("mouth") * 0.8);
     p.stroke([[mx - 24, my], [mx + 24, my]], thin);
     for (const d of [-13, 0, 13]) p.stroke([[mx + d, my - 10], [mx + d, my + 10]], thin);

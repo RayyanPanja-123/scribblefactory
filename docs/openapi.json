@@ -368,44 +368,66 @@
                 "enum": [
                   "neutral",
                   "happy",
+                  "grin",
                   "cheer",
-                  "sad",
-                  "angry",
-                  "surprised",
-                  "sleepy",
-                  "cheeky",
-                  "exhausted",
-                  "worried",
-                  "dead",
-                  "smug",
-                  "proud",
-                  "love",
-                  "excited",
-                  "relieved",
                   "laughing",
+                  "giggle",
+                  "excited",
+                  "proud",
+                  "smug",
+                  "smirk",
+                  "cool",
+                  "cheeky",
+                  "cheeky_grin",
                   "wink",
-                  "furious",
-                  "annoyed",
-                  "disgusted",
+                  "love",
+                  "smitten",
+                  "starstruck",
+                  "content",
+                  "relieved",
+                  "sad",
                   "crying",
+                  "sobbing",
+                  "heartbroken",
+                  "pleading",
+                  "pout",
+                  "worried",
+                  "nervous",
                   "scared",
-                  "embarrassed",
-                  "jealous",
+                  "terrified",
                   "guilty",
+                  "embarrassed",
+                  "shy",
+                  "surprised",
+                  "startled",
+                  "shocked",
+                  "angry",
+                  "furious",
+                  "gritted",
+                  "grumpy",
+                  "annoyed",
+                  "unimpressed",
+                  "jealous",
+                  "disgusted",
+                  "sick",
+                  "evil",
+                  "sly",
+                  "crazy",
+                  "suspicious",
                   "confused",
                   "thinking",
-                  "suspicious",
-                  "shocked",
+                  "determined",
                   "deadpan",
                   "bored",
+                  "sleepy",
+                  "exhausted",
+                  "defeated",
                   "facepalm_ready",
                   "dizzy",
                   "drunk",
                   "knocked_out",
-                  "evil",
-                  "crazy",
-                  "blank",
-                  "sick"
+                  "dead",
+                  "blank"
                 ],
                 "type": "string"
               },
@@ -613,44 +635,66 @@
             "enum": [
               "neutral",
               "happy",
+              "grin",
               "cheer",
-              "sad",
-              "angry",
-              "surprised",
-              "sleepy",
-              "cheeky",
-              "exhausted",
-              "worried",
-              "dead",
-              "smug",
-              "proud",
-              "love",
-              "excited",
-              "relieved",
               "laughing",
+              "giggle",
+              "excited",
+              "proud",
+              "smug",
+              "smirk",
+              "cool",
+              "cheeky",
+              "cheeky_grin",
               "wink",
-              "furious",
-              "annoyed",
-              "disgusted",
+              "love",
+              "smitten",
+              "starstruck",
+              "content",
+              "relieved",
+              "sad",
               "crying",
+              "sobbing",
+              "heartbroken",
+              "pleading",
+              "pout",
+              "worried",
+              "nervous",
               "scared",
-              "embarrassed",
-              "jealous",
+              "terrified",
               "guilty",
+              "embarrassed",
+              "shy",
+              "surprised",
+              "startled",
+              "shocked",
+              "angry",
+              "furious",
+              "gritted",
+              "grumpy",
+              "annoyed",
+              "unimpressed",
+              "jealous",
+              "disgusted",
+              "sick",
+              "evil",
+              "sly",
+              "crazy",
+              "suspicious",
               "confused",
               "thinking",
-              "suspicious",
-              "shocked",
+              "determined",
               "deadpan",
               "bored",
+              "sleepy",
+              "exhausted",
+              "defeated",
               "facepalm_ready",
               "dizzy",
               "drunk",
               "knocked_out",
-              "evil",
-              "crazy",
-              "blank",
-              "sick"
+              "dead",
+              "blank"
             ],
             "title": "Default Expression",
             "type": "string"
@@ -1301,6 +1345,20 @@
             "title": "Back",
             "type": "string"
           },
+          "cutaway": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 30.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "a cross-section set: the ground ends at the stage's front edge and shows its soil layers this many units deep (pieces wholly below y 0 may sit anywhere: tunnels, pipes, a room under the street)",
+            "title": "Cutaway"
+          },
           "default_weather": {
             "anyOf": [
               {
@@ -1332,6 +1390,16 @@
             "title": "Kind",
             "type": "string"
           },
+          "lights": {
+            "default": [],
+            "description": "floor light pools: where the set's torches, windows and fires throw light",
+            "items": {
+              "$ref": "#/components/schemas/SetLight"
+            },
+            "maxItems": 12,
+            "title": "Lights",
+            "type": "array"
+          },
           "name": {
             "maxLength": 40,
             "minLength": 1,
@@ -1357,6 +1425,27 @@
             "maxItems": 60,
             "title": "Pieces",
             "type": "array"
+          },
+          "shafts": {
+            "default": [],
+            "description": "slanted light beams from windows and lamps",
+            "items": {
+              "$ref": "#/components/schemas/SetShaft"
+            },
+            "maxItems": 8,
+            "title": "Shafts",
+            "type": "array"
+          },
+          "trail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Trail"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "stairs or a slope a character can `@do climb` (draw the steps as pieces; walk in front of them, z in front of the steps' face); none: nothing to climb here"
           },
           "use_for": {
             "anyOf": [
@@ -1451,7 +1540,14 @@
             "type": "string"
           },
           "instagram": {
-            "$ref": "#/components/schemas/Post"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Post"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "number": {
             "title": "Number",
@@ -1462,15 +1558,20 @@
             "type": "string"
           },
           "youtube": {
-            "$ref": "#/components/schemas/Post"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Post"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "id",
           "number",
-          "title",
-          "youtube",
-          "instagram"
+          "title"
         ],
         "title": "GalleryPart",
         "type": "object"
@@ -1686,6 +1787,16 @@
             ],
             "description": "$main: the cast member's top colour; $accent: its accent colour (else the creature's); none: outline only. For a line: its colour (default ink)",
             "title": "Fill"
+          },
+          "layer": {
+            "default": "front",
+            "description": "back: behind the riders seated in the item (seat backs); front: over them (the body)",
+            "enum": [
+              "back",
+              "front"
+            ],
+            "title": "Layer",
+            "type": "string"
           },
           "pts": {
             "description": "rect: 2 corners; circle / ellipse: the centre; line: 2+ points; poly: 3+ points (closed)",
@@ -2876,6 +2987,50 @@
         "title": "PcExample",
         "type": "object"
       },
+      "PieceLabel": {
+        "additionalProperties": false,
+        "description": "text drawn on a box piece: on its front face (a sign, a screen, a door plate), or across its top when the box is\na flat decal (a floor marking). The text is scaled down to fit the face; a plate is a filled, inked backing.",
+        "properties": {
+          "color": {
+            "default": "#1c1a1a",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          },
+          "plate": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "a backing colour behind the text; none: bare lettering",
+            "title": "Plate"
+          },
+          "size": {
+            "default": 0.3,
+            "description": "text height, world units",
+            "exclusiveMinimum": 0.0,
+            "maximum": 3.0,
+            "title": "Size",
+            "type": "number"
+          },
+          "text": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "PieceLabel",
+        "type": "object"
+      },
       "Post": {
         "additionalProperties": false,
         "properties": {
@@ -3019,21 +3174,6 @@
       },
       "PropCatalog": {
         "properties": {
-          "builtin": {
-            "items": {
-              "enum": [
-                "clipboard",
-                "stopwatch",
-                "bottle",
-                "syringe",
-                "apple",
-                "medal"
-              ],
-              "type": "string"
-            },
-            "title": "Builtin",
-            "type": "array"
-          },
           "cleared": {
             "default": [],
             "items": {
@@ -3051,7 +3191,6 @@
           }
         },
         "required": [
-          "builtin",
           "custom"
         ],
         "title": "PropCatalog",
@@ -3059,7 +3198,7 @@
       },
       "PropShape": {
         "additionalProperties": false,
-        "description": "one piece of a custom prop, in hand space: the hand at (0, 0), y down, x away from the body (canvas px; the\ncard is 1024 x 1024 with the figure in the middle 512, the built-in props span about -40..110). Drawn with the same wobbly ink as the built-ins.",
+        "description": "one piece of a custom prop, in hand space: the hand at (0, 0), y down, x away from the body (canvas px; the\ncard is 1024 x 1024 with the figure in the middle 512, the starter props span about -40..110). Drawn with the same wobbly ink as the figure.",
         "properties": {
           "fill": {
             "anyOf": [
@@ -3295,6 +3434,57 @@
         "title": "SetCatalog",
         "type": "object"
       },
+      "SetLight": {
+        "additionalProperties": false,
+        "description": "a pool of light on the floor (a torch, a window, an oven glow): a soft additive disc, no light objects",
+        "properties": {
+          "at": {
+            "description": "the centre; y is ignored (the pool lies on the floor)",
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "At",
+            "type": "array"
+          },
+          "color": {
+            "default": "#ffcf7a",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          },
+          "radius": {
+            "default": 1.5,
+            "description": "world units",
+            "exclusiveMinimum": 0.0,
+            "maximum": 20.0,
+            "title": "Radius",
+            "type": "number"
+          },
+          "strength": {
+            "default": 0.5,
+            "description": "peak opacity of the glow",
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Strength",
+            "type": "number"
+          }
+        },
+        "required": [
+          "at"
+        ],
+        "title": "SetLight",
+        "type": "object"
+      },
       "SetPiece": {
         "additionalProperties": false,
         "description": "one primitive of a custom set, in world units: actors stand on y = 0, z = 0, x in -2..2; the back wall of an\nindoor set is at z -2.6. Anything across the stage (|x| < 2.2) must sit behind z -1, nothing forward of z 0.6\n(the engine checks this stage clearance when it builds the set).",
@@ -3328,6 +3518,17 @@
             "title": "Color",
             "type": "string"
           },
+          "label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PieceLabel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "text on a box: a sign, a screen readout, a floor marking"
+          },
           "outline": {
             "default": true,
             "title": "Outline",
@@ -3352,6 +3553,26 @@
             "minItems": 1,
             "title": "Size",
             "type": "array"
+          },
+          "texture": {
+            "anyOf": [
+              {
+                "enum": [
+                  "bricks",
+                  "planks",
+                  "tiles",
+                  "marble",
+                  "stone",
+                  "strata"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "a surface pattern in the piece's colour (bricks, planks, tiles, marble, stone, strata: soil layers in fixed earth colours); none: a flat marker fill",
+            "title": "Texture"
           }
         },
         "required": [
@@ -3361,6 +3582,65 @@
           "color"
         ],
         "title": "SetPiece",
+        "type": "object"
+      },
+      "SetShaft": {
+        "additionalProperties": false,
+        "description": "a slanted beam of light from a window or lamp down to the floor: a soft additive strip with a pool where it\nlands (no light objects). at is where it starts (y = the window's height); it reaches the floor.",
+        "properties": {
+          "angle": {
+            "default": 25,
+            "description": "degrees the beam leans toward +x on its way down",
+            "maximum": 60.0,
+            "minimum": -60.0,
+            "title": "Angle",
+            "type": "number"
+          },
+          "at": {
+            "description": "where the beam starts [x, y, z]; y is above the floor",
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "At",
+            "type": "array"
+          },
+          "color": {
+            "default": "#fff0c2",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          },
+          "strength": {
+            "default": 0.3,
+            "description": "peak opacity",
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Strength",
+            "type": "number"
+          },
+          "width": {
+            "default": 0.8,
+            "description": "world units at the top; it widens toward the floor",
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "at"
+        ],
+        "title": "SetShaft",
         "type": "object"
       },
       "Settings": {
@@ -4180,6 +4460,68 @@
         "title": "Top",
         "type": "object"
       },
+      "Trail": {
+        "additionalProperties": false,
+        "description": "the path a `@do <cast>: climb` follows on a set: stairs or a slope, from its foot to its top",
+        "properties": {
+          "end": {
+            "description": "[x, y, z] of the top; its y is higher than the foot's, x differs from the foot's",
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "End",
+            "type": "array"
+          },
+          "start": {
+            "description": "[x, y, z] of the foot: where a climb up starts (a climb down ends here)",
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Start",
+            "type": "array"
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "maximum": 60.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "stairs: the height rises in this many steps; none: a smooth slope",
+            "title": "Steps"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Trail",
+        "type": "object"
+      },
       "TtsLine": {
         "properties": {
           "clip": {
@@ -4261,6 +4603,17 @@
         "additionalProperties": false,
         "description": "a voice on the Kokoro TTS server (settings tts_url): its id and speaking speed",
         "properties": {
+          "fx": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VoiceFx"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "audio effect applied to the TTS clips of this voice (none: the plain Kokoro voice)"
+          },
           "id": {
             "description": "Kokoro voice id, e.g. am_michael (settings tts_voices)",
             "maxLength": 60,
@@ -4333,6 +4686,57 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VoiceFx": {
+        "additionalProperties": false,
+        "description": "post-TTS audio processing of one voice (pipeline/scribble/voicefx.py): the \"In This Town\" narration sound",
+        "properties": {
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "intensity": {
+            "default": 1.0,
+            "description": "scales pitch shift, warmth, compression and saturation; 0 leaves only the speed",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Intensity",
+            "type": "number"
+          },
+          "pitch": {
+            "default": -1.5,
+            "description": "semitones, duration unchanged",
+            "maximum": 6.0,
+            "minimum": -6.0,
+            "title": "Pitch",
+            "type": "number"
+          },
+          "preset": {
+            "const": "in_this_town",
+            "default": "in_this_town",
+            "title": "Preset",
+            "type": "string"
+          },
+          "speed": {
+            "default": 0.94,
+            "description": "tempo, pitch unchanged (on top of the TTS speed)",
+            "maximum": 1.3,
+            "minimum": 0.7,
+            "title": "Speed",
+            "type": "number"
+          },
+          "warmth": {
+            "default": 0.5,
+            "description": "lower-mid boost and a softer top, 0..1",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Warmth",
+            "type": "number"
+          }
+        },
+        "title": "VoiceFx",
         "type": "object"
       },
       "VoiceSourceBody": {
@@ -4636,44 +5040,66 @@
                   "enum": [
                     "neutral",
                     "happy",
+                    "grin",
                     "cheer",
-                    "sad",
-                    "angry",
-                    "surprised",
-                    "sleepy",
-                    "cheeky",
-                    "exhausted",
-                    "worried",
-                    "dead",
-                    "smug",
-                    "proud",
-                    "love",
-                    "excited",
-                    "relieved",
                     "laughing",
+                    "giggle",
+                    "excited",
+                    "proud",
+                    "smug",
+                    "smirk",
+                    "cool",
+                    "cheeky",
+                    "cheeky_grin",
                     "wink",
-                    "furious",
-                    "annoyed",
-                    "disgusted",
+                    "love",
+                    "smitten",
+                    "starstruck",
+                    "content",
+                    "relieved",
+                    "sad",
                     "crying",
+                    "sobbing",
+                    "heartbroken",
+                    "pleading",
+                    "pout",
+                    "worried",
+                    "nervous",
                     "scared",
-                    "embarrassed",
-                    "jealous",
+                    "terrified",
                     "guilty",
+                    "embarrassed",
+                    "shy",
+                    "surprised",
+                    "startled",
+                    "shocked",
+                    "angry",
+                    "furious",
+                    "gritted",
+                    "grumpy",
+                    "annoyed",
+                    "unimpressed",
+                    "jealous",
+                    "disgusted",
+                    "sick",
+                    "evil",
+                    "sly",
+                    "crazy",
+                    "suspicious",
                     "confused",
                     "thinking",
-                    "suspicious",
-                    "shocked",
+                    "determined",
                     "deadpan",
                     "bored",
+                    "sleepy",
+                    "exhausted",
+                    "defeated",
                     "facepalm_ready",
                     "dizzy",
                     "drunk",
                     "knocked_out",
-                    "evil",
-                    "crazy",
-                    "blank",
-                    "sick"
+                    "dead",
+                    "blank"
                   ],
                   "type": "string"
                 },
@@ -4958,7 +5384,7 @@
                 "type": "null"
               }
             ],
-            "description": "carry: the prop (built-in or library/props.json) held after pickup",
+            "description": "carry: the prop (library/props.json) held after pickup",
             "title": "Prop"
           },
           "seats": {
@@ -6490,7 +6916,7 @@
         "summary": "Delete Cast"
       },
       "put": {
-        "description": "replace one cast member (same entry shape as NewCast; the id stays); see merge_cast",
+        "description": "replace one cast member (same entry shape as NewCast); see merge_cast. A different body[\"id\"] renames the\nmember: story.md lines (`<id>: line` and @directives) and its render files follow, its approval stays.",
         "operationId": "edit_cast_api_series__slug__cast__cast_id__put",
         "parameters": [
           {
@@ -6808,6 +7234,53 @@
           }
         },
         "summary": "Approve"
+      }
+    },
+    "/api/series/{slug}/parts/{part}/background-music": {
+      "post": {
+        "description": "the \"Attach Background Music\" button: story.md's @background-music lines replaced by mood cues\n(background_music.score); the next run re-mixes the audio and re-encodes, reusing the rendered frames",
+        "operationId": "attach_background_music_api_series__slug__parts__part__background_music_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "part",
+            "required": true,
+            "schema": {
+              "title": "Part",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Attach Background Music"
       }
     },
     "/api/series/{slug}/parts/{part}/check-story": {
@@ -7929,7 +8402,7 @@
     },
     "/api/tts/preview": {
       "get": {
-        "description": "a short line in this voice (WAV), cached like any other line",
+        "description": "a short line in this voice (WAV), cached like any other line; fx: a VoiceFx as JSON, applied to it",
         "operationId": "preview_api_tts_preview_get",
         "parameters": [
           {
@@ -7958,6 +8431,16 @@
             "schema": {
               "default": "",
               "title": "Text",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fx",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Fx",
               "type": "string"
             }
           }

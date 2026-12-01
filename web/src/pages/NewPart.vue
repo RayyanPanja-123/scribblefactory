@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ArrowLeft } from 'lucide-vue-next'
+import { ArrowLeft, Sparkles } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api/client'
+import AiVoiceScripts from '../components/AiVoiceScripts.vue'
 import ErrorCard from '../components/ErrorCard.vue'
+import PageHero from '../components/PageHero.vue'
 import PartStepper from '../components/PartStepper.vue'
 import StoryPainter from '../components/StoryPainter.vue'
 import StoryTips from '../components/StoryTips.vue'
@@ -20,6 +22,8 @@ const router = useRouter()
 const { data, error, reload } = useApi(() => api.seriesDetail(props.slug))
 
 const title = ref('')
+const description = ref('')
+const aiOpen = ref(false)
 const story = ref('')
 const storyEdited = ref(false)
 const number = computed(() => (data.value?.parts.length ?? 0) + 1)
@@ -53,20 +57,35 @@ async function create() {
   <ErrorCard v-if="error" :message="error" @retry="reload" />
 
   <div v-else class="space-y-6">
-    <RouterLink :to="`/series/${slug}`" class="btn btn-secondary"><ArrowLeft :size="16" aria-hidden="true" /> {{ data?.series.title ?? slug }}</RouterLink>
+    <RouterLink :to="`/series/${slug}`" class="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"><ArrowLeft :size="16" aria-hidden="true" /> {{ data?.series.title ?? slug }}</RouterLink>
 
-    <form class="space-y-6" @submit.prevent="create">
-      <div class="raised space-y-5 p-6">
-        <h2 class="font-display text-3xl font-semibold">New part <span class="text-muted">#{{ number }}</span></h2>
-        <PartStepper :steps="steps" />
-        <label class="block text-xs font-semibold text-muted">Title
-          <input v-model="title" :placeholder="`Part ${number}`" class="inset mt-1 block w-full rounded-md px-4 py-2 text-sm text-ink outline-none focus:border-blue" />
-        </label>
-      </div>
+    <PageHero title="New part" :label="`Part ${number}${data ? ` of ${data.series.title}` : ''}`">
+      <template #actions>
+        <button class="btn btn-primary" form="new-part" :disabled="saving || !data">{{ saving ? 'Creating…' : 'Create part' }}</button>
+      </template>
+    </PageHero>
 
-      <StoryTips />
+    <form id="new-part" class="space-y-6" @submit.prevent="create">
+      <label class="block max-w-xl text-xs font-semibold text-muted">Title
+        <input v-model="title" :placeholder="`Part ${number}`" class="inset mt-1 block w-full rounded-md px-4 py-2 text-sm text-ink outline-none focus:border-blue" />
+      </label>
+      <details>
+        <summary class="colhead py-2">Draft with AI, and what follows the story</summary>
+        <div class="mt-3 max-w-xl space-y-4">
+          <PartStepper :steps="steps" />
+          <label class="block text-xs font-semibold text-muted">Description (what happens; the AI uses it)
+            <textarea v-model="description" rows="2" placeholder="Pip posts a video every day, but nobody in town comments" class="inset mt-1 block w-full rounded-md px-4 py-2 text-sm text-ink outline-none focus:border-blue" />
+          </label>
+          <button type="button" class="btn btn-secondary" :disabled="!title.trim() || !data" :title="title.trim() ? undefined : 'Give the part a title first'" @click="aiOpen = true">
+            <Sparkles :size="16" aria-hidden="true" /> Make with AI</button>
+        </div>
+      </details>
+      <AiVoiceScripts v-if="data" single :open="aiOpen" :slug="slug" :title="title.trim()" :description="description" :cast="data.series.cast" :aspect="data.series.style.aspect"
+        @close="aiOpen = false" @done="(id) => id && router.push(`/series/${slug}/${id}`)" />
+
+      <details><summary class="colhead py-2">Story tips</summary><StoryTips class="mt-3" /></details>
       <div>
-        <div class="raised min-w-0 space-y-3 p-6">
+        <div class="min-w-0 space-y-3">
           <div class="flex items-center gap-3">
             <label class="text-xs font-semibold text-muted" for="story-md">story.md</label>
             <div class="inline-flex rounded-md border border-rule p-0.5" role="group" aria-label="Story view">
@@ -85,9 +104,6 @@ async function create() {
           <p class="text-xs text-muted">
             Cast ids: <code>{{ data?.series.cast.map((c) => c.id).join(', ') || 'none yet' }}</code>. Every directive: the Help page.
           </p>
-          <div class="flex justify-end">
-            <button class="btn btn-primary" :disabled="saving || !data">{{ saving ? 'Creating…' : 'Create part' }}</button>
-          </div>
         </div>
       </div>
     </form>

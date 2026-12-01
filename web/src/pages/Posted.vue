@@ -5,6 +5,7 @@ import { api, type PartSummary, type Platform } from '../api/client'
 import Card from '../components/Card.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ErrorCard from '../components/ErrorCard.vue'
+import PageHero from '../components/PageHero.vue'
 import { refetchOn } from '../composables/live'
 import { useApi } from '../composables/useApi'
 import { shortDate } from '../composables/ui'
@@ -15,10 +16,6 @@ refetchOn(() => null, () => null, refresh)
 
 const rows = computed(() =>
   (data.value ?? []).flatMap((s) => s.parts.filter((p) => !p.missing).map((p) => ({ s: s.series, p }))))
-const counts = computed(() => ({
-  youtube: rows.value.filter((r) => r.p.posted?.youtube).length,
-  instagram: rows.value.filter((r) => r.p.posted?.instagram).length,
-}))
 const finished = (p: PartSummary) => p.stages.finish === 'done'
 const PLATFORMS: { key: Platform; name: string; icon: typeof Youtube; color: string }[] = [
   { key: 'youtube', name: 'YouTube', icon: Youtube, color: 'text-youtube' },
@@ -29,11 +26,8 @@ const PLATFORMS: { key: Platform; name: string; icon: typeof Youtube; color: str
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
   <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading posted" />
-  <div v-else class="space-y-6">
-    <div class="flex items-baseline gap-3">
-      <h2 class="font-display text-2xl font-semibold">Posted</h2>
-      <span class="text-sm text-muted">{{ counts.youtube }} on YouTube · {{ counts.instagram }} on Instagram · {{ rows.length }} parts</span>
-    </div>
+  <div v-else>
+    <PageHero title="Posted" label="Every part and where it went live" />
     <EmptyState v-if="!rows.length" :icon="Send" title="No parts yet" text="Parts show up here once a series has some." />
     <Card v-else class="overflow-hidden p-2">
       <div class="overflow-x-auto" tabindex="0" aria-label="Posted parts table. Scroll horizontally for platform links.">

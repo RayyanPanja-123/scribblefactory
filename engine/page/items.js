@@ -1,5 +1,5 @@
 // World Items drawn as cards: library objects with look "card" (pipeline schemas/library.py WorldObject). A 2D ink
-// drawing on a plane, like the car: a built-in drawer (DRAWERS) or the item's own shapes (creatures.js drawShapes).
+// drawing on a plane: a built-in drawer (DRAWERS) or the item's own shapes (creatures.js drawShapes).
 // Story items (@item: shot.items) are placed every frame by main.js and turn to face the camera; set items are built
 // into the set group by world.js and face +z. Both go through updateCard every frame.
 // Cost: each layer of a card is drawn once per (item, colours, state, layer, boil step mod BOIL_CYCLE) and kept in an
@@ -200,9 +200,13 @@ export const DRAWERS = {
   plant: { aspect: 0.7, px: 384, base: 0, main: "#3fbf7f", accent: "#ff6fb5", layers: [{ name: "body", draw: plant }] },
 };
 /** an item's own shapes (ItemShape: canvas px around the base point, like a creature's body) on a 1024 square */
-const SHAPES = { aspect: 1, px: 1024, base: 24 / 1024, main: "#8a8a8a", accent: "#3a2a1e", layers: [{ name: "shapes",
-  draw: (p, g, W, H, o) => drawShapes(p, o.shapes.filter((s) => !s.when || s.when.includes(o.state)),
-    ([x, y]) => [x + W / 2, y + H - 24], { main: o.main, accent: o.accent }, o.boil, o.seed, 0) }] };
+const shapeLayer = (name) => ({ name, draw: (p, g, W, H, o) => drawShapes(p, o.shapes.filter((s) => (s.layer ?? "front") === name && (!s.when || s.when.includes(o.state))),
+  ([x, y]) => [x + W / 2, y + H - 24], { main: o.main, accent: o.accent }, o.boil, o.seed, 0) });
+const SHAPES = { aspect: 1, px: 1024, base: 24 / 1024, main: "#8a8a8a", accent: "#3a2a1e", layers: [shapeLayer("front")] };
+/** the drawing of a card item: a built-in drawer, or its shapes (a "back" layer behind its riders and the "front" one
+ *  over them, as the pod's; one front layer when no shape is "back") */
+const drawerOf = (def) => def.draw ? DRAWERS[def.draw]
+  : (def.shapes || []).some((s) => s.layer === "back") ? { ...SHAPES, layers: [shapeLayer("back"), shapeLayer("front")] } : SHAPES;
 
 // ---- texture cache (LRU over insertion order; an entry used this frame is never evicted) ----
 const cache = new Map();
@@ -253,7 +257,7 @@ export function itemStats(reset = false) {
  *  def, drawer, key, ph, y }. opts: color / accent ($main / $accent; none: the drawing's own), tag + seed (the
  *  animation phase), layer (none: the item's). */
 export function itemCard(def, { color = null, accent = null, tag = "", seed = 0, layer = def.layer || "mid" } = {}) {
-  const D = def.draw ? DRAWERS[def.draw] : SHAPES;
+  const D = drawerOf(def);
   if (!D) throw new Error(`unknown item drawing "${def.draw}" (known: ${Object.keys(DRAWERS).join(", ")})`);
   const h = def.size || 1, w = h * D.aspect, H = D.px, W = Math.round(H * D.aspect);
   const geo = new THREE.PlaneGeometry(w, h).translate(0, h / 2 - D.base * h, 0);
@@ -313,7 +317,7 @@ const previews = new Map(); // dashboard preview layers (previewItem), cleared w
 /** dashboard preview (web ItemPreview.vue), not a render path: item def drawn centred in 2D canvas `out` at time t
  *  with its animation, the same drawers and boil as a render. Throws for an unknown drawing. */
 export function previewItem(out, def, { t = 0, state = null, color = null, accent = null } = {}) {
-  const D = def.draw ? DRAWERS[def.draw] : SHAPES;
+  const D = drawerOf(def);
   if (!D) throw new Error(`unknown item drawing "${def.draw}" (known: ${Object.keys(DRAWERS).join(", ")})`);
   const H = D.px, W = Math.round(H * D.aspect), st = state ?? def.states?.[0] ?? null;
   const b = Math.floor((t * 30) / BOIL_FRAMES) % BOIL_CYCLE, A = animAt(def.anims, st, t, 0);

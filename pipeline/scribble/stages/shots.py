@@ -1,8 +1,8 @@
 """shots: story.md directives + phrases.json + series cast -> story.json. Rule-based and seeded, no AI.
 
 Each phrase gets a shot starting at its first word (pauses stay with the earlier shot); shots over
-MAX_SHOT_FRAMES split into equal parts. Directive state (@set, @cast, @dogs, @car, @do, !!) is read at a phrase's first
-word. @do overrides the named actors (and the car) for every shot of the one line after it.
+MAX_SHOT_FRAMES (45: a cut at least every 1.5 s) split into near-equal parts cut on words (beat_cuts). Directive state (@set, @cast, @dogs, @do, !!) is read at a phrase's first
+word. @do overrides the named actors for every shot of the one line after it.
 The output must pass the validator, otherwise nothing is written.
 """
 
@@ -16,15 +16,15 @@ from typing import NamedTuple
 from ..io import (LIBRARY_FILES, atomic_write_json, library_of, load_part, load_series, cast_body_problems, creature_bodies, creature_halves, creature_wardrobe, custom_actions,
                   custom_moves,
                   outdoor_sets,
-                  prop_kinds, set_kinds, set_weather, wardrobe_slots,
+                  prop_kinds, set_kinds, set_trails, set_weather, wardrobe_slots,
                   unknown_cast_props, world_object_kinds)
 from ..schemas import (Speech, ITEM_ACTIONS, ITEM_ASPECT, FRAME_SIZE, BUILTIN_CREATURES, BUILTIN_SETS, BUILTIN_WARDROBE, HAND_RIGS, Prop, Top, Headwear, Legwear,
                        actions_with, Actor, FaceChange, Animal, Camera, Cue, EndCard, Extra, PhrasesModel, SeriesModel,
-                       ItemSwitch, Shot, ShotItem, StoryModel, Strike, Travel, Vehicle)
-from ..validate import (CAR_SPEED, CROWD_Z, DOG_RUN_SPEED, MAX_SHOT_FRAMES, MOODS, OUTDOOR_SETS, SPEEDS,
+                       ItemSwitch, Shot, ShotItem, StoryModel, Strike, Travel)
+from ..validate import (CROWD_Z, DOG_RUN_SPEED, MAX_SHOT_FRAMES, MOODS, OUTDOOR_SETS, RUN_SPEED, SPEEDS,
                         custom_speeds, end_frame, validate)
-from .prep import (BUILTIN_PROPS, DO_CAR, ITEM_MOVES, item_state_ok, parse_item, parse_cam, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, speakers,
-                   parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride, RIDE_ACTIONS)
+from .prep import (ITEM_MOVES, item_state_ok, parse_item, parse_cam, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, speakers,
+                   parse_chase, chase, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride, RIDE_ACTIONS)
 from .. import background_music
 from .runner import StageError
 from .validate import load_model
@@ -40,6 +40,8 @@ ANGLES = ["wide", "medium", "close", "low", "high", "over_shoulder"]
 ESTABLISHING = "wide"      # first shot of the part and after each set change; if the previous shot was already
                            # wide, the first other angle in ANGLES (no-repeat wins)
 MOVES = ["push_in", "pull_out", "truck_left", "truck_right", "crane_up", "crane_down"]
+ORBIT_ANGLES = ("medium", "close", "low")  # framed on the subject: the planner turns their truck moves into orbits
+WALK_MIN, WALK_MAX = SPEEDS["walk"]; RUN_MAX = SPEEDS["run"][1]  # @do climb: the walk / run speed the validator allows
 SPEED = (0.15, 0.35)
 TWIST_ROLL = (6.0, 10.0)   # degrees, sign seeded
 FAST_SPEED = 0.8           # @cam fast: over the engine's fast push (style.js camera.life.punch.fastSpeed, 0.7)
@@ -50,12 +52,17 @@ MIN_SPEED = {a: SPEEDS[a][0] for a in MOVE_SPEED}  # shortened moves never go sl
 NEEDS_HANDS = actions_with("hands")  # creatures without hands can still be carried or supported
 GROUP_SPEED = {"carry": 0.9, "support": 0.8}  # @do carry / support: the group walks toward the stage centre
 HOLD_GAP = 0.42            # carry / support: a holder stands this far (x) beside the held actor (engine actions.js)
+BEAT_SNAP, MIN_PIECE = 8, 12  # a split phrase's cut moves at most this many frames onto a word; no piece shorter
 MIN_GAP = 0.8              # actors at least this far apart in x at the start and end of every shot
 HUMAN_HALF = MIN_GAP / 2   # half a stickman's width: two of them MIN_GAP apart touch; wider bodies keep their half
 MAX_ON_STAGE = round((BOUNDS[1] - BOUNDS[0]) / MIN_GAP) + 1  # 6: that many fit side by side MIN_GAP apart
 # A crowded scene (more @cast than MAX_ON_STAGE) gets a second row: whoever the scene features (named in its lines
 # or in an @do) stands in front, the rest stand behind in the gaps between them, idle, smaller by perspective.
 BACK_Z = -0.9              # just inside the stage clearance line (set props sit behind z -1.0)
+# Depth: three or more on stage never stand in one line. Each takes a lane by @cast order (front, mid, back, mid, front...),
+# fixed for the scene, so groups read as a 3D arrangement (perspective shrinks the back lane). Two stay level to talk.
+DEPTH_LANES = (0.0, BACK_Z / 2, BACK_Z, BACK_Z / 2)
+DEPTH_MIN_CAST = 3
 MAX_CAST = 2 * MAX_ON_STAGE  # front row + back row
 TRAVEL_Z = 0.3             # travel shots: each actor seeded in z -0.3..0.3 so a pack reads as a group
 # dogs (@dogs N): ids dog1..dogN; colours from a seeded order of the variants, unique until all are used
@@ -65,17 +72,12 @@ DOG_GAP = 0.6              # travel: a dog never gets closer than this to the re
 DOG_STEP = 0.35            # x stagger between dogs on one stage edge
 CHASE_STEP = 0.5           # travel: x spacing between neighbouring dogs in a chase pack (min) ...
 CHASE_JITTER = 0.05        # ... plus up to this, seeded
+CHASE_GAP = 1.4            # @chase, travel: the chaser runs this far (x) behind the rearmost target ...
+CHASE_CLOSE = (0.15, 0.35)  # ... gaining on them at this rate (units/s on top of the scroll; seeded) ...
+CHASE_MARGIN = 0.1         # ... and never closer than MIN_GAP + this
 DOG_Z = 0.45               # travel: dogs alternate z bands 0.1..0.45 / -0.45..-0.1
 DOG_CLOSE = (0.15, 0.35)   # travel: units/s the pack gains on the actors (on top of the scroll), one rate per shot
-# car (@car arrive | ride | leave | off): one car "car1", colour seeded per part
-CAR_MODES = ("arrive", "ride", "leave", "off")
-CAR_VARIANTS = ["red", "green", "navy", "yellow"]
-CAR_SEATS = 3              # riders per car
-CAR_HALF = 1.4             # half the car's length (world units), for spacing
-CAR_BESIDE = 1.9           # arrive: car centre stops this far (x) from the subject, on the subject's outer side
-CAR_Z = -0.6               # arrive / leave: the car stays a little behind the actors' line
-CAR_RUN_D = 5.0            # arrive / leave: distance driven (from / to off-screen), shortened for short shots
-CAR_TRAVEL_SPEED = 4.0     # ride: travel-shot scroll speed (units/s)
+DRIVE_TRAVEL_SPEED = 4.0     # @do <item>: drive with riders inside: travel-shot scroll speed (units/s)
 # extras (@crowd <mood> [N], named teams, and crowd wardrobe/props; all reset on a set change unless repeated)
 CROWD_DEFAULT, CROWD_MAX = 8, 12
 CROWD_W = 2.8              # crowd spread across x -2.8..2.8
@@ -137,11 +139,25 @@ EXPRESSIONS = {
     **dict.fromkeys(["worried", "nervous", "scared", "afraid", "terrified", "panicked", "trembled"], "worried"),
     **dict.fromkeys(["sleepy", "tired", "yawned", "yawns", "asleep", "nap", "napped", "slept", "dizzy", "exhaustion",
                      "exhausted"], "sleepy"),
+    # the richer faces (only words no older group claims): the picture shows the exact feeling
+    **dict.fromkeys(["smirked", "smirks", "sneered", "snickered"], "smirk"),
+    **dict.fromkeys(["giggling", "chuckled", "chuckles", "snickering"], "giggle"),
+    **dict.fromkeys(["swooned", "blushed", "adored", "adoring"], "smitten"),
+    **dict.fromkeys(["blushing", "shyly", "bashful", "timid", "timidly"], "shy"),
+    **dict.fromkeys(["sulked", "sulking", "pouted", "pouting"], "pout"),
+    **dict.fromkeys(["begged", "begs", "pleaded", "pleads", "begging"], "pleading"),
+    **dict.fromkeys(["sweating", "sweated", "nervously", "gulped", "fidgeted"], "nervous"),
+    **dict.fromkeys(["horrified", "petrified", "horror", "dread"], "terrified"),
+    **dict.fromkeys(["startled", "flinched"], "startled"),
+    **dict.fromkeys(["heartbroken", "devastated", "mourned", "mourning"], "heartbroken"),
+    **dict.fromkeys(["grumpily", "grouchy", "grumpy", "sulky"], "grumpy"),
+    **dict.fromkeys(["unimpressed", "unfazed"], "unimpressed"),
+    **dict.fromkeys(["defeated", "slumped", "surrendered"], "defeated"),
 }
 DIRECTIONS = {"left": -1, "right": 1}
 # an @do action that is an emotion sets the face when the line names no mood (a "neutral" face shows the cast's
 # default_expression, e.g. a cheeky smirk on someone stomping in rage)
-ACTION_FACE = {"angry": "angry", "gasp": "surprised", "react": "surprised", "cheer": "happy"}
+ACTION_FACE = {"angry": "angry", "gasp": "surprised", "react": "surprised", "cheer": "happy", "don": "smug"}
 
 
 # a walk word moves the line's subject only when the phrase names it or points back at it with one of these
@@ -162,7 +178,6 @@ class Tag(NamedTuple):
     cast: tuple
     twist: bool  # a twist starts here
     dogs: int
-    car: str
     do: "tuple | None"
     crowd: dict
     crowd_wardrobe: dict
@@ -179,9 +194,10 @@ class Tag(NamedTuple):
     items: dict = {}  # @item: {tag: prep.ItemOp (op "place", state updated by "@item <tag>: state <s>")}, per set
     mood: "str | None" = None  # @mood: from the directive until the next @mood or @set
     line: int = 0  # the story.md line the word is on
+    chases: dict = {}  # @chase: {creature cast id: its target cast ids}, kept across @set changes until "@chase <c>: none"
 
 
-def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=BUILTIN_PROPS, looks_of=None, actions=(),
+def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), looks_of=None, actions=(),
               weather_of=None, wardrobe=None, creatures=None, handless=None, objects=None):
     """Return (words, [Tag]) from
     story.md, words as prep's script has them. do: (story.md line, @do clauses) for the words of the line after an
@@ -193,11 +209,11 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=BUILT
     handless: cast id -> "a <rig>" for creatures without hands (they cannot @hold). items: @item, reset by a set
     change; objects: World Item id -> WorldObject (io.world_object_kinds; None: not checked)."""
     text, directives = mark_directives(md)
-    set_, cast, twist_next, dogs, car, do = DEFAULT_SET, tuple(default_cast), False, 0, "off", None
+    set_, cast, twist_next, dogs, do = DEFAULT_SET, tuple(default_cast), False, 0, None
     bg_music = None
     crowd, crowd_wardrobe, runners, looks, strike, face = {}, {}, 0, {}, None, None
     holds, rides, shake_next, cam, items = {}, {}, False, None, {}
-    mood = None
+    chases, mood = {}, None
     weather_of = weather_of or {}
     weather = weather_of.get(set_)
     looks_of = looks_of if looks_of is not None else {c: [] for c in cast_ids}
@@ -206,11 +222,11 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=BUILT
         m = MARKER_RE.match(tok)
         if not m:
             words.append(tok)
-            tags.append(Tag(set=set_, cast=cast, twist=twist_next, dogs=dogs, car=car, do=do,
+            tags.append(Tag(set=set_, cast=cast, twist=twist_next, dogs=dogs, do=do,
                             crowd={k: dict(v) for k, v in crowd.items()},
                             crowd_wardrobe={k: dict(v) for k, v in crowd_wardrobe.items()}, runners=runners,
                             looks=dict(looks), holds={k: dict(v) for k, v in holds.items()}, weather=weather, strike=strike, face=face, bg_music=bg_music,
-                            rides=dict(rides), shake=shake_next, cam=cam, items=dict(items), mood=mood))
+                            rides=dict(rides), shake=shake_next, cam=cam, items=dict(items), mood=mood, chases=dict(chases)))
             twist_next, strike, shake_next = False, None, False
         elif m[1] == "!":
             twist_next = True
@@ -249,14 +265,18 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=BUILT
                 cast = tuple(ids)
             elif name == "dogs" and arg.isdigit() and int(arg) <= MAX_DOGS:
                 dogs = int(arg)
-            elif name == "car" and arg in CAR_MODES:
-                car = arg
+            elif name == "car":
+                raise StageError(f"story.md line {line}: @car is gone: a car is a World Item now (@item ride: car stage, then @do <cast>: enter ride, and @do ride: drive left to drive them away; @do <cast>: exit ride gets out)")
             elif name == "fx" and arg in FX_MODES:
                 shake_next = arg == "shake"  # caption effect (finish); a shake also shakes the camera (engine)
             elif name == "fx" and arg.split()[:1] == [FX_LIGHTNING]:
                 strike = (line, parse_lightning(arg, line, cast_ids, props))
             elif name == "do":
                 new = tuple(parse_do(arg, line, cast_ids, props, actions))
+                for c in new:
+                    if c.action == "don" and wardrobe is not None and wardrobe.get(c.prop) not in ("headwear", "back"):
+                        raise StageError(f"story.md line {line}: @do: don {c.prop!r} is not a headwear or back wardrobe item "
+                                         f"(add it on the Wardrobe page)")
                 if do is not None:  # another @do before the same narration line: both apply (different targets)
                     seen = {w for c in do[1] for w in c.who}
                     if dup := next((w for c in new for w in c.who if w in seen), None):
@@ -315,11 +335,13 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=BUILT
                     holds[w] = {**holds.get(w, {}), **dict.fromkeys(["left", "right"] if hand == "both" else [hand], kind)}
             elif name == "ride":  # lasts until "none" or the part's end; a @set keeps it (the horse goes along)
                 rides = ride(rides, *parse_ride(arg, line, cast_ids, creatures), line)
+            elif name == "chase":  # lasts until "none" or the part's end; a @set keeps it
+                chases = chase(chases, *parse_chase(arg, line, cast_ids, creatures))
             else:
                 raise StageError(f"story.md line {line}: bad directive @{d.strip()} (use @set <name>, @cast a, b, "
-                                 f"@dogs 0-{MAX_DOGS}, @car {' | '.join(CAR_MODES)}, @fx {' | '.join(FX_MODES)} | lightning [target], "
+                                 f"@dogs 0-{MAX_DOGS}, @fx {' | '.join(FX_MODES)} | lightning [target], "
                                  f"@weather <type> [intensity], @mood <tense|dark|flashback|bright|off>, "
-                                 f"@do <cast>: <action>, @cam <angle> [move] [fast] [shake] [dutch <deg>], @look <cast>: <look>, @hold <cast>: <prop> [hand], @ride <cast>: <creature>, @face <cast>: <expression>, @sfx <id>, "
+                                 f"@do <cast>: <action>, @cam <angle> [move] [fast] [shake] [dutch <deg>], @look <cast>: <look>, @hold <cast>: <prop> [hand], @ride <cast>: <creature>, @chase <creature>: <cast>[, <cast>] | none, @face <cast>: <expression>, @sfx <id>, "
                                  f"@crowd <mood> [N] | <group> <mood> [N] | off, @crowd-look <group>: <wardrobe ids>, "
                                  f"@crowd-weapon <group>: <prop>, @item <tag>: <item> | state <s> | remove, or @runners 0-{MAX_RUNNERS})")
     return words, tags
@@ -452,6 +474,11 @@ def spread(cast) -> dict[str, float]:
     n = len(cast)
     gap = max(2 * STAGE_X / (n - 1), MIN_GAP) if n > 1 else 0
     return {cid: round((i - (n - 1) / 2) * gap, 3) for i, cid in enumerate(cast)}
+
+
+def depth_lanes(cast) -> dict[str, float]:
+    """z per cast member for a scene's front row: DEPTH_LANES cycled in @cast order; all 0 below DEPTH_MIN_CAST"""
+    return {c: (DEPTH_LANES[i % len(DEPTH_LANES)] if len(cast) >= DEPTH_MIN_CAST else 0.0) for i, c in enumerate(cast)}
 
 
 def split_rows(cast: tuple, featured: set) -> tuple[tuple, tuple]:
@@ -628,10 +655,30 @@ def _group_move(xs: list[float], role: str, seconds: float) -> float:
     return 0.0
 
 
-def _apply_do(clauses, line, cast, pos, actors, vehicles, seconds, fallen, handless=None, actions=None,
-              halves=None, dirs=None) -> list[Actor]:
-    """@do for one shot: the named actors get the given action (others keep the planner's choice); "car: broken"
-    stops the car on stage. pos is updated to where everyone ends. fallen: (line, cast id) already collapsed or
+def _climb(c, cid, line, trail, seconds, old, pos, elev, bad) -> Actor:
+    """@do <cast>: climb [up | down]: a walk (or run) along the set's trail, the card rising with it. The actor starts
+    at the trail's foot (down: its top) and ends at the other end, where it stays (elev) until the set changes."""
+    if trail is None:
+        bad("climb needs a set with a trail (stairs or a slope: the set's `trail`; add it on the Sets page)")
+    a, b = (trail.end, trail.start) if c.prop == "down" else (trail.start, trail.end)
+    run = math.dist((a[0], a[2]), (b[0], b[2])) / seconds  # the validator's speed: across the ground, not up
+    if run < WALK_MIN:
+        bad(f"climb: {cid} would take {1 / max(run, 1e-6):.1f} s per unit, too slow for this {seconds:.1f} s shot "
+            f"(the trail is too short for a line this long: lengthen the trail or use a shorter line)")
+    if run > RUN_MAX:
+        bad(f"climb: the trail is too long for a {seconds:.1f} s shot ({run:.1f} units/s, the fastest run is {RUN_MAX}): "
+            f"shorten the trail or use a longer line")
+    dx = b[0] - a[0]
+    pos[cid] = round(b[0], 3)
+    elev[cid] = (round(b[2], 3), round(b[1], 3))
+    return Actor(cast_id=cid, action="walk" if run <= WALK_MAX else "run", start_pos=(round(a[0], 3), round(a[2], 3)),
+                 end_pos=(round(b[0], 3), round(b[2], 3)), facing="camera" if abs(dx) < 0.05 else ("left" if dx < 0 else "right"),
+                 expression=old.expression, start_y=round(a[1], 3), end_y=round(b[1], 3), steps=trail.steps)
+
+
+def _apply_do(clauses, line, cast, pos, actors, seconds, fallen, handless=None, actions=None,
+              halves=None, dirs=None, trail=None, elev=None) -> list[Actor]:
+    """@do for one shot: the named actors get the given action (others keep the planner's choice). pos is updated to where everyone ends. fallen: (line, cast id) already collapsed or
     gave on this line: a collapse or a give happens once, in the line's first shot; later shots lie / carry on.
     handless: cast id -> "a <rig>" for creatures without hands (no give, receive, carry or support).
     actions: the library's custom actions by id (side ones turn to face a side, moving ones cross like a walk)."""
@@ -641,12 +688,6 @@ def _apply_do(clauses, line, cast, pos, actors, vehicles, seconds, fallen, handl
     by = {a.cast_id: a for a in actors}
     named = {w for c in clauses for w in c.who}
     for c in clauses:
-        if c.who == (DO_CAR,):
-            if not vehicles:
-                bad("car: broken, but there is no car on stage here (bring one with @car arrive)")
-            for v in vehicles:
-                v.action, v.start_pos, v.end_pos = "broken", v.end_pos or v.start_pos, None  # stops where it stands
-            continue
         on_item = c.action in ITEM_ACTIONS  # its target is an @item tag (ItemStage checks it)
         for w in c.who + ((c.target,) if c.target and not on_item else ()):
             if w not in by:
@@ -661,8 +702,6 @@ def _apply_do(clauses, line, cast, pos, actors, vehicles, seconds, fallen, handl
         pos[cid] = by[cid].start_pos[0]
     face = lambda d: "left" if d < 0 else "right"
     for c in clauses:
-        if c.who == (DO_CAR,):
-            continue
         if c.action == "give":
             g, t = c.who[0], c.target
             if (line, g) in fallen:  # handed over in the line's first shot; the receiver keeps it (engine propsByShot)
@@ -673,6 +712,12 @@ def _apply_do(clauses, line, cast, pos, actors, vehicles, seconds, fallen, handl
                           expression=by[g].expression)
             by[t] = Actor(cast_id=t, action="receive", target=g, start_pos=(pos[t], 0.0), facing=face(-dg),
                           expression=by[t].expression)
+        elif c.action == "climb":
+            for cid in c.who:
+                if (line, cid) in fallen:  # climbed in the line's first shot; later shots stand where it ended
+                    continue
+                fallen.add((line, cid))
+                by[cid] = _climb(c, cid, line, trail, seconds, by[cid], pos, elev, bad)
         elif c.action in GROUP_SPEED:
             held, holders = c.target, list(c.who)
             mid = pos[held]
@@ -697,7 +742,7 @@ def _apply_do(clauses, line, cast, pos, actors, vehicles, seconds, fallen, handl
                 toward = (1 if pos[c.target] >= x else -1) if c.target and c.action not in ITEM_ACTIONS else 0  # a custom action's target
                 if c.action in MOVE_SPEED or (custom and custom.move):
                     key = ("do", line, cid) if dirs is not None else None
-                    d = toward or (dirs[key] if key in (dirs or {}) else 1 if x <= 0 else -1)
+                    d = toward or {"left": -1, "right": 1}.get(c.prop) or (dirs[key] if key in (dirs or {}) else 1 if x <= 0 else -1)
                     speeds = (abs(custom.move), *custom_speeds(custom.move)) if custom else None
                     hw = halves or {}
                     move = fit_move(x, d, c.action, seconds, [(pos[o], hw.get(o, HUMAN_HALF)) for o in cast if o != cid],
@@ -725,11 +770,62 @@ def _apply_do(clauses, line, cast, pos, actors, vehicles, seconds, fallen, handl
                 if action == "collapse":
                     action = "lie" if (line, cid) in fallen else action
                     fallen.add((line, cid))
+                if action == "don":  # put on once, in the line's first shot; later shots just stand with it on (plan keeps it)
+                    action = "idle" if (line, cid) in fallen else action
+                    fallen.add((line, cid))
                 by[cid] = Actor(cast_id=cid, action=action, start_pos=(x, 0.0), facing=facing,
                                 expression=old.expression if old.expression != "neutral"
                                 else ACTION_FACE.get(action, "neutral"),  # a mood word in the line wins
-                                prop=c.prop if action == "eat" else None, item=c.target if action in ITEM_ACTIONS else None)
+                                prop=c.prop if action == "eat" else None, wear=c.prop if c.action == "don" else None, item=c.target if action in ITEM_ACTIONS else None)
     return [by[a.cast_id] for a in actors]
+
+
+def _chasers(actors, chases, spacers, named, pos, way, travel_speed, seconds, halves, seed, sid) -> list[Actor]:
+    """@chase: each creature on stage (not named in this line's @do) runs after its targets that are on stage.
+    Travel shot (way +1 / -1): it runs CHASE_GAP behind the rearmost target and gains on them at a seeded rate, as
+    long as its legs can cover the gain (run speed); else it keeps the pack's pace. Otherwise it runs toward the nearest
+    target and stops MIN_GAP short of anything in its way; too close to run: it stands there facing the target."""
+    by = {a.cast_id: a for a in actors}
+    for c, targets in chases.items():
+        a = by.get(c)
+        tx = [by[t].start_pos[0] for t in targets if t in by and t != c]
+        if a is None or c in named or c not in spacers or not tx:
+            continue
+        h, z = halves.get(c, HUMAN_HALF), a.start_pos[1]
+        others = [(pos[o], halves.get(o, HUMAN_HALF)) for o in spacers if o != c and o in pos]
+        if way:
+            rear = min(tx) if way > 0 else max(tx)
+            try:
+                x0 = place(round(rear - way * CHASE_GAP, 3), others, h)  # the stage edge may cut the gap short
+            except StageError:
+                continue
+            gap = (rear - x0) * way  # how far behind the rearmost target it starts
+            if gap < MIN_GAP + CHASE_MARGIN:  # no room behind them: it runs as it was planned
+                continue
+            need = max(0.0, RUN_SPEED[0] - travel_speed + 0.01)  # the gain that makes its legs a run
+            room = (gap - MIN_GAP - CHASE_MARGIN) / seconds  # the most it may gain without touching the rearmost
+            rate = max(random.Random(f"{seed}:chase:{c}:{sid}").uniform(*CHASE_CLOSE), need)
+            run = need <= room
+            end = round(x0 + way * min(rate, room) * seconds, 3) if run else x0
+            if not _free(end, others, h):
+                end = x0
+            a.action, a.start_pos, a.end_pos = ("run" if run else a.action), (x0, z), (end, z)
+        else:
+            if a.end_pos is not None:
+                continue
+            x = a.start_pos[0]
+            tgt = min(tx, key=lambda t: abs(t - x))
+            d = 1 if tgt > x else -1
+            dist = min(MOVE_SPEED["run"] * seconds, abs(tgt - x))
+            while dist > 0 and not _free(round(x + d * dist, 3), others, h):
+                dist = round(dist - 0.05, 3)
+            a.facing = "right" if d > 0 else "left"
+            if dist / seconds >= MIN_SPEED["run"]:
+                a.action, a.end_pos, end = "run", (round(x + d * dist, 3), z), round(x + d * dist, 3)
+            else:
+                a.action, end = "idle", x
+        pos[c] = end
+    return actors
 
 
 def _seat_riders(actors, rides, pos, subject=None, action=None) -> list[Actor]:
@@ -766,12 +862,8 @@ def dog_variant(seed: int, dog_id: str) -> str:
     return order[(int(dog_id.removeprefix("dog")) - 1) % len(order)]
 
 
-def car_variant(seed: int, car_id: str) -> str:
-    return random.Random(f"{seed}:car:{car_id}").choice(CAR_VARIANTS)
-
-
 def _dogs(n, xs, way, s0, s1, seed, sid, travel_speed=None):
-    """(animals, bark cue or None) for a shot with n dogs. xs: x of everything on stage (actors, car ends).
+    """(animals, bark cue or None) for a shot with n dogs. xs: x of everything on stage.
     Travel (way +1 right / -1 left): the pack runs behind (the side they run away from), CHASE_STEP+ apart in x and
     in alternating z bands, closing in together at one seeded rate and ending >= DOG_GAP behind the rearmost x.
     Otherwise: dogs idle or bark at the stage edges, alternating sides, outside every actor's path; one bark cue."""
@@ -806,34 +898,21 @@ def _dogs(n, xs, way, s0, s1, seed, sid, travel_speed=None):
     return out, Cue(frame=s0 + R.randrange(max(1, (s1 - s0) * 2 // 3)), kind="bark") if out else None
 
 
-def car_dist(seconds: float) -> float:
-    """arrive / leave distance: CAR_RUN_D, shortened so the peak speed (2x average) stays under CAR_SPEED's top"""
-    return round(min(CAR_RUN_D, (CAR_SPEED[1] - 0.5) / 2 * seconds), 3)
+def beat_cuts(a: int, b: int, beats: list[int]) -> list[int]:
+    """frames a..b as cut points, every piece <= MAX_SHOT_FRAMES: equal pieces, each cut moved onto the nearest word
+    start (a beat) within BEAT_SNAP frames when every piece still fits and none gets shorter than MIN_PIECE"""
+    parts = math.ceil((b - a) / MAX_SHOT_FRAMES)
+    cuts = [a + (b - a) * k // parts for k in range(parts + 1)]
+    for k in range(1, parts):
+        near = min((f for f in beats if cuts[k - 1] + MIN_PIECE <= f <= cuts[k + 1] - MIN_PIECE), key=lambda f: abs(f - cuts[k]), default=None)
+        if near is not None and abs(near - cuts[k]) <= BEAT_SNAP and near - cuts[k - 1] <= MAX_SHOT_FRAMES and cuts[k + 1] - near <= MAX_SHOT_FRAMES:
+            cuts[k] = near
+    return cuts
 
 
-def _car_move(mode, park, actors, subject, seconds, seed) -> Vehicle:
-    """arrive: from off-screen to a stop beside the subject (outer side); parked (idle) once arrived.
-    leave: from where it is parked (else beside the subject) off-screen the way it faces (else outward)."""
-    subj = next(a for a in actors if a.cast_id == subject)
-    sx = (subj.end_pos or subj.start_pos)[0]
-    side = -1 if sx < 0 else 1
-    d = car_dist(seconds)
-    car = dict(id="car1", kind="car", variant=car_variant(seed, "car1"))
-    if mode == "arrive" and park:
-        return Vehicle(**car, action="idle", start_pos=(park[0], CAR_Z), facing=park[1])
-    if mode == "arrive":
-        stop = round(sx + side * CAR_BESIDE, 3)
-        return Vehicle(**car, action="arrive", start_pos=(round(stop + side * d, 3), CAR_Z), end_pos=(stop, CAR_Z),
-                       facing="left" if side > 0 else "right")
-    x0, facing = park or (round(sx + side * CAR_BESIDE, 3), "right" if side > 0 else "left")
-    way = 1 if facing == "right" else -1
-    return Vehicle(**car, action="leave", start_pos=(x0, CAR_Z), end_pos=(round(x0 + way * d, 3), CAR_Z),
-                   facing=facing)
-
-
-def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, props=BUILTIN_PROPS,
+def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, props=(),
          outdoor=OUTDOOR_SETS, bodies=BUILTIN_CREATURES, actions=(), weather_of=None, wardrobe=None,
-         widths=None, objects=None, notes=None) -> StoryModel:
+         widths=None, objects=None, notes=None, trails=None) -> StoryModel:
     """bodies: creature id -> (rig, has a stump), io.creature_bodies (built-ins + library/creatures.json).
     actions: the library's custom actions (io.custom_actions), which @do may ask for. weather_of: custom set id ->
     its default_weather (io.set_weather). widths: creature id -> half width in world units (io.creature_halves; none:
@@ -899,37 +978,34 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
     said, prev_sp, prev_group, prev_line = speakers(md), None, False, None  # cast lines ("kai: line"): their speaker talks, a narrator line nobody
     back_pos: dict[str, float] = {}  # back row of the current scene (a scene's first shot places it)
     scene_key = None
-    car_mode, car_left, park = "off", False, None  # park: (x, facing) where an arrived car stands
     prev_cast, travel_run = (), None  # travel_run: first shot id of the current run of travel shots on one set
     pos: dict[str, float] = {}  # where each actor stands now; reset on a set change
     prev_rides: dict[str, str] = {}  # @ride pairs on stage in the last shot's phrase
+    elev: dict = {}      # cast id -> (z, y) where a @do climb left it: it stands there until the set changes
+    below: set = set()   # cast on stage before the first climb of the scene
+    elev_new: dict = {}  # climbs planned in the shot being built: they start from the trail, not from elev
+    donned: dict = {}  # cast id -> (wardrobe item it put on (@do don), its @look then): worn from then on while the look holds
     fallen: set = set()  # (@do line, cast id) that already collapsed
     stage = ItemStage(objects)  # @item cards: where they stand, who holds or sits in them; reset by a set change
     walk_dir: dict = {}  # (story.md line, cast id) -> the way a walk on that line goes: its shots never turn back
     walk_note: set = set()  # story.md lines already noted for a keyword walk
     for i, p in enumerate(phrases.phrases):
         t = tags[p.word_start]
-        set_, cast, dogs, mode, do, crowd, crowd_wardrobe, runners, looks, holds, weather, face = (
-            t.set, t.cast, t.dogs, t.car, t.do, t.crowd, t.crowd_wardrobe, t.runners, t.looks, t.holds, t.weather, t.face)
+        set_, cast, dogs, do, crowd, crowd_wardrobe, runners, looks, holds, weather, face = (
+            t.set, t.cast, t.dogs, t.do, t.crowd, t.crowd_wardrobe, t.runners, t.looks, t.holds, t.weather, t.face)
         if (set_, cast) != scene_key:
             scene_key, back_pos = (set_, cast), {}
         cast, back = rows[i]  # from here on, cast is the front row
         if set_ != prev_set:
-            pos, park = {}, None
+            pos = {}
+            elev.clear()
             stage.reset()
         moves = [c for c in do[1] if c.action in ITEM_MOVES] if do else []
         if moves:  # item paths are the items' own; the cast's @do is what is left of the line
             rest = tuple(c for c in do[1] if c.action not in ITEM_MOVES)
             do = (do[0], rest) if rest else None
-        if mode != car_mode:
-            car_mode, car_left = mode, False
-            if mode == "arrive":
-                park = None
-        if mode == "ride" and len(cast) > CAR_SEATS:
-            raise StageError(f"@car ride: {len(cast)} riders in @cast, the car seats {CAR_SEATS}")
-        # @ride: a rider whose mount is on stage with it is part of the mount's spot (one wider actor); in the car
-        # (@car ride) everyone is seated instead
-        rides = {r: m for r, m in t.rides.items() if r in cast and m in cast} if mode != "ride" else {}
+        # @ride: a rider whose mount is on stage with it is part of the mount's spot (one wider actor)
+        rides = {r: m for r, m in t.rides.items() if r in cast and m in cast}
         inside = stage.riders_on(t.items, cast)  # cast inside an item (enter): seated there, not spaced on stage
         sitters = stage.sitters_on(t.items, cast)  # cast sitting on an item from an earlier line: likewise
         spacers = tuple(c for c in cast if c not in rides and c not in inside and c not in sitters)
@@ -940,7 +1016,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
             # a rider who just got off steps down last, beside its mount (the mount keeps its spot)
             off = {r for r, m in prev_rides.items() if r not in rides and r in pos}
             for cid in sorted(spacers, key=lambda c: (c in off, c not in prev_cast or c not in pos)):
-                if cid in off or cid not in pos or cid not in prev_cast or not _free(pos[cid], placed, halves[cid]):
+                if cid in off or cid not in pos or cid not in prev_cast or (cid not in elev and not _free(pos[cid], placed, halves[cid])):
                     pos[cid] = place(pos[cid] if cid in off else home[cid], placed, halves[cid])
                 placed.append((pos[cid], halves[cid]))
         except StageError:  # where earlier moves left people splits the free room into gaps too small for a
@@ -969,13 +1045,20 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
             puncts[p.word_start] if p.word_start < len(puncts) else None) or "neutral"
         mood = mood or (expression if expression != "neutral" else None)  # _actors gives the subject this face
         a, b = starts[i], ends[i]
-        parts = math.ceil((b - a) / MAX_SHOT_FRAMES)
+        cuts = beat_cuts(a, b, [round(phrases.words[j].start * FPS) for j in range(p.word_start, p.word_end + 1)])
+        parts = len(cuts) - 1
         for k in range(parts):
-            s0, s1 = a + (b - a) * k // parts, a + (b - a) * (k + 1) // parts
+            s0, s1 = cuts[k], cuts[k + 1]
             angle = rng.choice([x for x in ANGLES if x != prev_angle])
             if set_ != prev_set:  # first shot of the part or of a new set: establish it
                 angle = ESTABLISHING if prev_angle != ESTABLISHING else next(x for x in ANGLES if x != prev_angle)
+            if angle == "low" and sitters:  # a low camera loses a seated actor behind the seat
+                angle = next(x for x in ("medium", "close", "wide") if x != prev_angle)
             move, speed, roll = rng.choice(MOVES), round(rng.uniform(*SPEED), 3), 0.0
+            if move.startswith("truck") and angle in ORBIT_ANGLES:  # a sideways drift on a subject shot arcs around them instead
+                move = move.replace("truck", "orbit")  # (no extra randomness: same plan otherwise; @cam below still wins)
+            if move.startswith("crane") and angle in ("close", "low") and sitters:  # a crane on a seated subject slides down off them to the empty seat
+                move = "push_in"
             is_twist = twist and k == 0
             # @cam: the line's first shot only, drawn after the planner's own choices (same randomness either way)
             cam_here = tags[p.word_start].cam if k == 0 else None
@@ -985,85 +1068,71 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                 move = "push_in"
                 roll = round(rng.uniform(*TWIST_ROLL), 2) * rng.choice((-1, 1))
                 cues += [Cue(frame=s0, kind="music_stop"), Cue(frame=s0, kind="low_hit")]
-            group = sp in cast and set_ == prev_set and not is_twist and (  # a new voice, or the rest of a line
+            group = k == 0 and sp in cast and set_ == prev_set and not is_twist and (  # a new voice, or the rest of a line
                 prev_sp not in (None, sp) or (prev_group and prev_line == tags[p.word_start].line))
             if group:  # a back-and-forth between the cast: one held wide shot (it frames everyone), no cut per voice
                 angle, move = "wide", "hold"
             if prev_set is not None and set_ != prev_set:
                 cues.append(Cue(frame=s0, kind="whoosh"))
             sid, tdir, zs = f"s{len(shots) + 1:02d}", 0, None
-            ride = car_mode == "ride"
-            # a ride takes one @do: "car: broken" (stops with the cast still seated); people's actions need them out
-            stalled = ride and bool(do) and all(c.who == (DO_CAR,) for c in do[1])
-            if ride and do and not stalled:
-                raise StageError(f"story.md line {do[0]}: @do: not while @car ride, except \"car: broken\" "
-                                 "(the cast is seated in the car)")
-            car_here = ride or car_mode == "arrive" or (car_mode == "leave" and not car_left)
-            travel = set_ in outdoor and ((ride and not stalled) or (action in MOVE_SPEED and not car_here and not do))
-            tspeed = CAR_TRAVEL_SPEED if ride else MOVE_SPEED.get(action)
+            # "@do <item>: drive left" with riders inside, outdoors: a travel shot, the item keeps pace with the camera
+            driven = next((m for m in moves if m.action == "drive" and m.who[0] in inside.values()), None) if set_ in outdoor else None
+            if driven and spacers:
+                raise StageError(f"story.md line {tags[p.word_start].line}: @do: {driven.who[0]} drives off with "
+                                 f"{', '.join(inside)} inside, but {', '.join(spacers)} stand outside it (get in with "
+                                 f"\"enter {driven.who[0]}\" or leave the cast first)")
+            if driven:  # riders sit facing the way it drives (stage.seat reads the item's facing)
+                x_, _, op_ = stage.at[driven.who[0]]
+                stage.at[driven.who[0]] = (x_, driven.target, op_)
+            travel = set_ in outdoor and (bool(driven) or (action in MOVE_SPEED and not do))
+            tspeed = DRIVE_TRAVEL_SPEED if driven else MOVE_SPEED.get(action)
             if travel:  # direction and z stagger seeded once per run of travel shots, so the run keeps them
                 if travel_run is None or set_ != prev_set:
                     travel_run = sid
-                tdir = random.Random(f"{seed}:travel:{travel_run}").choice((-1, 1))
+                tdir = (1 if driven.target == "right" else -1) if driven else random.Random(f"{seed}:travel:{travel_run}").choice((-1, 1))
                 zs = {c: round(random.Random(f"{seed}:travel:{travel_run}:{c}").uniform(-TRAVEL_Z, TRAVEL_Z), 2)
                       for c in cast}
             else:
                 travel_run = None
-            seconds, vehicles = (s1 - s0) / FPS, []
-            if ride:  # the whole @cast sits in the car; a travel shot outdoors, parked indoors
-                facing = "left" if tdir < 0 else "right"
-                if stalled and shots and shots[-1].vehicles:  # breaks down facing the way it was driving
-                    facing = shots[-1].vehicles[0].facing
-                act = "wave" if any(ACTIONS.get(w) == "wave" for w in pw) else "ride"
-                actors = [Actor(cast_id=c, action=act, start_pos=(0.0, 0.0), facing=facing,
-                                expression=expression if c == subject else "neutral") for c in cast]
-                vehicles = [Vehicle(id="car1", kind="car", action="broken" if stalled else "drive" if travel else "idle",
-                                    start_pos=(0.0, 0.0),
-                                    end_pos=(0.0, 0.0) if travel else None, facing=facing, riders=list(cast),
-                                    variant=car_variant(seed, "car1"))]
-            else:
-                # a mounted subject: the mount does the moving, the rider the talking / gesturing (_seat_riders)
-                actors = _actors(spacers, pos, rides.get(subject, subject), pw, seconds, tdir, zs, mood, halves,
-                                 walk_dir, tags[p.word_start].line, action or talk)
-                actors = _seat_riders(actors, rides, pos, subject, action if talk == "talk" else (action or "idle"))
-                if car_here:
-                    v = _car_move(car_mode, park, actors, subject, seconds, seed)
-                    vehicles = [v]
-                    if v.action == "arrive":
-                        park = (v.end_pos[0], v.facing)
-                        subj = next(x for x in actors if x.cast_id == subject)
-                        if subj.action == "talk":
-                            subj.action = "react"  # the subject reacts to the car pulling up
-                    elif v.action == "leave":
-                        car_left, park = True, None
-                actors = stage.seat(actors, inside, t.items, do, pos, placed, sitters)
-                if do:
-                    actors = _apply_do(do[1], do[0], spacers + tuple(inside) + tuple(sitters), pos, actors, vehicles, seconds, fallen,
-                                       handless, actions, halves, walk_dir)
-                    actors = _seat_riders(actors, rides, pos)
-                    if any(ac.action == "give" for ac in actors):  # a hand-over needs both people in frame: wide
-                        angle = "wide" if prev_angle != "wide" else "medium"  # fits everyone; medium: the pair (engine)
-                    for v in vehicles:
-                        if v.action == "broken":  # it stays where it broke down
-                            park, car_left = (v.start_pos[0], v.facing), False
-            if back and not travel and not ride:  # the back row: idle, looking at the subject (not in travel shots:
+            seconds = (s1 - s0) / FPS
+            # a mounted subject: the mount does the moving, the rider the talking / gesturing (_seat_riders)
+            actors = _actors(spacers, pos, rides.get(subject, subject), pw, seconds, tdir, zs, mood, halves,
+                             walk_dir, tags[p.word_start].line, action or talk)
+            actors = _seat_riders(actors, rides, pos, subject, action if talk == "talk" else (action or "idle"))
+            actors = stage.seat(actors, inside, t.items, do, pos, placed, sitters)
+            if do:
+                actors = _apply_do(do[1], do[0], spacers + tuple(inside) + tuple(sitters), pos, actors, seconds, fallen,
+                                   handless, actions, halves, walk_dir, (trails or {}).get(set_), elev_new)
+                actors = _seat_riders(actors, rides, pos)
+                if any(ac.action == "give" for ac in actors):  # a hand-over needs both people in frame: wide
+                    angle = "wide" if prev_angle != "wide" else "medium"  # fits everyone; medium: the pair (engine)
+            if t.chases:
+                actors = _chasers(actors, t.chases, spacers, {w for c in do[1] for w in c.who} if do else (), pos,
+                                  tdir if travel else 0, tspeed if travel else 0.0, seconds, halves, seed, sid)
+            if not travel and not back:  # (a crowded scene's back row is its depth) depth: each actor stands in its lane; a targeted @do (attack, give...) shares one lane so contact lines up
+                lane = depth_lanes(spacers)
+                tied = [c for cl in do[1] for c in (*cl.who, cl.target) if c in lane] if do else []
+                for ac in actors:
+                    if ac.cast_id in lane and ac.start_pos[1] == 0.0:
+                        z = lane[tied[0]] if ac.cast_id in tied else lane[ac.cast_id]
+                        ac.start_pos = (ac.start_pos[0], z)
+                        if ac.end_pos:
+                            ac.end_pos = (ac.end_pos[0], z)
+            if back and not travel:  # the back row: idle, looking at the subject (not in travel shots:
                 sx = next(ac.start_pos[0] for ac in actors if ac.cast_id == subject)  # the world scrolls past them)
                 actors = list(actors) + [
                     Actor(cast_id=c, action="idle", start_pos=(back_pos[c], BACK_Z), expression="neutral",
                           facing="camera" if back_pos[c] == sx else "left" if sx < back_pos[c] else "right")
                     for c in back]
             xs = [x for ac in actors for x in (ac.start_pos[0], (ac.end_pos or ac.start_pos)[0])]
-            for v in vehicles:  # where the car stands (arrive: its stop, leave: its start), both ends of the body
-                cx = (v.end_pos or v.start_pos)[0] if v.action == "arrive" else v.start_pos[0]
-                xs += [cx - CAR_HALF, cx + CAR_HALF]
-            way = (1 if (vehicles[0].facing if vehicles else actors[0].facing) == "right" else -1) if travel else 0
+            way = (1 if actors[0].facing == "right" else -1) if travel else 0
             animals, bark = _dogs(dogs, xs, way, s0, s1, seed, sid, tspeed if travel else None)
             # no crowd in a travel shot: the world scrolls past and a standing crowd would seem to keep pace
             groups = list(crowd.items())
             extras = ([e for gi, (group, spec) in enumerate(groups)
                        for e in crowd_extras(group, spec, seed, set_, set_ not in outdoor, gi, len(groups),
                                              crowd_wardrobe.get(group))] if crowd and not travel else []) + runner_extras(
-                runners, seed, sid, seconds, [a for a in actors if not ride], way, tspeed if travel else 0.0, set_ not in outdoor)
+                runners, seed, sid, seconds, actors, way, tspeed if travel else 0.0, set_ not in outdoor)
             if bark:
                 cues.append(bark)
             # a mood word later in the phrase switches the subject's face on that word (a phrase split into several
@@ -1072,7 +1141,41 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                      if j < len(moods) and moods[j] and moods[j] != moods[j - 1]]
             opened = [e for f, e in turns if f <= s0]
             switches = [FaceChange(frame=f, expression=e) for f, e in turns if s0 < f < s1]
+            for ac in actors:  # a climber stays up on the trail's top (or foot) in the shots after its climb
+                if ac.cast_id in elev and ac.cast_id not in elev_new and ac.start_y == 0.0:
+                    z, ac.start_y = elev[ac.cast_id]
+                    ac.start_pos = (ac.start_pos[0], z)
+                    if ac.end_pos:
+                        ac.end_pos = (ac.end_pos[0], z)
+            if not elev:
+                below = {ac.cast_id for ac in actors}  # who was on stage before anyone climbed: they stay at the foot
+            elif tr := (trails or {}).get(set_):  # a newcomer after the climb enters up there, level beside the climber
+                ref = next(iter(elev))
+                sgn = 1 if tr.end[0] >= tr.start[0] else -1
+                k = 0
+                for ac in actors:
+                    if ac.cast_id not in elev and ac.cast_id not in below and ac.start_y == 0.0 and ref in pos:
+                        k += 1
+                        x = round(pos[ref] + sgn * MIN_GAP * k, 3)  # beyond the trail's end: level with the climber, on the top
+                        fr = min(max((x - tr.start[0]) / (tr.end[0] - tr.start[0]), 0.0), 1.0)
+                        if tr.steps:
+                            fr = (min(int(fr * tr.steps), tr.steps - 1) + 1) / tr.steps  # the top of the step it stands on
+                        y = round(tr.start[1] + fr * (tr.end[1] - tr.start[1]), 3)
+                        pos[ac.cast_id] = x
+                        ac.start_pos, ac.start_y = (x, elev[ref][0]), y
+                        if ac.end_pos:
+                            ac.end_pos = (x, elev[ref][0])
+                        elev[ac.cast_id] = (elev[ref][0], y)
+            elev.update(elev_new)
+            elev_new.clear()
             for ac in actors:  # @look: the look each cast member has on this line
+                if ac.action == "don" and ac.wear:
+                    donned[ac.cast_id] = (ac.wear, looks.get(ac.cast_id))
+                elif ac.cast_id in donned:  # worn until the cast member's @look changes
+                    if donned[ac.cast_id][1] == looks.get(ac.cast_id):
+                        ac.wear = donned[ac.cast_id][0]
+                    else:
+                        del donned[ac.cast_id]
                 ac.look = looks.get(ac.cast_id)
                 if held := holds.get(ac.cast_id):  # @hold: the look's props, with each held hand replaced
                     ac.props = [p for p in by_id[ac.cast_id].with_look(ac.look).props if p.hand not in held] + [
@@ -1104,9 +1207,9 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                 actors = sorted(actors, key=lambda ac: ac.cast_id != subject)  # (nobody talks) that is the subject
             shots.append(Shot(id=sid, start_frame=s0, end_frame=s1, set=set_,
                               phrase_range=(i, i), camera=Camera(angle=angle, move=move, speed=speed, roll_deg=roll, **cam_extra),
-                              actors=actors, animals=animals, vehicles=vehicles, extras=extras, twist=is_twist,
+                              actors=actors, animals=animals, extras=extras, twist=is_twist,
                               travel=Travel(speed=tspeed) if travel else None, weather=weather, mood=t.mood,
-                              items=stage.shot(t.items, actors, subject, moves, t.do, do_span, s0, s1, pos)))
+                              items=stage.shot(t.items, actors, subject, moves, t.do, do_span, s0, s1, pos, driven.who[0] if driven else None)))
             prev_angle, prev_set = angle, set_
         prev_sp, prev_line = (sp if sp in cast else None), tags[p.word_start].line
         prev_group = said and group
@@ -1182,9 +1285,9 @@ class ItemStage:
         spot beside the item to step out to. Sitters join where they sat down (the engine seats them)."""
         out = list(actors)
         for c, g in (sitters or {}).items():
-            x = self.at[g][0]
-            out.append(Actor(cast_id=c, action="sit", item=g, start_pos=(pos[c], 0.0), expression="neutral",
-                             facing="right" if x >= pos[c] else "left"))
+            x = pos[c] = self.at[g][0]  # the camera frames the sitter where the seat is, not where they stood before sitting
+            out.append(Actor(cast_id=c, action="sit", item=g, start_pos=(x, 0.0), expression="neutral",
+                             facing=self.at[g][1]))  # a sitter faces the way its seat does
         for c, g in inside.items():
             if do and any(c in cl.who and not (cl.action == "exit" and cl.target == g) for cl in do[1]):
                 raise StageError(f"story.md line {do[0]}: @do: {c} is inside {g} (exit first: @do {c}: exit {g})")
@@ -1273,7 +1376,9 @@ class ItemStage:
             bad(f"{op.object} can't be used to {act} (it needs the {ITEM_ACTIONS[act]} capability)")
         x = self.at[g][0] if g in self.at else 0.0
         ax = ac.start_pos[0]
-        if act != "exit":
+        if act == "sit" and g in self.at:
+            ac.facing = self.at[g][1]  # seated: the way the seat faces
+        elif act != "exit":
             ac.facing = "right" if x >= ax else "left"  # toward the item
         effect = None
         if first:
@@ -1307,7 +1412,8 @@ class ItemStage:
         return {"pickup": "idle", "drop": "idle", "open": "idle", "close": "idle", "push": "idle",
                 "enter": "ride", "exit": "idle"}.get(act, act), None
 
-    def shot(self, items: dict, actors, subject, moves, do, span: dict, s0: int, s1: int, pos: dict) -> list[ShotItem]:
+    def shot(self, items: dict, actors, subject, moves, do, span: dict, s0: int, s1: int, pos: dict,
+             driving: str | None = None) -> list[ShotItem]:
         """the @item cards of one shot [s0, s1), after playing its actors' item actions. A fly / drive goes from where
         the item stands to off screen that way, or from the far side when it already stands off screen that way; it
         spreads over the whole line, so the line's shots join up. A new stage item stands beside the subject."""
@@ -1364,12 +1470,18 @@ class ItemStage:
                 if layer == "stage":
                     prefer = -1 if "left" in op.spot else 1 if "right" in op.spot else (1 if sx <= 0 else -1)
                     x = self._beside(sx, self.half(op), actor_xs, items, prefer, exclude=tag)
-                self.at[tag] = (x, "right", op)
+                face = "right"  # a seat faces the rest of the cast, so whoever sits in it looks at them
+                if (o := self._def(op)) is not None and "sit" in o.capabilities and actor_xs:
+                    face = "right" if sum(actor_xs) / len(actor_xs) >= x else "left"
+                self.at[tag] = (x, face, op)
                 self.state.pop(tag, None)
             x, facing, _ = self.at[tag]
             x0 = x1 = x
             move = next((c for c in moves if c.who[0] == tag), None)
-            if move:
+            if tag == driving:  # driving with riders: it stays put, the world scrolls past (Travel); it stands where it started
+                facing = move.target
+                self.at[tag] = (x, facing, op)
+            elif move:
                 way = 1 if move.target == "right" else -1
                 if (do[0], tag) not in self.paths:
                     to = way * P["reach"]
@@ -1395,7 +1507,8 @@ class ItemStage:
                 state = "closed" if sw.to == "open" else "open"
             out.append(ShotItem(id=tag, object=op.object, layer=layer, start_pos=(x0, P["z"]),
                                 end_pos=(x1, P["z"]) if x1 != x0 else None, y=P["y"], facing=facing, state=state,
-                                switch=sw, riders=[c for c, g in self.inside.items() if g == tag]))
+                                switch=sw, riders=[c for c, g in self.inside.items() if g == tag],
+                                driving=tag == driving))
         for act, c, g in after:  # from the next shot on: held, inside, stepped out
             if act == "pickup":
                 self.held[g] = c
@@ -1446,7 +1559,7 @@ def plan_part(part_dir: Path, notes=None):
     story = plan(story_md.read_text(encoding="utf-8"), phrases, series, load_part(part_dir / "part.json").number,
                  prop_kinds(library), outdoor_sets(library), creature_bodies(library), custom_actions(library),
                  set_weather(library), wardrobe_slots(library), creature_halves(library), world_object_kinds(library),
-                 notes)
+                 notes, set_trails(library))
     return story, phrases, series, library
 
 

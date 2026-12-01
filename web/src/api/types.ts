@@ -496,7 +496,8 @@ export interface paths {
         get?: never;
         /**
          * Edit Cast
-         * @description replace one cast member (same entry shape as NewCast; the id stays); see merge_cast
+         * @description replace one cast member (same entry shape as NewCast); see merge_cast. A different body["id"] renames the
+         *     member: story.md lines (`<id>: line` and @directives) and its render files follow, its approval stays.
          */
         put: operations["edit_cast_api_series__slug__cast__cast_id__put"];
         post?: never;
@@ -580,6 +581,27 @@ export interface paths {
         put?: never;
         /** Approve */
         post: operations["approve_api_series__slug__parts__part__approve__what__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/series/{slug}/parts/{part}/background-music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attach Background Music
+         * @description the "Attach Background Music" button: story.md's @background-music lines replaced by mood cues
+         *     (background_music.score); the next run re-mixes the audio and re-encodes, reusing the rendered frames
+         */
+        post: operations["attach_background_music_api_series__slug__parts__part__background_music_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -978,7 +1000,7 @@ export interface paths {
         };
         /**
          * Preview
-         * @description a short line in this voice (WAV), cached like any other line
+         * @description a short line in this voice (WAV), cached like any other line; fx: a VoiceFx as JSON, applied to it
          */
         get: operations["preview_api_tts_preview_get"];
         put?: never;
@@ -1194,7 +1216,7 @@ export interface components {
             accessory?: components["schemas"]["WardrobeSlot"][] | null;
             back?: components["schemas"]["WardrobeSlot"] | null;
             /** Default Expression */
-            default_expression?: ("neutral" | "happy" | "cheer" | "sad" | "angry" | "surprised" | "sleepy" | "cheeky" | "exhausted" | "worried" | "dead" | "smug" | "proud" | "love" | "excited" | "relieved" | "laughing" | "wink" | "furious" | "annoyed" | "disgusted" | "crying" | "scared" | "embarrassed" | "jealous" | "guilty" | "confused" | "thinking" | "suspicious" | "shocked" | "deadpan" | "bored" | "facepalm_ready" | "dizzy" | "drunk" | "knocked_out" | "evil" | "crazy" | "blank" | "sick") | null;
+            default_expression?: ("neutral" | "happy" | "grin" | "cheer" | "laughing" | "giggle" | "excited" | "proud" | "smug" | "smirk" | "cool" | "cheeky" | "cheeky_grin" | "wink" | "love" | "smitten" | "starstruck" | "content" | "relieved" | "sad" | "crying" | "sobbing" | "heartbroken" | "pleading" | "pout" | "worried" | "nervous" | "scared" | "terrified" | "guilty" | "embarrassed" | "shy" | "surprised" | "startled" | "shocked" | "angry" | "furious" | "gritted" | "grumpy" | "annoyed" | "unimpressed" | "jealous" | "disgusted" | "sick" | "evil" | "sly" | "crazy" | "suspicious" | "confused" | "thinking" | "determined" | "deadpan" | "bored" | "sleepy" | "exhausted" | "defeated" | "facepalm_ready" | "dizzy" | "drunk" | "knocked_out" | "dead" | "blank") | null;
             /** Eyes */
             eyes?: ("dots" | "half_closed") | null;
             /** Face */
@@ -1248,7 +1270,7 @@ export interface components {
              * @default neutral
              * @enum {string}
              */
-            default_expression: "neutral" | "happy" | "cheer" | "sad" | "angry" | "surprised" | "sleepy" | "cheeky" | "exhausted" | "worried" | "dead" | "smug" | "proud" | "love" | "excited" | "relieved" | "laughing" | "wink" | "furious" | "annoyed" | "disgusted" | "crying" | "scared" | "embarrassed" | "jealous" | "guilty" | "confused" | "thinking" | "suspicious" | "shocked" | "deadpan" | "bored" | "facepalm_ready" | "dizzy" | "drunk" | "knocked_out" | "evil" | "crazy" | "blank" | "sick";
+            default_expression: "neutral" | "happy" | "grin" | "cheer" | "laughing" | "giggle" | "excited" | "proud" | "smug" | "smirk" | "cool" | "cheeky" | "cheeky_grin" | "wink" | "love" | "smitten" | "starstruck" | "content" | "relieved" | "sad" | "crying" | "sobbing" | "heartbroken" | "pleading" | "pout" | "worried" | "nervous" | "scared" | "terrified" | "guilty" | "embarrassed" | "shy" | "surprised" | "startled" | "shocked" | "angry" | "furious" | "gritted" | "grumpy" | "annoyed" | "unimpressed" | "jealous" | "disgusted" | "sick" | "evil" | "sly" | "crazy" | "suspicious" | "confused" | "thinking" | "determined" | "deadpan" | "bored" | "sleepy" | "exhausted" | "defeated" | "facepalm_ready" | "dizzy" | "drunk" | "knocked_out" | "dead" | "blank";
             /**
              * Eyes
              * @enum {string}
@@ -1542,6 +1564,11 @@ export interface components {
              * @description indoor: the back wall; outdoor: the sky
              */
             back: string;
+            /**
+             * Cutaway
+             * @description a cross-section set: the ground ends at the stage's front edge and shows its soil layers this many units deep (pieces wholly below y 0 may sit anywhere: tunnels, pipes, a room under the street)
+             */
+            cutaway?: number | null;
             /** @description weather each @set of this set starts with (until an @weather); none: clear */
             default_weather?: components["schemas"]["Weather"] | null;
             /** Floor */
@@ -1557,6 +1584,12 @@ export interface components {
              * @enum {string}
              */
             kind: "indoor" | "outdoor";
+            /**
+             * Lights
+             * @description floor light pools: where the set's torches, windows and fires throw light
+             * @default []
+             */
+            lights: components["schemas"]["SetLight"][];
             /** Name */
             name: string;
             /**
@@ -1571,6 +1604,14 @@ export interface components {
              * @default []
              */
             pieces: components["schemas"]["SetPiece"][];
+            /**
+             * Shafts
+             * @description slanted light beams from windows and lamps
+             * @default []
+             */
+            shafts: components["schemas"]["SetShaft"][];
+            /** @description stairs or a slope a character can `@do climb` (draw the steps as pieces; walk in front of them, z in front of the steps' face); none: nothing to climb here */
+            trail?: components["schemas"]["Trail"] | null;
             /**
              * Use For
              * @description when a story should use it (shown to the story AI; never changes the drawing)
@@ -1731,6 +1772,13 @@ export interface components {
              * @description $main: the cast member's top colour; $accent: its accent colour (else the creature's); none: outline only. For a line: its colour (default ink)
              */
             fill?: string | ("$main" | "$accent") | null;
+            /**
+             * Layer
+             * @description back: behind the riders seated in the item (seat backs); front: over them (the body)
+             * @default front
+             * @enum {string}
+             */
+            layer: "back" | "front";
             /**
              * Pts
              * @description rect: 2 corners; circle / ellipse: the centre; line: 2+ points; poly: 3+ points (closed)
@@ -2162,6 +2210,31 @@ export interface components {
             /** Workers */
             workers: number;
         };
+        /**
+         * PieceLabel
+         * @description text drawn on a box piece: on its front face (a sign, a screen, a door plate), or across its top when the box is
+         *     a flat decal (a floor marking). The text is scaled down to fit the face; a plate is a filled, inked backing.
+         */
+        PieceLabel: {
+            /**
+             * Color
+             * @default #1c1a1a
+             */
+            color: string;
+            /**
+             * Plate
+             * @description a backing colour behind the text; none: bare lettering
+             */
+            plate?: string | null;
+            /**
+             * Size
+             * @description text height, world units
+             * @default 0.3
+             */
+            size: number;
+            /** Text */
+            text: string;
+        };
         /** Post */
         Post: {
             /** Posted At */
@@ -2216,8 +2289,6 @@ export interface components {
         };
         /** PropCatalog */
         PropCatalog: {
-            /** Builtin */
-            builtin: ("clipboard" | "stopwatch" | "bottle" | "syringe" | "apple" | "medal")[];
             /**
              * Cleared
              * @default []
@@ -2229,7 +2300,7 @@ export interface components {
         /**
          * PropShape
          * @description one piece of a custom prop, in hand space: the hand at (0, 0), y down, x away from the body (canvas px; the
-         *     card is 1024 x 1024 with the figure in the middle 512, the built-in props span about -40..110). Drawn with the same wobbly ink as the built-ins.
+         *     card is 1024 x 1024 with the figure in the middle 512, the starter props span about -40..110). Drawn with the same wobbly ink as the figure.
          */
         PropShape: {
             /**
@@ -2329,6 +2400,38 @@ export interface components {
             custom: components["schemas"]["CustomSet"][];
         };
         /**
+         * SetLight
+         * @description a pool of light on the floor (a torch, a window, an oven glow): a soft additive disc, no light objects
+         */
+        SetLight: {
+            /**
+             * At
+             * @description the centre; y is ignored (the pool lies on the floor)
+             */
+            at: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Color
+             * @default #ffcf7a
+             */
+            color: string;
+            /**
+             * Radius
+             * @description world units
+             * @default 1.5
+             */
+            radius: number;
+            /**
+             * Strength
+             * @description peak opacity of the glow
+             * @default 0.5
+             */
+            strength: number;
+        };
+        /**
          * SetPiece
          * @description one primitive of a custom set, in world units: actors stand on y = 0, z = 0, x in -2..2; the back wall of an
          *     indoor set is at z -2.6. Anything across the stage (|x| < 2.2) must sit behind z -1, nothing forward of z 0.6
@@ -2352,6 +2455,8 @@ export interface components {
             backdrop: boolean;
             /** Color */
             color: string;
+            /** @description text on a box: a sign, a screen readout, a floor marking */
+            label?: components["schemas"]["PieceLabel"] | null;
             /**
              * Outline
              * @default true
@@ -2367,6 +2472,50 @@ export interface components {
              * @description box: width, height, depth; cyl: top radius, bottom radius, height; ball: radius; mound: radius, height factor
              */
             size: number[];
+            /**
+             * Texture
+             * @description a surface pattern in the piece's colour (bricks, planks, tiles, marble, stone, strata: soil layers in fixed earth colours); none: a flat marker fill
+             */
+            texture?: ("bricks" | "planks" | "tiles" | "marble" | "stone" | "strata") | null;
+        };
+        /**
+         * SetShaft
+         * @description a slanted beam of light from a window or lamp down to the floor: a soft additive strip with a pool where it
+         *     lands (no light objects). at is where it starts (y = the window's height); it reaches the floor.
+         */
+        SetShaft: {
+            /**
+             * Angle
+             * @description degrees the beam leans toward +x on its way down
+             * @default 25
+             */
+            angle: number;
+            /**
+             * At
+             * @description where the beam starts [x, y, z]; y is above the floor
+             */
+            at: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Color
+             * @default #fff0c2
+             */
+            color: string;
+            /**
+             * Strength
+             * @description peak opacity
+             * @default 0.3
+             */
+            strength: number;
+            /**
+             * Width
+             * @description world units at the top; it widens toward the floor
+             * @default 0.8
+             */
+            width: number;
         };
         /** Settings */
         Settings: {
@@ -2758,6 +2907,35 @@ export interface components {
              */
             style: string;
         };
+        /**
+         * Trail
+         * @description the path a `@do <cast>: climb` follows on a set: stairs or a slope, from its foot to its top
+         */
+        Trail: {
+            /**
+             * End
+             * @description [x, y, z] of the top; its y is higher than the foot's, x differs from the foot's
+             */
+            end: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Start
+             * @description [x, y, z] of the foot: where a climb up starts (a climb down ends here)
+             */
+            start: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Steps
+             * @description stairs: the height rises in this many steps; none: a smooth slope
+             */
+            steps?: number | null;
+        };
         /** TtsLine */
         TtsLine: {
             /** Clip */
@@ -2786,6 +2964,8 @@ export interface components {
          * @description a voice on the Kokoro TTS server (settings tts_url): its id and speaking speed
          */
         TtsVoice: {
+            /** @description audio effect applied to the TTS clips of this voice (none: the plain Kokoro voice) */
+            fx?: components["schemas"]["VoiceFx"] | null;
             /**
              * Id
              * @description Kokoro voice id, e.g. am_michael (settings tts_voices)
@@ -2814,6 +2994,47 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * VoiceFx
+         * @description post-TTS audio processing of one voice (pipeline/scribble/voicefx.py): the "In This Town" narration sound
+         */
+        VoiceFx: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Intensity
+             * @description scales pitch shift, warmth, compression and saturation; 0 leaves only the speed
+             * @default 1
+             */
+            intensity: number;
+            /**
+             * Pitch
+             * @description semitones, duration unchanged
+             * @default -1.5
+             */
+            pitch: number;
+            /**
+             * Preset
+             * @default in_this_town
+             * @constant
+             */
+            preset: "in_this_town";
+            /**
+             * Speed
+             * @description tempo, pitch unchanged (on top of the TTS speed)
+             * @default 0.94
+             */
+            speed: number;
+            /**
+             * Warmth
+             * @description lower-mid boost and a softer top, 0..1
+             * @default 0.5
+             */
+            warmth: number;
         };
         /** VoiceSourceBody */
         VoiceSourceBody: {
@@ -2949,7 +3170,7 @@ export interface components {
              * When
              * @description only with these expressions (blush: happy)
              */
-            when?: ("neutral" | "happy" | "cheer" | "sad" | "angry" | "surprised" | "sleepy" | "cheeky" | "exhausted" | "worried" | "dead" | "smug" | "proud" | "love" | "excited" | "relieved" | "laughing" | "wink" | "furious" | "annoyed" | "disgusted" | "crying" | "scared" | "embarrassed" | "jealous" | "guilty" | "confused" | "thinking" | "suspicious" | "shocked" | "deadpan" | "bored" | "facepalm_ready" | "dizzy" | "drunk" | "knocked_out" | "evil" | "crazy" | "blank" | "sick")[] | null;
+            when?: ("neutral" | "happy" | "grin" | "cheer" | "laughing" | "giggle" | "excited" | "proud" | "smug" | "smirk" | "cool" | "cheeky" | "cheeky_grin" | "wink" | "love" | "smitten" | "starstruck" | "content" | "relieved" | "sad" | "crying" | "sobbing" | "heartbroken" | "pleading" | "pout" | "worried" | "nervous" | "scared" | "terrified" | "guilty" | "embarrassed" | "shy" | "surprised" | "startled" | "shocked" | "angry" | "furious" | "gritted" | "grumpy" | "annoyed" | "unimpressed" | "jealous" | "disgusted" | "sick" | "evil" | "sly" | "crazy" | "suspicious" | "confused" | "thinking" | "determined" | "deadpan" | "bored" | "sleepy" | "exhausted" | "defeated" | "facepalm_ready" | "dizzy" | "drunk" | "knocked_out" | "dead" | "blank")[] | null;
             /**
              * Width
              * @description outline / line width; 0: no outline
@@ -3062,7 +3283,7 @@ export interface components {
             pieces?: components["schemas"]["SetPiece"][];
             /**
              * Prop
-             * @description carry: the prop (built-in or library/props.json) held after pickup
+             * @description carry: the prop (library/props.json) held after pickup
              */
             prop?: string | null;
             /**
@@ -4398,6 +4619,38 @@ export interface operations {
             };
         };
     };
+    attach_background_music_api_series__slug__parts__part__background_music_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     check_story_api_series__slug__parts__part__check_story_get: {
         parameters: {
             query?: never;
@@ -5197,6 +5450,7 @@ export interface operations {
                 voice: string;
                 speed?: number;
                 text?: string;
+                fx?: string;
             };
             header?: never;
             path?: never;

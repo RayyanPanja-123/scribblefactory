@@ -5,9 +5,10 @@ import { api } from '../api/client'
 import Card from '../components/Card.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ErrorCard from '../components/ErrorCard.vue'
+import PageHero from '../components/PageHero.vue'
 import { refetchOn } from '../composables/live'
 import { useApi } from '../composables/useApi'
-import { label } from '../composables/ui'
+import { filterOption, label, search } from '../composables/ui'
 
 // Everything waiting for my approval, across all series; each row deep-links to the part's section.
 const { data, error, loading, reload, refresh } = useApi(() => Promise.all([api.overview(), api.series()]))
@@ -21,6 +22,7 @@ const rows = computed(() => {
     w.waiting.map((what) => {
       const cast = what.startsWith('cast:')
       return {
+        kind: cast ? 'cast' : what,
         key: `${w.slug}/${w.part}/${what}`,
         series: titles.get(w.slug) ?? w.slug,
         where: w.part ? `Part ${Number(w.part.slice(5))}` : 'Cast',
@@ -30,6 +32,8 @@ const rows = computed(() => {
       }
     }))
 })
+const shown = computed(() => rows.value.filter((r) => (filterOption.value === 'all' || r.kind === filterOption.value)
+  && (!search.value.trim() || `${r.series} ${r.where} ${r.what}`.toLowerCase().includes(search.value.trim().toLowerCase()))))
 </script>
 
 <template>
@@ -37,13 +41,12 @@ const rows = computed(() => {
   <div v-else-if="loading" class="space-y-6" aria-busy="true" aria-label="Loading review">
     <div v-for="i in 3" :key="i" class="skeleton h-20" />
   </div>
-  <div v-else class="space-y-5">
-    <div class="flex items-baseline gap-3">
-      <h2 class="font-display text-2xl font-semibold">Review</h2>
-      <span class="text-sm text-muted">{{ rows.length }} waiting for you</span>
-    </div>
+  <div v-else>
+    <PageHero title="Review" label="Waiting for your approval" />
+    <div class="space-y-3">
     <EmptyState v-if="!rows.length" :icon="Inbox" title="All caught up" text="Nothing needs your approval right now." />
-    <Card v-for="(r, i) in rows" :key="r.key" :index="i" lift press>
+    <EmptyState v-else-if="!shown.length" :icon="Inbox" title="No match" text="Nothing matches the filter." />
+    <Card v-for="(r, i) in shown" :key="r.key" :index="i" lift press>
       <RouterLink :to="r.to" class="flex items-center gap-4 px-6 py-4">
         <span class="chip chip-amber">{{ r.what }}</span>
         <span class="min-w-0">
@@ -53,5 +56,6 @@ const rows = computed(() => {
         <ChevronRight :size="20" class="ml-auto shrink-0 text-faint" aria-hidden="true" />
       </RouterLink>
     </Card>
+    </div>
   </div>
 </template>

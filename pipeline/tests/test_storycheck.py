@@ -31,8 +31,6 @@ Amy tried.
 @car ride
 @do bob: wave
 They drove off.
-@car off
-@do car: broken
 The end.
 @do bob: lie
 """
@@ -42,6 +40,7 @@ def plain(r: dict, short_ok: bool = True) -> dict:
     """a check result without its staging notes (test_staging_report covers those) and, for the deliberately tiny
     fixture stories (short_ok), without the under-45-s runtime warning (test_runtime_warning_outside_45_to_55_seconds)"""
     return {**r, "warnings": [w for w in r["warnings"] if not w["message"].startswith("staging: ")
+                              and "is on stage but never" not in w["message"]  # test_idle_cast_warns covers those
                               and not (short_ok and " s under 45 s (" in w["message"])]}
 
 
@@ -102,10 +101,9 @@ def test_problems_with_line_numbers(tmp_path, capsys):
     assert (9, "@do: amy is the target of give and has its own action too") in got
     assert (12, "@do: fred is not on stage on this line") in got
     assert (14, "@do: unknown action 'dance'") in got
-    assert (18, "@do: not while @car ride, except \"car: broken\"") in got
-    assert (21, "@do car: broken, but there is no car on stage") in got
-    assert (23, "@do has no text line after it to apply to") in got
-    assert len(got) == 9 and not r["ok"] and r["words"] == 17
+    assert (17, "@car is gone: a car is a World Item now") in got
+    assert (21, "@do has no text line after it to apply to") in got
+    assert len(got) == 8 and not r["ok"] and r["words"] == 17
     assert cli(["check-story", "demo", "part-01", "--library", str(tmp_path)]) == 1
     out = capsys.readouterr().out
     assert "problem: line 8: unknown set 'moon'" in out and out.rstrip().endswith("problems")
@@ -130,8 +128,8 @@ def test_ready_story_and_cast_approvals(tmp_path, capsys):
     assert cli(["approve-cast", "demo", "fred", "--library", str(tmp_path)]) == 0
     assert plain(check_story(pdir)) == {"ok": True, "problems": [], "warnings": [], "words": 3, "seconds": 4.0,
                                  "wps": 2.6}  # 3 words / 2.6 per s + 0.3 s tail + 2.5 s end screen
-    assert cli(["check-story", "demo", "part-01", "--library", str(tmp_path)]) == 0
-    assert capsys.readouterr().out.rstrip().endswith("ready")
+    assert cli(["check-story", "demo", "part-01", "--library", str(tmp_path)]) == 1  # the CLI is strict: this tiny story is under-staged
+    assert capsys.readouterr().out.rstrip().endswith("problems")
 
 
 def test_changed_words_against_the_recorded_script(tmp_path):
@@ -241,6 +239,19 @@ def test_staging_report(tmp_path):
                                          "@do bob: angry\nBob read.\n", encoding="utf-8")
     r = check_story(pdir)
     assert r["ok"] and not any("no mood word" in w["message"] for w in r["warnings"])
+
+
+def test_staging_wants_reactions_and_props(tmp_path):
+    from pipeline.scribble.storycheck import staging
+    from pipeline.scribble.io import load_series
+    setup(tmp_path, "# T\n\nBob sat.\n")
+    s = load_series(tmp_path / "database" / "storage" / "demo" / "series.json")
+    bare = "# T\n\n@cast bob\n" + "Bob sat down.\n" * 8
+    msgs = [w["message"] for w in staging(bare, s, tmp_path, "part-01")]
+    assert any("0 reaction actions" in m for m in msgs) and any("no @hold or @item" in m for m in msgs)
+    rich = bare.replace("Bob sat down.\n", "@do bob: shock-jump, bob: double-take\n@hold bob: shovel\nBob sat down.\n", 2)
+    msgs = [w["message"] for w in staging(rich, s, tmp_path, "part-01")]
+    assert not any("reaction actions" in m or "no @hold or @item" in m for m in msgs)
 
 
 def test_spoken_sign_off_warns(tmp_path):
@@ -362,3 +373,9 @@ def test_cam_repeated_angle_warning_once_timed(tmp_path):
     (pdir / "phrases.json").write_text(phrases_for(story).model_dump_json(), encoding="utf-8")
     hits = [(w["line"], w["message"]) for w in check_story(pdir)["warnings"] if "missed cut" in w["message"]]
     assert hits == [(8, msg)]  # the second close; the first follows a wide
+
+
+def test_idle_cast_warns(tmp_path):
+    pdir = setup(tmp_path, "# T\n\n@set office\n@cast bob, amy\nBob sat.\n")
+    idle = [w for w in check_story(pdir)["warnings"] if "is on stage but never" in w["message"]]
+    assert [w["message"].split()[0] for w in idle] == ["amy"]

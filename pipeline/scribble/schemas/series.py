@@ -9,10 +9,30 @@ from .base import HexColor, PartId, Slug, Strict, UtcDateTime, WardrobeId
 
 # --- series.json ---
 
+class VoiceFx(Strict):
+    """post-TTS audio processing of one voice (pipeline/scribble/voicefx.py): the "In This Town" narration sound"""
+    preset: Literal["in_this_town"] = "in_this_town"
+    enabled: bool = True
+    pitch: float = Field(default=-1.5, ge=-6, le=6, description="semitones, duration unchanged")
+    speed: float = Field(default=0.94, ge=0.7, le=1.3, description="tempo, pitch unchanged (on top of the TTS speed)")
+    warmth: float = Field(default=0.5, ge=0, le=1, description="lower-mid boost and a softer top, 0..1")
+    intensity: float = Field(default=1.0, ge=0, le=1, description="scales pitch shift, warmth, compression and "
+                                                                  "saturation; 0 leaves only the speed")
+
+
 class TtsVoice(Strict):
     """a voice on the Kokoro TTS server (settings tts_url): its id and speaking speed"""
     id: str = Field(min_length=1, max_length=60, description="Kokoro voice id, e.g. am_michael (settings tts_voices)")
     speed: float = Field(default=1.0, ge=0.5, le=2.0)
+    fx: VoiceFx | None = Field(default=None, description="audio effect applied to the TTS clips of this voice "
+                                                         "(none: the plain Kokoro voice)")
+
+    @model_serializer(mode="wrap")
+    def _no_null_fx(self, handler):
+        d = handler(self)
+        if d.get("fx") is None:
+            d.pop("fx", None)  # left out unset: series.json as before
+        return d
 
 
 class Voice(Strict):
@@ -52,8 +72,16 @@ class Style(Strict):
 FRAME_SIZE = {"9:16": (1080, 1920), "16:9": (1920, 1080)}  # aspect -> (width, height) px
 
 
-Expression = Literal["neutral", "happy", "cheer", "sad", "angry", "surprised", "sleepy", "cheeky", "exhausted", "worried", "dead",
-                     "smug", "proud", "love", "excited", "relieved", "laughing", "wink", "furious", "annoyed", "disgusted", "crying", "scared", "embarrassed", "jealous", "guilty", "confused", "thinking", "suspicious", "shocked", "deadpan", "bored", "facepalm_ready", "dizzy", "drunk", "knocked_out", "evil", "crazy", "blank", "sick"]
+Expression = Literal[
+    "neutral", "happy", "grin", "cheer", "laughing", "giggle", "excited", "proud",
+    "smug", "smirk", "cool", "cheeky", "cheeky_grin", "wink", "love", "smitten",
+    "starstruck", "content", "relieved", "sad", "crying", "sobbing", "heartbroken", "pleading",
+    "pout", "worried", "nervous", "scared", "terrified", "guilty", "embarrassed", "shy",
+    "surprised", "startled", "shocked", "angry", "furious", "gritted", "grumpy", "annoyed",
+    "unimpressed", "jealous", "disgusted", "sick", "evil", "sly", "crazy", "suspicious",
+    "confused", "thinking", "determined", "deadpan", "bored", "sleepy", "exhausted", "defeated",
+    "facepalm_ready", "dizzy", "drunk", "knocked_out", "dead", "blank",
+]
 
 
 # --- wardrobe: clothing, hair and cosmetics, one item per slot (engine/page/wardrobe.js) ---
@@ -200,8 +228,7 @@ class Legwear(Strict):
     _check = model_validator(mode="after")(_needs_color)
 
 
-BuiltinProp = Literal["clipboard", "stopwatch", "bottle", "syringe", "apple", "medal"]
-# a built-in prop, or the id of a custom one in library/props.json (checked against the library where it is loaded);
+# the id of a prop in library/props.json (checked against the library where it is loaded);
 # "none" stays reserved: v2's "no prop"
 def _not_none(v):
     if v == "none":

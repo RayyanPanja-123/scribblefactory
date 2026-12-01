@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { BUILTIN as ALL_BUILTIN, FIRE, JOINT_OF, RIGS, creature, creatureAnchors, creaturePose, drawCreature, flamePalette, measure } from "../page/creatures.js";
 import { find, lookup, setLibrary } from "../page/library.js";
 import { FEET_Y, FIGURE_PX, drawStickman, figurePx, fitOf, hipPx } from "../page/stickman.js";
+import { STARTER } from "./batch.mjs";
 
 const BUILTIN = ALL_BUILTIN.filter((c) => c.rig !== "humanoid"); // humanoids are stickmen, not shape drawings
 
@@ -64,6 +65,7 @@ test("every built-in fits its rig: required parts, a joint for every part", () =
 });
 
 test("every built-in draws in every action, headless or not, in the cast colour, feet on the ground", () => {
+  setLibrary({ props: STARTER }); // the biped holds an apple
   for (const c of BUILTIN) for (const action of ACTIONS) for (const headless of [false, true]) {
     const ops = record(c, { action, headless, phase: 0.3, mouth: action === "talk" ? 0.8 : 0, buckle: 0.5,
       props: c.rig === "biped" ? [{ kind: "apple", hand: "right" }] : [] });

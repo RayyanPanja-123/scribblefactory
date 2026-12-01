@@ -4,12 +4,12 @@ import * as THREE from "three";
 import { dolly, glide } from "./borrowed.js";
 import { BODY_W, CH, CW, FEET_Y, FIGURE_PX, HAT_TOP, HEAD_R, drawStickman, figurePx, hipPx, skeleton, smearsOf } from "./stickman.js";
 import { CRW, RIDE, creature, creatureAnchors, drawCreature, measure as creatureSize } from "./creatures.js";
-import { lookup, setLibrary } from "./library.js";
+import { find, lookup, setLibrary } from "./library.js";
+import { BUILTIN_WARDROBE } from "./wardrobe.js";
 import { DH, DOG_FEET, DW, barkAmount, drawDog, gallopPhase } from "./dog.js";
-import { cameraProgress, isReactionClose, fovPunch, moodLook, noise1, popAt, shakeTriggers, speechEnv, trauma, gestureAmount, idleLife, lookTarget, gesturePlan, mouthCurve, mouthCycles, pointAmount, stressBob, waveAmount } from "./motion.js";
-import { BUILTIN_ACTIONS, CARRIED_LIFT, GIVE, HELD_Z, HOLD_GAP, ITEM_REACH, LIE, REST, SIT, SIT_LAND, STAND_UP, actU, passBehind, poseMix, collapseAt, customPose, eatAt, gaitPhase, giveAt, handOf, heldPlace, itemSide,
+import { sliceFraming, attentionAt, flightU, isFlight, cameraProgress, isReactionClose, dofBlur, fovPunch, moodLook, noise1, popAt, shakeTriggers, speechEnv, trauma, gestureAmount, idleLife, lookTarget, gesturePlan, mouthCurve, mouthCycles, pointAmount, stressBob, waveAmount } from "./motion.js";
+import { BUILTIN_ACTIONS, CARRIED_LIFT, GIVE, donDef, heightAt, wearOn, HELD_Z, HOLD_GAP, ITEM_REACH, LIE, REST, SIT, SIT_LAND, STAND_UP, actU, passBehind, poseMix, collapseAt, customPose, eatAt, gaitPhase, giveAt, handOf, heldPlace, itemSide,
   propsByShot, sideToward, staggerAt, withProp, zzzAt } from "./actions.js";
-import { CAR_CARD_W, CAR_GROUND, DRIVER_X, RIDER_X, VH, VW, carEase, carSpeedShare, drawCar, seatOffset } from "./car.js";
 import { HEAD_GROW, MOOD_EXPRESSION, extraLook, fitCrowd, moodAt, placeExtras } from "./extras.js";
 const growRect = (r, k) => { const mx = (r[2] - r[0]) * k, my = (r[3] - r[1]) * k; return [r[0] - mx, r[1] - my, r[2] + mx, r[3] + my]; };
 import { rng, setVariant } from "./rng.js";
@@ -35,9 +35,6 @@ const WIDE = { margin: 0.8, maxFill: 0.30, camY: 2.1, lookY: 0.75 };
 const HAT_PAD = 0.2; // world units a wide hat's brim reaches past the body, both sides together
 const SUBJECT_MARGIN = 0.05; // props must clear the subject's on-screen card bounds grown by 5% per side
 const SHADOW = { w: 0.75, d: 0.3, opacity: 0.32, bounce: 0.08, y: 0.025 }; // y clears the room rug
-const CAR_CARD_H = CAR_CARD_W * (VH / VW), CAR_SHADOW = { w: 2.6, d: 0.55 }, CAR_HALF = 1.4;
-const DUST_SETS = new Set(["dirt_road"]); // sets with a dirt ground: moving cars kick up dust
-const DRIVER = { outfit_color: "#8a8a8a", eyes: "dots" }; // generic extra, not cast
 const DOG_CARD_W = 1.3, DOG_CARD_H = DOG_CARD_W * (DH / DW), DOG_SHADOW = { w: 0.9, d: 0.26 };
 // set change: a marker stroke sweeps left to right over the last HALF frames of the old shot and the first HALF of
 // the new one, revealing the new set. band = stroke width px, tilt = how far the bottom trails the top px.
@@ -61,7 +58,6 @@ renderer.localClippingEnabled = true; // riders inside a World Item are cut at i
 renderer.setSize(W, H, false);
 const camera = new THREE.PerspectiveCamera(45, W / H, 0.05, 100);
 const CARD_GEO = new THREE.PlaneGeometry(CARD_W, CARD_H).translate(0, CARD_H / 2 - CARD_H * (1 - FEET_Y / CH), 0);
-const CAR_GEO = new THREE.PlaneGeometry(CAR_CARD_W, CAR_CARD_H).translate(0, CAR_CARD_H / 2 - CAR_CARD_H * (1 - CAR_GROUND / VH), 0);
 const DOG_GEO = new THREE.PlaneGeometry(DOG_CARD_W, DOG_CARD_H).translate(0, DOG_CARD_H / 2 - DOG_CARD_H * (1 - DOG_FEET / DH), 0);
 
 let data = null, scene = null;
@@ -133,6 +129,57 @@ function grade(mood) {
   gradeMat.uniforms.haze.value = mood.haze;
   gradeMat.uniforms.tint.value.set(...mood.tint);
   renderer.render(gradeScene, flatCam);
+}
+
+// depth of field (STYLE.camera.dof): the set alone is drawn to a half-float target with a depth texture, a full-frame quad
+// blurs it by distance from the subject's plane (golden-angle disk, a sharper sample never smears onto a blurrier
+// pixel), and the real render then draws that quad under the cast instead of the set. ponytail: set pieces nearer
+// than the cast are blurred and drawn under it; the hidden-behind-subject rule already clears most of them.
+const dofMat = new THREE.ShaderMaterial({
+  uniforms: { map: { value: null }, depth: { value: null }, px: { value: new THREE.Vector2() }, maxPx: { value: 0 },
+    focus: { value: 1 }, aperture: { value: 2 }, near: { value: 0.05 }, far: { value: 100 } },
+  defines: { TAPS: 24 },
+  vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+  fragmentShader: `uniform sampler2D map, depth; uniform vec2 px; uniform float maxPx, focus, aperture, near, far; varying vec2 vUv;
+    float dist(vec2 uv) { float z = texture2D(depth, uv).x * 2.0 - 1.0; return 2.0 * near * far / (far + near - z * (far - near)); }
+    float coc(vec2 uv) { return maxPx * clamp(aperture * abs(1.0 - focus / dist(uv)), 0.0, 1.0); }
+    void main() {
+      float c0 = coc(vUv);
+      vec4 sum = vec4(texture2D(map, vUv).rgb, 1.0);
+      for (int i = 0; i < TAPS; i++) {
+        float a = float(i) * 2.39996323, r = sqrt((float(i) + 0.5) / float(TAPS));
+        vec2 uv = vUv + vec2(cos(a), sin(a)) * r * c0 * px;
+        float w = clamp(coc(uv) / max(r * c0, 0.5), 0.0, 1.0);
+        sum += vec4(texture2D(map, uv).rgb * w, w);
+      }
+      gl_FragColor = linearToOutputTexel(vec4(sum.rgb / sum.a, 1.0));
+    }`,
+  depthTest: false, depthWrite: false,
+});
+const dofQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), dofMat);
+dofQuad.frustumCulled = false; dofQuad.renderOrder = -1;
+let dofRT = null;
+const dofType = () => (renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float")
+  ? THREE.HalfFloatType : THREE.UnsignedByteType);
+/** blur the set `group` (and the items tagged dofBack) by `maxPx` around the plane `focus` world units from the camera; returns an undo for the final render */
+function dofPass(group, maxPx, focus) {
+  if (dofRT?.width !== W || dofRT?.height !== H) {
+    dofRT?.depthTexture.dispose(); dofRT?.dispose();
+    dofRT = new THREE.WebGLRenderTarget(W, H, { type: dofType(), depthTexture: new THREE.DepthTexture(W, H) });
+  }
+  const keep = (c) => c === group || c.userData.dofBack; // the set and its sky / back / mid items blur; stage items and the cast stay sharp
+  const others = scene.children.filter((c) => !keep(c) && c.visible);
+  others.forEach((c) => { c.visible = false; });
+  renderer.setRenderTarget(dofRT); renderer.render(scene, camera); renderer.setRenderTarget(null);
+  others.forEach((c) => { c.visible = true; });
+  const D = STYLE.camera.dof, u = dofMat.uniforms;
+  if (dofMat.defines.TAPS !== D.taps) { dofMat.defines.TAPS = D.taps; dofMat.needsUpdate = true; }
+  u.map.value = dofRT.texture; u.depth.value = dofRT.depthTexture;
+  u.px.value.set(1 / W, 1 / H); u.maxPx.value = maxPx; u.focus.value = focus; u.aperture.value = D.aperture;
+  u.near.value = camera.near; u.far.value = camera.far;
+  const blurred = scene.children.filter((c) => keep(c) && c.visible);
+  blurred.forEach((c) => { c.visible = false; }); scene.add(dofQuad);
+  return () => blurred.forEach((c) => { c.visible = true; });
 }
 
 /** soft dark ellipse texture for contact shadows (radial gradient, no randomness) */
@@ -338,9 +385,7 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0) {
   const A = ANGLES[shot.camera.angle] || ANGLES.medium;
   let pos, look;
   // chase (travel shot with dogs): every angle fits actors + pack like wide, at the angle's own camera height
-  // a car pulling up / parked / leaving likewise frames the cast and where the car stands
-  const wide = shot.camera.angle === "wide", chase = !!(shot.travel && shot.animals?.length)
-    || !!(!shot.travel && shot.vehicles?.length);
+  const wide = shot.camera.angle === "wide", chase = !!(shot.travel && shot.animals?.length);
   const C = STYLE.camera, M = C.move; // move sizes at speed 1 (style.js camera.move)
   if ((wide || chase) && xs.length) {
     // outdoor wides (style.js camera.wide): lower and closer, the cast filling the middle third; indoor as before
@@ -356,21 +401,39 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0) {
     pos = [cx, wide ? Wd.camY : A.pos[1], Math.max(fit, notCloser)]; look = [cx, wide ? Wd.lookY : A.look[1], 0];
   } else {
     const fx = sx * A.follow;
-    pos = [fx + A.pos[0], A.pos[1], A.pos[2]]; look = [fx + A.look[0], A.look[1], A.look[2]];
+    // over the shoulder: the look point leads the subject along its facing (leading room), less in a narrow frame
+    const face = { left: -1, right: 1 }[(shot.actors.find((a) => a.action !== "idle") || shot.actors[0])?.facing] || 0;
+    const half = Math.abs(A.pos[2] - A.look[2]) * Math.tan(rad(A.fov / 2)) * (W / H), Sh = C.shoulder;
+    const lead = shot.camera.angle === "over_shoulder" ? face * Math.min(Sh.ahead, Sh.frac * half) : 0;
+    pos = [fx + A.pos[0], A.pos[1], A.pos[2]]; look = [fx + A.look[0] + lead, A.look[1], A.look[2]];
   }
   // a lying subject: the framing comes down with it (drop: world units, 0 standing)
   if (drop) { pos[1] = Math.max(0.3, pos[1] - drop); look[1] -= drop; }
   // the camera creeps for the whole shot (speed >= 0.05), eased in and out; a reaction close-up holds first (motion.js);
   // an @cam hold doesn't move at all
   const k = shot.camera.speed * cameraProgress(shot, u);
-  switch (shot.camera.move) {
+  // a cutaway set: pull_out / crane_down is the reveal, from the framing to the whole slice (street, soil, tunnel, rooms)
+  const cut = find("sets", shot.set)?.cutaway && (shot.camera.move === "pull_out" || shot.camera.move === "crane_down");
+  if (cut) {
+    const S = sliceFraming(find("sets", shot.set), A.fov, W / H), t = cameraProgress(shot, u);
+    pos = pos.map((v, i) => lerp(v, [S.cx, S.cy, 0.5 + S.d][i], t)); look = look.map((v, i) => lerp(v, [S.cx, S.cy, 0.5][i], t));
+  }
+  else switch (shot.camera.move) {
     case "push_in": ({ pos, look } = dolly(pos, look, 1 - M.push * k)); break;
     case "pull_out": ({ pos, look } = dolly(pos, look, 1 + M.pull * k)); break;
     case "truck_left": pos[0] -= M.truck * k; look[0] -= M.truck * k; break;
     case "truck_right": pos[0] += M.truck * k; look[0] += M.truck * k; break;
     case "crane_up": pos[1] += M.crane * k; look[1] += 0.31 * M.crane * k; break;
     case "crane_down": pos[1] = Math.max(0.2, pos[1] - M.crane * k); look[1] -= 0.25 * M.crane * k; break;
+    case "orbit_left": case "orbit_right": { // arc around the framed point (look), keeping distance and height; left = the camera drifts to screen left
+      const a = rad(Math.min(M.orbitMax, M.orbit * k)) * (shot.camera.move === "orbit_left" ? 1 : -1);
+      const dx = pos[0] - look[0], dz = pos[2] - look[2];
+      pos[0] = look[0] + dx * Math.cos(a) - dz * Math.sin(a); pos[2] = look[2] + dx * Math.sin(a) + dz * Math.cos(a);
+      break;
+    }
   }
+  const att = attentionAt(shot, u, (it, uu) => itemPlace(it, uu, 0), W / H); // a far-flying item: ride it, then come back
+  if (att?.w) { pos = pos.map((v, i) => lerp(v, att.pos[i], att.w)); look = look.map((v, i) => lerp(v, att.focus[i], att.w)); }
   camera.position.set(...pos);
   camera.up.set(0, 1, 0);
   camera.lookAt(...look);
@@ -379,7 +442,7 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0) {
   const tilt = Math.min(2, C.tilt) * (2 * rng(data.story.seed, shot.id, "tilt")() - 1), dutch = shot.camera.dutch_deg;
   camera.rotateZ(rad(shot.camera.roll_deg ? shot.camera.roll_deg * glide(u / 0.4)
     : dutch ? dutch * (shot.twist ? glide(u / 0.4) : 1) : tilt));
-  setFov(A.fov + punch);
+  setFov(lerp(A.fov, att?.fov ?? A.fov, att?.w ?? 0) + punch);
 }
 
 const clampByShot = new Map(); // shot id -> clamped speed (fastClamp), or null when the shot's own speed fits
@@ -656,24 +719,19 @@ function drawShot(shot, n) {
   // standing in water (a water set), or on wet ground (outdoors in rain or a storm): ripples under the cast
   const water = !!group.userData.water;
   const wet = outdoor && ["rain", "storm"].includes(shot.weather?.kind);
-  const animals = shot.animals || [], vehicles = shot.vehicles || [];
-  const F = shotFrame(shot, n), { seated, place } = F, wide = shot.camera.angle === "wide";
+  const animals = shot.animals || [];
+  const F = shotFrame(shot, n), { place } = F, wide = shot.camera.angle === "wide";
   const subject = shot.actors.find((a) => a.action !== "idle") || shot.actors[0];
   // a body wider than the stickman (a horse) widens the span by the extra on each side, so wides fit all of it
   const extra = (a) => (d => (d ? Math.max(0, (CARD_H * creatureSize(d).half) / CH - BODY_CARD_W / 2) : 0))(a.cast_id && creatureOf(a.cast_id));
-  const span = [...shot.actors.filter((a) => !seated.has(a.cast_id)), ...animals]
+  const span = [...shot.actors, ...animals]
     .flatMap((a) => [a.start_pos[0], (a.end_pos || a.start_pos)[0]].flatMap((x) => (e => (e ? [x - e, x + e] : [x]))(extra(a))));
-  for (const v of vehicles) { // where the car stands: arrive its stop, leave its start, else both ends
-    const xs = v.action === "arrive" ? [(v.end_pos || v.start_pos)[0]] : v.action === "leave" ? [v.start_pos[0]]
-      : [v.start_pos[0], (v.end_pos || v.start_pos)[0]];
-    for (const x of xs) span.push(x - CAR_HALF, x + CAR_HALF);
-  }
   for (const it of shot.items || []) { // stage items (a pod, a bench) are framed with the cast, all of them
     if (it.layer !== "stage" || it.end_pos) continue; // a flying one leaves: the camera never backs off to follow it
     const h = cardHalf(lookup("objects", it.object));
     span.push(it.start_pos[0] - h, it.start_pos[0] + h);
   }
-  // travel shot: the world scrolls against the car's (else the actors') facing at travel.speed; props wrap around
+  // travel shot: the world scrolls against the driving item's (else the actors') facing at travel.speed; props wrap around
   // the band and the near ones are hidden (not hidden-behind-subject: everything moves, so that choice would be stale)
   const { dir, shift } = travelOf(shot, kf);
   const travelHidden = scrollSet(group, shift, !!shot.travel);
@@ -686,22 +744,23 @@ function drawShot(shot, n) {
   const pairOf = (a) => (a.mount ? [a.mount, a.cast_id] : (r => r && [a.cast_id, r.cast_id])(shot.actors.find((b) => b.mount === a.cast_id)));
   const mounted = subject && pairOf(subject), lift = mounted && !wide
     ? Math.max(0, (CARD_H * (mountedTop(...mounted) - FIGURE_PX)) / CH * 0.85) : 0;
-  const drop = (kk) => (subject ? (lift ? -lift : Math.max(LIE.drop * lying(subject, kk, shot), wide || seated.has(subject.cast_id) ? 0 : creatureDrop(subject.cast_id))) : 0);
+  const drop = (kk) => (subject ? (lift ? -lift : Math.max(LIE.drop * lying(subject, kk, shot), wide ? 0 : creatureDrop(subject.cast_id))) : 0);
+  const rise = (uu) => (subject ? heightAt(subject, uu) : 0); // the framing climbs with a climbing subject
   const camAt = (uu) => shotCamera(shot, subject ? focusX((a) => placeAt2(a, uu)) : 0, span, uu,
-    drop(shot.start_frame + uu * (shot.end_frame - shot.start_frame - 1)));
-  const placeAt2 = (a, uu) => seated.get(a.cast_id) || heldPlace(a, shot.actors, placeAt, uu) || placeAt(a, uu);
-  const clamp = fastClamp(shot, (s) => { shot = s; }, camAt, () => shot.actors.filter((a) => !seated.has(a.cast_id)).map((a) => placeAt2(a, 1)));
+    drop(shot.start_frame + uu * (shot.end_frame - shot.start_frame - 1)) - rise(uu));
+  const placeAt2 = (a, uu) => heldPlace(a, shot.actors, placeAt, uu) || placeAt(a, uu);
+  const clamp = fastClamp(shot, (s) => { shot = s; }, camAt, () => shot.actors.map((a) => placeAt2(a, 1)));
   const sky = group.userData.sky?.length || shot.items?.some((it) => it.layer === "sky") ? skyLift(camAt) : null;
   const hidden = shot.travel ? travelHidden : hiddenFor(shot, subject, span, group);
   for (const [id, pc] of group.userData.pieces) for (const m of pc.meshes) m.visible = !hidden.has(id);
   const extraShift = extrasFor(shot, camAt, placeAt2);
   const fg = foregroundFor(shot, subject, camAt, placeAt2);
   // the frame's camera: framing, fov punch, then drift and shake (the probes above use the framing alone)
-  shotCamera(shot, subject ? focusX(place) : 0, span, u, drop(kf), fovPunch(shot, (kf - shot.start_frame) / FPS));
+  shotCamera(shot, subject ? focusX(place) : 0, span, u, drop(kf) - rise(u), fovPunch(shot, (kf - shot.start_frame) / FPS));
   const shake = cameraLife(shot, n);
   if (sky) for (const c of group.userData.sky || []) c.root.position.y += sky(c.root.position.z); // anims set y afresh
   const lives = [];
-  const gestures = [], riders = new Map(); // riders: cast id -> drawStickman options, drawn inside the car card
+  const gestures = [];
   const ridden = new Map(); // @ride: mount cast id -> its rider's drawStickman options, drawn on the mount's card
   for (const a of [...shot.actors].sort((p, q) => F.onMount(q) - F.onMount(p))) { // riders first: their mounts carry them
     const [x, z] = place(a), key = charSeed(a.cast_id);
@@ -709,7 +768,6 @@ function drawShot(shot, n) {
     const feet = new THREE.Vector3(x, 0, z).project(camera), head = new THREE.Vector3(x, FIG_H, z).project(camera);
     const { o, roll, turn, phase, gesture } = poseOf(F, a, (((head.y - feet.y) / 2) * H) / FIGURE_PX); // px: screen px per card px
     if (gesture?.k > 0) gestures.push(`${a.cast_id} ${gesture.kind}`);
-    if (seated.has(a.cast_id)) { riders.set(a.cast_id, figure(a.cast_id, o)); continue; }
     if (F.onMount(a)) { ridden.set(a.mount, figure(a.cast_id, o)); continue; }
     if (ridden.has(a.cast_id)) o.rider = ridden.get(a.cast_id);
     const perch = F.perched.get(a.cast_id);
@@ -727,7 +785,8 @@ function drawShot(shot, n) {
     // frame and clear of its neighbours as far as it can
     const reach = roll.k * (FIG_H / 2), hx = -roll.sign * reach * Math.cos(yaw), hz = roll.sign * reach * Math.sin(yaw);
     const hop = o.mood ? MOOD_HOP * o.mood.bounce : 0; // cheering bounces
-    mesh.position.set(x - hx, a.action === "carried" ? CARRIED_LIFT : LIE.lift * roll.k + hop, z - hz);
+    const up = heightAt(a, u); // climbing a trail: the card (and its shadow) ride up it
+    mesh.position.set(x - hx, (a.action === "carried" ? CARRIED_LIFT : LIE.lift * roll.k + hop) + up, z - hz);
     mesh.rotation.set(0, yaw, roll.sign * roll.k * Math.PI / 2);
     // on a World Item's seat: the hips on the seat point, cut at its rim when inside, drawn between its layers
     if (perch) { const y = perch.y - (CARD_H * (FEET_Y - skeleton(figure(a.cast_id, o)).hipY)) / CH; mesh.position.y = perch.k == null ? y : y * perch.k; }
@@ -737,7 +796,7 @@ function drawShot(shot, n) {
     // contact shadow: follows the feet, a little wider when the stride lowers the body; under a lying body it
     // stretches along it
     const { shadow } = cards[a.cast_id], k = 1 + SHADOW.bounce * Math.abs(Math.sin(2 * Math.PI * phase));
-    shadow.position.set(x, SHADOW.y, z);
+    shadow.position.set(x, SHADOW.y + up, z);
     shadow.scale.set(SHADOW.w * k * (1 + 1.3 * roll.k) * (a.action === "carried" ? 0.7 : 1), 1, SHADOW.d * k);
     scene.add(mesh);
     if (perch?.mode !== "ride") scene.add(shadow); // inside: the item's own shadow
@@ -745,32 +804,39 @@ function drawShot(shot, n) {
   }
   drawAnimals(shot, animals, n, kf, u);
   const extras = drawExtras(shot, n, kf, u, extraShift);
-  const cars = drawVehicles(shot, vehicles, riders, n, u);
   const items = drawItems(shot, n, u, shift, sky);
   drawForeground(shot, fg);
   const layers = layersAt(shot, fadeByShot.get(shot.id), n);
   drawFog(layers, t, shift);
   drawDust(t, layers);
   drawBackWeather(layers, t);
+  const blur = dofBlur(shot, H);
+  let undoDof = null;
+  if (blur) {
+    camera.updateMatrixWorld();
+    const [sx, sz] = place(subject), ahead = camera.getWorldDirection(new THREE.Vector3());
+    undoDof = dofPass(group, blur, new THREE.Vector3(sx, FIG_H * 0.6, sz).sub(camera.position).dot(ahead));
+  }
   renderer.render(scene, camera);
+  undoDof?.(); // the set group is cached across frames: show it again (the item cards are rebuilt each frame)
   const weather = drawWeather(shot, layers, n, t, place);
   grade(moodLook(data.story.shots, shotIdx.get(shot.id), kf));
   const travel = shot.travel ? { travel: `${shot.travel.speed} u/s ${dir < 0 ? "left" : "right"}, shift ${shift.toFixed(2)}`
     + `, loop excess ${(({ excess, row }) => `${excess.toFixed(3)} (row z ${row})`)(loopExcess(group, shift))}` } : {};
-  return { ...(clamp ? { camClamp: clamp } : {}), life: lives, angle: shot.camera.angle, trauma: +shake.toFixed(4), fov: +camera.fov.toFixed(3), fg: fg?.kind ?? null, hidden: hidden.size, gestures, dogs: animals.length, ...extras, ...cars, ...items, ...travel, ...weather,
-    ...measure(shot.actors.filter((a) => !seated.has(a.cast_id)).map(place)) };
+  return { ...(clamp ? { camClamp: clamp } : {}), life: lives, angle: shot.camera.angle, trauma: +shake.toFixed(4), fov: +camera.fov.toFixed(3), fg: fg?.kind ?? null, hidden: hidden.size, gestures, dogs: animals.length, ...extras, ...items, ...travel, ...weather,
+    ...measure(shot.actors.map(place)) };
 }
 
-/** travel shot: the world scrolls against the car's (else the actors') facing at travel.speed; shift at held frame kf */
+/** travel shot: the world scrolls against the driving item's (else the actors') facing at travel.speed; shift at held frame kf */
 function travelOf(shot, kf) {
-  const dir = shot.travel ? (((shot.vehicles || [])[0] || shot.actors[0])?.facing === "left" ? -1 : 1) : 0;
+  const dir = shot.travel ? (((shot.items || []).find((i) => i.driving) || shot.actors[0])?.facing === "left" ? -1 : 1) : 0;
   return { dir, shift: shot.travel ? -dir * shot.travel.speed * ((kf - shot.start_frame) / FPS) : 0 };
 }
 
 /** a story item's [x, z] at shot fraction u (its path, plus a travel shot's scroll by its depth's parallax) */
 function itemPlace(it, u, shift) {
-  const e = it.end_pos || it.start_pos;
-  return [lerp(it.start_pos[0], e[0], u) + shift * parallaxOf(it.start_pos[1]), lerp(it.start_pos[1], e[1], u)];
+  const e = it.end_pos || it.start_pos, k = isFlight(it) ? flightU(u) : u; // a far flight lands early (the camera follows it, then returns)
+  return [lerp(it.start_pos[0], e[0], k) + (it.driving ? 0 : shift * parallaxOf(it.start_pos[1])), lerp(it.start_pos[1], e[1], k)];
 }
 
 /** who sits in or on a World Item at frame n: cast id -> { x, z, y: hip height, clip: world y below which it is
@@ -808,21 +874,15 @@ function perchedAt(shot, u, n, shift) {
 function shotFrame(shot, n) {
   const kf = Math.min(Math.max(n, shot.start_frame), shot.end_frame - 1);
   const u = (kf - shot.start_frame) / (shot.end_frame - shot.start_frame);
-  // riders sit in their car's seats: their spot is the car's spot plus the seat offset
-  const seated = new Map();
-  for (const v of shot.vehicles || []) {
-    const [cx, cz] = carAt(v, u), sgn = v.facing === "left" ? -1 : 1;
-    v.riders.forEach((r, i) => seated.set(r, [cx + sgn * seatOffset(RIDER_X[i]), cz]));
-  }
   const perched = shot.items?.length ? perchedAt(shot, u, n, travelOf(shot, kf).shift) : new Map();
   const perch = (a) => (p => p && [p.x, p.z])(perched.get(a.cast_id));
-  const place = (a) => seated.get(a.cast_id) || perch(a) || heldPlace(a, shot.actors, placeAt, u) || placeAt(a, u);
-  return { shot, n, kf, u, t: n / FPS, seated, perched, place, owned: ownedProps.get(shot.id) || {},
-    standing: shot.actors.filter((b) => !seated.has(b.cast_id) && !["lie", "collapse", "carried"].includes(b.action)),
+  const place = (a) => perch(a) || heldPlace(a, shot.actors, placeAt, u) || placeAt(a, u);
+  return { shot, n, kf, u, t: n / FPS, perched, place, owned: ownedProps.get(shot.id) || {},
+    standing: shot.actors.filter((b) => !["lie", "collapse", "carried"].includes(b.action)),
     onMount: (a) => a.mount && shot.actors.some((b) => b.cast_id === a.mount) }; // falsy, not false: the riders-first sort relies on it
 }
 
-const ownMove = (a) => (a.end_pos ? Math.hypot(a.end_pos[0] - a.start_pos[0], a.end_pos[1] - a.start_pos[1]) : 0);
+const ownMove = (a) => (a.end_pos ? Math.hypot(a.end_pos[0] - a.start_pos[0], a.end_pos[1] - a.start_pos[1], (a.end_y ?? a.start_y ?? 0) - (a.start_y ?? 0)) : 0);
 
 /** a standing stickman's motion life at frame F (shotFrame) from its poses at neighbouring frames of the same shot:
  *  { velLean degrees, squash (height share), prev: { facing, k: skeleton } for smears }. Speeds are backward
@@ -838,7 +898,7 @@ function bodyLife(shot, a, o, F) {
   };
   const [p, q] = m > s0 ? [m - 1, m] : [m, m + 1]; // the speed's two frames
   // lean: world speed (own move; a travel shot's scroll is a steady speed)
-  const v = (at(q).F.place(a)[0] - at(p).F.place(a)[0]) * FPS + (shot.travel ? sgn * shot.travel.speed : 0);
+  const v = (at(q).F.place(a)[0] - at(p).F.place(a)[0]) * FPS + (shot.travel && !F.perched.has(id) ? sgn * shot.travel.speed : 0); // a rider sits: no run lean
   const velLean = Math.min(L.lean.max, Math.max(-L.lean.max, L.lean.perSpeed * v * sgn));
   // squash: hip height px plus a cheer's hop; stress bobs, breathing and a gait's stride bounce (phase 0) left out:
   // only real rises, falls and landings count. Acceleration over three frames ending at m, or the shot's first three.
@@ -864,7 +924,7 @@ function bodyLife(shot, a, o, F) {
  *  Pure function of the frame: the same F and actor give the same pose, so a pose a frame earlier is poseOf at n - 1.
  *  px: screen px per card canvas px (face stroke widths only). */
 function poseOf(F, a, px = 1) {
-  const { shot, n, kf, u, t, seated, place, owned, standing } = F, x = place(a)[0], key = charSeed(a.cast_id);
+  const { shot, n, kf, u, t, place, owned, standing } = F, x = place(a)[0], key = charSeed(a.cast_id);
   // carried / supported move with their holders: their stride distance is the holders' move
   const holder = shot.actors.find((h) => h.target === a.cast_id && (h.action === "carry" || h.action === "support"));
   const own = holder && (a.action === "carried" || a.action === "supported") ? ownMove(holder) : ownMove(a);
@@ -885,15 +945,19 @@ function poseOf(F, a, px = 1) {
       : lidAt(n, key, [data.series.cast.findIndex((c) => c.id === a.cast_id), data.series.cast.length]),
     breath: (Hz => (Hz ? Math.sin(2 * Math.PI * Hz * t + 2 * Math.PI * rng(key, "breath")()) : 0))(STYLE.stickman.life.breath.hz),
     mouth: a.action === "talk" && n === kf ? mouth[n] : 0, // shut while drawn outside its shot (wipe)
-    nod: a.action === "talk" && n === kf && !seated.has(a.cast_id) ? speechEnv(mouth, n) : 0, // head dips with the voice
-    bob: a.action === "talk" && !seated.has(a.cast_id) ? stressBob(t, shotWords(shot)) : 0,
+    nod: a.action === "talk" && n === kf ? speechEnv(mouth, n) : 0, // head dips with the voice
+    bob: a.action === "talk" ? stressBob(t, shotWords(shot)) : 0,
     gesture, pointK: a.action === "point" ? pointAmount(ts) : 1,
     wave: a.action === "wave" ? waveAmount(ts) : null,
     props: owned[a.cast_id] || castOf(a.cast_id, a.look).props,
   };
+  if (wearOn(a, u)) { // a worn item (@do don) replaces what the look has in its slot
+    const slot = BUILTIN_WARDROBE[a.wear] ?? lookup("wardrobe", a.wear).slot;
+    o[slot] = slot === "headwear" ? { kind: a.wear } : a.wear;
+  }
   const roll = walking ? { k: 0, sign: a.facing === "left" ? 1 : -1 } : actionPose(shot, a, o, x, actU(a, u), ts, n);
   let turn = 0;
-  if (seated.has(a.cast_id) || F.onMount(a) || F.perched.has(a.cast_id)) return { o, roll, turn, phase, gesture }; // no idle life in a seat / saddle
+  if (F.onMount(a) || F.perched.has(a.cast_id)) return { o, roll, turn, phase, gesture }; // no idle life in a seat / saddle
   // idle life (motion.js idleLife): breathing bob and weight shift; the head tilts toward whoever it looks at, and a
   // camera-facing two-hander angles toward the other one (card turn + a glance)
   const life = !roll.k && idleLife(key, t, o.action, o.breath);
@@ -983,6 +1047,7 @@ function actionPose(shot, a, o, x, u, ts, n) {
   let roll = { k: 0, sign: a.facing === "left" ? 1 : -1 }; // head toward the way it faced
   // a custom action (library/actions.json): its keyframed pose; humanoids play it, other creatures stand idle
   if (!BUILTIN_ACTIONS.has(a.action)) o.custom = customPose(lookup("actions", a.action), ts);
+  if (a.action === "don") o.custom = customPose(donDef((shot.end_frame - shot.start_frame) / FPS), ts);
   if (a.action === "stagger" || a.action === "supported") o.stagger = staggerAt(key, o.phase);
   if (MOOD_EXPRESSION[a.action]) o.mood = moodAt(a.action, n / FPS, charSeed(a.cast_id));
   if (a.action === "carry" || a.action === "support") o.reach = { side: sideToward(x, partnerX(other), a.facing), k: 1 };
@@ -1149,43 +1214,6 @@ function drawExtras(shot, n, kf, u, shift) {
   return (shot.extras || []).length ? { extrasDropped: shift.dropped, extrasOut: out } : {};
 }
 
-/** car position at shot fraction u: arrive eases to a stop, leave eases out from one, idle stays */
-function carAt(v, u) {
-  const e = v.end_pos || v.start_pos, k = carEase(v.action, u);
-  return [lerp(v.start_pos[0], e[0], k), lerp(v.start_pos[1], e[1], k)];
-}
-
-/** car cards with the driver (generic grey extra) and seated riders; wheels turn by the distance driven */
-function drawVehicles(shot, vehicles, riders, n, u) {
-  const t = n / FPS, secs = (shot.end_frame - shot.start_frame) / FPS, info = [];
-  for (const v of vehicles) {
-    const [x, z] = carAt(v, u), key = charSeed(`car:${v.id}`), id = `vehicle:${v.id}`;
-    const e = v.end_pos || v.start_pos, own = Math.hypot(e[0] - v.start_pos[0], e[1] - v.start_pos[1]);
-    const scroll = shot.travel ? shot.travel.speed : 0;
-    const distance = scroll * secs * u + own * carEase(v.action, u);
-    const speed = scroll + (own / secs) * carSpeedShare(v.action, u); // units/s right now
-    const dk = `${key}:driver`;
-    const driver = { seed: dk, color: DRIVER.outfit_color, eyes: DRIVER.eyes, action: "idle", expression: "neutral",
-      boil: Math.floor(n / BOIL_FRAMES), lid: lidAt(n, dk), t, px: 1,
-      breath: Math.sin((2 * Math.PI * t) / 3.4 + 2 * Math.PI * rng(dk, "breath")()) };
-    const c = card(id, CAR_GEO, VW, VH);
-    drawCar(c.cv, {
-      seed: key, variant: v.variant, facing: v.facing, boil: Math.floor(n / BOIL_FRAMES), distance, t,
-      broken: v.action === "broken",
-      moving: speed > 0.05, dust: DUST_SETS.has(shot.set) ? Math.min(1, speed / 4) : 0,
-      driver, riders: v.riders.map((r) => riders.get(r)).filter(Boolean),
-    });
-    c.tex.needsUpdate = true;
-    c.mesh.position.set(x, 0, z);
-    c.mesh.rotation.set(0, Math.atan2(camera.position.x - x, camera.position.z - z), 0);
-    c.shadow.position.set(x, SHADOW.y, z);
-    c.shadow.scale.set(CAR_SHADOW.w, 1, CAR_SHADOW.d);
-    scene.add(c.mesh, c.shadow);
-    info.push(`${v.id} ${v.action}${v.riders.length ? ` (${v.riders.join(", ")})` : ""} x ${x.toFixed(2)}`);
-  }
-  return info.length ? { cars: info.join("; ") } : {};
-}
-
 /** sky lock: a camera looking up (a low angle) brings sky items down toward the middle of the frame. Returns
  *  z -> how far to raise a sky item at depth z so it keeps the height it shows a level camera (times
  *  STYLE.items.skyLock), or null (off, or the camera looks level / down). From the shot's opening framing
@@ -1215,6 +1243,7 @@ function drawItems(shot, n, u, shift, sky = null) {
     // picked up: gone from the swap on; dropped: there from the swap on
     const by = shot.actors.find((a) => a.item === it.id && (a.action === "pickup" || a.action === "drop"));
     c.root.visible = !by || (by.action === "pickup" ? actU(by, u) < GIVE.swap : actU(by, u) >= GIVE.swap);
+    c.root.userData.dofBack = it.layer !== "stage"; // dofPass: scenery blurs with the set
     scene.add(c.root);
     info.push(`${it.id} ${it.object}${st ? ` ${st}` : ""} x ${c.root.position.x.toFixed(2)}`);
   }

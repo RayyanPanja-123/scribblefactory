@@ -58,7 +58,7 @@ export type Kind = {
 export const FX = ['pop', 'shake', 'drop', 'none', 'lightning']
 // pipeline schemas/story.py CamAngle / CamMove (+ hold): keep in step
 export const CAM_ANGLES = ['wide', 'medium', 'close', 'low', 'high', 'over_shoulder']
-export const CAM_MOVES = ['push_in', 'pull_out', 'truck_left', 'truck_right', 'crane_up', 'crane_down', 'hold']
+export const CAM_MOVES = ['push_in', 'pull_out', 'truck_left', 'truck_right', 'crane_up', 'crane_down', 'orbit_left', 'orbit_right', 'hold']
 /** @cam tokens -> fields (any order, each once), or null when the fields cannot hold them */
 function camParts(arg: string): Rec | null {
   const r: Rec = { angle: '', move: '', fast: '', shake: '', dutch: '' }, w = words(arg)
@@ -71,8 +71,7 @@ function camParts(arg: string): Rec | null {
   return r
 }
 export const WEATHER = ['clear', 'rain', 'snow', 'fog', 'wind', 'storm']
-export const CAR = ['arrive', 'ride', 'leave', 'off']
-export const MOODS = ['cheer', 'angry', 'gasp', 'neutral', 'off', 'fight']
+export const MOODS = ['cheer', 'angry', 'gasp', 'salute', 'neutral', 'off', 'fight']
 // pipeline/scribble/background_music.py TRACKS: keep in step
 export const TRACKS = ['off', 'calm', 'mysterious', 'funny', 'scary', 'monkeys-spinning-monkeys', 'comedy-quirky-sneaky', 'sneaky-snitch',
   'fluffing-a-duck', 'scheming-weasel-faster', 'funny-comedy-quirky', 'darkling', 'hus-hus-hus-numbers']
@@ -150,9 +149,6 @@ export const KINDS: Record<string, Kind> = {
   sfx: { label: 'Sound', common: true, rank: 8, start: (c) => c.sounds[0] ?? '',
     fields: (c) => [{ key: 'id', label: 'Sound', type: 'select', options: c.sounds }, volume('as set on Sounds')],
     parse: (a) => upTo(a, 2, ['id', 'vol']), build: (r) => join(r.id, r.vol) },
-  car: { label: 'Car', common: false, rank: 4, start: () => 'arrive',
-    fields: () => [{ key: 'mode', label: 'Car', type: 'select', options: CAR }],
-    parse: (a) => upTo(a, 1, ['mode']), build: (r) => r.mode },
   dogs: { label: 'Dogs', common: false, rank: 4, start: () => '2',
     fields: () => [{ key: 'n', label: 'Dogs 0-6', type: 'number' }],
     parse: (a) => upTo(a, 1, ['n']), build: (r) => r.n },

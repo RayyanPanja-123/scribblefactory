@@ -1,0 +1,3941 @@
+{
+ "schema_version": 1,
+ "sets": [
+  {
+   "id": "dannys-shop",
+   "name": "Danny's pizza shop",
+   "use_for": "Danny's small pizza shop in Athens: counter with phone, register and pizza boxes, brick oven, menu board, delivery scooter in its bay. Orders, calls, deliveries.",
+   "kind": "indoor",
+   "floor": "#c9b79c",
+   "back": "#f3e3c3",
+   "pieces": [
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.02,
+      1.0
+     ],
+     "size": [
+      14.0,
+      0.04,
+      7.2
+     ],
+     "color": "#c8693f",
+     "backdrop": false,
+     "outline": false,
+     "texture": "tiles"
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.045,
+      -0.6
+     ],
+     "size": [
+      14.0,
+      0.04,
+      0.16
+     ],
+     "color": "#f2c94c",
+     "backdrop": false,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.62,
+      -2.56
+     ],
+     "size": [
+      14.0,
+      1.24,
+      0.06
+     ],
+     "color": "#b5472f",
+     "backdrop": true,
+     "outline": false,
+     "texture": "bricks"
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      1.3,
+      -2.56
+     ],
+     "size": [
+      14.0,
+      0.1,
+      0.06
+     ],
+     "color": "#7a2f1e",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.1,
+      3.7,
+      -2.56
+     ],
+     "size": [
+      5.0,
+      0.95,
+      0.06
+     ],
+     "color": "#f2c94c",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.1,
+      3.7,
+      -2.53
+     ],
+     "size": [
+      4.6,
+      0.78,
+      0.06
+     ],
+     "color": "#c0392b",
+     "backdrop": true,
+     "outline": true,
+     "label": {
+      "text": "DANNY'S PIZZA",
+      "color": "#ffe9a8",
+      "size": 0.5,
+      "plate": null
+     }
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.1,
+      3.12,
+      -2.53
+     ],
+     "size": [
+      2.2,
+      0.3,
+      0.06
+     ],
+     "color": "#7a2f1e",
+     "backdrop": true,
+     "outline": true,
+     "label": {
+      "text": "ATHENS  EST. 1999",
+      "color": "#f2c94c",
+      "size": 0.2,
+      "plate": null
+     }
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      2.2,
+      -2.54
+     ],
+     "size": [
+      2.3,
+      1.5,
+      0.05
+     ],
+     "color": "#4a2f1c",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      2.2,
+      -2.51
+     ],
+     "size": [
+      2.1,
+      1.3,
+      0.05
+     ],
+     "color": "#2f4a3a",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      2.72,
+      -2.48
+     ],
+     "size": [
+      1.5,
+      0.3,
+      0.06
+     ],
+     "color": "#2f4a3a",
+     "backdrop": true,
+     "outline": true,
+     "label": {
+      "text": "MENU",
+      "color": "#f4efe4",
+      "size": 0.26,
+      "plate": null
+     }
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      2.34,
+      -2.48
+     ],
+     "size": [
+      1.8,
+      0.25,
+      0.06
+     ],
+     "color": "#2f4a3a",
+     "backdrop": true,
+     "outline": true,
+     "label": {
+      "text": "MARGHERITA  6",
+      "color": "#f6e7a8",
+      "size": 0.17,
+      "plate": null
+     }
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      2.02,
+      -2.48
+     ],
+     "size": [
+      1.8,
+      0.25,
+      0.06
+     ],
+     "color": "#2f4a3a",
+     "backdrop": true,
+     "outline": true,
+     "label": {
+      "text": "PEPPERONI  7",
+      "color": "#f6e7a8",
+      "size": 0.17,
+      "plate": null
+     }
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      1.7,
+      -2.48
+     ],
+     "size": [
+      1.8,
+      0.25,
+      0.06
+     ],
+     "color": "#2f4a3a",
+     "backdrop": true,
+     "outline": true,
+     "label": {
+      "text": "FOUR CHEESE  8",
+      "color": "#f6e7a8",
+      "size": 0.17,
+      "plate": null
+     }
+    },
+    {
+     "shape": "ball",
+     "at": [
+      1.4,
+      3.0,
+      -2.5
+     ],
+     "size": [
+      0.25
+     ],
+     "color": "#f4efe4",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      1.4,
+      3.05,
+      -2.2
+     ],
+     "size": [
+      0.04,
+      0.14,
+      0.03
+     ],
+     "color": "#1c1a1a",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.6,
+      2.4,
+      -2.54
+     ],
+     "size": [
+      0.8,
+      0.1,
+      0.05
+     ],
+     "color": "#1d5fb0",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.6,
+      2.3,
+      -2.54
+     ],
+     "size": [
+      0.8,
+      0.1,
+      0.05
+     ],
+     "color": "#f4efe4",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.6,
+      2.2,
+      -2.54
+     ],
+     "size": [
+      0.8,
+      0.1,
+      0.05
+     ],
+     "color": "#1d5fb0",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.6,
+      2.1,
+      -2.54
+     ],
+     "size": [
+      0.8,
+      0.1,
+      0.05
+     ],
+     "color": "#f4efe4",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.6,
+      2.0,
+      -2.54
+     ],
+     "size": [
+      0.8,
+      0.1,
+      0.05
+     ],
+     "color": "#1d5fb0",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.82,
+      2.3,
+      -2.5
+     ],
+     "size": [
+      0.3,
+      0.42,
+      0.05
+     ],
+     "color": "#1d5fb0",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.5,
+      -1.75
+     ],
+     "size": [
+      1.8,
+      1.0,
+      0.9
+     ],
+     "color": "#8d6e4b",
+     "backdrop": false,
+     "outline": true,
+     "texture": "planks"
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      1.04,
+      -1.75
+     ],
+     "size": [
+      2.0,
+      0.08,
+      1.05
+     ],
+     "color": "#efe2c4",
+     "backdrop": false,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.12,
+      -1.28
+     ],
+     "size": [
+      1.8,
+      0.18,
+      0.03
+     ],
+     "color": "#c0392b",
+     "backdrop": false,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      -0.55,
+      1.14,
+      -1.8
+     ],
+     "size": [
+      0.4,
+      0.12,
+      0.32
+     ],
+     "color": "#1c1a1a",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -0.55,
+      1.23,
+      -1.8
+     ],
+     "size": [
+      0.36,
+      0.07,
+      0.09
+     ],
+     "color": "#c0392b",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.55,
+      1.25,
+      -1.85
+     ],
+     "size": [
+      0.5,
+      0.3,
+      0.4
+     ],
+     "color": "#6b6b75",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.55,
+      1.5,
+      -1.95
+     ],
+     "size": [
+      0.46,
+      0.22,
+      0.05
+     ],
+     "color": "#2f4a3a",
+     "backdrop": false,
+     "outline": true,
+     "label": {
+      "text": "TOTAL 14",
+      "color": "#9df5a8",
+      "size": 0.1,
+      "plate": null
+     }
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      1.16,
+      -1.8
+     ],
+     "size": [
+      0.62,
+      0.16,
+      0.62
+     ],
+     "color": "#f4efe4",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      1.32,
+      -1.8
+     ],
+     "size": [
+      0.62,
+      0.16,
+      0.62
+     ],
+     "color": "#d94a38",
+     "backdrop": false,
+     "outline": true,
+     "label": {
+      "text": "DANNY'S",
+      "color": "#fff3c4",
+      "size": 0.11,
+      "plate": null
+     }
+    },
+    {
+     "shape": "box",
+     "at": [
+      -0.1,
+      1.5,
+      -1.8
+     ],
+     "size": [
+      0.5,
+      0.16,
+      0.5
+     ],
+     "color": "#f4efe4",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      1.9,
+      0.5,
+      -2.0
+     ],
+     "size": [
+      1.5,
+      1.0,
+      1.1
+     ],
+     "color": "#b5472f",
+     "backdrop": false,
+     "outline": true,
+     "texture": "bricks"
+    },
+    {
+     "shape": "mound",
+     "at": [
+      1.9,
+      1.0,
+      -2.0
+     ],
+     "size": [
+      0.85,
+      0.95
+     ],
+     "color": "#a63d2a",
+     "backdrop": false,
+     "outline": true,
+     "texture": "bricks"
+    },
+    {
+     "shape": "box",
+     "at": [
+      1.9,
+      0.62,
+      -1.44
+     ],
+     "size": [
+      0.62,
+      0.46,
+      0.05
+     ],
+     "color": "#1f1410",
+     "backdrop": false,
+     "outline": false
+    },
+    {
+     "shape": "ball",
+     "at": [
+      1.9,
+      0.56,
+      -1.43
+     ],
+     "size": [
+      0.2
+     ],
+     "color": "#ff8a2a",
+     "backdrop": false,
+     "outline": false
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      1.9,
+      2.4,
+      -2.2
+     ],
+     "size": [
+      0.16,
+      0.22,
+      1.5
+     ],
+     "color": "#6b6b75",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      2.85,
+      0.2,
+      -1.9
+     ],
+     "size": [
+      0.5,
+      0.2,
+      0.3
+     ],
+     "color": "#8a5a2b",
+     "backdrop": false,
+     "outline": true,
+     "texture": "planks"
+    },
+    {
+     "shape": "box",
+     "at": [
+      2.9,
+      0.4,
+      -1.9
+     ],
+     "size": [
+      0.45,
+      0.2,
+      0.3
+     ],
+     "color": "#9a6a3a",
+     "backdrop": false,
+     "outline": true,
+     "texture": "planks"
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      2.75,
+      1.2,
+      -2.3
+     ],
+     "size": [
+      0.03,
+      0.03,
+      2.2
+     ],
+     "color": "#8a5a2b",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      2.75,
+      2.35,
+      -2.3
+     ],
+     "size": [
+      0.4,
+      0.3,
+      0.03
+     ],
+     "color": "#b98a52",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.7,
+      0.045,
+      -1.4
+     ],
+     "size": [
+      1.5,
+      0.04,
+      1.2
+     ],
+     "color": "#2f3a4a",
+     "backdrop": false,
+     "outline": false,
+     "texture": "stone"
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.7,
+      0.055,
+      -0.95
+     ],
+     "size": [
+      1.2,
+      0.04,
+      0.3
+     ],
+     "color": "#f4efe4",
+     "backdrop": false,
+     "outline": false,
+     "label": {
+      "text": "PARK",
+      "color": "#1d5fb0",
+      "size": 0.3,
+      "plate": null
+     }
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.7,
+      1.85,
+      -2.53
+     ],
+     "size": [
+      1.1,
+      0.36,
+      0.06
+     ],
+     "color": "#1d5fb0",
+     "backdrop": true,
+     "outline": true,
+     "label": {
+      "text": "PARKING",
+      "color": "#f4efe4",
+      "size": 0.26,
+      "plate": null
+     }
+    },
+    {
+     "shape": "ball",
+     "at": [
+      -2.15,
+      0.26,
+      -1.8
+     ],
+     "size": [
+      0.26
+     ],
+     "color": "#2a2a30",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "ball",
+     "at": [
+      -1.25,
+      0.26,
+      -1.8
+     ],
+     "size": [
+      0.26
+     ],
+     "color": "#2a2a30",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.7,
+      0.44,
+      -1.8
+     ],
+     "size": [
+      1.0,
+      0.14,
+      0.34
+     ],
+     "color": "#c0392b",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.18,
+      0.78,
+      -1.8
+     ],
+     "size": [
+      0.1,
+      0.7,
+      0.36
+     ],
+     "color": "#c0392b",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.18,
+      1.16,
+      -1.8
+     ],
+     "size": [
+      0.06,
+      0.06,
+      0.55
+     ],
+     "color": "#2a2a30",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.95,
+      0.64,
+      -1.8
+     ],
+     "size": [
+      0.5,
+      0.1,
+      0.3
+     ],
+     "color": "#2a2a30",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -2.25,
+      0.98,
+      -1.8
+     ],
+     "size": [
+      0.46,
+      0.4,
+      0.4
+     ],
+     "color": "#f4efe4",
+     "backdrop": false,
+     "outline": true,
+     "label": {
+      "text": "DANNY'S",
+      "color": "#c0392b",
+      "size": 0.12,
+      "plate": null
+     }
+    },
+    {
+     "shape": "ball",
+     "at": [
+      -1.1,
+      0.98,
+      -1.8
+     ],
+     "size": [
+      0.08
+     ],
+     "color": "#ffe9a8",
+     "backdrop": false,
+     "outline": false
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -2.75,
+      0.22,
+      -2.1
+     ],
+     "size": [
+      0.24,
+      0.18,
+      0.44
+     ],
+     "color": "#b0663a",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "ball",
+     "at": [
+      -2.75,
+      0.94,
+      -2.1
+     ],
+     "size": [
+      0.5
+     ],
+     "color": "#4c9a4a",
+     "backdrop": false,
+     "outline": true
+    }
+   ],
+   "lights": [
+    {
+     "at": [
+      0.0,
+      0,
+      -1.0
+     ],
+     "color": "#ffd08a",
+     "radius": 2.8,
+     "strength": 0.45
+    },
+    {
+     "at": [
+      1.9,
+      0,
+      -1.2
+     ],
+     "color": "#ff8a3a",
+     "radius": 1.8,
+     "strength": 0.5
+    },
+    {
+     "at": [
+      -1.7,
+      0,
+      -1.2
+     ],
+     "color": "#cfe8ff",
+     "radius": 1.6,
+     "strength": 0.25
+    }
+   ],
+   "shafts": [
+    {
+     "at": [
+      -3.5,
+      4.5,
+      -2.4
+     ],
+     "color": "#fff0c2",
+     "width": 0.8,
+     "angle": 28,
+     "strength": 0.2
+    }
+   ]
+  },
+  {
+   "id": "olympus-stairs",
+   "name": "Olympus stairs",
+   "use_for": "the climb up the mountain to Olympus: 12 marble steps to a platform and the golden gate in the sky, clouds all round; @do <cast>: climb walks up (or down) it",
+   "kind": "outdoor",
+   "floor": "#8f8a99",
+   "back": "#a9c8ee",
+   "pieces": [
+    {
+     "shape": "mound",
+     "at": [
+      -16.0,
+      0.0,
+      -34.0
+     ],
+     "size": [
+      14.0,
+      0.9
+     ],
+     "color": "#8c8f9c",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "mound",
+     "at": [
+      14.0,
+      0.0,
+      -38.0
+     ],
+     "size": [
+      16.0,
+      0.8
+     ],
+     "color": "#7c8196",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "mound",
+     "at": [
+      -2.0,
+      0.0,
+      -30.0
+     ],
+     "size": [
+      10.0,
+      0.6
+     ],
+     "color": "#a3a7b5",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "mound",
+     "at": [
+      -9.0,
+      -0.5,
+      -16.0
+     ],
+     "size": [
+      4.0,
+      0.5
+     ],
+     "color": "#ffffff",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "mound",
+     "at": [
+      -5.0,
+      -0.0,
+      -17.0
+     ],
+     "size": [
+      3.0,
+      0.5
+     ],
+     "color": "#ffffff",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "mound",
+     "at": [
+      6.0,
+      -0.44,
+      -15.0
+     ],
+     "size": [
+      4.2,
+      0.5
+     ],
+     "color": "#ffffff",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "mound",
+     "at": [
+      10.0,
+      0.02,
+      -17.0
+     ],
+     "size": [
+      3.4,
+      0.5
+     ],
+     "color": "#ffffff",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "mound",
+     "at": [
+      0.0,
+      -0.8,
+      -20.0
+     ],
+     "size": [
+      5.0,
+      0.5
+     ],
+     "color": "#ffffff",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "mound",
+     "at": [
+      -3.6,
+      0.3,
+      -5.0
+     ],
+     "size": [
+      1.0,
+      0.5
+     ],
+     "color": "#ffffff",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "mound",
+     "at": [
+      -2.5,
+      0.14,
+      -5.4
+     ],
+     "size": [
+      0.8,
+      0.5
+     ],
+     "color": "#ffffff",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "mound",
+     "at": [
+      3.6,
+      0.56,
+      -5.5
+     ],
+     "size": [
+      1.2,
+      0.5
+     ],
+     "color": "#ffffff",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "mound",
+     "at": [
+      6.5,
+      0.82,
+      -6.5
+     ],
+     "size": [
+      1.4,
+      0.5
+     ],
+     "color": "#ffffff",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "mound",
+     "at": [
+      -6.5,
+      1.14,
+      -8.0
+     ],
+     "size": [
+      1.8,
+      0.5
+     ],
+     "color": "#ffffff",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "mound",
+     "at": [
+      1.0,
+      4.98,
+      -16.0
+     ],
+     "size": [
+      2.6,
+      0.5
+     ],
+     "color": "#ffffff",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "mound",
+     "at": [
+      -5.5,
+      5.9,
+      -17.0
+     ],
+     "size": [
+      3.0,
+      0.5
+     ],
+     "color": "#ffffff",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "mound",
+     "at": [
+      8.5,
+      6.52,
+      -16.0
+     ],
+     "size": [
+      2.4,
+      0.5
+     ],
+     "color": "#ffffff",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "mound",
+     "at": [
+      -2.0,
+      7.82,
+      -22.0
+     ],
+     "size": [
+      3.4,
+      0.5
+     ],
+     "color": "#ffffff",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      -2.282,
+      0.125,
+      -1.7
+     ],
+     "size": [
+      0.437,
+      0.25,
+      1.2
+     ],
+     "color": "#f6f1e6",
+     "backdrop": true,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.845,
+      0.25,
+      -1.7
+     ],
+     "size": [
+      0.437,
+      0.5,
+      1.2
+     ],
+     "color": "#d9d2c0",
+     "backdrop": true,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.408,
+      0.375,
+      -1.7
+     ],
+     "size": [
+      0.437,
+      0.75,
+      1.2
+     ],
+     "color": "#f6f1e6",
+     "backdrop": true,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      -0.972,
+      0.5,
+      -1.7
+     ],
+     "size": [
+      0.437,
+      1.0,
+      1.2
+     ],
+     "color": "#d9d2c0",
+     "backdrop": true,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      -0.535,
+      0.625,
+      -1.7
+     ],
+     "size": [
+      0.437,
+      1.25,
+      1.2
+     ],
+     "color": "#f6f1e6",
+     "backdrop": true,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      -0.098,
+      0.75,
+      -1.7
+     ],
+     "size": [
+      0.437,
+      1.5,
+      1.2
+     ],
+     "color": "#d9d2c0",
+     "backdrop": true,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.338,
+      0.875,
+      -1.7
+     ],
+     "size": [
+      0.437,
+      1.75,
+      1.2
+     ],
+     "color": "#f6f1e6",
+     "backdrop": true,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.775,
+      1.0,
+      -1.7
+     ],
+     "size": [
+      0.437,
+      2.0,
+      1.2
+     ],
+     "color": "#d9d2c0",
+     "backdrop": true,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      1.212,
+      1.125,
+      -1.7
+     ],
+     "size": [
+      0.437,
+      2.25,
+      1.2
+     ],
+     "color": "#f6f1e6",
+     "backdrop": true,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      1.648,
+      1.25,
+      -1.7
+     ],
+     "size": [
+      0.437,
+      2.5,
+      1.2
+     ],
+     "color": "#d9d2c0",
+     "backdrop": true,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      2.085,
+      1.375,
+      -1.7
+     ],
+     "size": [
+      0.437,
+      2.75,
+      1.2
+     ],
+     "color": "#f6f1e6",
+     "backdrop": true,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      2.522,
+      1.5,
+      -1.7
+     ],
+     "size": [
+      0.437,
+      3.0,
+      1.2
+     ],
+     "color": "#d9d2c0",
+     "backdrop": true,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      4.5,
+      1.5,
+      -1.7
+     ],
+     "size": [
+      3.5,
+      3.0,
+      1.2
+     ],
+     "color": "#f1ebdd",
+     "backdrop": true,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      4.5,
+      3.05,
+      -1.05
+     ],
+     "size": [
+      3.5,
+      0.1,
+      0.12
+     ],
+     "color": "#d9b84a",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      3.3,
+      3.15,
+      -1.9
+     ],
+     "size": [
+      0.7,
+      0.3,
+      0.7
+     ],
+     "color": "#d9b84a",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      3.3,
+      4.8,
+      -1.9
+     ],
+     "size": [
+      0.22,
+      0.26,
+      3.2
+     ],
+     "color": "#f6d86a",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      4.9,
+      3.15,
+      -1.9
+     ],
+     "size": [
+      0.7,
+      0.3,
+      0.7
+     ],
+     "color": "#d9b84a",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      4.9,
+      4.8,
+      -1.9
+     ],
+     "size": [
+      0.22,
+      0.26,
+      3.2
+     ],
+     "color": "#f6d86a",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      4.1,
+      6.55,
+      -1.9
+     ],
+     "size": [
+      2.9,
+      0.5,
+      0.6
+     ],
+     "color": "#d9b84a",
+     "backdrop": true,
+     "outline": true,
+     "label": {
+      "text": "OLYMPUS",
+      "color": "#5a3a1a",
+      "size": 0.32,
+      "plate": null
+     }
+    },
+    {
+     "shape": "box",
+     "at": [
+      4.1,
+      7.05,
+      -1.9
+     ],
+     "size": [
+      1.7,
+      0.45,
+      0.5
+     ],
+     "color": "#f1ebdd",
+     "backdrop": true,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      4.1,
+      4.7,
+      -2.1
+     ],
+     "size": [
+      1.5,
+      3.0,
+      0.1
+     ],
+     "color": "#fff6d0",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      3.7,
+      4.65,
+      -1.95
+     ],
+     "size": [
+      0.62,
+      2.9,
+      0.1
+     ],
+     "color": "#f6d86a",
+     "backdrop": true,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "box",
+     "at": [
+      4.5,
+      4.65,
+      -1.95
+     ],
+     "size": [
+      0.62,
+      2.9,
+      0.1
+     ],
+     "color": "#f6d86a",
+     "backdrop": true,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -3.3,
+      0.9,
+      -1.3
+     ],
+     "size": [
+      0.05,
+      0.07,
+      1.8
+     ],
+     "color": "#6b4226",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -3.3,
+      1.65,
+      -1.3
+     ],
+     "size": [
+      1.4,
+      0.4,
+      0.06
+     ],
+     "color": "#b98a52",
+     "backdrop": false,
+     "outline": true,
+     "texture": "planks",
+     "label": {
+      "text": "TO OLYMPUS",
+      "color": "#3a2312",
+      "size": 0.22,
+      "plate": null
+     }
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -2.9,
+      0.75,
+      -0.9
+     ],
+     "size": [
+      0.06,
+      0.09,
+      1.5
+     ],
+     "color": "#6b6b75",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "ball",
+     "at": [
+      -2.9,
+      1.6,
+      -0.9
+     ],
+     "size": [
+      0.22
+     ],
+     "color": "#ffb347",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      3.0,
+      0.75,
+      -0.9
+     ],
+     "size": [
+      0.06,
+      0.09,
+      1.5
+     ],
+     "color": "#d9b84a",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "ball",
+     "at": [
+      3.0,
+      1.6,
+      -0.9
+     ],
+     "size": [
+      0.22
+     ],
+     "color": "#ffe28a",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -4.4,
+      0.9,
+      -2.2
+     ],
+     "size": [
+      0.35,
+      0.4,
+      1.8
+     ],
+     "color": "#f4efe2",
+     "backdrop": false,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -5.3,
+      0.4,
+      -2.0
+     ],
+     "size": [
+      0.38,
+      0.42,
+      0.8
+     ],
+     "color": "#ddd5c2",
+     "backdrop": false,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "mound",
+     "at": [
+      -3.9,
+      0.0,
+      -2.8
+     ],
+     "size": [
+      1.1,
+      0.8
+     ],
+     "color": "#6f6a78",
+     "backdrop": false,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "mound",
+     "at": [
+      -1.8,
+      0.0,
+      -3.4
+     ],
+     "size": [
+      1.4,
+      0.7
+     ],
+     "color": "#7a7585",
+     "backdrop": false,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -6.4,
+      1.0,
+      -2.6
+     ],
+     "size": [
+      0.12,
+      0.18,
+      2.0
+     ],
+     "color": "#6b4a2a",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "ball",
+     "at": [
+      -6.4,
+      2.3,
+      -2.6
+     ],
+     "size": [
+      0.9
+     ],
+     "color": "#6c8a4a",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "mound",
+     "at": [
+      6.8,
+      0.0,
+      -2.6
+     ],
+     "size": [
+      1.1,
+      0.7
+     ],
+     "color": "#6f6a78",
+     "backdrop": false,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "mound",
+     "at": [
+      8.5,
+      0.0,
+      -3.2
+     ],
+     "size": [
+      1.6,
+      0.9
+     ],
+     "color": "#7a7585",
+     "backdrop": false,
+     "outline": true,
+     "texture": "stone"
+    }
+   ],
+   "lights": [
+    {
+     "at": [
+      4.0,
+      0,
+      -0.9
+     ],
+     "color": "#ffd870",
+     "radius": 3.4,
+     "strength": 0.45
+    },
+    {
+     "at": [
+      0.0,
+      0,
+      -0.9
+     ],
+     "color": "#fff3c4",
+     "radius": 3.0,
+     "strength": 0.25
+    }
+   ],
+   "shafts": [
+    {
+     "at": [
+      4.1,
+      8.0,
+      -2.2
+     ],
+     "color": "#fff0c2",
+     "width": 1.6,
+     "angle": -8,
+     "strength": 0.3
+    },
+    {
+     "at": [
+      1.5,
+      8.0,
+      -2.6
+     ],
+     "color": "#fff6d6",
+     "width": 1.0,
+     "angle": 14,
+     "strength": 0.22
+    },
+    {
+     "at": [
+      -2.5,
+      8.0,
+      -3.0
+     ],
+     "color": "#ffffff",
+     "width": 1.2,
+     "angle": 24,
+     "strength": 0.18
+    }
+   ],
+   "trail": {
+    "start": [
+     -2.5,
+     0.0,
+     -0.5
+    ],
+    "end": [
+     2.5,
+     3.0,
+     -0.5
+    ],
+    "steps": 12
+   }
+  },
+  {
+   "id": "olympus-castle",
+   "name": "Olympus throne hall",
+   "use_for": "Zeus's throne hall on Olympus in the clouds: marble columns, purple banners, sky windows with light shafts, golden throne on a dais at stage centre. Councils, judgement.",
+   "kind": "indoor",
+   "floor": "#e8e2d2",
+   "back": "#f1ead8",
+   "pieces": [
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.02,
+      1.0
+     ],
+     "size": [
+      14.0,
+      0.04,
+      7.2
+     ],
+     "color": "#cdc3ae",
+     "backdrop": false,
+     "outline": false,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.03,
+      -0.1
+     ],
+     "size": [
+      1.5,
+      0.04,
+      5.4
+     ],
+     "color": "#7a2f8f",
+     "backdrop": false,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.035,
+      -0.1
+     ],
+     "size": [
+      1.2,
+      0.04,
+      5.1
+     ],
+     "color": "#8d3ba3",
+     "backdrop": false,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      -0.8,
+      0.045,
+      -0.1
+     ],
+     "size": [
+      0.08,
+      0.04,
+      5.4
+     ],
+     "color": "#d9b84a",
+     "backdrop": false,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.8,
+      0.045,
+      -0.1
+     ],
+     "size": [
+      0.08,
+      0.04,
+      5.4
+     ],
+     "color": "#d9b84a",
+     "backdrop": false,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.25,
+      -2.56
+     ],
+     "size": [
+      16.0,
+      0.5,
+      0.06
+     ],
+     "color": "#d9b84a",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      1.3,
+      -2.56
+     ],
+     "size": [
+      16.0,
+      1.6,
+      0.06
+     ],
+     "color": "#e9e2cf",
+     "backdrop": true,
+     "outline": false,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      4.7,
+      -2.56
+     ],
+     "size": [
+      16.0,
+      0.3,
+      0.06
+     ],
+     "color": "#d9b84a",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      2.35,
+      -2.54
+     ],
+     "size": [
+      3.2,
+      4.3,
+      0.05
+     ],
+     "color": "#d9b84a",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      2.3,
+      -2.5
+     ],
+     "size": [
+      2.8,
+      4.0,
+      0.05
+     ],
+     "color": "#4a2a6a",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      4.0,
+      -2.45
+     ],
+     "size": [
+      2.2,
+      0.5,
+      0.05
+     ],
+     "color": "#d9b84a",
+     "backdrop": true,
+     "outline": true,
+     "label": {
+      "text": "OLYMPUS",
+      "color": "#4a2a6a",
+      "size": 0.32,
+      "plate": null
+     }
+    },
+    {
+     "shape": "box",
+     "at": [
+      -3.5,
+      2.7,
+      -2.56
+     ],
+     "size": [
+      1.64,
+      2.64,
+      0.06
+     ],
+     "color": "#d9b84a",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -3.5,
+      2.7,
+      -2.52
+     ],
+     "size": [
+      1.5,
+      2.5,
+      0.04
+     ],
+     "color": "#a9c8ee",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "ball",
+     "at": [
+      -3.7,
+      2.0,
+      -2.44
+     ],
+     "size": [
+      0.4
+     ],
+     "color": "#ffffff",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "ball",
+     "at": [
+      -3.25,
+      2.25,
+      -2.44
+     ],
+     "size": [
+      0.3
+     ],
+     "color": "#ffffff",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      3.5,
+      2.7,
+      -2.56
+     ],
+     "size": [
+      1.64,
+      2.64,
+      0.06
+     ],
+     "color": "#d9b84a",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      3.5,
+      2.7,
+      -2.52
+     ],
+     "size": [
+      1.5,
+      2.5,
+      0.04
+     ],
+     "color": "#a9c8ee",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "ball",
+     "at": [
+      3.3,
+      2.0,
+      -2.44
+     ],
+     "size": [
+      0.4
+     ],
+     "color": "#ffffff",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "ball",
+     "at": [
+      3.75,
+      2.25,
+      -2.44
+     ],
+     "size": [
+      0.3
+     ],
+     "color": "#ffffff",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      -2.3,
+      0.15,
+      -2.15
+     ],
+     "size": [
+      0.9,
+      0.3,
+      0.9
+     ],
+     "color": "#ece6d6",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -2.3,
+      2.5,
+      -2.15
+     ],
+     "size": [
+      0.3,
+      0.36,
+      4.0
+     ],
+     "color": "#f4efe2",
+     "backdrop": true,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      -2.3,
+      4.55,
+      -2.15
+     ],
+     "size": [
+      0.9,
+      0.25,
+      0.9
+     ],
+     "color": "#d9b84a",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      2.3,
+      0.15,
+      -2.15
+     ],
+     "size": [
+      0.9,
+      0.3,
+      0.9
+     ],
+     "color": "#ece6d6",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      2.3,
+      2.5,
+      -2.15
+     ],
+     "size": [
+      0.3,
+      0.36,
+      4.0
+     ],
+     "color": "#f4efe2",
+     "backdrop": true,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      2.3,
+      4.55,
+      -2.15
+     ],
+     "size": [
+      0.9,
+      0.25,
+      0.9
+     ],
+     "color": "#d9b84a",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -5.4,
+      0.15,
+      -2.15
+     ],
+     "size": [
+      0.9,
+      0.3,
+      0.9
+     ],
+     "color": "#ece6d6",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -5.4,
+      2.5,
+      -2.15
+     ],
+     "size": [
+      0.3,
+      0.36,
+      4.0
+     ],
+     "color": "#f4efe2",
+     "backdrop": true,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      -5.4,
+      4.55,
+      -2.15
+     ],
+     "size": [
+      0.9,
+      0.25,
+      0.9
+     ],
+     "color": "#d9b84a",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      5.4,
+      0.15,
+      -2.15
+     ],
+     "size": [
+      0.9,
+      0.3,
+      0.9
+     ],
+     "color": "#ece6d6",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      5.4,
+      2.5,
+      -2.15
+     ],
+     "size": [
+      0.3,
+      0.36,
+      4.0
+     ],
+     "color": "#f4efe2",
+     "backdrop": true,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      5.4,
+      4.55,
+      -2.15
+     ],
+     "size": [
+      0.9,
+      0.25,
+      0.9
+     ],
+     "color": "#d9b84a",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.12,
+      -1.85
+     ],
+     "size": [
+      3.4,
+      0.24,
+      1.4
+     ],
+     "color": "#ece6d6",
+     "backdrop": false,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.32,
+      -1.95
+     ],
+     "size": [
+      2.8,
+      0.16,
+      1.1
+     ],
+     "color": "#d9b84a",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.5,
+      -2.0
+     ],
+     "size": [
+      2.2,
+      0.2,
+      0.9
+     ],
+     "color": "#ece6d6",
+     "backdrop": false,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.95,
+      -2.1
+     ],
+     "size": [
+      1.0,
+      0.7,
+      0.6
+     ],
+     "color": "#f6d86a",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      2.0,
+      -2.38
+     ],
+     "size": [
+      1.0,
+      1.9,
+      0.2
+     ],
+     "color": "#f6d86a",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -0.62,
+      1.25,
+      -2.1
+     ],
+     "size": [
+      0.2,
+      0.7,
+      0.6
+     ],
+     "color": "#d9b84a",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.62,
+      1.25,
+      -2.1
+     ],
+     "size": [
+      0.2,
+      0.7,
+      0.6
+     ],
+     "color": "#d9b84a",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      3.1,
+      -2.4
+     ],
+     "size": [
+      0.7,
+      0.3,
+      0.2
+     ],
+     "color": "#d9b84a",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.95,
+      3.1,
+      -2.54
+     ],
+     "size": [
+      0.5,
+      2.0,
+      0.05
+     ],
+     "color": "#7a2f8f",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.95,
+      4.15,
+      -2.48
+     ],
+     "size": [
+      0.62,
+      0.1,
+      0.05
+     ],
+     "color": "#d9b84a",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "ball",
+     "at": [
+      -1.95,
+      3.3,
+      -2.45
+     ],
+     "size": [
+      0.16
+     ],
+     "color": "#f6d86a",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      1.95,
+      3.1,
+      -2.54
+     ],
+     "size": [
+      0.5,
+      2.0,
+      0.05
+     ],
+     "color": "#7a2f8f",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      1.95,
+      4.15,
+      -2.48
+     ],
+     "size": [
+      0.62,
+      0.1,
+      0.05
+     ],
+     "color": "#d9b84a",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "ball",
+     "at": [
+      1.95,
+      3.3,
+      -2.45
+     ],
+     "size": [
+      0.16
+     ],
+     "color": "#f6d86a",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -1.6,
+      0.6,
+      -1.45
+     ],
+     "size": [
+      0.3,
+      0.2,
+      1.2
+     ],
+     "color": "#5a4a2a",
+     "backdrop": false,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "ball",
+     "at": [
+      -1.6,
+      1.4,
+      -1.45
+     ],
+     "size": [
+      0.26
+     ],
+     "color": "#ffb347",
+     "backdrop": false,
+     "outline": false
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      1.6,
+      0.6,
+      -1.45
+     ],
+     "size": [
+      0.3,
+      0.2,
+      1.2
+     ],
+     "color": "#5a4a2a",
+     "backdrop": false,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "ball",
+     "at": [
+      1.6,
+      1.4,
+      -1.45
+     ],
+     "size": [
+      0.26
+     ],
+     "color": "#ffb347",
+     "backdrop": false,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      -3.3,
+      0.4,
+      -1.6
+     ],
+     "size": [
+      0.6,
+      0.8,
+      0.6
+     ],
+     "color": "#ece6d6",
+     "backdrop": false,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -3.3,
+      1.4,
+      -1.6
+     ],
+     "size": [
+      0.18,
+      0.28,
+      1.2
+     ],
+     "color": "#f4efe2",
+     "backdrop": false,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "ball",
+     "at": [
+      -3.3,
+      2.18,
+      -1.6
+     ],
+     "size": [
+      0.22
+     ],
+     "color": "#f4efe2",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      3.3,
+      0.4,
+      -1.6
+     ],
+     "size": [
+      0.6,
+      0.8,
+      0.6
+     ],
+     "color": "#ece6d6",
+     "backdrop": false,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      3.3,
+      1.4,
+      -1.6
+     ],
+     "size": [
+      0.18,
+      0.28,
+      1.2
+     ],
+     "color": "#f4efe2",
+     "backdrop": false,
+     "outline": true,
+     "texture": "marble"
+    },
+    {
+     "shape": "ball",
+     "at": [
+      3.3,
+      2.18,
+      -1.6
+     ],
+     "size": [
+      0.22
+     ],
+     "color": "#f4efe2",
+     "backdrop": false,
+     "outline": true
+    }
+   ],
+   "lights": [
+    {
+     "at": [
+      0,
+      0,
+      -0.8
+     ],
+     "color": "#ffe9a8",
+     "radius": 2.8,
+     "strength": 0.4
+    },
+    {
+     "at": [
+      -1.6,
+      0,
+      -1.0
+     ],
+     "color": "#ffb347",
+     "radius": 1.8,
+     "strength": 0.55
+    },
+    {
+     "at": [
+      1.6,
+      0,
+      -1.0
+     ],
+     "color": "#ffb347",
+     "radius": 1.8,
+     "strength": 0.55
+    }
+   ],
+   "shafts": [
+    {
+     "at": [
+      -3.5,
+      4.3,
+      -2.4
+     ],
+     "color": "#fff3c4",
+     "width": 1.3,
+     "angle": 22,
+     "strength": 0.3
+    },
+    {
+     "at": [
+      3.5,
+      4.3,
+      -2.4
+     ],
+     "color": "#fff3c4",
+     "width": 1.3,
+     "angle": -22,
+     "strength": 0.3
+    },
+    {
+     "at": [
+      -3.9,
+      4.3,
+      -2.3
+     ],
+     "color": "#ffffff",
+     "width": 0.7,
+     "angle": 14,
+     "strength": 0.2
+    },
+    {
+     "at": [
+      3.9,
+      4.3,
+      -2.3
+     ],
+     "color": "#ffffff",
+     "width": 0.7,
+     "angle": -14,
+     "strength": 0.2
+    }
+   ]
+  },
+  {
+   "id": "underworld",
+   "name": "Underworld",
+   "use_for": "Hades's realm: dark cavern, river of fire with Charon's boat, red-lit rocks, bones, skull gate, Hades's throne on the right, Cerberus's chained post on the left",
+   "kind": "outdoor",
+   "floor": "#3a2d3d",
+   "back": "#5a1f2a",
+   "pieces": [
+    {
+     "shape": "mound",
+     "at": [
+      -14.0,
+      0.0,
+      -30.0
+     ],
+     "size": [
+      14.0,
+      1.4
+     ],
+     "color": "#2b1f2e",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "mound",
+     "at": [
+      13.0,
+      0.0,
+      -34.0
+     ],
+     "size": [
+      16.0,
+      1.2
+     ],
+     "color": "#34243a",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "mound",
+     "at": [
+      0.0,
+      0.0,
+      -28.0
+     ],
+     "size": [
+      12.0,
+      0.9
+     ],
+     "color": "#3d2b42",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -10.0,
+      3.25,
+      -11.0
+     ],
+     "size": [
+      5.0,
+      6.5,
+      2.0
+     ],
+     "color": "#4a2f3a",
+     "backdrop": true,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "box",
+     "at": [
+      -5.5,
+      2.5,
+      -11.0
+     ],
+     "size": [
+      4.0,
+      5.0,
+      2.0
+     ],
+     "color": "#4a2f3a",
+     "backdrop": true,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "box",
+     "at": [
+      5.5,
+      2.75,
+      -11.0
+     ],
+     "size": [
+      4.0,
+      5.5,
+      2.0
+     ],
+     "color": "#4a2f3a",
+     "backdrop": true,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "box",
+     "at": [
+      10.0,
+      3.5,
+      -11.0
+     ],
+     "size": [
+      5.0,
+      7.0,
+      2.0
+     ],
+     "color": "#4a2f3a",
+     "backdrop": true,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      1.5,
+      -11.0
+     ],
+     "size": [
+      6.0,
+      3.0,
+      2.0
+     ],
+     "color": "#4a2f3a",
+     "backdrop": true,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -9.0,
+      6.5,
+      -7.0
+     ],
+     "size": [
+      0.7,
+      0.05,
+      3.0
+     ],
+     "color": "#4a3a52",
+     "backdrop": true,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -6.0,
+      6.9,
+      -7.0
+     ],
+     "size": [
+      0.7,
+      0.05,
+      2.2
+     ],
+     "color": "#4a3a52",
+     "backdrop": true,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -2.5,
+      6.6,
+      -8.0
+     ],
+     "size": [
+      0.7,
+      0.05,
+      2.8
+     ],
+     "color": "#4a3a52",
+     "backdrop": true,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      1.5,
+      6.8,
+      -7.5
+     ],
+     "size": [
+      0.7,
+      0.05,
+      2.4
+     ],
+     "color": "#4a3a52",
+     "backdrop": true,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      5.5,
+      6.4,
+      -8.0
+     ],
+     "size": [
+      0.7,
+      0.05,
+      3.2
+     ],
+     "color": "#4a3a52",
+     "backdrop": true,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      9.0,
+      6.7,
+      -7.0
+     ],
+     "size": [
+      0.7,
+      0.05,
+      2.6
+     ],
+     "color": "#4a3a52",
+     "backdrop": true,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.05,
+      -4.6
+     ],
+     "size": [
+      40.0,
+      0.1,
+      2.6
+     ],
+     "color": "#ff6a1a",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.06,
+      -4.6
+     ],
+     "size": [
+      40.0,
+      0.1,
+      1.2
+     ],
+     "color": "#ffc93c",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "ball",
+     "at": [
+      -5.0,
+      0.5,
+      -4.4
+     ],
+     "size": [
+      0.35
+     ],
+     "color": "#ffd45e",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "ball",
+     "at": [
+      1.5,
+      0.5,
+      -4.6
+     ],
+     "size": [
+      0.45
+     ],
+     "color": "#ffd45e",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "ball",
+     "at": [
+      6.5,
+      0.5,
+      -4.3
+     ],
+     "size": [
+      0.3
+     ],
+     "color": "#ffd45e",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "ball",
+     "at": [
+      -1.8,
+      0.5,
+      -4.8
+     ],
+     "size": [
+      0.3
+     ],
+     "color": "#ffd45e",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      -2.4,
+      0.35,
+      -4.7
+     ],
+     "size": [
+      1.9,
+      0.45,
+      0.8
+     ],
+     "color": "#3a2a1c",
+     "backdrop": true,
+     "outline": true,
+     "texture": "planks"
+    },
+    {
+     "shape": "box",
+     "at": [
+      -3.3,
+      0.65,
+      -4.7
+     ],
+     "size": [
+      0.3,
+      0.3,
+      0.4
+     ],
+     "color": "#3a2a1c",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -1.6,
+      0.9,
+      -4.7
+     ],
+     "size": [
+      0.06,
+      0.09,
+      1.8
+     ],
+     "color": "#4a3a52",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "ball",
+     "at": [
+      -1.6,
+      1.9,
+      -4.7
+     ],
+     "size": [
+      0.22
+     ],
+     "color": "#ff8a2a",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -2.8,
+      0.8,
+      -4.3
+     ],
+     "size": [
+      0.03,
+      0.03,
+      1.8
+     ],
+     "color": "#6b4a2a",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -3.3,
+      2.4,
+      -8.0
+     ],
+     "size": [
+      1.0,
+      4.8,
+      1.0
+     ],
+     "color": "#4a3a52",
+     "backdrop": true,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "box",
+     "at": [
+      3.3,
+      2.4,
+      -8.0
+     ],
+     "size": [
+      1.0,
+      4.8,
+      1.0
+     ],
+     "color": "#4a3a52",
+     "backdrop": true,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      5.1,
+      -8.0
+     ],
+     "size": [
+      7.6,
+      0.9,
+      1.0
+     ],
+     "color": "#5a4663",
+     "backdrop": true,
+     "outline": true,
+     "texture": "stone",
+     "label": {
+      "text": "ABANDON HOPE",
+      "color": "#e8e0d0",
+      "size": 0.5,
+      "plate": null
+     }
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      5.9,
+      -8.0
+     ],
+     "size": [
+      3.0,
+      0.8,
+      1.0
+     ],
+     "color": "#6b5578",
+     "backdrop": true,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "ball",
+     "at": [
+      0.0,
+      6.5,
+      -7.4
+     ],
+     "size": [
+      0.45
+     ],
+     "color": "#e8e0d0",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      6.2,
+      -7.4
+     ],
+     "size": [
+      0.5,
+      0.15,
+      0.2
+     ],
+     "color": "#e8e0d0",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      1.4,
+      0.15,
+      -2.1
+     ],
+     "size": [
+      2.2,
+      0.3,
+      1.0
+     ],
+     "color": "#4a3a52",
+     "backdrop": false,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "box",
+     "at": [
+      1.4,
+      0.45,
+      -2.2
+     ],
+     "size": [
+      1.6,
+      0.3,
+      0.8
+     ],
+     "color": "#3a2c40",
+     "backdrop": false,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "box",
+     "at": [
+      1.4,
+      1.9,
+      -2.62
+     ],
+     "size": [
+      1.5,
+      3.0,
+      0.05
+     ],
+     "color": "#7a2430",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      1.4,
+      0.95,
+      -2.3
+     ],
+     "size": [
+      0.9,
+      0.7,
+      0.55
+     ],
+     "color": "#3a2850",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      1.4,
+      1.9,
+      -2.5
+     ],
+     "size": [
+      0.9,
+      1.9,
+      0.2
+     ],
+     "color": "#3a2850",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      1.4,
+      3.05,
+      -2.5
+     ],
+     "size": [
+      0.9,
+      0.4,
+      0.2
+     ],
+     "color": "#3a2c40",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "ball",
+     "at": [
+      1.4,
+      2.4,
+      -2.38
+     ],
+     "size": [
+      0.18
+     ],
+     "color": "#ff4a2a",
+     "backdrop": false,
+     "outline": false
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      0.2,
+      0.7,
+      -2.0
+     ],
+     "size": [
+      0.2,
+      0.1,
+      1.4
+     ],
+     "color": "#3a2c40",
+     "backdrop": false,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "ball",
+     "at": [
+      0.2,
+      1.5,
+      -2.0
+     ],
+     "size": [
+      0.3
+     ],
+     "color": "#ff8a2a",
+     "backdrop": false,
+     "outline": false
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      2.6,
+      0.7,
+      -2.0
+     ],
+     "size": [
+      0.2,
+      0.1,
+      1.4
+     ],
+     "color": "#3a2c40",
+     "backdrop": false,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "ball",
+     "at": [
+      2.6,
+      1.5,
+      -2.0
+     ],
+     "size": [
+      0.3
+     ],
+     "color": "#ff8a2a",
+     "backdrop": false,
+     "outline": false
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -1.9,
+      0.7,
+      -1.6
+     ],
+     "size": [
+      0.1,
+      0.14,
+      1.4
+     ],
+     "color": "#3a2c40",
+     "backdrop": false,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.9,
+      0.045,
+      -1.4
+     ],
+     "size": [
+      1.0,
+      0.04,
+      0.9
+     ],
+     "color": "#2a1f2e",
+     "backdrop": false,
+     "outline": false
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -1.35,
+      0.1,
+      -1.45
+     ],
+     "size": [
+      0.3,
+      0.22,
+      0.2
+     ],
+     "color": "#6b5578",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -1.35,
+      0.21,
+      -1.45
+     ],
+     "size": [
+      0.24,
+      0.24,
+      0.02
+     ],
+     "color": "#e8e0d0",
+     "backdrop": false,
+     "outline": false
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -2.4,
+      0.12,
+      -1.4
+     ],
+     "size": [
+      0.07,
+      0.07,
+      0.5
+     ],
+     "color": "#e8e0d0",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "ball",
+     "at": [
+      -2.4,
+      0.12,
+      -1.15
+     ],
+     "size": [
+      0.1
+     ],
+     "color": "#e8e0d0",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -1.9,
+      1.3,
+      -1.6
+     ],
+     "size": [
+      0.9,
+      0.08,
+      0.08
+     ],
+     "color": "#6b6b75",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "ball",
+     "at": [
+      -0.7,
+      0.18,
+      -1.3
+     ],
+     "size": [
+      0.2
+     ],
+     "color": "#e8e0d0",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "ball",
+     "at": [
+      0.5,
+      0.1,
+      -1.4
+     ],
+     "size": [
+      0.14
+     ],
+     "color": "#e8e0d0",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      3.0,
+      0.13,
+      -1.5
+     ],
+     "size": [
+      0.05,
+      0.05,
+      0.9
+     ],
+     "color": "#e8e0d0",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "ball",
+     "at": [
+      3.0,
+      0.3,
+      -1.5
+     ],
+     "size": [
+      0.08
+     ],
+     "color": "#e8e0d0",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "mound",
+     "at": [
+      5.0,
+      0.0,
+      -3.0
+     ],
+     "size": [
+      1.3,
+      0.55
+     ],
+     "color": "#e8e0d0",
+     "backdrop": false,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "mound",
+     "at": [
+      -5.0,
+      0.0,
+      -3.2
+     ],
+     "size": [
+      2.2,
+      0.8
+     ],
+     "color": "#5a2d3a",
+     "backdrop": false,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "mound",
+     "at": [
+      -7.5,
+      0.0,
+      -5.8
+     ],
+     "size": [
+      2.6,
+      0.9
+     ],
+     "color": "#5a2d3a",
+     "backdrop": false,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "mound",
+     "at": [
+      6.5,
+      0.0,
+      -3.5
+     ],
+     "size": [
+      2.4,
+      0.9
+     ],
+     "color": "#5a2d3a",
+     "backdrop": false,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "mound",
+     "at": [
+      9.5,
+      0.0,
+      -6.0
+     ],
+     "size": [
+      3.0,
+      1.0
+     ],
+     "color": "#5a2d3a",
+     "backdrop": false,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      3.4,
+      0.9,
+      -1.4
+     ],
+     "size": [
+      0.05,
+      0.07,
+      1.8
+     ],
+     "color": "#3a2c40",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      3.4,
+      1.7,
+      -1.4
+     ],
+     "size": [
+      1.7,
+      0.42,
+      0.06
+     ],
+     "color": "#3a2c40",
+     "backdrop": false,
+     "outline": true,
+     "texture": "planks",
+     "label": {
+      "text": "WELCOME TO HADES",
+      "color": "#ff9a3a",
+      "size": 0.2,
+      "plate": null
+     }
+    }
+   ],
+   "lights": [
+    {
+     "at": [
+      -2.5,
+      0,
+      -3.2
+     ],
+     "color": "#ff7a1a",
+     "radius": 4.0,
+     "strength": 0.5
+    },
+    {
+     "at": [
+      2.5,
+      0,
+      -3.2
+     ],
+     "color": "#ff7a1a",
+     "radius": 4.0,
+     "strength": 0.5
+    },
+    {
+     "at": [
+      1.4,
+      0,
+      -1.4
+     ],
+     "color": "#ff4a2a",
+     "radius": 2.4,
+     "strength": 0.35
+    },
+    {
+     "at": [
+      -1.9,
+      0,
+      -1.2
+     ],
+     "color": "#ff8a4a",
+     "radius": 1.8,
+     "strength": 0.3
+    },
+    {
+     "at": [
+      0.0,
+      0,
+      -2.6
+     ],
+     "color": "#ffc93c",
+     "radius": 3.0,
+     "strength": 0.3
+    }
+   ],
+   "shafts": [
+    {
+     "at": [
+      0.8,
+      7.5,
+      -2.5
+     ],
+     "color": "#ff8a4a",
+     "width": 1.4,
+     "angle": -10,
+     "strength": 0.25
+    },
+    {
+     "at": [
+      -2.0,
+      7.5,
+      -3.0
+     ],
+     "color": "#b05aff",
+     "width": 1.0,
+     "angle": 16,
+     "strength": 0.15
+    }
+   ]
+  }
+ ]
+}

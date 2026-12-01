@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from pipeline.tests.helpers import new_part
+from pipeline.tests.helpers import STARTER_PROPS, new_part
 from pipeline.scribble.io import save_part, unknown_actions
 from pipeline.scribble.schemas import (ACTIONS, ActionLibrary, CustomAction, PartModel, SeriesModel, StoryModel,
                                        actions_with)
@@ -18,6 +18,8 @@ from pipeline.scribble.validate import STAGGER_SPEED, validate
 
 from .test_shots import phrases_for, plan
 from .test_validate import actor, rules, shot
+
+pytestmark = pytest.mark.usefixtures("long_shots")
 
 SERIES = SeriesModel.model_validate({
     "slug": "track-day", "title": "Track Day", "created_at": "2026-11-16T10:00:00Z",
@@ -106,24 +108,6 @@ def test_do_stagger_moves_without_gliding():
     assert STAGGER_SPEED[0] <= speed <= STAGGER_SPEED[1]
 
 
-def test_do_car_broken_stops_the_arrived_car():
-    md = "# T\n\n@set dirt_road\n@cast fred\n@car arrive\nA car came.\n@do car: broken\nIt broke down.\nFred sighed.\n"
-    story = planned(md)
-    broken = [v for s in story.shots for v in s.vehicles if v.action == "broken"]
-    assert broken and broken[0].end_pos is None
-    assert story.shots[-1].vehicles[0].start_pos == broken[0].start_pos  # still parked where it broke
-
-
-def test_do_car_broken_during_ride_stalls_with_riders_seated():
-    md = "# T\n\n@set dirt_road\n@cast fred\n@car ride\nFred rode along.\n@do car: broken\nIt broke down.\n"
-    story = planned(md)
-    drive, stall = story.shots[0].vehicles[0], story.shots[-1].vehicles[0]
-    assert drive.action == "drive" and stall.action == "broken" and stall.riders == ["fred"]
-    assert story.shots[-1].travel is None and stall.facing == drive.facing
-    with pytest.raises(StageError, match="story.md line 7: @do: not while @car ride"):
-        planned(md.replace("@do car: broken", "@do fred: wave"))
-
-
 def test_do_suppresses_travel_outdoors():
     story = planned("# T\n\n@set dirt_road\n@cast fred, amy\n@do fred: lie\nAmy ran on.\n")
     assert story.shots[0].travel is None and who(story.shots[0], "fred").action == "lie"
@@ -146,7 +130,6 @@ def test_keyword_guesses_for_new_actions():
     ("@do fred: carry amy", "carry needs 2 cast"),
     ("@do fred, amy, tom: support sue", "support needs 1-2 cast"),
     ("@do fred collapse", 'expected "@do <cast>: <action>'),
-    ("@do car: lie", 'the car only takes "car: broken"'),
     ("@do fred: lie, fred: eat", "fred is given two actions"),
 ])
 def test_do_parse_errors_have_line_numbers(line, msg):
@@ -157,7 +140,6 @@ def test_do_parse_errors_have_line_numbers(line, msg):
 
 @pytest.mark.parametrize("line,msg", [
     ("@do sue: lie", "sue is not on stage"),
-    ("@do car: broken", "car: broken, but there is no car on stage"),
     ("@do fred: give medal amy, amy: wave", "amy is the target of give and has its own action"),
 ])
 def test_do_stage_errors_have_line_numbers(line, msg):
@@ -244,16 +226,6 @@ def test_validator_stagger_speed_and_still_actions():
     for act in ("lie", "collapse"):
         assert "end_pos" in rules(_set_actor(0, 0, action=act)), act                       # no movement
         assert rules(_set_actor(0, 0, action=act, end_pos=None)) == set(), act
-
-
-def test_validator_broken_car_must_not_move():
-    def car(end):
-        def m(d):
-            shot(d, 1)["vehicles"] = [{"id": "car1", "kind": "car", "action": "broken", "start_pos": [0, -0.6],
-                                       "end_pos": end, "facing": "right", "variant": "red"}]
-        return m
-    assert rules(car(None)) == set()
-    assert "vehicle_motion" in rules(car([2, -0.6]))
 
 
 def test_schema_accepts_new_actions():
@@ -364,7 +336,7 @@ def test_do_takes_custom_props_from_the_library():
     line = "@do fred: give flag amy"
     with pytest.raises(StageError, match="give needs a prop and a target"):
         prep.parse_do(line[4:], 4)
-    [c] = prep.parse_do(line[4:], 4, props=[*prep.BUILTIN_PROPS, "flag"])
+    [c] = prep.parse_do(line[4:], 4, props=[*STARTER_PROPS, "flag"])
     assert (c.action, c.prop, c.target) == ("give", "flag", "amy")
     with pytest.raises(StageError, match="unknown prop 'torch'"):
-        prep.parse_do("fred: eat torch", 4, props=[*prep.BUILTIN_PROPS, "flag"])
+        prep.parse_do("fred: eat torch", 4, props=[*STARTER_PROPS, "flag"])

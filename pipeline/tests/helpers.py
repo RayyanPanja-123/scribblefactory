@@ -59,3 +59,7 @@ def library_copy(tmp_path, src: Path = REAL_LIBRARY) -> Path:
             out.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(f, out)
     return dst
+
+
+# the props the starter library holds (migration 0007): tests that plan or parse @do pass them as the library's kinds
+STARTER_PROPS = ("clipboard", "stopwatch", "bottle", "syringe", "apple", "medal")

@@ -9,6 +9,21 @@
           "title": "Back",
           "type": "string"
         },
+        "cutaway": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 30,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "a cross-section set: the ground ends at the stage's front edge and shows its soil layers this many units deep (pieces wholly below y 0 may sit anywhere: tunnels, pipes, a room under the street)",
+          "title": "Cutaway"
+        },
         "default_weather": {
           "anyOf": [
             {
@@ -41,6 +56,16 @@
           "title": "Kind",
           "type": "string"
         },
+        "lights": {
+          "default": [],
+          "description": "floor light pools: where the set's torches, windows and fires throw light",
+          "items": {
+            "$ref": "#/$defs/SetLight"
+          },
+          "maxItems": 12,
+          "title": "Lights",
+          "type": "array"
+        },
         "name": {
           "maxLength": 40,
           "minLength": 1,
@@ -66,6 +91,28 @@
           "maxItems": 60,
           "title": "Pieces",
           "type": "array"
+        },
+        "shafts": {
+          "default": [],
+          "description": "slanted light beams from windows and lamps",
+          "items": {
+            "$ref": "#/$defs/SetShaft"
+          },
+          "maxItems": 8,
+          "title": "Shafts",
+          "type": "array"
+        },
+        "trail": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Trail"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "stairs or a slope a character can `@do climb` (draw the steps as pieces; walk in front of them, z in front of the steps' face); none: nothing to climb here"
         },
         "use_for": {
           "anyOf": [
@@ -105,6 +152,102 @@
       "title": "CustomSet",
       "type": "object"
     },
+    "PieceLabel": {
+      "additionalProperties": false,
+      "description": "text drawn on a box piece: on its front face (a sign, a screen, a door plate), or across its top when the box is\na flat decal (a floor marking). The text is scaled down to fit the face; a plate is a filled, inked backing.",
+      "properties": {
+        "color": {
+          "default": "#1c1a1a",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Color",
+          "type": "string"
+        },
+        "plate": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "a backing colour behind the text; none: bare lettering",
+          "title": "Plate"
+        },
+        "size": {
+          "default": 0.3,
+          "description": "text height, world units",
+          "exclusiveMinimum": 0,
+          "maximum": 3,
+          "title": "Size",
+          "type": "number"
+        },
+        "text": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "PieceLabel",
+      "type": "object"
+    },
+    "SetLight": {
+      "additionalProperties": false,
+      "description": "a pool of light on the floor (a torch, a window, an oven glow): a soft additive disc, no light objects",
+      "properties": {
+        "at": {
+          "description": "the centre; y is ignored (the pool lies on the floor)",
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "At",
+          "type": "array"
+        },
+        "color": {
+          "default": "#ffcf7a",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Color",
+          "type": "string"
+        },
+        "radius": {
+          "default": 1.5,
+          "description": "world units",
+          "exclusiveMinimum": 0,
+          "maximum": 20,
+          "title": "Radius",
+          "type": "number"
+        },
+        "strength": {
+          "default": 0.5,
+          "description": "peak opacity of the glow",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Strength",
+          "type": "number"
+        }
+      },
+      "required": [
+        "at"
+      ],
+      "title": "SetLight",
+      "type": "object"
+    },
     "SetPiece": {
       "additionalProperties": false,
       "description": "one primitive of a custom set, in world units: actors stand on y = 0, z = 0, x in -2..2; the back wall of an\nindoor set is at z -2.6. Anything across the stage (|x| < 2.2) must sit behind z -1, nothing forward of z 0.6\n(the engine checks this stage clearance when it builds the set).",
@@ -138,6 +281,18 @@
           "title": "Color",
           "type": "string"
         },
+        "label": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PieceLabel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "text on a box: a sign, a screen readout, a floor marking"
+        },
         "outline": {
           "default": true,
           "title": "Outline",
@@ -162,6 +317,27 @@
           "minItems": 1,
           "title": "Size",
           "type": "array"
+        },
+        "texture": {
+          "anyOf": [
+            {
+              "enum": [
+                "bricks",
+                "planks",
+                "tiles",
+                "marble",
+                "stone",
+                "strata"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "a surface pattern in the piece's colour (bricks, planks, tiles, marble, stone, strata: soil layers in fixed earth colours); none: a flat marker fill",
+          "title": "Texture"
         }
       },
       "required": [
@@ -171,6 +347,128 @@
         "color"
       ],
       "title": "SetPiece",
+      "type": "object"
+    },
+    "SetShaft": {
+      "additionalProperties": false,
+      "description": "a slanted beam of light from a window or lamp down to the floor: a soft additive strip with a pool where it\nlands (no light objects). at is where it starts (y = the window's height); it reaches the floor.",
+      "properties": {
+        "angle": {
+          "default": 25,
+          "description": "degrees the beam leans toward +x on its way down",
+          "maximum": 60,
+          "minimum": -60,
+          "title": "Angle",
+          "type": "number"
+        },
+        "at": {
+          "description": "where the beam starts [x, y, z]; y is above the floor",
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "At",
+          "type": "array"
+        },
+        "color": {
+          "default": "#fff0c2",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Color",
+          "type": "string"
+        },
+        "strength": {
+          "default": 0.3,
+          "description": "peak opacity",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Strength",
+          "type": "number"
+        },
+        "width": {
+          "default": 0.8,
+          "description": "world units at the top; it widens toward the floor",
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "title": "Width",
+          "type": "number"
+        }
+      },
+      "required": [
+        "at"
+      ],
+      "title": "SetShaft",
+      "type": "object"
+    },
+    "Trail": {
+      "additionalProperties": false,
+      "description": "the path a `@do <cast>: climb` follows on a set: stairs or a slope, from its foot to its top",
+      "properties": {
+        "end": {
+          "description": "[x, y, z] of the top; its y is higher than the foot's, x differs from the foot's",
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "End",
+          "type": "array"
+        },
+        "start": {
+          "description": "[x, y, z] of the foot: where a climb up starts (a climb down ends here)",
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Start",
+          "type": "array"
+        },
+        "steps": {
+          "anyOf": [
+            {
+              "maximum": 60,
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "stairs: the height rises in this many steps; none: a smooth slope",
+          "title": "Steps"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "Trail",
       "type": "object"
     },
     "Weather": {

@@ -8,10 +8,9 @@ import tempfile
 import time
 from pathlib import Path
 
-from typing import get_args
 
 from . import db
-from .schemas import (ACTIONS, BUILTIN_CREATURES, BUILTIN_SETS, BUILTIN_WARDROBE, ActionLibrary, BuiltinProp,
+from .schemas import (ACTIONS, BUILTIN_CREATURES, BUILTIN_SETS, BUILTIN_WARDROBE, ActionLibrary,
                       JOINT_OF, CreatureLibrary, CustomAction, CustomCreature, CustomProp, CustomSet, PartModel, PropLibrary,
                       SeriesModel, SetLibrary, WardrobeItem, WardrobeLibrary, WorldObject, WorldObjectLibrary, worn)
 
@@ -271,12 +270,12 @@ def load_props(library) -> PropLibrary:
 
 
 def prop_kinds(library) -> list[str]:
-    """every prop kind a cast member or @do can use: the built-ins, then the library's custom props"""
-    return [*get_args(BuiltinProp), *(p.id for p in load_props(library).props)]
+    """every prop kind a cast member or @do can use: the ids in library/props.json"""
+    return [p.id for p in load_props(library).props]
 
 
 def unknown_cast_props(cast, library) -> list[str]:
-    """'<cast id>: <kind>' for each held prop, its own or a look's, that is neither built in nor in library/props.json"""
+    """'<cast id>: <kind>' for each held prop, its own or a look's, that is not in library/props.json"""
     known = set(prop_kinds(library))
     return [f"{c.id}: {p.kind}" for c in cast for ps in [c.props, *(lk.props or [] for lk in c.looks.values())]
             for p in ps if p.kind not in known]
@@ -520,7 +519,7 @@ def world_object_kinds(library) -> dict[str, WorldObject]:
 def save_object(library, obj: WorldObject) -> None:
     """add or replace a world object; ValueError when the prop it is held as (pickup) is no prop"""
     if obj.prop and obj.prop not in prop_kinds(library):
-        raise ValueError(f"prop {obj.prop!r} (held after pickup) is not a prop: built in or on the Props page")
+        raise ValueError(f"prop {obj.prop!r} (held after pickup) is not a prop on the Props page")
     _put(library, "objects.json", load_objects(library), "objects", obj)
 
 
@@ -548,6 +547,11 @@ def set_kinds(library) -> dict[str, str]:
 def set_weather(library) -> dict:
     """custom set id -> its default_weather (Weather or None); built-in sets start clear"""
     return {s.id: s.default_weather for s in load_sets(library).sets}
+
+
+def set_trails(library) -> dict:
+    """custom set id -> its Trail (only the sets that have one): what `@do climb` follows"""
+    return {s.id: s.trail for s in load_sets(library).sets if s.trail}
 
 
 def outdoor_sets(library) -> set[str]:

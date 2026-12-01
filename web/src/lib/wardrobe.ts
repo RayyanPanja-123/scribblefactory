@@ -5,6 +5,7 @@
 import type { components } from '../api/types'
 import seedRaw from '../../../pipeline/scribble/seed/wardrobe.json?raw'
 import { PTS_CHECK, aiCheck } from './aiCheck'
+import { EXPRESSIONS } from './expressions'
 
 export type WardrobeItem = components['schemas']['WardrobeItem']
 export type WardrobeLayer = components['schemas']['WardrobeLayer']
@@ -43,7 +44,7 @@ export const ANCHORS: Record<Anchor, string> = {
 export const PREVIEW_POSES: Record<string, Record<string, unknown>> = {
   idle: {}, walk: { phase: 0.3 }, run: { phase: 0.7 }, talk: { mouth: 0.7, gesture: { kind: 'palm', k: 1 } }, point: {},
   wave: { wave: { k: 1, swing: 0.4 } }, react: {}, cheer: { mood: { k: 1, bounce: 0, shake: 0 } },
-  angry: { mood: { k: 1, bounce: 0, shake: 0.5 } }, gasp: { mood: { k: 1, bounce: 0, shake: 0 } },
+  angry: { mood: { k: 1, bounce: 0, shake: 0.5 } }, gasp: { mood: { k: 1, bounce: 0, shake: 0 } }, salute: { mood: { k: 1, bounce: 0, shake: 0 } },
   stagger: { phase: 0.3, stagger: { sway: 0.6, buckle: 0.3 } }, collapse: { buckle: 0.6 },
   eat: { eat: { k: 1, side: 1 }, props: [{ kind: 'apple', hand: 'right' }] },
   give: { reach: { side: 1, k: 1 }, props: [{ kind: 'medal', hand: 'right' }] },
@@ -96,8 +97,7 @@ Reply with ONE JSON object in a \`\`\`json code block and nothing else.
 - fill: "$color" (the worn main colour), "$accent" (the worn accent: use it for the second colour of a two-tone item,
   e.g. a hat band, trim, stripes, buttons, a tie), a "#rrggbb" hex, or null (outline only). width: black outline 0 to 40 (0: none).
 - optional "behind": true draws the layer behind the head and body (long hair falling down the back, a cape).
-- optional "when": ["happy", ...] shows the layer only with those expressions (neutral, happy, cheer, sad, angry, surprised,
-  sleepy, cheeky, exhausted, worried, dead, smug, proud, love, excited, relieved, laughing, wink, furious, annoyed, disgusted, crying, scared, embarrassed, jealous, guilty, confused, thinking, suspicious, shocked, deadpan, bored, facepalm_ready, dizzy, drunk, knocked_out, evil, crazy, blank, sick).
+- optional "when": ["happy", ...] shows the layer only with those expressions (${EXPRESSIONS.join(', ')}).
 - Coordinates are numbers within -600..600, in canvas px around the anchor. No other keys.
 
 ## Anchors (A): where a layer hangs; x across, y DOWN

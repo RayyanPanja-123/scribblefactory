@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from pipeline.tests.helpers import new_part
+from pipeline.tests.helpers import STARTER_PROPS, new_part
 from pipeline.scribble.io import atomic_write_json, load_part, save_part, save_series
 from pipeline.scribble.schemas import PartModel, PhrasesModel, SeriesModel
 from pipeline.scribble.stages import prep, shots
@@ -36,7 +36,7 @@ Amy gasped.
 """
 
 
-def phrases_for(md: str, word_s=0.4) -> PhrasesModel:
+def phrases_for(md: str, word_s=0.15) -> PhrasesModel:
     """Fake timing: words of word_s seconds, 0.5 s pause after each sentence, split like the timing stage."""
     t, words = 0.2, []
     for w in clean_markdown(strip_directives(md)).split():
@@ -45,12 +45,12 @@ def phrases_for(md: str, word_s=0.4) -> PhrasesModel:
     return PhrasesModel(duration=round(t + 0.3, 3), words=words, phrases=split_phrases(words))
 
 
-def plan(md, word_s=0.4, series=SERIES):
+def plan(md, word_s=0.15, series=SERIES):
     ph = phrases_for(md, word_s)
-    return shots.plan(md, ph, series, 1), ph
+    return shots.plan(md, ph, series, 1, props=STARTER_PROPS), ph
 
 
-def errors(md, word_s=0.4):
+def errors(md, word_s=0.15):
     story, ph = plan(md, word_s)
     return validate(story, ph, {c.id for c in SERIES.cast})
 
@@ -115,7 +115,7 @@ def test_long_phrase_splits_with_new_angles():
     first = [s for s in story.shots if s.phrase_range == (0, 0)]
     assert len(first) >= 3
     lengths = [s.end_frame - s.start_frame for s in first]
-    assert max(lengths) <= MAX_SHOT_FRAMES and max(lengths) - min(lengths) <= 1
+    assert max(lengths) <= MAX_SHOT_FRAMES and min(lengths) >= shots.MIN_PIECE
     assert all(a.camera.angle != b.camera.angle for a, b in zip(first, first[1:]))
 
 
@@ -297,11 +297,10 @@ def test_repeated_walks_stay_inside_and_validate():
 
 def test_long_run_becomes_walk_and_validates():
     md = "# R\n\n@cast bob, amy\nAmy ran away. Amy ran away. Bob ran away. Amy smiled.\n"
-    story, ph = plan(md)  # ~2.3 s shots: a 2.5 units/s run (5.75) can't fit on the 4-unit stage
+    story, ph = plan(md)  # shots are <= 1.5 s now: a 2.5 units/s run (3.75) mostly fits the 4-unit stage
     moving = [(a, s) for s in story.shots[:3] for a in s.actors if a.action != "idle"]
     acts = [a for a, _ in moving]
-    assert acts[0].action == "walk"  # the first, longest shot (from frame 0) can't hold a run
-    assert {a.action for a in acts} <= {"walk", "run"}  # shorter shots may keep a shortened run
+    assert {a.action for a in acts} <= {"walk", "run"}  # a run that can't fit is shortened or becomes a walk
     # one phrase over two shots: amy's run never turns back on its second shot (no room on: she stops)
     assert next(a for a in story.shots[1].actors if a.cast_id == "amy").action == "idle"
     for a, s in moving:
@@ -345,7 +344,7 @@ def test_starting_spread_is_plus_minus_one():
     assert shots.spread(["bob", "amy", "karen"]) == {"bob": -1.0, "amy": 0.0, "karen": 1.0}
     assert shots.spread(["bob"]) == {"bob": 0.0}
     story, ph = plan("# S\n\n@cast bob, amy, karen\nBob sat. Amy smiled.\n")
-    assert [a.start_pos for a in story.shots[0].actors] == [(-1.0, 0.0), (0.0, 0.0), (1.0, 0.0)]
+    assert [a.start_pos for a in story.shots[0].actors] == [(-1.0, 0.0), (0.0, -0.45), (1.0, -0.9)]  # three or more: depth lanes, not one line
     assert validate(story, ph, {c.id for c in SERIES.cast}) == []
 
 
@@ -555,75 +554,12 @@ def test_chase_pack_spacing_and_z_stagger():
             assert all(0.1 <= abs(z) <= shots.DOG_Z for z in zs)
 
 
-# --- car ---
+# --- @car is gone: a car is a World Item (test_items.py) ---
 
-CAR_STORY = ("# T\n\n@set dirt_road\n@cast bob\nBob sat down.\n@car arrive\nA car pulled up. It waited there.\n"
-             "@car ride\nBob hopped in. Bob waved at us. Bob rode on.\n@car leave\nThe car drove away. It was quiet.\n"
-             "@car off\nThe end came.\n")
-
-
-def _car_plan(md=CAR_STORY, part=1):
-    story = shots.plan(md, phrases_for(md), SERIES, part)
-    assert validate(story, phrases_for(md), {c.id for c in SERIES.cast}) == []
-    return story
-
-
-def test_car_directive_modes():
-    story = _car_plan()
-    modes = [(s.vehicles[0].action if s.vehicles else None) for s in story.shots]
-    assert modes == [None, "arrive", "idle", "drive", "drive", "drive", "leave", None, None]
-
-
-def test_car_arrives_beside_subject_who_reacts_then_parks():
-    story = _car_plan()
-    arrive, parked = story.shots[1], story.shots[2]
-    v, bob = arrive.vehicles[0], arrive.actors[0]
-    assert abs(abs(v.end_pos[0] - bob.start_pos[0]) - shots.CAR_BESIDE) < 1e-9
-    assert abs(v.start_pos[0] - v.end_pos[0]) == shots.car_dist((arrive.end_frame - arrive.start_frame) / 30)
-    assert bob.action == "react" and v.riders == [] and not arrive.travel
-    assert parked.vehicles[0].start_pos == v.end_pos and parked.vehicles[0].facing == v.facing
-
-
-def test_car_ride_is_a_travel_shot_riders_wave_on_wave_lines():
-    story = _car_plan()
-    for s in story.shots[3:6]:
-        assert s.travel.speed == shots.CAR_TRAVEL_SPEED == 4.0
-        v = s.vehicles[0]
-        assert v.riders == ["bob"] and v.end_pos == v.start_pos and v.facing in ("left", "right")
-        assert [a.cast_id for a in s.actors] == ["bob"]
-    assert [s.actors[0].action for s in story.shots[3:6]] == ["ride", "wave", "ride"]  # "hopped" is not a ride verb
-
-
-def test_car_leave_drives_off_then_gone():
-    story = _car_plan()
-    leave = story.shots[6].vehicles[0]
-    way = 1 if leave.facing == "right" else -1
-    assert (leave.end_pos[0] - leave.start_pos[0]) * way > 0 and not story.shots[7].vehicles
-
-
-def test_car_ride_indoors_parks_and_car_variant_stable():
-    story = _car_plan(CAR_STORY.replace("dirt_road", "office"))
-    ride = story.shots[3]
-    assert ride.travel is None and ride.vehicles[0].action == "idle" and ride.vehicles[0].riders == ["bob"]
-    assert len({v.variant for s in story.shots for v in s.vehicles}) == 1
-
-
-@pytest.mark.parametrize("line", ["@car fly", "@car", "@car ride now"])
-def test_bad_car_directive_fails(line):
-    with pytest.raises(StageError, match=r"@car arrive \| ride \| leave \| off"):
+@pytest.mark.parametrize("line", ["@car arrive", "@car ride", "@car"])
+def test_car_directive_is_gone(line):
+    with pytest.raises(StageError, match="@car is gone"):
         plan(f"# T\n\n{line}\nBob sat.\n")
-
-
-def test_car_seats_three():
-    md = "# T\n\n@set dirt_road\n@cast bob, amy, karen, bob\n@car ride\nThey rode.\n"
-    with pytest.raises(StageError, match="seats 3"):
-        plan(md)
-
-
-def test_prep_strips_car_directive():
-    plain = "# T\n\nUntil his manager pulled up. Fred hopped in.\n"
-    marked = "# T\n\n@car arrive\nUntil his manager pulled up.\n@car ride\nFred hopped in.\n"
-    assert clean_markdown(strip_directives(marked)) == clean_markdown(strip_directives(plain))
 
 
 # --- how many fit on stage ---
@@ -677,7 +613,7 @@ def test_too_many_featured_in_one_scene_fails():
 def test_six_or_fewer_stay_in_one_row():
     md = "# X\n\n@cast p1, p2, p3, p4, p5, p6\nAnn danced.\n"
     story = shots.plan(md, phrases_for(md), CROWD9, 1)
-    assert all(a.start_pos[1] == 0 for sh in story.shots for a in sh.actors)
+    assert all(a.start_pos[1] in shots.DEPTH_LANES for sh in story.shots for a in sh.actors)  # depth lanes, no back row
 
 
 def test_six_fit_even_after_walks_left_odd_spots():
@@ -840,7 +776,7 @@ def test_face_directive_wins_for_its_line_only():
 
 def test_face_directive_errors():
     with pytest.raises(StageError, match=r"line 4: @face: expected"):
-        plan("# T\n\n@cast bob, amy\n@face bob: grumpy\nBob sat.\n")
+        plan("# T\n\n@cast bob, amy\n@face bob: bananas\nBob sat.\n")
     with pytest.raises(StageError, match=r"line 4: @face: unknown cast id 'zed'"):
         plan("# T\n\n@cast bob, amy\n@face zed: sad\nBob sat.\n")
 
@@ -867,6 +803,7 @@ def test_punctuation_faces_only_when_nothing_else_sets_one():
 def test_parse_cam_forms_and_errors():
     from pipeline.scribble.stages.prep import parse_cam
     assert parse_cam("close push_in fast shake", 3) == {"angle": "close", "move": "push_in", "fast": True, "shake": True}
+    assert parse_cam("medium orbit_left", 3) == {"angle": "medium", "move": "orbit_left"}
     assert parse_cam("close push_in dutch 12", 3) == {"angle": "close", "move": "push_in", "dutch": 12.0}
     assert parse_cam("dutch -15 low", 3) == {"dutch": -15.0, "angle": "low"}
     assert parse_cam("hold", 3) == {"move": "hold"}
@@ -877,7 +814,7 @@ def test_parse_cam_forms_and_errors():
             parse_cam(bad, 3)
 
 
-def _cams(md, word_s=0.4):
+def _cams(md, word_s=0.15):
     story, _ = plan(md, word_s)
     return story, [s.camera for s in story.shots]
 
@@ -940,3 +877,70 @@ def test_cam_fields_left_out_at_their_defaults():
         "angle": "wide", "move": "push_in", "speed": 0.2, "roll_deg": 0.0}
     c = Camera(angle="close", move="hold", speed=0.2, dutch_deg=12, shake=True, forced=True)
     assert Camera.model_validate(c.model_dump(mode="json")) == c
+
+
+def test_don_puts_the_item_on_once_and_keeps_it_on():
+    md = ("# T\n\n@cast bob, amy\n@do bob: don crown\nBob put the crown on his head and then waited for everybody in the room.\n"
+          "Amy clapped.\n")
+    story, _ph = plan(md)
+    bobs = [next(a for a in s.actors if a.cast_id == "bob") for s in story.shots]
+    assert bobs[0].action == "don" and bobs[0].wear == "crown" and bobs[0].expression == "smug"
+    assert all(a.wear == "crown" for a in bobs[1:]) and all(a.action != "don" for a in bobs[1:])
+    amys = [next(a for a in s.actors if a.cast_id == "amy") for s in story.shots]
+    assert all(a.wear is None for a in amys)
+    with pytest.raises(StageError, match="don needs one"):
+        plan("# T\n\n@cast bob\n@do bob: don\nBob smiled.\n")
+
+
+def test_planner_orbits_instead_of_trucking_on_subject_shots():
+    from collections import Counter
+    md = "# T\n\n@cast bob, amy\n" + "".join(f"Bob walked past the door number {n} and sighed.\n" for n in range(40))
+    story, _ph = plan(md)
+    for s in story.shots:
+        assert not (s.camera.move.startswith("truck") and s.camera.angle in ("medium", "close", "low"))
+    assert any(s.camera.move.startswith("orbit") for s in story.shots), Counter(s.camera.move for s in story.shots)
+
+
+def test_climb_follows_the_set_trail_and_stays_up_there():
+    from pipeline.scribble.schemas.library import Trail
+    trail = Trail(start=(-1.5, 0.0, -0.5), end=(1.5, 3.0, -0.5), steps=12)
+    md = ("# T\n\n@set street\n@cast bob, amy\n@do bob: climb\nBob went up the long stairs to the very top of the mountain today.\n"
+          "Amy waited below.\n")
+    ph = phrases_for(md)
+    story = shots.plan(md, ph, SERIES, 1, trails={"street": trail})
+    bobs = [next(a for a in s.actors if a.cast_id == "bob") for s in story.shots]
+    first = bobs[0]
+    assert first.action in ("walk", "run") and first.start_pos == (-1.5, -0.5) and first.end_pos == (1.5, -0.5)
+    assert (first.start_y, first.end_y, first.steps) == (0.0, 3.0, 12)
+    assert all(a.start_y == 3.0 and a.start_pos[1] == -0.5 and a.start_pos[0] == 1.5 for a in bobs[1:]), bobs  # stays on top
+    assert all(next(a for a in s.actors if a.cast_id == "amy").start_y == 0.0 for s in story.shots)
+    assert validate(story, ph, {c.id for c in SERIES.cast}) == []
+    down = md.replace("@do bob: climb\n", "@do bob: climb down\n")
+    d = shots.plan(down, ph, SERIES, 1, trails={"street": trail}).shots[0].actors[0]
+    assert (d.start_y, d.end_y) == (3.0, 0.0)
+    with pytest.raises(StageError, match="needs a set with a trail"):
+        shots.plan(md, ph, SERIES, 1)
+    with pytest.raises(StageError, match="too long for"):
+        shots.plan(md, ph, SERIES, 1, trails={"street": Trail(start=(-10.0, 0.0, 0.0), end=(10.0, 9.0, 0.0))})
+
+
+def test_run_takes_a_direction():
+    md = "# T\n\n@set street\n@cast {}\n@do bob: run {}\nBob ran off down the long road to the far end of town.\nAmy waited.\n"
+    for way, sign, cast in (("left", -1, "amy, bob"), ("right", 1, "bob, amy")):  # each has room on its side (it flips when it has none)
+        bob = next(a for a in shots.plan(md.format(cast, way), phrases_for(md.format(cast, way)), SERIES, 1).shots[0].actors if a.cast_id == "bob")
+        assert bob.end_pos is not None and (bob.end_pos[0] - bob.start_pos[0]) * sign > 0, (way, bob)
+
+
+def test_three_or_more_stand_in_depth_lanes_pairs_stay_level():
+    assert shots.depth_lanes(["a", "b"]) == {"a": 0.0, "b": 0.0}
+    assert list(shots.depth_lanes(list("abcde")).values()) == [0.0, -0.45, -0.9, -0.45, 0.0]
+
+
+def test_newcomer_after_a_climb_enters_up_on_the_trail_not_at_the_foot():
+    from pipeline.scribble.schemas.library import Trail
+    trail = Trail(start=(-1.5, 0.0, -0.5), end=(1.5, 3.0, -0.5), steps=12)
+    md = ("# T\n\n@set street\n@cast bob\n@do bob: climb\nBob went up the long stairs to the very top of the mountain today.\n"
+          "@cast bob, amy\nAmy was already there to greet him warmly.\n")
+    story = shots.plan(md, phrases_for(md), SERIES, 1, trails={"street": trail})
+    amy = [a for s in story.shots for a in s.actors if a.cast_id == "amy"]
+    assert amy and all(a.start_y > 0 and a.start_pos[1] == -0.5 for a in amy), amy

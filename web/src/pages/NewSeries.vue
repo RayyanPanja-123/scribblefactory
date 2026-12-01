@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api/client'
+import PageHero from '../components/PageHero.vue'
 import { act } from '../composables/feedback'
 import { slugify } from '../lib/slug'
 
@@ -29,13 +30,16 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
 
 <template>
   <div class="space-y-6">
-    <RouterLink to="/series" class="btn btn-secondary"><ArrowLeft :size="16" aria-hidden="true" /> All series</RouterLink>
+    <RouterLink to="/series" class="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"><ArrowLeft :size="16" aria-hidden="true" /> All series</RouterLink>
 
-    <form class="max-w-xl" @submit.prevent="create">
-      <div class="raised space-y-6 p-6">
-      <h2 class="font-display text-3xl font-semibold">New series</h2>
+    <PageHero title="New series" label="Title, folder and frame">
+      <template #actions>
+        <button class="btn btn-primary" form="new-series" :disabled="!ready || saving">{{ saving ? 'Creating…' : 'Create series' }}</button>
+      </template>
+    </PageHero>
 
-      <div class="grid gap-4">
+    <form id="new-series" class="max-w-xl" @submit.prevent="create">
+      <div class="grid gap-5">
         <label class="block text-xs font-semibold text-muted">Title
           <input v-model="title" required placeholder="Marathon 1904" :class="field" />
         </label>
@@ -50,12 +54,6 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
           </select>
         </label>
       </div>
-
-      <div class="flex justify-end">
-        <button class="btn btn-primary" :disabled="!ready || saving">{{ saving ? 'Creating…' : 'Create series' }}</button>
-      </div>
-      </div>
-
     </form>
   </div>
 </template>

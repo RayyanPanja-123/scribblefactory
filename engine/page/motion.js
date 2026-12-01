@@ -2,6 +2,7 @@
 // no three.js, no randomness outside rng(), so Node tests can import this file directly.
 import { glide } from "./borrowed.js";
 import { rng } from "./rng.js";
+const rad = (d) => (d * Math.PI) / 180;
 
 export const GESTURE = {
   minShot: 1.5,            // seconds: shorter talk shots never gesture
@@ -127,6 +128,40 @@ export function cameraProgress(shot, u) {
   return EASES[isFastPush(shot) ? "quintic-out" : "cubic-in-out"](Math.min(1, Math.max(0, v)));
 }
 
+/** a far-flying stage / mid item (not a drive, not sky): the camera's Object of Attention for its shot */
+export const isFlight = (it) => {
+  const A = STYLE.camera.attention;
+  return !!it.end_pos && !it.driving && it.layer !== "sky"
+    && Math.hypot(it.end_pos[0] - it.start_pos[0], it.end_pos[1] - it.start_pos[1]) >= A.minFlight;
+};
+/** progress 0..1 along a flight at shot fraction u: it lands at 1 - back and rests there while the camera returns */
+export const flightU = (u) => Math.min(1, u / (1 - STYLE.camera.attention.back));
+
+/** the camera rig for the shot's flying item at shot fraction u, or null: { w 0..1 blend from the framing (0) to the
+ *  rig (1), focus [x, y, z] the item, pos [x, y, z] the camera, fov degrees }. Chase while it flies (look point ahead
+ *  of it, fov chase.fov), then from the landing an impact hold (wider pose, hold.fov) before easing back. place(it, u)
+ *  -> [x, z]; aspect = frame W / H (the look-ahead is capped to the frame's half-width). Pure. */
+export function attentionAt(shot, u, place, aspect = 9 / 16) {
+  const it = !shot.travel && (shot.items || []).find(isFlight);
+  if (!it) return null;
+  const A = STYLE.camera.attention, C = A.chase, H = A.hold;
+  const land = 1 - A.back, out = land + Math.min(H.time, A.back - 0.02); // the camera leaves the hold at `out`
+  const w = glide(u / A.lead) * (1 - glide((u - out) / (1 - out)));
+  const m = glide((u - land) / H.settle); // 0 chasing .. 1 impact hold
+  const [x, z] = place(it, u);
+  const dx = it.end_pos[0] - it.start_pos[0], dz = it.end_pos[1] - it.start_pos[1], len = Math.hypot(dx, dz);
+  const vx = dx / len, vz = dz / len;
+  const s = vx >= 0 ? 1 : -1, nx = -vz * s, nz = vx * s; // side-on, the side nearer the viewer (z+)
+  const c = Math.cos(A.trail), sn = Math.sin(A.trail), ox = nx * c - vx * sn, oz = nz * c - vz * sn, ol = Math.hypot(ox, oz);
+  const y = it.y + 0.3, half = A.dist * Math.tan(rad(C.fov / 2)) * aspect;
+  const la = Math.min(C.lookAhead, C.aheadFrac * half) * (1 - m); // the item stopped: nothing to lead
+  const lerpv = (p, q) => p.map((v, i) => v + (q[i] - v) * m);
+  const chase = [x + (ox / ol) * A.dist, y + A.height, z + (oz / ol) * A.dist];
+  const hold = [x + (ox / ol) * H.dist, y + H.height, z + (oz / ol) * H.dist];
+  const pos = lerpv(chase, hold); pos[2] = Math.max(A.minZ, pos[2]);
+  return { w, focus: [x + vx * la, y, z + vz * la], pos, fov: C.fov + (H.fov - C.fov) * m };
+}
+
 /** a push-in fast enough to punch: speed >= life.punch.fastSpeed, or the twist's push */
 export const isFastPush = (shot) => shot.camera.move === "push_in"
   && (!!shot.twist || shot.camera.speed >= STYLE.camera.life.punch.fastSpeed);
@@ -154,6 +189,7 @@ export function shakeTriggers(story) {
     if (sh.twist) at((story.cues || []).find((c) => c.kind === "low_hit" && c.frame >= sh.start_frame && c.frame < sh.end_frame)?.frame ?? sh.start_frame, "twist");
     if (sh.actors?.some((a) => a.action === "collapse")) at(sh.start_frame + COLLAPSE_S * 30, "collapse");
     if (sh.camera?.shake) at(sh.start_frame, "cam"); // @cam shake: the line's first word
+    if (!sh.travel && sh.items?.some(isFlight)) at(Math.round(sh.start_frame + (1 - STYLE.camera.attention.back) *(sh.end_frame - sh.start_frame)), "impact"); // a flying item lands
   }
   const inTwist = (f) => (story.shots || []).some((sh) => sh.twist && f >= sh.start_frame && f < sh.end_frame);
   for (const c of story.cues || []) if (c.kind === "low_hit" && !inTwist(c.frame)) at(c.frame, "impact");
@@ -166,6 +202,12 @@ export function shakeTriggers(story) {
  *  reaction's snap-zoom (snapZoom), else 0 */
 export function fovPunch(shot, ts) {
   return pushPunch(shot, ts) + snapZoom(shot, ts);
+}
+
+/** depth-of-field blur radius in px for a shot of frame height h (style.js camera.dof): 0 = sharp (wides, no subject) */
+export function dofBlur(shot, h) {
+  const D = STYLE.camera.dof;
+  return D && shot.actors.length ? Math.round((D.px[shot.camera.angle] ?? 0) * (h / 1920) * 10) / 10 : 0;
 }
 
 /** snap-zoom of a reaction shot (style.js camera.life.snap): -zoom degrees of fov, reached over `dur` s on easeOutBack
@@ -240,4 +282,21 @@ export function moodLook(shots, i, kf) {
   const out = {};
   for (const key of Object.keys(MOOD0)) out[key] = key === "tint" ? cur.tint.map((v, j) => from.tint[j] + (v - from.tint[j]) * k) : from[key] + (cur[key] - from[key]) * k;
   return out;
+}
+
+/** a cutaway set's slice (set JSON `cutaway` = earth depth): the camera that frames it whole in one shot: street above,
+ *  soil, the tunnel and the rooms at its ends. x span = everything wholly underground (boxes) plus a margin; y span = the
+ *  earth's floor to the tallest piece. Returns { cx, cy, d }: centre x / y and the distance in front of the slice. Pure. */
+export function sliceFraming(spec, fovDeg, aspect) {
+  const C = STYLE.camera.cutaway;
+  let lo = Infinity, hi = -Infinity, top = 0;
+  for (const p of spec.pieces || []) {
+    const [w, h] = p.shape === "box" ? [p.size[0] / 2, p.size[1] / 2] : p.shape === "cyl" ? [p.size[1], p.size[2] / 2] : [p.size[0], p.size[0]];
+    top = Math.max(top, p.at[1] + h);
+    if (p.shape === "box" && p.at[1] + h < -0.05) { lo = Math.min(lo, p.at[0] - w); hi = Math.max(hi, p.at[0] + w); }
+  }
+  if (lo > hi) { lo = -3; hi = 3; }
+  const tan = Math.tan((fovDeg * Math.PI) / 360), tall = top + spec.cutaway;
+  return { cx: (lo + hi) / 2, cy: (top - spec.cutaway) / 2,
+    d: Math.max((hi - lo + 2 * C.margin) / (2 * tan * aspect), (tall * (1 + C.margin / 10)) / (2 * tan)) };
 }

@@ -195,6 +195,37 @@ test("camera life: an @cam shake triggers at its shot's start with its own stren
   assert.deepEqual(shakeTriggers({ shots: [shot] }), [{ t0: 40 / 30, strength: STYLE.camera.life.shake.strength.cam, kind: "cam" }]);
 });
 
+test("attention camera: a far flight is ridden side-on in depth, lands early with an impact, the camera returns", async () => {
+  const { attentionAt, isFlight, flightU, shakeTriggers } = await import("../page/motion.js");
+  const { STYLE } = await import("../page/style.js");
+  const A = STYLE.camera.attention;
+  const ball = { id: "ball", layer: "stage", y: 0.5, start_pos: [-2, 0.5], end_pos: [-2, -2.5] }; // away from us, into depth
+  const shot = { id: "s01", start_frame: 0, end_frame: 100, actors: [], items: [ball], camera: { angle: "medium", move: "push_in", speed: 0.2 } };
+  const at = (it, u) => [it.start_pos[0] + (it.end_pos[0] - it.start_pos[0]) * flightU(u), it.start_pos[1] + (it.end_pos[1] - it.start_pos[1]) * flightU(u)];
+  assert.ok(isFlight(ball) && !isFlight({ ...ball, end_pos: [-1.5, 0.5] }) && !isFlight({ ...ball, layer: "sky" }) && !isFlight({ ...ball, driving: true }));
+  assert.equal(attentionAt({ ...shot, items: [] }, 0.5, at), null);
+  assert.equal(attentionAt({ ...shot, travel: { speed: 1 } }, 0.5, at), null);
+  assert.equal(attentionAt(shot, 0, at).w, 0, "starts on the framing");
+  assert.equal(attentionAt(shot, 0.5, at).w, 1, "rides the ball");
+  assert.equal(attentionAt(shot, 1, at).w, 0, "back on the framing");
+  const mid = attentionAt(shot, 0.5, at);
+  assert.ok(mid.pos[2] >= A.minZ, "never behind the backdrop");
+  assert.ok(Math.abs(mid.pos[0] - mid.focus[0]) > Math.abs(mid.pos[2] - mid.focus[2]) * 0.5, "a z flight is seen from the side");
+  const [bx, bz] = at(ball, 0.5), f = attentionAt(shot, 0.5, at).focus;
+  assert.ok(f[1] === 0.8 && f[0] === bx && f[2] < bz, "focus leads the ball along its path (into depth)");
+  const lead = (asp) => Math.hypot(...attentionAt(shot, 0.5, at, asp).focus.map((v, i) => v - [bx, 0.8, bz][i]));
+  assert.ok(lead(9 / 16) < lead(16 / 9) && lead(16 / 9) <= A.chase.lookAhead + 1e-9, "a narrow frame leads less");
+  assert.equal(attentionAt(shot, 0.5, at).fov, A.chase.fov);
+  const land = 1 - A.back, held = attentionAt(shot, land + A.hold.settle + 0.001, at), H = attentionAt(shot, land + A.hold.settle, at);
+  assert.ok(Math.abs(H.fov - A.hold.fov) < 1e-9 && H.w === 1, "impact hold: wider pose, full rig");
+  assert.deepEqual(held.focus.slice(0, 1), [ball.end_pos[0]], "holds on the landing point");
+  assert.ok(attentionAt(shot, land + A.hold.time + 0.01, at).w < 1, "then eases back");
+  const landed = at(ball, 1 - A.back + 0.01);
+  assert.deepEqual(landed, ball.end_pos, "the ball has landed while the camera is still returning");
+  const T = shakeTriggers({ shots: [shot] });
+  assert.deepEqual(T.map((x) => [x.kind, +x.t0.toFixed(3)]), [["impact", +((1 - A.back) * 100 / 30).toFixed(3)]]);
+});
+
 test("pose pop: spawn / pose change / flip squashes then stretches over 0.18 s; the same pose, idle <-> talk, none", async () => {
   const { popAt } = await import("../page/motion.js");
   const idle = { action: "idle", facing: "camera" };

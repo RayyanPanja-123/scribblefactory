@@ -14,6 +14,8 @@ from .test_actions import IDS, SERIES, who
 from .test_shots import plan
 from .test_validate import rules, shot
 
+pytestmark = pytest.mark.usefixtures("long_shots")
+
 
 def planned(md, word_s=0.4):
     story, ph = plan(md, word_s, SERIES)

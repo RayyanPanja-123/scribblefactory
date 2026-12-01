@@ -47,13 +47,34 @@ export const STYLE = {
   },
   // camera. wide: outdoor wide shots (lower, closer: the cast fills the middle third; camY / lookY world units,
   // maxFill = never closer than a figure this share of the frame height, margin = extra x room around the cast).
-  // move: world units (truck, crane) or distance share (push, pull) a move covers at speed 1. ease: moves ease in and
+  // move: world units (truck, crane), distance share (push, pull) or degrees around the subject (orbit, capped at orbitMax) a move covers at speed 1. ease: moves ease in and
   // out. reactionHold: seconds a reaction close-up holds still before its move. tilt: max seeded horizon tilt in
   // degrees per shot (0 = level; capped at 2; a twist shot's roll_deg wins).
   camera: {
     wide: { margin: 0.6, maxFill: 0.33, camY: 1.35, lookY: 0.85 },
-    move: { push: 0.35, pull: 0.5, truck: 0.9, crane: 1.0 },
+    move: { push: 0.35, pull: 0.5, truck: 0.9, crane: 1.0, orbit: 140, orbitMax: 45 },
+    // cutaway sets (set JSON `cutaway`): a pull_out or crane_down shot there glides from its framing to the whole slice
+    // (motion.js sliceFraming) over the shot. margin: world units of room left and right of the underground rooms.
+    cutaway: { margin: 1.2 },
     ease: true, reactionHold: 0.4, tilt: 0,
+    // depth of field (main.js dofPass): the set is rendered to a target with a depth buffer and blurred by distance from
+    // the subject's plane before the cast is drawn sharp on top. px: max blur radius at a 1920 px tall frame per angle
+    // (missing or 0 = sharp, so wides stay sharp); aperture: how fast blur grows off the focus plane (|1 - focus/dist|
+    // times it, clamped 0..1); taps: samples per pixel (golden-angle disk, no randomness). null = off.
+    dof: { px: { close: 10, over_shoulder: 8, medium: 5, low: 5, high: 5 }, aperture: 2, taps: 24 },
+    // attention (motion.js attentionAt): a stage / mid item flying >= minFlight world units (x and z) becomes the
+    // Object of Attention: the camera leaves the subject over the first `lead` of the shot, rides the item from
+    // `dist` away (side-on to its path, so depth reads; `trail` rad toward behind it, `height` above it, never nearer
+    // the backdrop than minZ), the item lands at 1 - `back`, impact shake, and the camera eases back to the framing.
+    // chase: fov while riding; lookAhead: world units the look point leads the item along its path (capped at `aheadFrac`
+    // of the frame's half-width at `dist`, so a 9:16 frame never pushes the item to its edge). hold (IMPACT_HOLD): from
+    // the landing, over `settle` of the shot the camera eases to a wider pose (`dist` / `height` / `fov`, same side
+    // as the chase) and holds it for `time` of the shot, then eases back to the framing (time < back).
+    attention: { minFlight: 2, lead: 0.2, back: 0.15, dist: 3, height: 0.9, trail: 0.5, minZ: 1.2,
+      chase: { fov: 60, lookAhead: 1.2, aheadFrac: 0.6 }, hold: { dist: 4.3, height: 1.4, fov: 40, settle: 0.03, time: 0.07 } },
+    // over_shoulder (main.js shotCamera): the look point leads the subject along its facing by `ahead` world units, capped
+    // at `frac` of the half-width at the camera's distance (a narrow 9:16 frame leads less).
+    shoulder: { ahead: 0.6, frac: 0.4 },
     // per-frame camera life (main.js cameraLife; every value a pure function of the frame, so chunks agree).
     // legacyEase: moves use the old smootherstep instead of cubic in-out / quintic out (a fast push).
     // drift: hand-held float, pos world units / rot degrees at hz, times scale[angle] (close-ups drift less).

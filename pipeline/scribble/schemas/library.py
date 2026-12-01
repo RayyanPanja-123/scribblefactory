@@ -1,12 +1,12 @@
 """The shared library catalogs: props, sets, world objects, creatures, actions and wardrobe (library/<kind>.json)."""
 
 import re
-from typing import Literal, get_args
+from typing import Literal
 
 from pydantic import Field, field_validator, model_serializer, model_validator
 
 from .base import HexColor, Slug, Strict, WardrobeId
-from .series import BUILTIN_WARDROBE, BuiltinProp, Expression, PropAngle, WardrobeAnchor, WardrobeSlotName
+from .series import BUILTIN_WARDROBE, Expression, PropAngle, WardrobeAnchor, WardrobeSlotName
 
 
 # --- library/props.json (custom props, shared by every series) ---
@@ -16,7 +16,7 @@ Point = tuple[float, float]
 
 class PropShape(Strict):
     """one piece of a custom prop, in hand space: the hand at (0, 0), y down, x away from the body (canvas px; the
-    card is 1024 x 1024 with the figure in the middle 512, the built-in props span about -40..110). Drawn with the same wobbly ink as the built-ins."""
+    card is 1024 x 1024 with the figure in the middle 512, the starter props span about -40..110). Drawn with the same wobbly ink as the figure."""
     shape: Literal["rect", "circle", "line", "poly"]
     pts: list[Point] = Field(min_length=1, max_length=24, description="rect: 2 corners; circle: the centre; "
                                                                       "line: 2+ points; poly: 3+ points (closed)")
@@ -56,8 +56,8 @@ class CustomProp(Strict):
     @field_validator("id")
     @classmethod
     def _not_builtin(cls, v):
-        if v in get_args(BuiltinProp) or v == "none":
-            raise ValueError(f"{v} is a built-in prop" if v != "none" else "none is reserved")
+        if v == "none":
+            raise ValueError("none is reserved")
         return v
 
 
@@ -93,6 +93,19 @@ class Weather(Strict):
 Point3 = tuple[float, float, float]
 
 
+# surface patterns a piece can carry (engine/page/world.js TEXTURES); each is drawn in the piece's colour
+PieceTexture = Literal["bricks", "planks", "tiles", "marble", "stone", "strata"]
+
+
+class PieceLabel(Strict):
+    """text drawn on a box piece: on its front face (a sign, a screen, a door plate), or across its top when the box is
+    a flat decal (a floor marking). The text is scaled down to fit the face; a plate is a filled, inked backing."""
+    text: str = Field(min_length=1, max_length=40)
+    color: HexColor = "#1c1a1a"
+    size: float = Field(default=0.3, gt=0, le=3, description="text height, world units")
+    plate: HexColor | None = Field(default=None, description="a backing colour behind the text; none: bare lettering")
+
+
 class SetPiece(Strict):
     """one primitive of a custom set, in world units: actors stand on y = 0, z = 0, x in -2..2; the back wall of an
     indoor set is at z -2.6. Anything across the stage (|x| < 2.2) must sit behind z -1, nothing forward of z 0.6
@@ -105,9 +118,19 @@ class SetPiece(Strict):
     color: HexColor
     backdrop: bool = Field(default=False, description="scenery that is never hidden behind an actor (walls, far hills)")
     outline: bool = True
+    texture: PieceTexture | None = Field(default=None, description="a surface pattern in the piece's colour (bricks, "
+                                                                   "planks, tiles, marble, stone, strata: soil layers "
+                                                                   "in fixed earth colours); none: a flat marker fill")
+    label: PieceLabel | None = Field(default=None, description="text on a box: a sign, a screen readout, a floor marking")
+
+    @model_serializer(mode="wrap")
+    def _omit_texture(self, handler):
+        return omit_defaults(handler(self), type(self), ("texture", "label"))
 
     @model_validator(mode="after")
     def _fits(self):
+        if self.label and self.shape != "box":
+            raise ValueError("label: only a box can carry text")
         need = {"box": 3, "cyl": 3, "ball": 1, "mound": 2}[self.shape]
         if len(self.size) != need:
             raise ValueError(f"{self.shape} takes {need} size value{'s' if need > 1 else ''}")
@@ -200,7 +223,7 @@ class WorldObject(Strict):
                                                                                "front to back")
     clip_y: float | None = Field(default=None, description="enter: riders are drawn only above this height (the "
                                                            "panel line): their legs are inside")
-    prop: Slug | None = Field(default=None, description="carry: the prop (built-in or library/props.json) held after "
+    prop: Slug | None = Field(default=None, description="carry: the prop (library/props.json) held after "
                                                         "pickup")
     params: dict[str, float | str] = Field(default_factory=dict, description="the drawing's options: main / accent "
                                                                              "(default colours), rings (planet 0..3), "
@@ -280,6 +303,46 @@ class WorldObjectInstance(Strict):
         return omit_defaults(handler(self), type(self), ("state", "color", "accent", "at_wide"))
 
 
+class Trail(Strict):
+    """the path a `@do <cast>: climb` follows on a set: stairs or a slope, from its foot to its top"""
+    start: Point3 = Field(description="[x, y, z] of the foot: where a climb up starts (a climb down ends here)")
+    end: Point3 = Field(description="[x, y, z] of the top; its y is higher than the foot's, x differs from the foot's")
+    steps: int | None = Field(default=None, ge=2, le=60, description="stairs: the height rises in this many steps; "
+                                                                     "none: a smooth slope")
+
+    @model_validator(mode="after")
+    def _rises(self):
+        if self.end[1] <= self.start[1]:
+            raise ValueError("trail: end must be higher than start (y)")
+        if self.end[0] == self.start[0] and self.end[2] == self.start[2]:
+            raise ValueError("trail: end must differ from start in x or z")
+        return self
+
+
+class SetLight(Strict):
+    """a pool of light on the floor (a torch, a window, an oven glow): a soft additive disc, no light objects"""
+    at: Point3 = Field(description="the centre; y is ignored (the pool lies on the floor)")
+    color: HexColor = "#ffcf7a"
+    radius: float = Field(default=1.5, gt=0, le=20, description="world units")
+    strength: float = Field(default=0.5, gt=0, le=1, description="peak opacity of the glow")
+
+
+class SetShaft(Strict):
+    """a slanted beam of light from a window or lamp down to the floor: a soft additive strip with a pool where it
+    lands (no light objects). at is where it starts (y = the window's height); it reaches the floor."""
+    at: Point3 = Field(description="where the beam starts [x, y, z]; y is above the floor")
+    color: HexColor = "#fff0c2"
+    width: float = Field(default=0.8, gt=0, le=10, description="world units at the top; it widens toward the floor")
+    angle: float = Field(default=25, ge=-60, le=60, description="degrees the beam leans toward +x on its way down")
+    strength: float = Field(default=0.3, gt=0, le=1, description="peak opacity")
+
+    @model_validator(mode="after")
+    def _above_floor(self):
+        if self.at[1] <= 0:
+            raise ValueError("shaft: at[1] must be above the floor")
+        return self
+
+
 class CustomSet(Strict):
     id: Slug = Field(description="the name used in @set")  # checked: _not_builtin
     name: str = Field(min_length=1, max_length=40)
@@ -295,10 +358,20 @@ class CustomSet(Strict):
                                                                       "(until an @weather); none: clear")
     water: bool | None = Field(default=None, description="outdoor: the floor is a sea or lake (waves, foam, "
                                                          "ripples, reflections); none: when the floor colour reads blue")
+    lights: list[SetLight] = Field(default=[], max_length=12, description="floor light pools: where the set's torches, "
+                                                                          "windows and fires throw light")
+    shafts: list[SetShaft] = Field(default=[], max_length=8, description="slanted light beams from windows and lamps")
+    cutaway: float | None = Field(default=None, gt=0, le=30, description="a cross-section set: the ground ends at the "
+                                                                         "stage's front edge and shows its soil layers this "
+                                                                         "many units deep (pieces wholly below y 0 may sit "
+                                                                         "anywhere: tunnels, pipes, a room under the street)")
+    trail: Trail | None = Field(default=None, description="stairs or a slope a character can `@do climb` (draw the "
+                                                         "steps as pieces; walk in front of them, z in front of the "
+                                                         "steps' face); none: nothing to climb here")
 
     @model_serializer(mode="wrap")
     def _omit_water(self, handler):
-        return omit_defaults(handler(self), type(self), ("water",))
+        return omit_defaults(handler(self), type(self), ("water", "trail", "lights", "shafts", "cutaway"))
 
     @model_validator(mode="after")
     def _water_outdoor(self):
@@ -379,11 +452,13 @@ ACTIONS: dict[str, frozenset[str]] = {k: frozenset(v) for k, v in {
     "eat": {"do", "prop"}, "give": {"do", "hands", "partner", "prop"}, "receive": {"partner"},
     "carry": {"do", "hands", "partner", "moving"}, "carried": {"partner"},
     "support": {"do", "hands", "partner", "moving"}, "supported": {"partner"},
-    "cheer": {"do", "mood"}, "angry": {"do", "mood"}, "gasp": {"do", "mood"},
+    "cheer": {"do", "mood"}, "angry": {"do", "mood"}, "gasp": {"do", "mood"}, "salute": {"do", "mood"},
     # World Item interactions: @do <cast>: <action> <item tag> (ITEM_ACTIONS: the capability each needs)
     "pickup": {"do", "hands", "item"}, "drop": {"do", "hands", "item"}, "open": {"do", "hands", "item"},
     "close": {"do", "hands", "item"}, "push": {"do", "hands", "item"}, "sit": {"do", "item"},
     "enter": {"do", "item"}, "exit": {"do", "item"},
+    "climb": {"do"},  # the planner turns it into a walk along the set's trail (the engine never sees it)
+    "don": {"do", "hands", "wear"},  # puts on a wardrobe item (headwear, back) halfway through the shot and keeps it on
     "stand": {"do"},  # gets up off what it sits on (sit lasts until the sitter's next @do); else stands as it is
 }.items()}
 actions_with = lambda trait: {a for a, t in ACTIONS.items() if trait in t}  # noqa: E731
@@ -511,6 +586,12 @@ class CreatureShape(Strict):
 class ItemShape(CreatureShape):
     """one ink shape of a card World Item (canvas px, y down, the base point at 0, 0)"""
     when: list[Slug] | None = Field(default=None, description="only in these states; none: always")
+    layer: Literal["back", "front"] = Field(default="front", description="back: behind the riders seated in the item "
+                                                                         "(seat backs); front: over them (the body)")
+
+    @model_serializer(mode="wrap")
+    def _omit_layer(self, handler):
+        return omit_defaults(handler(self), type(self), ("layer",))
 
 
 WorldObject.model_rebuild()

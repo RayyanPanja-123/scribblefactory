@@ -10,6 +10,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api, type CastMember, type TtsVoice, type TtsVoices } from '../api/client'
 import CreaturePreview from '../components/CreaturePreview.vue'
 import ErrorCard from '../components/ErrorCard.vue'
+import PageHero from '../components/PageHero.vue'
 import VoicePicker from '../components/VoicePicker.vue'
 import WardrobePreview from '../components/WardrobePreview.vue'
 import { act, confirm } from '../composables/feedback'
@@ -232,17 +233,23 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
 </script>
 
 <template>
-  <div class="space-y-6">
-    <RouterLink :to="back" class="btn btn-secondary"><ArrowLeft :size="16" aria-hidden="true" /> Back</RouterLink>
+  <div>
     <ErrorCard v-if="error" :message="error" @retry="reload" />
     <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading cast member" />
     <ErrorCard v-else-if="!member" :message="`No cast member “${id}” in ${slug}.`" @retry="reload" />
-    <form v-else-if="base && draft" class="grid items-start gap-6 lg:grid-cols-[1fr_300px]" @submit.prevent="save(true)">
-      <div class="raised min-w-0 space-y-5 p-6">
-        <div>
-          <h2 class="font-display text-3xl font-semibold">{{ base.name || id }}</h2>
-          <p class="mt-1 text-sm text-muted">Id <code>{{ id }}</code> (stories use it; change it on the Character tab). A new look clears the approval and needs a re-render of this character only.</p>
-        </div>
+    <form v-else-if="base && draft" @submit.prevent="save(true)">
+      <PageHero :title="base.name || id" label="Cast member">
+        <RouterLink :to="back" class="inline-flex items-center gap-1 underline"><ArrowLeft :size="14" aria-hidden="true" /> Back</RouterLink>
+        <template #actions>
+          <button type="button" class="btn btn-secondary" :disabled="saving || busy || !base.name.trim()" @click="save(false)">Save only</button>
+          <button class="btn btn-primary" :disabled="saving || busy || !base.name.trim()"
+            :title="busy ? 'a job is running in this series' : undefined">
+            <RefreshCw :size="16" aria-hidden="true" /> {{ saving ? 'Saving…' : 'Save and render' }}
+          </button>
+        </template>
+      </PageHero>
+      <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+      <div class="order-2 min-w-0 space-y-6 lg:order-1">
 
         <!-- which outfit the tabs edit -->
         <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Outfit to edit">
@@ -252,9 +259,8 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
             :aria-pressed="active === n" @click="editOutfit(n)">look: {{ n }}</button>
           <button type="button" class="chip hover:text-ink" @click="tab = 'looks'"><Plus :size="12" aria-hidden="true" /> Look</button>
         </div>
-        <p v-if="active" class="inset px-3 py-2 text-xs text-muted">
-          Editing the look <strong class="text-ink">{{ active }}</strong> (<code>@look {{ id }}: {{ active }}</code>). Only what you change from the
-          base outfit is saved{{ changes(active).length ? `: ${changes(active).join(', ')}` : ' (nothing yet)' }}. Name and body stay the base's.
+        <p v-if="active" class="text-xs text-muted">
+          Look <strong class="text-ink">{{ active }}</strong>: only changes from the base are saved{{ changes(active).length ? ` (${changes(active).join(', ')})` : ' (nothing yet)' }}.
         </p>
 
         <div class="flex gap-1 overflow-x-auto border-b border-rule" role="tablist" aria-label="Cast member parts">
@@ -324,7 +330,7 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
         <!-- head, body, legs: wardrobe slots -->
         <template v-for="t in (['head', 'body', 'legs'] as const)" :key="t">
           <div v-show="tab === t" :id="`cast-panel-${t}`" role="tabpanel" :aria-labelledby="`cast-tab-${t}`" class="space-y-4">
-            <p v-if="!humanoid" class="text-xs text-muted">This body is a creature: it draws in the top colour (main) and accent, and wears only custom headwear, face, accessory and back items (fitted to its head and body, roughly).</p>
+            <p v-if="!humanoid" class="text-xs text-muted">A creature body: drawn in the top colour and accent; wears only custom headwear, face, accessory and back items.</p>
 
             <div v-if="t === 'body'" class="grid gap-4 sm:grid-cols-[1fr_auto_auto_6rem]">
               <label class="block text-xs font-semibold text-muted">Top
@@ -403,8 +409,7 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
 
         <!-- looks -->
         <div v-show="tab === 'looks'" id="cast-panel-looks" role="tabpanel" aria-labelledby="cast-tab-looks" class="space-y-4">
-          <p class="text-sm text-muted">A look is a named change a story switches on with <code>@look {{ id }}: &lt;name&gt;</code> (and off with
-            <code>default</code>): a held spear, a crown, a different top. It stores only what differs from the base outfit.</p>
+          <p class="text-sm text-muted">A look is a named change a story switches on with <code>@look {{ id }}: &lt;name&gt;</code>; it stores only what differs from the base.</p>
           <ul v-if="Object.keys(looks).length" class="divide-y divide-rule">
             <li v-for="n in Object.keys(looks)" :key="n" class="flex flex-wrap items-center gap-2 py-2">
               <template v-if="renaming?.from === n">
@@ -437,7 +442,7 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
         </div>
       </div>
 
-      <aside class="raised p-6 space-y-4 lg:sticky lg:top-6 lg:self-start">
+      <aside class="order-1 space-y-4 lg:sticky lg:top-6 lg:order-2">
         <figure>
           <WardrobePreview v-if="humanoid && entry" class="h-80" :wear="entry" :library="library" :build="creature(base.body)?.build"
             :expression="draft.expression" :seed="`${slug}:${id}`" :label="`${base.name}${active ? `, look ${active}` : ''}, live preview`" />
@@ -451,15 +456,8 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
             :class="{ 'opacity-50': !render.current }" />
           <figcaption class="mt-2 text-center text-xs text-muted">Last render{{ render.current ? '' : ' (out of date)' }}</figcaption>
         </figure>
-        <div class="flex flex-col gap-2">
-          <button class="btn btn-primary justify-center" :disabled="saving || busy || !base.name.trim()"
-            :title="busy ? 'a job is running in this series' : undefined">
-            <RefreshCw :size="16" aria-hidden="true" /> {{ saving ? 'Saving…' : 'Save and render' }}
-          </button>
-          <button type="button" class="btn btn-secondary justify-center" :disabled="saving || busy || !base.name.trim()" @click="save(false)">Save only</button>
-          <p class="text-center text-xs text-muted">Saves the base outfit and every look.</p>
-        </div>
       </aside>
+      </div>
     </form>
   </div>
 </template>

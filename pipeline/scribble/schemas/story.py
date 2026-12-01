@@ -16,7 +16,7 @@ Pos = tuple[float, float]  # [x, z] on the ground plane
 
 
 CamAngle = Literal["wide", "medium", "close", "low", "high", "over_shoulder"]
-CamMove = Literal["push_in", "pull_out", "truck_left", "truck_right", "crane_up", "crane_down"]
+CamMove = Literal["push_in", "pull_out", "truck_left", "truck_right", "crane_up", "crane_down", "orbit_left", "orbit_right"]
 Mood = Literal["tense", "dark", "flashback", "bright"]  # @mood: the engine shifts light, fog and colour tone (style.js mood)
 
 
@@ -59,6 +59,13 @@ class Actor(Strict):
     target: str | None = Field(default=None, description="give / receive: the other actor; carry / support: the "
                                                          "actor carried / supported")
     prop: PropKind | None = Field(default=None, description="eat / give: the prop eaten / handed over")
+    start_y: float = Field(default=0.0, description="height of the card above the ground at the start of the shot "
+                                                    "(climbing a set's trail: @do climb; 0 on the ground)")
+    end_y: float | None = Field(default=None, description="height at the end of the shot; none: the same as start_y")
+    steps: int | None = Field(default=None, ge=2, description="stairs: the height rises in this many steps over the "
+                                                              "move (none: a smooth slope)")
+    wear: Slug | None = Field(default=None, description="don: the wardrobe item (headwear or back) put on halfway through "
+                                                        "the shot; every later shot of the part has it on from the start")
     look: Slug | None = Field(default=None, description="the cast member's named look (@look), none: its own")
     props: list[Prop] | None = Field(default=None, max_length=2, description="@hold: the props held from this shot on "
                                                                             "(the look's, with held hands replaced); "
@@ -95,19 +102,6 @@ class Animal(Strict):
     variant: Literal["brown", "black", "tan", "white_patches"]
 
 
-class Vehicle(Strict):
-    id: str = Field(pattern=r"^[a-z0-9_-]+$")
-    kind: Literal["car"]
-    # arrive eases to a stop, leave eases out from one; broken: parked, smoking, shaking
-    action: Literal["arrive", "drive", "leave", "idle", "broken"]
-    start_pos: Pos
-    end_pos: Pos | None = None
-    facing: Literal["left", "right"]  # side-view card: no camera facing
-    riders: list[str] = Field(default=[], max_length=3, description="cast ids seated (actors with action ride, "
-                                                                    "or wave/talk while riding)")
-    variant: Literal["red", "green", "navy", "yellow"]
-
-
 class ShotItem(Strict):
     """@item: a World Item (library/objects.json card) on stage for this shot, flying a path when start and end
     differ (@do <tag>: fly left | right)"""
@@ -122,10 +116,12 @@ class ShotItem(Strict):
     switch: "ItemSwitch | None" = Field(default=None, description="open / close: the state it turns to, and when")
     riders: list[str] = Field(default=[], description="cast ids seated inside it (enter) for the whole shot, its "
                                                       "seats in order")
+    driving: bool = Field(default=False, description="@do <tag>: drive left | right with riders inside: a travel shot, "
+                                                     "the item keeps pace with the camera (the world scrolls past it)")
 
     @model_serializer(mode="wrap")
     def _omit_defaults(self, handler):
-        return omit_defaults(handler(self), type(self), ("switch", "riders"))
+        return omit_defaults(handler(self), type(self), ("switch", "riders", "driving"))
 
 
 class ItemSwitch(Strict):
@@ -140,7 +136,7 @@ class Extra(Strict):
     """non-cast stickman: a seeded runner or a crowd member with optional team costume/prop."""
     id: str = Field(pattern=r"^[a-z0-9_-]+$")
     kind: Literal["crowd", "runner"]
-    action: Literal["cheer", "angry", "gasp", "neutral", "fight", "run"]  # crowd: a mood; runner: run
+    action: Literal["cheer", "angry", "gasp", "salute", "neutral", "fight", "run"]  # crowd: a mood; runner: run
     group: str | None = Field(default=None, pattern=r"^[a-z0-9_-]+$")
     target_group: str | None = Field(default=None, pattern=r"^[a-z0-9_-]+$")
     start_pos: Pos
@@ -162,7 +158,7 @@ class Shot(Strict):
     camera: Camera
     actors: list[Actor] = []
     animals: list[Animal] = []
-    vehicles: list[Vehicle] = []
+    vehicles: list = Field(default=[], max_length=0, description="removed: a car is a World Item (items); always empty, kept so plans saved before keep their bytes")
     extras: list[Extra] = []
     twist: bool = False
     travel: Travel | None = Field(default=None, description="travel shot: the world scrolls past the actors")

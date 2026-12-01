@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import HintBanner from '../components/HintBanner.vue'
 import { shortName } from '../lib/aiName'
-import { Plus, Sparkles } from 'lucide-vue-next'
+import { Ellipsis, Plus, Sparkles } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api/client'
 import ActionPreview from '../components/ActionPreview.vue'
 import ErrorCard from '../components/ErrorCard.vue'
 import LibraryCard from '../components/LibraryCard.vue'
+import PageHero from '../components/PageHero.vue'
 import LibrarySection from '../components/LibrarySection.vue'
 import AiGenerateModal from '../components/AiGenerateModal.vue'
 import WardrobePreview from '../components/WardrobePreview.vue'
@@ -39,19 +41,25 @@ async function remove(a: { id: string; name: string }) {
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
   <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading actions" />
-  <div v-else-if="data" class="space-y-6">
-    <div class="flex flex-wrap items-baseline gap-3">
-      <h2 class="font-display text-2xl font-semibold">Actions</h2>
-      <span class="text-sm text-muted">{{ data.do.length }} built in · {{ custom.length }} custom</span>
-      <button type="button" class="btn btn-secondary ml-auto" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
-      <RouterLink to="/actions/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New action</RouterLink>
-    </div>
-    <p class="text-sm text-muted">
-      A story asks for one with <code>@do fred: salute</code> on the line before the narration it covers (see
-      <RouterLink to="/help#do" class="underline">Help</RouterLink>). Custom actions are in-place moves made of keyframes:
-      humanoids (every human) play them; other creatures stand idle through them.
-    </p>
-    <LibrarySection id="builtin" title="Built in" :count="data.do.length">
+  <div v-else-if="data">
+    <PageHero title="Actions" label="Library">
+      {{ data.do.length }} built in · {{ custom.length }} custom
+      <template #actions>
+        <details class="relative">
+          <summary class="round-btn cursor-pointer list-none" aria-label="More ways to add"><Ellipsis :size="18" aria-hidden="true" /></summary>
+          <div class="raised absolute right-0 z-10 mt-2 w-52 p-1">
+            <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-well" @click="aiOpen = true; ($event.currentTarget as HTMLElement).closest('details')!.open = false"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
+          </div>
+        </details>
+        <RouterLink to="/actions/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New action</RouterLink>
+      </template>
+    </PageHero>
+    <HintBanner title="How actions work">
+        A story asks for one with <code>@do fred: salute</code> on the line before the narration it covers (see
+        <RouterLink to="/help#do" class="underline">Help</RouterLink>). Custom actions are in-place moves made of keyframes:
+        humanoids (every human) play them; other creatures stand idle through them.
+      </HintBanner>
+    <div class="space-y-12"><LibrarySection id="builtin" title="Built in" :count="data.do.length">
       <LibraryCard v-for="a in data.do" :key="a" :name="title(a)" :code="`@do <cast>: ${a}`" tag="built in" readonly="engine code: read only">
         <template #preview><WardrobePreview :pose="a" :label="`Stickman: ${a}`" class="h-full w-full" /></template>
       </LibraryCard>
@@ -61,7 +69,7 @@ async function remove(a: { id: string; name: string }) {
         :note="`${a.duration} s · ${a.loop ? 'loops' : 'plays once'} · ${a.keys.length} keys`" :edit-to="`/actions/${a.id}`" deletable :json="a" @delete="remove(a)">
         <template #preview><ActionPreview :action="a" :label="`Stickman playing ${a.name}`" class="h-full w-full" /></template>
       </LibraryCard>
-    </LibrarySection>
+    </LibrarySection></div>
   </div>
   <AiGenerateModal :open="aiOpen" title="Generate an action" description-hint="A slow, proud bow with one arm across the chest" :prompt-builder="aiPrompt" :parser="aiParse" :save="aiSave" :initial="aiId.replaceAll('-', ' ')" @close="aiOpen = false; aiId = ''" @done="aiOpen = false; aiId = ''" />
 </template>

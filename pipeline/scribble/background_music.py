@@ -49,10 +49,11 @@ def path(track: str) -> Path:
 # --- the "Attach Background Music" button: a mood per story.md line, from its @face / @do directives ---
 
 MOOD_OF = {  # expressions and actions; anything else is calm
-    "scary": {"scared", "run", "evil"},
-    "mysterious": {"suspicious", "worried", "shocked", "confused", "surprised", "thinking", "guilty", "gasp"},
+    "scary": {"scared", "terrified", "run", "evil"},
+    "mysterious": {"suspicious", "worried", "shocked", "confused", "surprised", "thinking", "guilty", "gasp", "sly", "startled", "nervous"},
     "funny": {"happy", "cheer", "cheeky", "excited", "laughing", "wink", "smug", "love", "embarrassed", "deadpan",
-              "annoyed", "facepalm_ready", "dizzy", "drunk", "crazy", "angry", "furious"},
+              "annoyed", "facepalm_ready", "dizzy", "drunk", "crazy", "angry", "furious", "grin", "giggle", "smirk", "cool",
+              "cheeky_grin", "starstruck", "smitten", "pout", "unimpressed", "grumpy", "gritted", "pleading"},
 }
 RANK = ("scary", "mysterious", "funny")  # a line with several moods takes the first of these
 

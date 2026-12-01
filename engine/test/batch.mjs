@@ -7,6 +7,9 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** the props every library starts with (pipeline migration 0007): the engine no longer draws any prop itself */
+export const STARTER = JSON.parse(fs.readFileSync(new URL("./starter-props.json", import.meta.url), "utf8"));
+
 export const ENGINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const FIX = path.join(ENGINE, "..", "pipeline", "tests", "fixtures", "story");
 
@@ -64,8 +67,12 @@ export const jobOk = (R, name) => { if (!R[name]?.ok) throw new Error(`${name}: 
 
 /** temp series folder with the fixture series.json (or `series`), phrases.json and story.json (mutated) in part-01 */
 export function fixturePart(temps, mutate = (s) => s, series = null) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "scribble-engine-"));
-  temps.push(dir);
+  // the series sits in its own little library, whose props.json holds the starter props (render.mjs reads it when there is no database)
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "scribble-engine-"));
+  temps.push(root);
+  fs.writeFileSync(path.join(root, "props.json"), JSON.stringify({ props: STARTER }));
+  const dir = path.join(root, "series");
+  fs.mkdirSync(dir);
   const part = path.join(dir, "part-01");
   fs.mkdirSync(part);
   if (series) fs.writeFileSync(path.join(dir, "series.json"), JSON.stringify(series));

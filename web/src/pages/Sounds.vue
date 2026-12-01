@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import HintBanner from '../components/HintBanner.vue'
 import { AudioLines, Save, Trash2, TriangleAlert, Upload } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
 import { api, sfxAudio } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
+import PageHero from '../components/PageHero.vue'
 import { act, confirm } from '../composables/feedback'
 import { useApi } from '../composables/useApi'
 import { ANCHORS, idFromFile, type SfxEntry, type SfxView } from '../lib/sfx'
@@ -51,32 +53,35 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
   <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading sounds" />
-  <div v-else class="space-y-6">
-    <div class="flex flex-wrap items-baseline gap-3">
-      <h2 class="font-display text-2xl font-semibold">Sounds</h2>
-      <span class="text-sm text-muted">{{ sounds.length }} sound effects · {{ sounds.filter((s) => s.missing).length }} missing a file</span>
-      <label class="btn btn-primary ml-auto cursor-pointer">
-        <Upload :size="16" aria-hidden="true" /> Upload sound
-        <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/*" class="sr-only" @change="upload($event)" />
-      </label>
-    </div>
-    <p class="text-sm text-muted">
-      A story plays one with <code>@sfx &lt;id&gt; [volume 0-1]</code> on its own line, right above the narration line it
-      belongs to. <b>Line start</b> sounds play as the line starts; <b>ends on line</b> sounds (risers) end exactly as it
-      starts; <b>after line</b> sounds play once it has been said. At most 5 per part, mixed under the voice. Files live in <code>library/sfx/</code>; an upload's id comes
-      from its file name.
-    </p>
+  <div v-else>
+    <PageHero title="Sounds" label="Library">
+      {{ sounds.length }} sound effects · {{ sounds.filter((s) => s.missing).length }} missing a file
+      <template #actions>
+        <label class="btn btn-primary cursor-pointer">
+          <Upload :size="16" aria-hidden="true" /> Upload sound
+          <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/*" class="sr-only" @change="upload($event)" />
+        </label>
+      </template>
+    </PageHero>
+    <HintBanner title="How sounds work">
+        A story plays one with <code>@sfx &lt;id&gt; [volume 0-1]</code> on its own line, right above the narration line it
+        belongs to. <b>Line start</b> sounds play as the line starts; <b>ends on line</b> sounds (risers) end exactly as it
+        starts; <b>after line</b> sounds play once it has been said. At most 12 per part, mixed under the voice. Files live in <code>library/sfx/</code>; an upload's id comes
+        from its file name.
+      </HintBanner>
     <ul class="grid gap-6 lg:grid-cols-2">
-      <li v-for="x in sounds" :key="x.id" class="raised space-y-3 p-4">
+      <li v-for="x in sounds" :key="x.id" class="raised space-y-3 p-5">
         <div class="flex flex-wrap items-center gap-2">
           <AudioLines :size="18" class="text-muted" aria-hidden="true" />
           <p class="font-semibold">{{ x.name }}</p>
-          <code class="chip">{{ x.id }}</code>
+          <code class="text-xs text-muted">{{ x.id }}</code>
           <span v-if="x.missing" class="chip chip-red"><TriangleAlert :size="12" aria-hidden="true" /> {{ x.file }} missing</span>
           <span class="ml-auto text-xs text-muted">{{ x.users.length ? `used in ${x.users.join(', ')}` : 'not used yet' }}</span>
         </div>
         <audio v-if="!x.missing" :src="sfxAudio(x.id, versions[x.id])" controls preload="none" class="h-9 w-full" :aria-label="`Play ${x.name}`" />
-        <form v-if="forms[x.id]" class="grid gap-3 sm:grid-cols-2" @submit.prevent="save(x)">
+        <details v-if="forms[x.id]" class="text-sm">
+          <summary class="cursor-pointer text-muted">Edit settings</summary>
+        <form class="mt-3 grid gap-3 sm:grid-cols-2" @submit.prevent="save(x)">
           <label class="text-xs font-semibold">Name<input v-model="forms[x.id].name" required maxlength="60" :class="field" /></label>
           <label class="text-xs font-semibold">Purpose<input v-model="forms[x.id].purpose" maxlength="200" placeholder="suspense before payoff" :class="field" /></label>
           <label class="text-xs font-semibold">Tags<input v-model="forms[x.id].tagText" placeholder="tension, reveal" :class="field" /></label>
@@ -100,6 +105,7 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
             </button>
           </div>
         </form>
+        </details>
       </li>
     </ul>
   </div>

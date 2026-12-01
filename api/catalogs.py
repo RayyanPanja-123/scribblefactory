@@ -1,7 +1,6 @@
 """The six shared library catalogs (props, creatures, wardrobe, actions, sets, objects)."""
 
 import inspect
-from typing import get_args
 
 from fastapi import HTTPException, APIRouter
 from pydantic import BaseModel
@@ -13,7 +12,7 @@ from pipeline.scribble.io import (delete_prop, delete_set, delete_object, load_p
                                   delete_creature, load_creatures, save_creature, delete_action, load_actions,
                                   save_action, delete_wardrobe_item, load_wardrobe, save_wardrobe_item, load_objects,
                                   save_object)
-from pipeline.scribble.schemas import (ACTIONS, BUILTIN_CREATURES, BUILTIN_SETS, BuiltinProp, CreatureRig,
+from pipeline.scribble.schemas import (ACTIONS, BUILTIN_CREATURES, BUILTIN_SETS, CreatureRig,
                                        CustomAction, CustomCreature, actions_with, CustomProp, CustomSet, SetKind,
                                        Slug, WorldObject, BUILTIN_WARDROBE, WardrobeId, WardrobeItem,
                                        WardrobeSlotName)
@@ -24,13 +23,12 @@ router = APIRouter()
 # ---------------- props (library/props.json, shared by every series) ----------------
 
 class PropCatalog(BaseModel):
-    builtin: list[BuiltinProp]
     custom: list[CustomProp]
     cleared: list[str] = []  # after a save: "<slug>/<cast id>" approvals cleared because the drawing changed
 
 
 def prop_catalog(cleared=()) -> PropCatalog:
-    return PropCatalog(builtin=list(get_args(BuiltinProp)), custom=load_props(lib()).props, cleared=list(cleared))
+    return PropCatalog(custom=load_props(lib()).props, cleared=list(cleared))
 
 
 def library_routes(kind: str, one: str, noun: str, catalog, save, delete, model, id_type=Slug) -> None:

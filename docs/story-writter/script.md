@@ -32,8 +32,7 @@ Write like a human storyteller, not a viral-content template. The story must fee
 ### Persistent scene state
 
 - `@set <id>`: place the following lines in a set. Required before the first line. A set change resets the crowd teams,
-    crowd wardrobe/weapons, runners, and actors' positions, then applies the set's weather default. The car remains in its
-    current directive state until `@car off` or another car mode. Use `@set` for a new location,
+    crowd wardrobe/weapons, runners, and actors' positions, then applies the set's weather default. Items are reset too. Use `@set` for a new location,
     time jump, or establishing shot.
 - `@weather clear | rain | snow | fog | wind | storm [light | medium | heavy]`: persistent weather until another
     `@weather` or `@set`. Intensity defaults to medium. Use storm for war, gods, or villains; rain for loss; fog for mystery;
@@ -46,6 +45,9 @@ Write like a human storyteller, not a viral-content template. The story must fee
 - `@cast a, b`: the characters on stage. The character named in the narration, or named by `@do`, is staged in front.
     Maximum 12 cast members; maximum 6 fit in the front row. Remove someone by writing a new `@cast` without them.
     A sudden entrance is a new `@cast` immediately above the entrance line.
+    @cast lists only who is physically in the place; a `@set` does not clear it, so re-`@cast` at every set change. Never list the whole series cast at the top: a god who first appears in the palace must not stand in the pizza shop. (The Check warns about anyone on stage who never speaks, acts or is named before the scene changes.)
+    Three or more on stage stand in depth lanes by @cast order (front, mid, back, mid, front...), so a group never lines up flat;
+    two stay level. The first listed stands front.
 - `@look <cast>: <look>`: switches a cast member to a named look. Looks come only from that member's cast entry
     (its `looks`, listed with the cast); `default` always exists and puts their own outfit back. The look stays on for
     the rest of the part, across `@set` changes, until another `@look`; each part starts in `default`. A look can
@@ -68,11 +70,19 @@ Write like a human storyteller, not a viral-content template. The story must fee
   @hold ethan: none
   He dropped everything.
  `
+- `@chase <creature>: <cast>[, <cast>...]`: a creature (a cast member with a creature body: dog, cat...) chases those cast
+    members from the next line until `@chase <creature>: none` or the end of the part, across `@set` changes. In a travel
+    shot (outdoors, the subject runs or walks) it runs a little behind the rearmost target and gains on them; on a plain
+    stage it runs toward the nearest target and stops short of it (if there is no room to run it stands facing them). All
+    of them must be in `@cast` for it to show. A `@do <creature>: ...` on a line overrides the chase for that line.
+    `  @chase rex: fred, amy
+  Fred and Amy ran down the road.   <- Rex runs after them
+  @chase rex: none`
 - `@ride <rider>: <creature>`: a person rides a creature (horse...) from the next line until `@ride <rider>: none` or
     the end of the part, across `@set` changes. Rider and mount are one wider actor: move the mount
     (`@do charro-horse: walk`) and the rider goes along. In the saddle the rider can only idle, talk, point, wave,
     react, gasp, angry, cheer, give or receive; any other `@do` falls back to idle (check-story warns). One rider per creature, get off
-    before riding another; `@car ride` seats everyone in the car instead. The mount is a cast member with a creature
+    before riding another. The mount is a cast member with a creature
     body (the cast list marks it "rideable"); one named after a person (`charro-horse`) is that person's mount.
     Whenever a rider and their mount share `@cast`, put the rider in the saddle by default, even when the narration
     never says "rode": a horseman stays on his horse. Get off (`@ride charro: none`) only for a beat the saddle cannot
@@ -84,22 +94,25 @@ Write like a human storyteller, not a viral-content template. The story must fee
   @ride charro: none
   He got down by the well.         <- standing beside the horse
  `
-- `@car arrive | ride | leave | off`: persistent vehicle state. `arrive` parks beside the subject, `ride` carries up to
-    three cast members through an outdoor travel shot, `leave` drives away, and `off` removes it. During `ride`, only
-    `@do car: broken` is allowed; use `@car off` before staging the cast outside it.
+- Vehicles (cars, bikes, ships...) are World Items with seats (see `@item`): `@item ride: car stage`, then
+    `@do fred: enter ride` seats a cast member (one `enter` per cast member; clauses may share an `@do`, e.g.
+    `@do fred: enter ride, amy: enter ride`), and `@do ride: drive left | right` drives the whole cast away (outdoors a
+    travel shot). `@do fred: exit ride` gets out. A broken-down vehicle is `@item ride: state broken` (an item in that
+    state with riders sputters). There is no `@car`.
 - `@item <tag>: <item> [sky | back | mid | stage] [far-left | left | center | right | far-right] [state]`: puts a drawn
     World Item (listed as "drawn" under WORLD ITEMS) on stage until `@item <tag>: remove` or the next `@set`. The tag is
     your name for it in later lines (not a cast id). The layer defaults to the item's own; the spot defaults to center;
     the state to its first. `@item <tag>: state <state>` switches state from the next line on. `@do <tag>: fly left |
   right [slow | fast]` (or `drive`) carries it across the next line, off screen that way, at most 4 units/s (slow 2,
     fast 8): on a short line it crosses the middle of the view instead of rushing the whole way; flying the same way again brings it back
-    in from the other side. `remove` and `state` are reserved words, never state names.
+    in from the other side. `drive` with the whole cast inside the item (`@do <cast>: enter <tag>` on an earlier line), outdoors, is a travel shot instead: the item stays and the world scrolls past it; anyone left outside is an error. `remove` and `state` are reserved words, never state names.
     `  @item ship: saucer back
   @item ship: state flying
   @do ship: fly left
   Something silver shot across the sky.   <- the ship crosses the whole line
   @item ship: remove
  `
+- `walk` / `run` go toward the middle of the stage by default; `@do danny: run right` (or `left`) picks the way, e.g. to run away from someone.
 - Using an item: `@do <cast>: <pickup | drop | open | close | push | sit | enter | exit> <tag>` (one cast member per
     clause, the item a drawn one on stage with that capability; stage items stand within reach beside the cast). A
     character out of reach walks over first, in the first part of the line (check-story warns when the line is too
@@ -121,7 +134,7 @@ Write like a human storyteller, not a viral-content template. The story must fee
     Use `@dogs 0` to clear them.
 - `@runners N`: persistent background runners, 0–6. They run with the scroll in travel shots and cross behind the cast
     in ordinary shots. Use `@runners 0` to clear them.
-- `@crowd <mood> [N]`: one anonymous background crowd, with mood `cheer`, `angry`, `gasp`, or `neutral`; N is 1–12,
+- `@crowd <mood> [N]`: one anonymous background crowd, with mood `cheer`, `angry`, `gasp`, `salute`, or `neutral`; N is 1–12,
     default 8. `@crowd off` clears it. Crowds stand behind the stage and are omitted from travel shots. Change the mood
     as the scene turns: cheer → neutral → gasp, or angry for a hostile mob.
 - `@crowd <group> <mood> [N]`: a named team, such as `red` or `blue`. Named teams occupy opposing sides and face
@@ -162,11 +175,10 @@ fit the story's period or design.
 ### Next-line staging
 
 - `@do <cast>: <action> [prop] [target]`: controls the next narration line and must name cast members currently in
-    `@cast`. Actions include `idle`, `talk`, `point`, `react`, `wave`, `cheer`, `angry`, `gasp`, `walk`, `run`, `stagger`,
-    `lie`, `collapse`, `eat [prop]`, `give <prop> <target>`, `carry <target>`, `support <target>`, `car: broken`, and
+    `@cast`. Actions include `idle`, `talk`, `point`, `react`, `wave`, `cheer`, `angry`, `gasp`, `salute`, `walk`, `run`, `stagger`,
+    `lie`, `collapse`, `eat [prop]`, `give <prop> <target>`, `carry <target>`, `support <target>`, and
     custom actions. Several clauses may be comma-separated. A later `@do` before the narration line replaces the earlier one.
-- `@face <cast>: <expression>`: sets a face for the next line: `neutral`, `happy`, `cheer`, `sad`, `angry`, `surprised`, `sleepy`,
-    `cheeky`, `exhausted`, `worried`, `dead`, `smug`, `proud`, `love`, `excited`, `relieved`, `laughing`, `wink`, `furious`, `annoyed`, `disgusted`, `crying`, `scared`, `embarrassed`, `jealous`, `guilty`, `confused`, `thinking`, `suspicious`, `shocked`, `deadpan`, `bored`, `facepalm_ready`, `dizzy`, `drunk`, `knocked_out`, `evil`, `crazy`, `blank`, or `sick`.
+- `@face <cast>: <expression>`: sets a face for the next line: `neutral`, `happy`, `grin`, `cheer`, `laughing`, `giggle`, `excited`, `proud`, `smug`, `smirk`, `cool`, `cheeky`, `cheeky_grin`, `wink`, `love`, `smitten`, `starstruck`, `content`, `relieved`, `sad`, `crying`, `sobbing`, `heartbroken`, `pleading`, `pout`, `worried`, `nervous`, `scared`, `terrified`, `guilty`, `embarrassed`, `shy`, `surprised`, `startled`, `shocked`, `angry`, `furious`, `gritted`, `grumpy`, `annoyed`, `unimpressed`, `jealous`, `disgusted`, `sick`, `evil`, `sly`, `crazy`, `suspicious`, `confused`, `thinking`, `determined`, `deadpan`, `bored`, `sleepy`, `exhausted`, `defeated`, `facepalm_ready`, `dizzy`, `drunk`, `knocked_out`, `dead`, or `blank`. Pick the exact feeling (`nervous`, `smirk`, `cool`, `terrified`, `pleading`...), not just `happy`/`sad`/`angry`.
     `dead` draws X eyes. Use it for a reaction that narration words do not make
     clear; narration mood words can also change faces during the line. With no `@face` and no mood word, the line's
     punctuation picks the speaker's face: a `!!` twist line is `shocked`, a line ending in `!` is `surprised`, a line
@@ -174,7 +186,7 @@ fit the story's period or design.
 - `@cam [angle] [move] [fast] [shake] [dutch <deg>]`: picks the camera for the next line's first shot; the planner
     chooses everything you leave out (and every other shot). angle: `wide`, `medium`, `close`, `low`, `high`,
     `over_shoulder` (needs two on stage); move: `push_in`, `pull_out`, `truck_left`, `truck_right`, `crane_up`,
-    `crane_down`, or `hold` (still); `fast` speeds a move up (a fast push punches in); `shake` jolts the camera on the
+    `crane_down`, `orbit_left` / `orbit_right` (the camera arcs up to 45° around the subject and stays centred on them; the side is where the camera drifts on screen), or `hold` (still); `fast` speeds a move up (a fast push punches in); `shake` jolts the camera on the
     line's first word; `dutch <deg>` tilts the horizon (-25..25). On a `!!` line the twist keeps its push and roll
     unless you give a move or `dutch`. `fast` works best with `push_in` / `pull_out`: trucks and cranes on close shots
     barely speed up (the camera slows them so the cast stays in frame). Key beats only (two or three a part), never every line:
@@ -184,7 +196,7 @@ fit the story's period or design.
     a dramatic entrance or punchline. Use sparingly.
 - `@fx lightning [cast | prop]`: creates one lightning bolt and flash beside a cast member or the holder of a prop on
     the next line. Maximum 3 per part. It is useful for divine entrances, weapon reveals, and major reversals.
-- `@sfx <id> [volume 0-1]`: plays a library sound on the next line. Maximum 5 per part and never on back-to-back lines.
+- `@sfx <id> [volume 0-1]`: plays a library sound on the next line. Maximum 12 per part (2 to 4 is typical) and never on back-to-back lines.
     Use a riser before a reveal, an impact on a strike, or a location sound to establish a scene.
 - `@background-music <track> [volume 0-1]`: starts a named music file from the Stickman History Shorts pack and keeps
     it under the narration until another `@background-music` changes it. The default volume is `0.5` (about 6 dB under the voice); use
@@ -198,8 +210,7 @@ fit the story's period or design.
   `@do` actions:
 - `idle talk point react wave cheer angry gasp walk run stagger lie collapse`; the library's reaction micro-actions
     (`double-take`, `nervous-fidget`, `lean-in`, `sigh-slump`, `shock-jump`, `smug-nod`, `facepalm`, `point-quick`)
-- `eat [prop]`, `give <prop> <target>`, `carry <target>` (exactly 2 carriers), `support <target>` (1 or 2)
-- `car: broken` (car on stage)
+- `eat [prop]`, `give <prop> <target>`, `climb [up|down]` (the character walks up the set's stairs or slope, the camera rising with them; only in a set that has a `trail` in the library; they stay at the top until the next `@set`; one `climb` per line, the line should be 2 to 3 s of speech for a natural pace), `don <item>` (hands rise to the head, the headwear or back wardrobe item appears halfway through the line and stays on; face turns smug: `@do ethan: don crown`), `carry <target>` (exactly 2 carriers), `support <target>` (1 or 2)
 - Custom actions, optionally aimed: `@do marcus: attack-with-spears neptune` (faces them and lunges toward them, never
     past; too close: strikes where they stand)
 - Several characters on one line: one `@do` line, comma separated: `@do fred: lie, amy: wave`, or several `@do`
@@ -268,6 +279,35 @@ fit the story's period or design.
 - Mood: set `@mood` when the tone turns (`tense` into the strike, `dark` for the night scene, `flashback` for a memory
     set, `bright` for the relief), and `@mood off` when it ends.
 - Thirty or more directives besides `@set` and `@cast` (the model part has 39).
+
+### Direction playbook (make full use of the engine: nobody just stands and narrates)
+
+The picture must show what the line says. For every narration line ask five questions, in this order, and answer each with a directive:
+
+1. **Who acts?** The one the line is about (lines 1 to 3: a `@do` names them). Everyone else stays idle.
+2. **What do they physically do?** A `@do` for the verb of the line, never `talk` or `idle` for an act. Map the verb:
+    - puts on / wears / crowns / dons something: `@do <id>: don <item>` (a `headwear` or `back` wardrobe item that is in the library, e.g. `crown`, `cape`): the hands rise, it appears halfway through the line and stays on until their `@look` changes. A whole outfit change = `@look`.
+    - hands over / receives: `@do <id>: give <prop> <target>`. Eats: `eat <prop>`. Picks up / opens / pushes / sits on a drawn thing: `@do <id>: pickup|open|push|sit <item tag>` after `@item <tag>: ...`.
+    - strikes / fights: an aimed custom action (`attack-with-spears <target>`). Falls: `collapse`, then `lie` + `dead`.
+    - climbs a mountain, stairs or a slope: `@do <id>: climb` (up) or `climb down`, in a set with a `trail`; plain `walk` only crosses flat ground.
+    - goes somewhere: `walk` / `run` (only with free room). Points, waves, cheers: `point`, `wave`, `cheer`.
+    - reacts: the reaction actions (`shock-jump`, `double-take`, `facepalm`, `sigh-slump`, `smug-nod`, `nervous-fidget`, `lean-in`, `point-quick`).
+3. **What do we see them holding or wearing?** Switch it on the line it first matters: `@hold <id>: <prop> [left|right]` (the note, the newspaper, the bag), `@look <id>: <look>` for a different outfit (broke / rich / emperor), `@item` for a big drawn object. Take it away with `@hold <id>: none` the moment they lose it ("lost everything").
+4. **What is the face?** `@face <id>: <expression>` on every emotional beat (smug on a power move, scared on a loss). Narration mood words also change it.
+5. **Where is the camera?** Only on the beats that matter, `@cam` (see below). Everywhere else the planner already cuts (at least every 1.5 s, on a word, never the same angle twice) and drifts, and it arcs around the subject on medium, close and low shots.
+
+Camera (`@cam [angle] [move] [fast] [shake] [dutch deg]`, three or four key beats a part (3 is the enforced minimum), never two in a row, never the same angle twice in a row):
+- `orbit_left` / `orbit_right`: the camera arcs up to 45 degrees around the subject, who stays in the middle of the frame. The side is where the camera drifts on screen. Use it for a power move, a transformation, a reveal of what someone is (crowning, a new outfit, a villain's entrance): `@cam medium orbit_left` above the line.
+- `push_in` (`fast` for a hit): a reaction, a secret, a threat closing in. `low crane_up`: someone rises to power. `high crane_down` / `pull_out`: someone is small, lost or alone. `dutch 12`: something is wrong. `shake`: an impact.
+- The `!!` twist already pushes in and rolls: do not add a move unless you mean a different one.
+
+Tone and scene shape: a new `@set` + `@weather` for every place or time jump; `@mood` two or three times a part on the turns (`flashback` for a memory, `tense` into the strike, `bright` for relief); a crowd (`@crowd`) wherever a public scene needs one; keep weather rising toward the twist.
+
+Required every part (the Check enforces it): a `@do` on at least every third line, 3 or 4 `@cam` beats (never two in a row), 2 or 3 `@mood` changes, 2 to 4 `@sfx`, 10+ directives besides `@set`/`@cast`, a `@face` or emotional `@do` on every emotional beat. A thinly staged script fails the Check.
+
+Budget per part: 30 or more directives besides `@set` and `@cast`; every line with a `@do` or `@face`; one reaction action on each emotional turn (about four a part, never on every line); at most one `don` / `@look` change per character per beat; props and looks always switched on at the line where they are first seen.
+
+Common mistakes: a line that names an act but only `talk`s or idles; a prop used with no `@hold` or `@look` before it; a character used before `@cast` adds them; forgetting to take the prop away; the same camera on every line (or an `@cam` on every line); `@pause` or voice-length changes after the voice is recorded (keep narration word for word).
 
 ### Entrances, attacks, deaths (do these exactly)
 

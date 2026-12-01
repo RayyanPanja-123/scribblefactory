@@ -7,13 +7,14 @@ import { computed } from 'vue'
 import { api, type GalleryEntry } from '../api/client'
 import EmptyState from '../components/EmptyState.vue'
 import ErrorCard from '../components/ErrorCard.vue'
+import PageHero from '../components/PageHero.vue'
 import { useApi } from '../composables/useApi'
-import { bytes, shortDate } from '../composables/ui'
+import { bytes, search, shortDate } from '../composables/ui'
 
 const { data, error, loading, reload } = useApi(() => api.gallery())
-const totals = computed(() => {
-  const list = data.value ?? []
-  return { series: list.length, parts: list.reduce((n, e) => n + e.parts.length, 0), freed: list.reduce((n, e) => n + e.freed_bytes, 0) }
+const shown = computed(() => {
+  const q = search.value.trim().toLowerCase()
+  return (data.value ?? []).filter((e) => !q || e.title.toLowerCase().includes(q) || e.parts.some((p) => p.title.toLowerCase().includes(q)))
 })
 type Part = GalleryEntry['parts'][number]
 const POSTS = [
@@ -25,25 +26,15 @@ const label = (p: Part) => `Part ${p.number}: ${p.title}`
 </script>
 
 <template>
-  <div class="space-y-6">
-    <header class="flex flex-wrap items-end gap-x-8 gap-y-3">
-      <div class="min-w-0 flex-1">
-        <h2 class="font-display text-2xl font-semibold">Gallery</h2>
-        <p class="mt-1 text-sm text-muted">Series posted everywhere: their titles and links stay, the heavy files are gone.</p>
-      </div>
-      <dl v-if="totals.series" class="flex divide-x divide-rule rounded-md border border-rule bg-panel text-sm">
-        <div class="px-4 py-2"><dt class="colhead">Series</dt><dd class="num">{{ totals.series }}</dd></div>
-        <div class="px-4 py-2"><dt class="colhead">Parts</dt><dd class="num">{{ totals.parts }}</dd></div>
-        <div class="px-4 py-2"><dt class="colhead">Disk freed</dt><dd class="num">{{ bytes(totals.freed) }}</dd></div>
-      </dl>
-    </header>
+  <div class="space-y-8">
+    <PageHero title="Gallery" label="Posted everywhere">Series posted everywhere: their titles and links stay, the heavy files are gone.</PageHero>
 
     <ErrorCard v-if="error" :message="error" @retry="reload" />
     <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading the gallery" />
     <EmptyState v-else-if="!data?.length" :icon="Images" title="Nothing in the gallery yet"
       text="Once every part of a series is posted to YouTube or Instagram, Move to gallery on the series page keeps its titles and links here and frees the disk." />
 
-    <section v-for="e in data" v-else :key="e.slug" class="raised overflow-hidden" :aria-labelledby="`gallery-${e.slug}`">
+    <section v-for="e in shown" v-else :key="e.slug" class="raised overflow-hidden" :aria-labelledby="`gallery-${e.slug}`">
       <!-- the title block: the sheet's header fields -->
       <div class="flex flex-wrap items-stretch border-b border-rule">
         <h3 :id="`gallery-${e.slug}`" class="min-w-0 flex-1 basis-64 px-6 py-4 font-display text-xl leading-snug font-semibold text-balance">

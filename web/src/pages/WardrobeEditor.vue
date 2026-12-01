@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowLeft, ArrowUp, Plus, Trash2 } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { api } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
+import PageHero from '../components/PageHero.vue'
 import WardrobePreview from '../components/WardrobePreview.vue'
 import { useLibraryEditor } from '../composables/libraryEditor'
 import { useApi } from '../composables/useApi'
@@ -35,11 +37,12 @@ const toRow = (L: WardrobeLayer): Row => ({
 const STARTER: Row[] = [toRow({ shape: 'poly', anchor: 'head', pts: [[-150, -40], [-120, -120], [0, -165], [120, -120], [150, -40], [90, -95], [-90, -95]],
   fill: '$color', width: 8, r: null, ry: null, rot: 0, behind: false, when: null })]
 
-const DEFAULT_ACCENT = '#3a2a1e' // schema WardrobeItem.default_accent
+const route = useRoute()
+const DEFAULT_ACCENT ='#3a2a1e' // schema WardrobeItem.default_accent
 const form = reactive({ id: '', name: '', idEdited: false, slot: 'hair' as Slot, colorable: true, default_color: '#6b4f3a', default_accent: DEFAULT_ACCENT, rows: [] as Row[] })
 const load = (w: WardrobeItem | null) => Object.assign(form, w
   ? { id: w.id, name: w.name, idEdited: true, slot: w.slot, colorable: w.colorable, default_color: w.default_color, default_accent: w.default_accent ?? DEFAULT_ACCENT, rows: w.layers.map(toRow) }
-  : { id: '', name: '', idEdited: false, slot: 'hair', colorable: true, default_color: '#6b4f3a', default_accent: DEFAULT_ACCENT, rows: STARTER.map((r) => ({ ...r })) })
+  : { id: '', name: '', idEdited: false, slot: (SLOTS.find((s) => s === route.query.slot) ?? 'hair') as Slot, colorable: true, default_color: '#6b4f3a', default_accent: DEFAULT_ACCENT, rows: STARTER.map((r) => ({ ...r })) })
 const { isNew, missing, saving, save: saveItem, remove: removeItem } = useLibraryEditor({
   id: () => props.id, base: '/wardrobe', form, custom: () => data.value?.catalog.custom,
   toId: (s) => slugify(s).replace(/-/g, '_') }) // wardrobe ids use underscores
@@ -94,16 +97,19 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
 </script>
 
 <template>
-  <div class="space-y-6">
-    <RouterLink to="/wardrobe" class="btn btn-secondary"><ArrowLeft :size="16" aria-hidden="true" /> Wardrobe</RouterLink>
+  <div>
     <ErrorCard v-if="error" :message="error" @retry="reload" />
     <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading wardrobe item" />
     <ErrorCard v-else-if="missing" :message="`No custom wardrobe item “${id}”.`" @retry="reload" />
-    <form v-else class="grid items-start gap-6 lg:grid-cols-[1fr_340px]" @submit.prevent="save">
-      <div class="raised min-w-0 space-y-5 p-6">
-        <div class="flex flex-wrap items-center gap-3">
-          <h2 class="font-display text-3xl font-semibold">{{ isNew ? 'New wardrobe item' : form.name || id }}</h2>
-        </div>
+    <form v-else @submit.prevent="save">
+      <PageHero :title="isNew ? 'New wardrobe item' : form.name || id" label="Wardrobe">
+        <RouterLink to="/wardrobe" class="inline-flex items-center gap-1 underline"><ArrowLeft :size="14" aria-hidden="true" /> Wardrobe</RouterLink>
+        <template #actions>
+          <button class="btn btn-primary" :disabled="!valid || saving">{{ saving ? 'Saving…' : isNew ? 'Create item' : 'Save item' }}</button>
+        </template>
+      </PageHero>
+      <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+      <div class="order-2 min-w-0 space-y-8 lg:order-1">
 
         <div class="grid gap-4 sm:grid-cols-2">
           <label class="block text-xs font-semibold text-muted">Name
@@ -117,7 +123,7 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
           <label class="block text-xs font-semibold text-muted">Slot
             <select v-model="form.slot" :class="field"><option v-for="s in SLOTS" :key="s" :value="s">{{ SLOT_LABEL[s] }}</option></select>
           </label>
-          <div class="flex items-end gap-4">
+          <div class="flex flex-wrap items-end gap-4">
             <label class="block text-xs font-semibold text-muted">Default colour
               <input v-model="form.default_color" type="color" class="mt-1 block h-10 w-16 cursor-pointer rounded-md" />
             </label>
@@ -130,9 +136,7 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
 
         <fieldset class="space-y-3">
           <legend class="font-display text-lg font-semibold">Layers</legend>
-          <p class="text-xs text-muted">Canvas px around the anchor: x across (outward on paired anchors, drawn on both sides),
-            y down (along the limb on arms and legs). The head has radius 150. “Worn colour” and “worn accent” fills take the cast member's two colours. Later layers draw on top;
-            “behind” ones go under the head and body.</p>
+          <p class="text-xs text-muted">Pixels around the anchor, y down; the head has radius 150. Later layers draw on top.</p>
           <div v-for="(r, i) in form.rows" :key="i" class="inset space-y-2 rounded-md p-3">
             <div class="grid items-end gap-2 sm:grid-cols-[7rem_9rem_1fr_auto]">
               <label class="block text-xs font-semibold text-muted">Shape
@@ -180,13 +184,13 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
           </div>
         </fieldset>
 
-        <div class="flex flex-wrap justify-end gap-2">
-          <button v-if="!isNew" type="button" class="btn btn-secondary mr-auto text-red-ink" @click="remove"><Trash2 :size="16" aria-hidden="true" /> Delete</button>
-          <button class="btn btn-primary" :disabled="!valid || saving">{{ saving ? 'Saving…' : isNew ? 'Create item' : 'Save item' }}</button>
-        </div>
+        <details v-if="!isNew">
+          <summary class="cursor-pointer text-sm text-muted">More</summary>
+          <button type="button" class="btn btn-secondary mt-3 text-red-ink" @click="remove"><Trash2 :size="16" aria-hidden="true" /> Delete item</button>
+        </details>
       </div>
 
-      <aside class="raised p-6 space-y-3 lg:sticky lg:top-0 lg:self-start">
+      <aside class="order-1 space-y-3 lg:sticky lg:top-6 lg:order-2">
         <div class="grid grid-cols-2 gap-2">
           <figure class="space-y-1">
             <WardrobePreview :id="draft.id" :slot="form.slot" :custom="previewList" :color="wornColor" :accent="wornAccent" :pose="view.pose" :expression="view.expression"
@@ -205,7 +209,9 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
             </figcaption>
           </figure>
         </div>
-        <div class="grid grid-cols-2 gap-2">
+        <details>
+        <summary class="cursor-pointer text-sm text-muted">Preview options</summary>
+        <div class="mt-3 grid grid-cols-2 gap-2">
           <label class="block text-xs font-semibold text-muted">Pose
             <select v-model="view.pose" :class="field"><option v-for="(_, k) in PREVIEW_POSES" :key="k" :value="k">{{ k }}</option></select>
           </label>
@@ -230,8 +236,9 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
             </span>
           </label>
         </div>
-        <p class="text-center text-xs text-muted">Drawn by the render engine: what you see is what renders.</p>
+        </details>
       </aside>
+      </div>
     </form>
   </div>
 </template>

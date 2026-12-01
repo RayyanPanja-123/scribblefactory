@@ -36,7 +36,7 @@ watch(paint, (p) => { if (writeStory(p) !== writeStory(parseStory(text.value))) 
 const GROUPS: [string, string[]][] = [
   ['Scene · stays', ['set', 'cast', 'weather', 'look', 'hold', 'ride', 'background-music']],
   ['This line only', ['do', 'face', 'cam', 'fx', 'sfx']],
-  ['Extras', ['car', 'dogs', 'runners', 'crowd', 'crowd-look', 'crowd-weapon']],
+  ['Extras', ['dogs', 'runners', 'crowd', 'crowd-look', 'crowd-weapon']],
 ]
 
 const blank = (): Beat => ({ rows: [], text: '', twist: false })

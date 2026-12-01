@@ -70,7 +70,6 @@ library/<series-slug>/
 - "@set office": set for the following lines until changed. Default "room".
 - "@cast bob, karen": cast ids on stage until changed. Must exist in series.json. Default: first 2 cast members.
 - "@dogs N": dog pack size (0-6) for the following lines until changed. Travel shots: the pack chases behind. Other shots: dogs idle or bark at the stage edges. "@dogs 0" removes them. Default 0.
-- "@car <mode>": arrive | ride | leave | off, for the following lines until changed. arrive: a car drives in and stops beside the subject (then stays parked). ride: the current @cast ride in the car (travel shot on outdoor sets; wave keywords make riders wave). leave: the car drives off-screen. off: no car. Default off.
 - "@do <cast>: <action> [<target>|<prop>] [, <cast>: <action> ...]": overrides keyword guessing for every shot of the next line only; cast not named keep the planner's choice. Actions: idle, talk, walk, run, point, react, wave, stagger, lie, collapse, eat [prop], give <prop> <target>, carry <target> (2 carriers), support <target> (1-2), and "car: broken". Unknown cast, action, target or prop fails prep / shots with the story.md line. A collapse happens once per line (later shots of the line lie).
 - "@crowd <cheer|angry|gasp|neutral> [N]": crowd extras (N default 8, max 12) standing behind the stage, until changed; "@crowd off". Not in travel shots.
 - Named crowds: "@crowd <group> <mood> [N]", "@crowd <group> fight <target>", "@crowd-look <group>: <wardrobe ids>",
@@ -91,7 +90,7 @@ library/<series-slug>/
 - Costumes vary per story, but always flat colour, thick outline, marker look. Stick limbs stay visible below shorts/sleeves.
 
 ## Validator rules
-- Max 90 frames per shot.
+- Max 45 frames (1.5 s) per shot: a cut at least every 1.5 s, on a word.
 - No repeated camera angle back to back.
 - Camera always creeping, never static.
 - Characters face their movement direction.

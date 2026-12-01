@@ -224,18 +224,19 @@ class Builder {
    *  Anything that is not floor or backdrop (walls, windows, posters, buildings) is a prop piece. */
   add(geo, mat, pos, opts = {}) { return this.place(new THREE.Mesh(geo, mat), pos, opts); }
   /** add mesh m (built elsewhere: an item card) like add does */
-  place(m, pos, { outline = true, rot = null, floor = false, backdrop = false, travelHide = false, name = "" } = {}) {
+  place(m, pos, { outline = true, rot = null, floor = false, backdrop = false, travelHide = false, name = "", decal = false } = {}) {
     const geo = m.geometry;
     m.name = name; // tests find named parts (e.g. the stadium rail) through window.loopCheck
     m.position.set(...pos);
     m.userData.kind = floor ? "floor" : backdrop ? "backdrop" : "prop";
     m.userData.travelHide = travelHide; // floor/backdrop mark that makes no sense scrolling past (finish line)
     if (rot) m.rotation.set(...rot);
-    if (!floor) {
+    if (!floor && !decal) { // decal: a flat mat on the ground (a rug) cannot block anyone, so it may lie under the cast
       m.updateMatrixWorld();
       const b = new THREE.Box3().setFromObject(m);
       const onStageX = b.max.x > -STAGE.x && b.min.x < STAGE.x;
-      if ((onStageX && b.max.z > STAGE.behind) || b.max.z > STAGE.front) {
+      // wholly below the floor (cutaway tunnels, pipes, rooms): nobody can stand on or behind it, so it may sit anywhere
+      if (b.max.y > 0.01 && ((onStageX && b.max.z > STAGE.behind) || b.max.z > STAGE.front)) {
         throw new Error(`set prop at [${pos}] breaks stage clearance (|x| < ${STAGE.x} needs z < ${STAGE.behind}, `
           + `nothing in front of z ${STAGE.front})`);
       }
@@ -262,7 +263,7 @@ class Builder {
     return this.add(new THREE.BoxGeometry(w, h, d), opts.mat || this.mat(color, opts.pattern, opts.repeat, kind), pos, opts);
   }
   cyl(r0, r1, h, color, pos, opts = {}) { return this.add(new THREE.CylinderGeometry(r0, r1, h, 20), opts.mat || this.mat(color, opts.pattern), pos, opts); }
-  ball(r, color, pos, opts = {}) { return this.add(new THREE.SphereGeometry(r, 20, 14), opts.mat || this.mat(color), pos, opts); }
+  ball(r, color, pos, opts = {}) { return this.add(new THREE.SphereGeometry(r, 20, 14), opts.mat || this.mat(color, opts.pattern), pos, opts); }
   /** squashed sphere (hills, bushes): sy scales the height */
   mound(r, sy, color, pos, opts = {}) {
     return this.add(new THREE.SphereGeometry(r, 28, 12).scale(1, sy, 1), opts.mat || this.mat(color, opts.pattern, opts.repeat), pos, opts);
@@ -714,25 +715,179 @@ function foam(b, p, mesh) {
   mesh.add(m);
 }
 
+
+// --- piece textures (set JSON `texture`): a pattern drawn over the marker fill in a darker / lighter shade of the piece's colour
+const shade = (c, k) => new THREE.Color(c).multiplyScalar(k).getStyle();
+const TEXTURES = {
+  bricks: (c) => (g, s) => { // six courses, joints staggered per course
+    g.strokeStyle = shade(c, 0.7); g.lineWidth = 4;
+    for (let r = 0; r <= 6; r++) { const y = (r * s) / 6; g.beginPath(); g.moveTo(0, y); g.lineTo(s, y); g.stroke(); }
+    for (let r = 0; r < 6; r++) for (let i = 0; i < 3; i++) {
+      const x = ((i + (r % 2) / 2) * s) / 3; g.beginPath(); g.moveTo(x, (r * s) / 6); g.lineTo(x, ((r + 1) * s) / 6); g.stroke();
+    }
+  },
+  planks: (c) => (g, s, R) => { // vertical boards with a few grain ticks
+    g.strokeStyle = shade(c, 0.72); g.lineWidth = 4;
+    for (let i = 0; i <= 4; i++) { const x = (i * s) / 4; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, s); g.stroke(); }
+    g.lineWidth = 2; g.strokeStyle = shade(c, 0.85);
+    for (let i = 0; i < 18; i++) { const x = R() * s, y = R() * s; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 1, y + 20 + R() * 30); g.stroke(); }
+  },
+  tiles: (c) => (g, s) => { // a checker of two close tones with thin grout
+    g.fillStyle = shade(c, 0.93);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) g.fillRect((i * s) / 4, (j * s) / 4, s / 4, s / 4);
+    g.strokeStyle = shade(c, 0.78); g.lineWidth = 3;
+    for (let i = 0; i <= 4; i++) { const v = (i * s) / 4; g.beginPath(); g.moveTo(v, 0); g.lineTo(v, s); g.moveTo(0, v); g.lineTo(s, v); g.stroke(); }
+  },
+  marble: (c) => (g, s, R) => { // a few long wandering veins, light and dark
+    g.lineWidth = 3; g.lineCap = "round";
+    for (let i = 0; i < 7; i++) {
+      g.strokeStyle = i % 2 ? shade(c, 0.86) : shade(c, 1.08); g.globalAlpha = 0.55;
+      let x = R() * s, y = 0; g.beginPath(); g.moveTo(x, y);
+      while (y < s) { y += 20 + R() * 30; x += (R() - 0.5) * 50; g.lineTo(x, y); }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  },
+  strata: () => (g, s, R) => { // cutaway ground: four soil layers in fixed earth colours (the piece colour is ignored), wavy
+    const cols = ["#e8cf98", "#e2a552", "#c9714a", "#8f8796"], T = Math.PI * 2;
+    const wave = (x, i) => (i * s) / 4 + Math.sin((x / s) * T * 2 + i * 1.7) * s * 0.018;
+    g.fillStyle = cols[3]; g.fillRect(0, 0, s, s); // the layer above the tile's top edge wraps in from the last one
+    g.lineWidth = 3; g.strokeStyle = "#5c4430";
+    cols.forEach((col, i) => {
+      g.beginPath(); g.moveTo(0, wave(0, i));
+      for (let x = 8; x <= s; x += 8) g.lineTo(x, wave(x, i));
+      g.lineTo(s, s); g.lineTo(0, s); g.closePath(); g.fillStyle = col; g.fill();
+      g.beginPath(); g.moveTo(0, wave(0, i));
+      for (let x = 8; x <= s; x += 8) g.lineTo(x, wave(x, i));
+      g.stroke();
+    });
+    g.fillStyle = "#6e5a46"; g.globalAlpha = 0.6;
+    for (let i = 0; i < 26; i++) { g.beginPath(); g.ellipse(R() * s, R() * s, 2 + R() * 3, 1.5 + R() * 2, R() * 3, 0, T); g.fill(); }
+    g.globalAlpha = 1;
+  },
+  stone: (c) => (g, s, R) => { // irregular blocks: courses of uneven height, uneven joints
+    g.strokeStyle = shade(c, 0.7); g.lineWidth = 4;
+    for (let y = 0; y < s; ) {
+      const h = s * (0.16 + R() * 0.12); g.beginPath(); g.moveTo(0, y); g.lineTo(s, y); g.stroke();
+      for (let x = s * R() * 0.3; x < s; x += s * (0.25 + R() * 0.2)) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, Math.min(s, y + h)); g.stroke(); }
+      y += h;
+    }
+  },
+};
+/** a set piece's material options: its texture, tiled about every 1.4 world units on a box (a flat decal: across its
+ *  top, width x depth) */
+const texOpts = (p) => {
+  if (!p.texture) return {};
+  const flat = p.shape === "box" && p.size[1] <= 0.05, n = (v) => Math.max(1, Math.round(v / 1.4));
+  return { pattern: TEXTURES[p.texture](p.color), repeat: p.shape !== "box" ? [1, 1] : [n(p.size[0]), n(p.size[flat ? 2 : 1])] };
+};
+
+/** a soft pool of light on the floor: an additive radial disc (set JSON `lights`), no light objects */
+function glow(b, L) {
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const g = c.getContext("2d"), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64), col = new THREE.Color(L.color);
+  const rgb = `${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)}`;
+  gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(0.45, `rgba(${rgb},0.4)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * L.radius, 2 * L.radius), new THREE.MeshBasicMaterial({
+    map: tex, transparent: true, opacity: L.strength ?? 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(L.at[0], 0.015, L.at[2]);
+  m.userData.kind = "floor"; // scrolls with the ground in a travel shot
+  b.group.add(m);
+}
+
+/** plane size [w, h] for a label of text aspect `aspect` (canvas w / h) on a face faceW x faceH: its height is
+ *  L.size x LABEL_PAD (the text plus its margin), shrunk to fit the face */
+const LABEL_PAD = 1.4;
+export function labelFit(L, aspect, faceW, faceH) {
+  const h = (L.size ?? 0.3) * LABEL_PAD, w = h * aspect, k = Math.min(1, (faceW * 0.94) / w, (faceH * 0.94) / h);
+  return [w * k, h * k];
+}
+
+/** text on a box piece (set JSON `label`): an unlit plane just off its front face, or across its top when the box is a
+ *  flat decal (a floor marking). A child of the piece's mesh: it moves and hides with it. */
+function label(m, p) {
+  const L = p.label, flat = p.size[1] <= DECAL_H, F = 64, pad = 0.2 * F;
+  const c = document.createElement("canvas"), g = c.getContext("2d"), font = `bold ${F}px Impact, "Arial Black", sans-serif`;
+  g.font = font;
+  c.width = Math.ceil(g.measureText(L.text).width + 2 * pad); c.height = Math.ceil(F * LABEL_PAD);
+  g.font = font; g.textAlign = "center"; g.textBaseline = "middle";
+  if (L.plate) {
+    g.fillStyle = L.plate; g.fillRect(0, 0, c.width, c.height);
+    g.strokeStyle = INK; g.lineWidth = 6; g.strokeRect(3, 3, c.width - 6, c.height - 6);
+  }
+  g.fillStyle = L.color ?? INK; g.fillText(L.text, c.width / 2, c.height / 2 + 2);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const [w, h] = labelFit(L, c.width / c.height, p.size[0], flat ? p.size[2] : p.size[1]);
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({
+    map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  if (flat) { plane.rotation.x = -Math.PI / 2; plane.position.y = p.size[1] / 2 + 0.006; }
+  else plane.position.z = p.size[2] / 2 + 0.008;
+  m.add(plane);
+}
+
+/** the four corners of a light shaft (set JSON `shafts`): top edge at the window, bottom edge on the floor, leaning
+ *  `angle` degrees toward +x and flaring to 1.6 x the width. Flat [x, y, z] x 4: top-left, top-right, bottom-left, bottom-right. */
+export function shaftQuad(L) {
+  const [x, y, z] = L.at, w = L.width ?? 0.8, dx = y * Math.tan(((L.angle ?? 25) * Math.PI) / 180);
+  return [x - w / 2, y, z, x + w / 2, y, z, x + dx - w * 0.8, 0.02, z, x + dx + w * 0.8, 0.02, z];
+}
+
+/** a slanted beam from a window or lamp to the floor: a soft additive strip (bright at the top, fading out toward the
+ *  floor and at its sides) plus a floor pool where it lands. No light objects. */
+function shaft(b, L) {
+  const c = document.createElement("canvas"); c.width = 64; c.height = 256;
+  const g = c.getContext("2d"), col = new THREE.Color(L.color ?? "#fff0c2");
+  const rgb = `${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)}`;
+  const side = g.createLinearGradient(0, 0, 64, 0);
+  side.addColorStop(0, `rgba(${rgb},0)`); side.addColorStop(0.5, `rgba(${rgb},1)`); side.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = side; g.fillRect(0, 0, 64, 256);
+  g.globalCompositeOperation = "destination-in";
+  const fade = g.createLinearGradient(0, 0, 0, 256);
+  fade.addColorStop(0, "rgba(0,0,0,1)"); fade.addColorStop(1, "rgba(0,0,0,0.12)");
+  g.fillStyle = fade; g.fillRect(0, 0, 64, 256);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(shaftQuad(L), 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute([0, 1, 1, 1, 0, 0, 1, 0], 2));
+  geo.setIndex([0, 2, 1, 1, 2, 3]);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+    map: tex, transparent: true, opacity: L.strength ?? 0.3, blending: THREE.AdditiveBlending, depthWrite: false,
+    side: THREE.DoubleSide, fog: false }));
+  m.userData.kind = "backdrop"; // scrolls with the scenery in a travel shot
+  b.group.add(m);
+  const q = shaftQuad(L), landX = (q[6] + q[9]) / 2;
+  glow(b, { at: [landX, 0, L.at[2]], color: L.color ?? "#fff0c2", radius: (L.width ?? 0.8) * 1.3, strength: L.strength ?? 0.3 });
+}
+
+const EARTH_EXTRA = 24; // a cutaway's earth runs this far below its slice: the reveal (main.js) never shows the void under it
+const DECAL_H = 0.05; // a box this flat (world units) is a floor decal: exempt from the stage clearance check
 function custom(b, spec, wide = false) {
   const water = isWater(spec);
   b.group.userData.water = water;
+  const cut = spec.cutaway; // a cross-section: the ground stops at the stage's front edge (z 0.5), its soil layers show below
   if (spec.kind === "indoor") {
-    b.box(14, 0.1, 12, spec.floor, [0, -0.05, 2.5], { outline: false, floor: true, repeat: [4, 3] });
+    b.box(14, 0.1, cut ? 4 : 12, spec.floor, [0, -0.05, cut ? -1.5 : 2.5], { outline: false, floor: true, repeat: [4, cut ? 1 : 3] });
     b.box(14, 6, 0.2, spec.back, [0, 3, -2.7], { outline: false, backdrop: true, repeat: [5, 2] });
     roomFinish(b, spec.back);
+    if (cut) b.box(14, cut + EARTH_EXTRA, 4, null, [0, -0.1 - (cut + EARTH_EXTRA) / 2, -1.5], { outline: false, floor: true, pattern: TEXTURES.strata(), repeat: [3, Math.ceil((cut + EARTH_EXTRA) / 4)] });
   } else {
-    b.box(140, 0.1, 100, spec.floor, [0, -0.07, -38], { outline: false, floor: true, repeat: [28, 20], pattern: water ? waves : null });
+    b.box(140, 0.1, cut ? 60 : 100, spec.floor, [0, -0.07, cut ? -29.5 : -38], { outline: false, floor: true, repeat: [28, cut ? 12 : 20], pattern: water ? waves : null });
     sky(b, spec.back, "#f7f1e1");
+    if (cut) b.box(140, cut + EARTH_EXTRA, 60, null, [0, -0.12 - (cut + EARTH_EXTRA) / 2, -29.5], { outline: false, floor: true, pattern: TEXTURES.strata(), repeat: [28, Math.ceil((cut + EARTH_EXTRA) / 4)] });
   }
   for (const p of spec.pieces || []) {
-    const opts = { backdrop: p.backdrop, outline: p.outline ?? true };
+    const opts = { backdrop: p.backdrop, outline: p.outline ?? true, decal: p.shape === "box" && p.size[1] <= DECAL_H, ...texOpts(p) };
     b.piece(() => {
       const m = p.shape === "box" ? b.box(...p.size, p.color, p.at, opts) : p.shape === "cyl" ? b.cyl(...p.size, p.color, p.at, opts)
         : p.shape === "ball" ? b.ball(p.size[0], p.color, p.at, opts) : b.mound(p.size[0], p.size[1], p.color, p.at, opts);
       if (water) foam(b, p, m);
+      if (p.label) label(m, p);
     });
   }
+  for (const L of spec.lights || []) glow(b, L);
+  for (const L of spec.shafts || []) shaft(b, L);
   // World Objects are reusable, named scene instances. They are deliberately separate from held props: their
   // geometry is authored in object-local coordinates and translated to the instance placement in the set.
   for (const spot of spec.objects || []) {
@@ -743,12 +898,13 @@ function custom(b, spec, wide = false) {
     for (const p of object.pieces || []) {
       const at = [p.at[0] + instance.at[0], p.at[1] + instance.at[1], p.at[2] + instance.at[2]];
       const placed = { ...p, at, ...(recolour && p.color === recolour ? { color: instance.color } : {}) };
-      const opts = { backdrop: p.backdrop, outline: p.outline ?? true };
+      const opts = { backdrop: p.backdrop, outline: p.outline ?? true, ...texOpts(p) };
       b.piece(() => {
         const col = placed.color;
         const m = p.shape === "box" ? b.box(...p.size, col, at, opts) : p.shape === "cyl" ? b.cyl(...p.size, col, at, opts)
           : p.shape === "ball" ? b.ball(p.size[0], col, at, opts) : b.mound(p.size[0], p.size[1], col, at, opts);
         if (water) foam(b, placed, m);
+        if (p.label) label(m, p);
       });
     }
   }

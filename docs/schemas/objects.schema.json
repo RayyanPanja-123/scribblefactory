@@ -82,6 +82,16 @@
           "description": "$main: the cast member's top colour; $accent: its accent colour (else the creature's); none: outline only. For a line: its colour (default ink)",
           "title": "Fill"
         },
+        "layer": {
+          "default": "front",
+          "description": "back: behind the riders seated in the item (seat backs); front: over them (the body)",
+          "enum": [
+            "back",
+            "front"
+          ],
+          "title": "Layer",
+          "type": "string"
+        },
         "pts": {
           "description": "rect: 2 corners; circle / ellipse: the centre; line: 2+ points; poly: 3+ points (closed)",
           "items": {
@@ -184,6 +194,51 @@
       "title": "ItemShape",
       "type": "object"
     },
+    "PieceLabel": {
+      "additionalProperties": false,
+      "description": "text drawn on a box piece: on its front face (a sign, a screen, a door plate), or across its top when the box is\na flat decal (a floor marking). The text is scaled down to fit the face; a plate is a filled, inked backing.",
+      "properties": {
+        "color": {
+          "default": "#1c1a1a",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Color",
+          "type": "string"
+        },
+        "plate": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "a backing colour behind the text; none: bare lettering",
+          "title": "Plate"
+        },
+        "size": {
+          "default": 0.3,
+          "description": "text height, world units",
+          "exclusiveMinimum": 0,
+          "maximum": 3,
+          "title": "Size",
+          "type": "number"
+        },
+        "text": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "PieceLabel",
+      "type": "object"
+    },
     "SetPiece": {
       "additionalProperties": false,
       "description": "one primitive of a custom set, in world units: actors stand on y = 0, z = 0, x in -2..2; the back wall of an\nindoor set is at z -2.6. Anything across the stage (|x| < 2.2) must sit behind z -1, nothing forward of z 0.6\n(the engine checks this stage clearance when it builds the set).",
@@ -217,6 +272,18 @@
           "title": "Color",
           "type": "string"
         },
+        "label": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PieceLabel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "text on a box: a sign, a screen readout, a floor marking"
+        },
         "outline": {
           "default": true,
           "title": "Outline",
@@ -241,6 +308,27 @@
           "minItems": 1,
           "title": "Size",
           "type": "array"
+        },
+        "texture": {
+          "anyOf": [
+            {
+              "enum": [
+                "bricks",
+                "planks",
+                "tiles",
+                "marble",
+                "stone",
+                "strata"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "a surface pattern in the piece's colour (bricks, planks, tiles, marble, stone, strata: soil layers in fixed earth colours); none: a flat marker fill",
+          "title": "Texture"
         }
       },
       "required": [
@@ -437,7 +525,7 @@
             }
           ],
           "default": null,
-          "description": "carry: the prop (built-in or library/props.json) held after pickup",
+          "description": "carry: the prop (library/props.json) held after pickup",
           "title": "Prop"
         },
         "seats": {

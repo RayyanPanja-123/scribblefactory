@@ -11,7 +11,7 @@ import './style.css'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', name: 'overview', component: () => import('./pages/Overview.vue') },
+    { path: '/', name: 'overview', component: () => import('./pages/Overview.vue'), meta: { full: true } },
     // Retain old bookmarks while the Story Writer UI is retired.
     { path: '/story-writer', redirect: '/new-series' },
     { path: '/story-writer/review', redirect: '/new-series' },
@@ -20,7 +20,7 @@ const router = createRouter({
     { path: '/series/:slug/new-part', name: 'new-part', component: () => import('./pages/NewPart.vue'), props: true },
     { path: '/series/:slug', name: 'series-detail', component: () => import('./pages/SeriesDetail.vue'), props: true },
     { path: '/series/:slug/cast/:id', name: 'cast-edit', component: () => import('./pages/CastEditor.vue'), props: true },
-    { path: '/series/:slug/:part', name: 'part', component: () => import('./pages/PartDetail.vue'), props: true },
+    { path: '/series/:slug/:part', name: 'part', component: () => import('./pages/PartDetail.vue'), props: true, meta: { full: true } },
     { path: '/review', name: 'review', component: () => import('./pages/Review.vue') },
     { path: '/gallery', name: 'gallery', component: () => import('./pages/Gallery.vue') },
     { path: '/notifications', name: 'notifications', component: () => import('./pages/Notifications.vue') },
@@ -30,8 +30,10 @@ const router = createRouter({
     { path: '/expressions', name: 'expressions', component: () => import('./pages/Expressions.vue') },
     { path: '/props/:id', name: 'prop-edit', component: () => import('./pages/PropEditor.vue'), props: true },
     { path: '/wardrobe', name: 'wardrobe', component: () => import('./pages/Wardrobe.vue') },
+    { path: '/wardrobe/type/:slot', name: 'wardrobe-type', component: () => import('./pages/Wardrobe.vue'), props: true },
     { path: '/wardrobe/:id', name: 'wardrobe-edit', component: () => import('./pages/WardrobeEditor.vue'), props: true },
     { path: '/sets', name: 'sets', component: () => import('./pages/Sets.vue') },
+    { path: '/sets/type/:kind', name: 'sets-type', component: () => import('./pages/Sets.vue'), props: true },
     { path: '/sets/:id', name: 'set-edit', component: () => import('./pages/SetEditor.vue'), props: true },
     { path: '/objects', name: 'objects', component: () => import('./pages/Objects.vue') },
     { path: '/sounds', name: 'sounds', component: () => import('./pages/Sounds.vue') },

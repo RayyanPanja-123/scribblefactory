@@ -3,6 +3,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, Plus, Trash2 } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
 import { api } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
+import PageHero from '../components/PageHero.vue'
 import PropPreview from '../components/PropPreview.vue'
 import { useLibraryEditor } from '../composables/libraryEditor'
 import { useApi } from '../composables/useApi'
@@ -66,7 +67,7 @@ const clock = (deg: number) => {
 const draft = computed<CustomProp>(() => ({ id: form.id || 'draft', name: form.name, shapes: parsed.value.flatMap((p) => p.shape ?? []),
   angle: form.angle, grip: grip.value.v }))
 const previewList = computed(() => [...(data.value?.custom ?? []).filter((p) => p.id !== draft.value.id), draft.value])
-const taken = computed(() => (data.value?.builtin as string[] | undefined)?.includes(form.id) || (isNew.value && data.value?.custom.some((p) => p.id === form.id)))
+const taken = computed(() => isNew.value && data.value?.custom.some((p) => p.id === form.id))
 const valid = computed(() => form.name.trim() && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(form.id) && !taken.value && form.rows.length && parsed.value.every((p) => p.shape) && !grip.value.err)
 
 const addRow = (shape: Kind) => form.rows.push({ shape, pts: SHAPES[shape].pts, r: 20, fill: '#d84a3a', filled: true, width: 8 })
@@ -81,16 +82,19 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
 </script>
 
 <template>
-  <div class="space-y-6">
-    <RouterLink to="/props" class="btn btn-secondary"><ArrowLeft :size="16" aria-hidden="true" /> All props</RouterLink>
+  <div>
     <ErrorCard v-if="error" :message="error" @retry="reload" />
     <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading prop" />
     <ErrorCard v-else-if="missing" :message="`No custom prop “${id}”.`" @retry="reload" />
-    <form v-else class="grid items-start gap-6 lg:grid-cols-[1fr_280px]" @submit.prevent="save">
-      <div class="raised min-w-0 space-y-5 p-6">
-        <div class="flex flex-wrap items-center gap-3">
-          <h2 class="font-display text-3xl font-semibold">{{ isNew ? 'New prop' : form.name || id }}</h2>
-        </div>
+    <form v-else @submit.prevent="save">
+      <PageHero :title="isNew ? 'New prop' : form.name || id" label="Prop">
+        <RouterLink to="/props" class="inline-flex items-center gap-1 underline"><ArrowLeft :size="14" aria-hidden="true" /> All props</RouterLink>
+        <template #actions>
+          <button class="btn btn-primary" :disabled="!valid || saving">{{ saving ? 'Saving…' : isNew ? 'Create prop' : 'Save prop' }}</button>
+        </template>
+      </PageHero>
+      <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+      <div class="order-2 min-w-0 space-y-8 lg:order-1">
         <div class="grid gap-4 sm:grid-cols-2">
           <label class="block text-xs font-semibold text-muted">Name
             <input v-model="form.name" required maxlength="40" placeholder="Torch" :class="field" />
@@ -105,22 +109,23 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
           </label>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2">
-          <label class="block text-xs font-semibold text-muted">Angle when held: {{ form.angle }}° · {{ clock(form.angle) }} on a clock
-            <input v-model.number="form.angle" type="range" min="-180" max="180" step="5" class="mt-3 block w-full" />
-            <span class="mt-1 block font-normal">Leans like a clock hand, top away from the body: 0 upright, 75 = half past two, 90 level. A character can override it in its cast JSON (<code>"angle"</code>).</span>
-          </label>
-          <label class="block text-xs font-semibold text-muted">Grip (the point the hand holds)
-            <input v-model="form.grip" spellcheck="false" placeholder="0,0" :class="[field, 'font-mono']" :aria-invalid="!!grip.err" />
-            <span v-if="grip.err" class="mt-1 block text-red-ink" role="alert">{{ grip.err }}</span>
-            <span v-else class="mt-1 block font-normal">In the shapes' own coordinates, e.g. the middle of a staff's shaft.</span>
-          </label>
-        </div>
+        <details class="group" :open="!!grip.err || undefined">
+          <summary class="cursor-pointer font-display text-lg font-semibold">Holding</summary>
+          <div class="mt-3 grid gap-4 sm:grid-cols-2">
+            <label class="block text-xs font-semibold text-muted">Angle when held: {{ form.angle }}° · {{ clock(form.angle) }} on a clock
+              <input v-model.number="form.angle" type="range" min="-180" max="180" step="5" class="mt-3 block w-full" />
+              <span class="mt-1 block font-normal">Like a clock hand: 0 upright, 75 = half past two, 90 level. A cast entry can override it (<code>"angle"</code>).</span>
+            </label>
+            <label class="block text-xs font-semibold text-muted">Grip (the point the hand holds)
+              <input v-model="form.grip" spellcheck="false" placeholder="0,0" :class="[field, 'font-mono']" :aria-invalid="!!grip.err" />
+              <span v-if="grip.err" class="mt-1 block text-red-ink" role="alert">{{ grip.err }}</span>
+            </label>
+          </div>
+        </details>
 
         <fieldset class="space-y-3">
           <legend class="font-display text-lg font-semibold">Shapes</legend>
-          <p class="text-xs text-muted">Hand space: the hand is at 0,0, y goes down, x goes away from the body. The built-in props
-            fit in about −40…110. Later shapes draw on top.</p>
+          <p class="text-xs text-muted">Hand at 0,0, y down, x away from the body. Later shapes draw on top.</p>
           <div v-for="(r, i) in form.rows" :key="i" class="inset space-y-2 rounded-md p-3">
             <div class="grid items-end gap-2 sm:grid-cols-[8rem_1fr_auto]">
               <label class="block text-xs font-semibold text-muted">Shape
@@ -156,19 +161,19 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
           </div>
         </fieldset>
 
-        <div class="flex flex-wrap justify-end gap-2">
-          <button v-if="!isNew" type="button" class="btn btn-secondary mr-auto text-red-ink" @click="remove"><Trash2 :size="16" aria-hidden="true" /> Delete</button>
-          <button class="btn btn-primary" :disabled="!valid || saving">{{ saving ? 'Saving…' : isNew ? 'Create prop' : 'Save prop' }}</button>
-        </div>
+        <details v-if="!isNew">
+          <summary class="cursor-pointer text-sm text-muted">More</summary>
+          <button type="button" class="btn btn-secondary mt-3 text-red-ink" @click="remove"><Trash2 :size="16" aria-hidden="true" /> Delete prop</button>
+        </details>
       </div>
 
-      <aside class="raised p-6 space-y-3 lg:sticky lg:top-0 lg:self-start">
+      <aside class="order-1 space-y-3 lg:sticky lg:top-6 lg:order-2">
         <PropPreview :kind="draft.id" :custom="previewList" :hand="hand" :label="`Preview: stickman holding ${form.name || 'the prop'}`" class="h-96" />
         <div class="flex justify-center gap-2" role="group" aria-label="Preview hand">
           <button v-for="h in HANDS" :key="h" type="button" class="btn" :class="hand === h ? 'btn-primary' : 'btn-secondary'" :aria-pressed="hand === h" @click="hand = h">{{ h }} hand</button>
         </div>
-        <p class="text-center text-xs text-muted">Drawn by the render engine: what you see is what renders.</p>
       </aside>
+      </div>
     </form>
   </div>
 </template>

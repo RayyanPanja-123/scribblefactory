@@ -261,7 +261,7 @@ describe('build a set with AI', () => {
   it('imports a fenced reply, a sets file, and rejects junk', () => {
     const reply = 'Here:\n```json\n{"id": "Beach!", "name": "Beach", "kind": "outdoor", "floor": "#f2d8a0", "back": "nope", "pieces": [{"shape": "ball", "at": [3, 1, -3], "size": [0.5], "color": "#43aa8b", "backdrop": true}]}\n```'
     const { set } = importSet(reply)
-    expect(set).toEqual({ id: 'beach', name: 'Beach', kind: 'outdoor', floor: '#f2d8a0', back: '#f6e7c8',
+    expect(set).toEqual({ id: 'beach', name: 'Beach', kind: 'outdoor', floor: '#f2d8a0', back: '#f6e7c8', lights: [], shafts: [],
       pieces: [{ shape: 'ball', at: [3, 1, -3], size: [0.5], color: '#43aa8b', backdrop: true }] })
     expect(importSet('{"sets": [{"name": "Den", "pieces": []}]}').set).toMatchObject({ id: 'den', kind: 'indoor' })
     expect(importSet('no json here').error).toMatch(/Not valid JSON/)

@@ -1,7 +1,9 @@
 import { ref } from 'vue'
 
-/** Top-bar search, shared with the Series page. */
+/** The search box of the Studio pages (Overview, Series, Review, Gallery); the shell clears it on every page change. */
 export const search = ref('')
+/** The page's second filter (Series: status, Review: kind); both filters are edited from the search button in the shell. */
+export const filterOption = ref('all')
 
 export const SPRING = { type: 'spring', stiffness: 320, damping: 30 } as const
 export const STAGGER = 0.04

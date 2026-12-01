@@ -10,7 +10,13 @@ from pipeline.scribble.stages import shots
 from pipeline.scribble.stages.prep import parse_item
 from pipeline.scribble.stages.runner import StageError
 from pipeline.scribble.validate import validate
-from pipeline.tests.test_shots import DIRECTED, SERIES, phrases_for
+from pipeline.tests.test_shots import DIRECTED, SERIES, phrases_for as _phrases_for
+
+pytestmark = pytest.mark.usefixtures("long_shots")
+
+
+def phrases_for(md, word_s=0.4):  # 3 s shots (long_shots): room for a walk
+    return _phrases_for(md, word_s)
 
 SAUCER = WorldObject(id="saucer", name="Saucer", category="scifi", look="card", draw="saucer", size=1.6, layer="back",
                      states=["flying", "landed"], anims=[{"kind": "bob", "amp": 0.15, "hz": 0.6, "when": ["flying"]}])
@@ -255,6 +261,13 @@ def test_sit_lasts_until_the_next_do_and_stand_gets_up():
     assert len({actor(s).start_pos for s in story.shots[first:up + 1]}) == 1  # stays where it sat down
 
 
+def test_a_sitter_faces_the_way_its_seat_faces_toward_the_rest_of_the_cast():
+    story = plan_b("# S\n\n@set street\n@cast bob, amy\n@item b: bench left\nA bench.\n@do bob: sit b\nHe sat down.\n"
+                   "He thought.\nAnd thought.\n")
+    seated = [s for s in story.shots if actor(s, "bob").action == "sit"]
+    assert seated and all(actor(s, "bob").facing == s.items[0].facing == "right" for s in seated)  # amy is on its right
+
+
 def test_another_do_ends_the_sit_and_stand_without_sitting_is_idle():
     story = plan_b("# S2\n\n@set street\n@cast bob\n@item b: bench\nA bench.\n@do bob: sit b\nHe sat down.\n"
                    "@do bob: wave\nHe waved.\n@do bob: stand\nHe stood.\n")
@@ -340,6 +353,42 @@ def test_enter_ride_and_exit_follow_the_pod():
     assert any(next(i for i in s.items if i.id == "pod").end_pos for s in rides)  # seated while the pod flies
     assert any(actor(s).action == "exit" for s in story.shots)
     assert not next(i for i in story.shots[-1].items if i.id == "pod").riders and actor(story.shots[-1]).action != "ride"
+
+
+def test_drive_with_riders_is_a_travel_shot():
+    """an item driven with riders inside (outdoors) stays put while the world scrolls: a Travel shot, no item path"""
+    md = ("# D\n\n@set street\n@cast bob\n@item pod: escape-pod\nA pod.\n@do bob: enter pod\nIn he went.\n"
+          "@do pod: drive left\nOff it drove, far away over the hills.\n")
+    story = plan_b(md)
+    drive = [s for s in story.shots if s.travel]
+    assert drive
+    for s in drive:
+        pod = next(i for i in s.items if i.id == "pod")
+        assert pod.driving and pod.facing == "left" and not pod.end_pos and pod.riders == ["bob"]
+        assert actor(s).action == "ride" and actor(s).facing == "left"
+    assert not any(i.driving for s in story.shots if not s.travel for i in s.items)
+    StoryModel.model_validate(story.model_dump(mode="json"))
+    assert validate(story, phrases_for(md), {"bob", "amy", "karen"}) == []  # travel rules accept seated riders
+
+
+def test_seed_car_is_a_valid_vehicle_card():
+    """seed/car.json (the old @car as a World Item) loads, seats a driver + 3, and drives a whole cast off"""
+    from pathlib import Path
+    car = WorldObject.model_validate_json((Path(shots.__file__).parents[1] / "seed" / "car.json").read_bytes())
+    assert car.look == "card" and len(car.seats) == 4 and any(s.layer == "back" for s in car.shapes) and "broken" in car.states
+    md = ("# C\n\n@set street\n@cast bob, amy\n@item ride: car stage\nA car.\n@do bob: enter ride\nIn.\n"
+          "@do amy: enter ride\nAlso in.\n@do ride: drive right\nAway they drove, over the hills and far away.\n"
+          "@item ride: state broken\nIt broke down.\n")
+    story = plan(md, {**OBJECTS, "car": car})
+    assert any(s.travel and s.items[0].driving and s.items[0].riders == ["bob", "amy"] for s in story.shots)
+    StoryModel.model_validate(story.model_dump(mode="json"))
+    assert validate(story, phrases_for(md), {"bob", "amy", "karen"}) == []
+
+
+def test_drive_needs_everyone_inside():
+    with pytest.raises(StageError, match="stand outside"):
+        plan_b("# D\n\n@set street\n@cast bob, amy\n@item pod: escape-pod\nA pod.\n@do bob: enter pod\nIn.\n"
+               "@do pod: drive left\nOff it went.\n")
 
 
 def test_stage_items_never_overlap_actors():
@@ -456,7 +505,7 @@ def test_late_arrival_acts_in_the_next_shot():
     (idle after arriving), the action plays whole in the line's next shot"""
     md = ("# L\n\n@set street\n@cast bob\n@item gem: glow-crystal stage left\nBob was alone on the street.\n"
           "@do bob: walk\nHe wandered off.\n@do bob: pickup gem\nThen he went back for the glowing crystal.\nDone.\n")
-    ph = phrases_for(md, word_s=0.5)
+    ph = phrases_for(md, word_s=0.4)
     story = shots.plan(md, ph, SERIES, 1, objects=fx.OBJECTS)
     arrive = next(s for s in story.shots if actor(s).approach)
     a, nxt = actor(arrive), actor(story.shots[story.shots.index(arrive) + 1])

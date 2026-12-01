@@ -40,7 +40,6 @@ SPF = SR // FPS               # samples per video frame
 FADE = int(0.030 * SR)        # music start / stop / change fade
 YAP = {"every": 9, "count": 3}  # engine/page/dog.js BARK: 3 yaps, 9 frames apart, from the cue frame
 CAR_FADE_FRAMES = 8           # engine fade in / out at car shot edges
-CAR_LEVEL = {"arrive": 1.0, "drive": 1.0, "leave": 1.0, "idle": 0.3, "broken": 0.0}
 SCALE = [0, 2, 4, 5, 7, 9, 11]
 PROGRESSIONS = [(0, 5, 3, 4), (0, 3, 4, 3), (0, 4, 5, 3), (0, 3, 0, 4)]  # scale degrees, one chord per bar
 TAU = 2 * np.pi
@@ -231,11 +230,11 @@ def yap(R):
 
 
 def car_levels(story: StoryModel) -> np.ndarray:
-    """per-frame engine level: driving 1, parked idle CAR_LEVEL["idle"], broken/none 0; ramped at shot edges"""
+    """per-frame engine level: 1 while an item with riders drives (a travel shot), else 0; ramped at shot edges"""
     lv = np.zeros(story.duration_frames)
     for s in story.shots:
-        if s.vehicles:
-            lv[s.start_frame:s.end_frame] = max(CAR_LEVEL[v.action] for v in s.vehicles)
+        if any(i.driving for i in s.items):
+            lv[s.start_frame:s.end_frame] = 1.0
     return _lowpass(np.pad(lv, CAR_FADE_FRAMES), CAR_FADE_FRAMES)[CAR_FADE_FRAMES:-CAR_FADE_FRAMES]
 
 
@@ -265,8 +264,8 @@ def sputter(R):
 
 
 def breakdown_frames(story: StoryModel) -> list[int]:
-    """start of each run of shots with a broken car: the engine dies there"""
-    broken = [any(v.action == "broken" for v in s.vehicles) for s in story.shots]
+    """start of each run of shots with a broken vehicle (an item in state "broken" with riders in it): the engine dies there"""
+    broken = [any(i.state == "broken" and i.riders for i in s.items) for s in story.shots]
     return [s.start_frame for s, b, prev in zip(story.shots, broken, [False] + broken) if b and not prev]
 
 

@@ -16,7 +16,7 @@ story.md directives (one per line) are stripped from the script:
                      end of the part; it stays mounted across @set changes (see parse_ride)
   @face mike: angry  a cast member's face for the next line only (see parse_face)
   @cam close push_in fast  the camera for the next line's first shot (see parse_cam)
-  @crowd cheer 10    crowd extras behind the stage: cheer | angry | gasp | neutral [N, default 8, max 12] | off
+  @crowd cheer 10    crowd extras behind the stage: cheer | angry | gasp | salute | neutral [N, default 8, max 12] | off
   @runners 4         background runner extras (0-6)
   @item ship: saucer sky right  a World Item on stage until "@item ship: remove" or a set change (see parse_item);
                      "@item ship: state landed" changes its state; "@do ship: fly left" flies it across the next line
@@ -33,7 +33,7 @@ from typing import NamedTuple, get_args
 
 from ..io import (CREATURE_HINT, CREATURE_SLOTS, LIBRARY_FILES, atomic_write_text, custom_actions, library_of, load_series, series_exists,
                   prop_kinds)
-from ..schemas import (ITEM_ACTIONS, ITEM_KEYWORDS, BuiltinProp, CamAngle, CamMove, Expression, Intensity, ItemLayer, Mood, Weather, WeatherKind,
+from ..schemas import (ITEM_ACTIONS, ITEM_KEYWORDS, CamAngle, CamMove, Expression, Intensity, ItemLayer, Mood, Weather, WeatherKind,
                        actions_with)
 from .runner import StageError
 
@@ -124,11 +124,9 @@ MARKER_RE = re.compile("^⟦([0-9]+|!|/|L[0-9]+)⟧$")
 
 # @do <cast>[, <cast>]: <action> [<target>|<prop>] [, <cast>: <action> ...]
 DO_ACTIONS = actions_with("do")  # built in; plus the library's custom actions (io.custom_actions)
-DO_CAR = "car"            # "@do car: broken": the car on stage breaks down
 ITEM_MOVES = ("fly", "drive")  # "@do <item tag>: fly left | right": the item crosses the next line (shots.py)
 ITEM_LAYERS = get_args(ItemLayer)
 ITEM_SPOTS = ("left", "center", "right", "far-left", "far-right")
-BUILTIN_PROPS = get_args(BuiltinProp)
 HOLDERS = {"carry": (2, 2), "support": (1, 2)}
 
 
@@ -139,9 +137,9 @@ class DoClause(NamedTuple):
     prop: str | None = None
 
 
-def parse_do(arg: str, line: int, cast_ids=None, props=BUILTIN_PROPS, actions=()) -> list[DoClause]:
+def parse_do(arg: str, line: int, cast_ids=None, props=(), actions=()) -> list[DoClause]:
     """Parse an @do directive (the text after "@do"). With cast_ids, cast and targets must be in the series too.
-    props: the prop kinds eat / give may name (io.prop_kinds: built-ins + library/props.json). actions: the
+    props: the prop kinds eat / give may name (io.prop_kinds: library/props.json). actions: the
     library's custom actions (io.custom_actions), which take no prop and at most one target to face / move toward.
     Errors name the story.md line."""
     def bad(msg):
@@ -180,19 +178,23 @@ def parse_do(arg: str, line: int, cast_ids=None, props=BUILTIN_PROPS, actions=()
             out.append(DoClause(who, act, target=args[0]))
             who_txt = nxt
             continue
-        if DO_CAR in who:
-            if who != (DO_CAR,) or act != "broken" or args:
-                bad(f'the car only takes "car: broken" (got "{", ".join(who)}: {body.strip()}")')
-            out.append(DoClause(who, act))
-            who_txt = nxt
-            continue
         if act not in DO_ACTIONS and act not in actions:
-            bad(f"unknown action {act!r} (use {', '.join(sorted(DO_ACTIONS | set(actions)))}, or car: broken)")
+            bad(f"unknown action {act!r} (use {', '.join(sorted(DO_ACTIONS | set(actions)))})")
         target = prop = None
         if act == "eat":
             if len(args) > 1:
                 bad('eat takes one prop, e.g. "eat apple"')
             prop = args[0] if args else "apple"
+        elif act == "climb":
+            if args not in ([], ["up"], ["down"]):
+                bad('climb takes "up" (default) or "down", e.g. "@do danny: climb" or "@do danny: climb down"')
+            prop = args[0] if args else "up"  # the direction
+        elif act in ("walk", "run") and args in (["left"], ["right"]):
+            prop = args[0]  # the way to go (default: toward the middle of the stage)
+        elif act == "don":
+            if len(args) != 1:
+                bad('don needs one wardrobe item, e.g. "don crown" (headwear or back)')
+            prop = args[0]
         elif act == "give":
             named = [w for w in args if w in props]
             if len(args) == 2 and not named and cast_ids is not None and len(other := [w for w in args if w not in cast_ids]) == 1:
@@ -211,7 +213,7 @@ def parse_do(arg: str, line: int, cast_ids=None, props=BUILTIN_PROPS, actions=()
             target = args[0]
         elif args:
             bad(f"{act} takes no target or prop (got {' '.join(args)!r})")
-        if prop is not None and prop not in props:
+        if prop is not None and act not in ("don", "climb", "walk", "run") and prop not in props:
             bad(f"unknown prop {prop!r} (props: {', '.join(props)})")
         if target is not None and target in who:
             bad(f"{target} cannot {act} itself")
@@ -287,6 +289,35 @@ def ride(rides: dict, rider: str, mount: str | None, line: int) -> dict:
     if (other := next((r for r, m in rides.items() if m == mount and r != rider), None)):
         raise StageError(f"story.md line {line}: @ride: {mount} already carries {other} (one rider per creature)")
     return {**rides, rider: mount}
+
+
+def parse_chase(arg: str, line: int, cast_ids=None, creatures=None) -> tuple[str, tuple[str, ...]]:
+    """@chase <creature>: <target>[, <target>...] | none -> (chaser cast id, its targets; () to stop). cast_ids: the
+    series cast, or None to check the syntax only. creatures: cast id -> anything, for the cast members that are not
+    humanoids (only they chase). Errors name the story.md line."""
+    def bad(msg):
+        raise StageError(f"story.md line {line}: @chase: {msg}")
+    chaser, sep, rest = (x.strip() for x in arg.partition(":"))
+    targets = [x.strip() for x in rest.split(",") if x.strip()]
+    if not sep or not chaser or " " in chaser or not targets or any(" " in t for t in targets):
+        bad('expected "@chase <creature>: <target>[, <target>...]", e.g. "@chase rex: fred, amy" (or "@chase rex: none")')
+    if targets == ["none"]:
+        targets = []
+    if cast_ids is not None:
+        for w in (chaser, *targets):
+            if w not in cast_ids:
+                bad(f"unknown cast id {w!r} (series cast: {', '.join(cast_ids)})")
+        if chaser not in (creatures or {}):
+            bad(f"{chaser} is a humanoid: only a creature chases (creatures in the cast: {', '.join(creatures or {}) or 'none'})")
+        if chaser in targets:
+            bad(f"{chaser} can't chase itself")
+    return chaser, tuple(targets)
+
+
+def chase(chases: dict, chaser: str, targets: tuple[str, ...]) -> dict:
+    """the chases (chaser -> targets) after one @chase; no targets: it stops. A new @chase for the chaser replaces its
+    targets."""
+    return {**{k: v for k, v in chases.items() if k != chaser}, **({chaser: targets} if targets else {})}
 
 
 def parse_hold(arg: str, line: int, cast_ids=None, props=None, handless=None) -> tuple[tuple[str, ...], str, str | None]:
@@ -370,8 +401,8 @@ def parse_item(arg: str, line: int, objects=None, cast_ids=()) -> ItemOp:
     if not sep or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", tag) or not words:
         bad('expected "@item <tag>: <item> [layer] [spot] [state]", "@item <tag>: state <state>" or '
             '"@item <tag>: remove", e.g. "@item ship: saucer sky right"')
-    if tag in cast_ids or tag == DO_CAR:
-        bad(f"{tag!r} is a cast id or the car: give the item its own tag")
+    if tag in cast_ids:
+        bad(f"{tag!r} is a cast id: give the item its own tag")
     if words == ["remove"]:
         return ItemOp(tag, "remove")
     if words[0] == "state":
@@ -443,7 +474,7 @@ def parse_mood(arg: str, line: int) -> str | None:
     return None if word == "off" else word
 
 
-def parse_lightning(arg: str, line: int, cast_ids=None, props=BUILTIN_PROPS) -> str | None:
+def parse_lightning(arg: str, line: int, cast_ids=None, props=()) -> str | None:
     """@fx lightning [cast id | prop id] (arg: the text after "@fx") -> the target or None. With cast_ids, the target
     must be a series cast id or a prop kind."""
     words = arg.split()
@@ -491,7 +522,7 @@ def mark_directives(md: str) -> tuple[str, list[tuple[int, str]]]:
     return "\n".join(out), found
 
 
-def check_do(md: str, props=BUILTIN_PROPS, actions=()) -> None:
+def check_do(md: str, props=(), actions=()) -> None:
     """syntax, actions and props of every @do line (cast ids are checked by the shots stage)"""
     for no, d in mark_directives(md)[1]:
         name, _, arg = d.partition(" ")

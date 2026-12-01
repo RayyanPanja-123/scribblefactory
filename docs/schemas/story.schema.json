@@ -59,49 +59,84 @@
           "default": null,
           "title": "End Pos"
         },
+        "end_y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "height at the end of the shot; none: the same as start_y",
+          "title": "End Y"
+        },
         "expression": {
           "description": "neutral: the cast member's default_expression",
           "enum": [
             "neutral",
             "happy",
+            "grin",
             "cheer",
-            "sad",
-            "angry",
-            "surprised",
-            "sleepy",
-            "cheeky",
-            "exhausted",
-            "worried",
-            "dead",
-            "smug",
-            "proud",
-            "love",
-            "excited",
-            "relieved",
             "laughing",
+            "giggle",
+            "excited",
+            "proud",
+            "smug",
+            "smirk",
+            "cool",
+            "cheeky",
+            "cheeky_grin",
             "wink",
-            "furious",
-            "annoyed",
-            "disgusted",
+            "love",
+            "smitten",
+            "starstruck",
+            "content",
+            "relieved",
+            "sad",
             "crying",
+            "sobbing",
+            "heartbroken",
+            "pleading",
+            "pout",
+            "worried",
+            "nervous",
             "scared",
-            "embarrassed",
-            "jealous",
+            "terrified",
             "guilty",
+            "embarrassed",
+            "shy",
+            "surprised",
+            "startled",
+            "shocked",
+            "angry",
+            "furious",
+            "gritted",
+            "grumpy",
+            "annoyed",
+            "unimpressed",
+            "jealous",
+            "disgusted",
+            "sick",
+            "evil",
+            "sly",
+            "crazy",
+            "suspicious",
             "confused",
             "thinking",
-            "suspicious",
-            "shocked",
+            "determined",
             "deadpan",
             "bored",
+            "sleepy",
+            "exhausted",
+            "defeated",
             "facepalm_ready",
             "dizzy",
             "drunk",
             "knocked_out",
-            "evil",
-            "crazy",
-            "blank",
-            "sick"
+            "dead",
+            "blank"
           ],
           "title": "Expression",
           "type": "string"
@@ -209,6 +244,26 @@
           "title": "Start Pos",
           "type": "array"
         },
+        "start_y": {
+          "default": 0.0,
+          "description": "height of the card above the ground at the start of the shot (climbing a set's trail: @do climb; 0 on the ground)",
+          "title": "Start Y",
+          "type": "number"
+        },
+        "steps": {
+          "anyOf": [
+            {
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "stairs: the height rises in this many steps over the move (none: a smooth slope)",
+          "title": "Steps"
+        },
         "target": {
           "anyOf": [
             {
@@ -221,6 +276,20 @@
           "default": null,
           "description": "give / receive: the other actor; carry / support: the actor carried / supported",
           "title": "Target"
+        },
+        "wear": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "don: the wardrobe item (headwear or back) put on halfway through the shot; every later shot of the part has it on from the start",
+          "title": "Wear"
         }
       },
       "required": [
@@ -359,7 +428,9 @@
                 "truck_left",
                 "truck_right",
                 "crane_up",
-                "crane_down"
+                "crane_down",
+                "orbit_left",
+                "orbit_right"
               ],
               "type": "string"
             },
@@ -482,6 +553,7 @@
             "cheer",
             "angry",
             "gasp",
+            "salute",
             "neutral",
             "fight",
             "run"
@@ -639,44 +711,66 @@
           "enum": [
             "neutral",
             "happy",
+            "grin",
             "cheer",
-            "sad",
-            "angry",
-            "surprised",
-            "sleepy",
-            "cheeky",
-            "exhausted",
-            "worried",
-            "dead",
-            "smug",
-            "proud",
-            "love",
-            "excited",
-            "relieved",
             "laughing",
+            "giggle",
+            "excited",
+            "proud",
+            "smug",
+            "smirk",
+            "cool",
+            "cheeky",
+            "cheeky_grin",
             "wink",
-            "furious",
-            "annoyed",
-            "disgusted",
+            "love",
+            "smitten",
+            "starstruck",
+            "content",
+            "relieved",
+            "sad",
             "crying",
+            "sobbing",
+            "heartbroken",
+            "pleading",
+            "pout",
+            "worried",
+            "nervous",
             "scared",
-            "embarrassed",
-            "jealous",
+            "terrified",
             "guilty",
+            "embarrassed",
+            "shy",
+            "surprised",
+            "startled",
+            "shocked",
+            "angry",
+            "furious",
+            "gritted",
+            "grumpy",
+            "annoyed",
+            "unimpressed",
+            "jealous",
+            "disgusted",
+            "sick",
+            "evil",
+            "sly",
+            "crazy",
+            "suspicious",
             "confused",
             "thinking",
-            "suspicious",
-            "shocked",
+            "determined",
             "deadpan",
             "bored",
+            "sleepy",
+            "exhausted",
+            "defeated",
             "facepalm_ready",
             "dizzy",
             "drunk",
             "knocked_out",
-            "evil",
-            "crazy",
-            "blank",
-            "sick"
+            "dead",
+            "blank"
           ],
           "title": "Expression",
           "type": "string"
@@ -952,9 +1046,9 @@
         },
         "vehicles": {
           "default": [],
-          "items": {
-            "$ref": "#/$defs/Vehicle"
-          },
+          "description": "removed: a car is a World Item (items); always empty, kept so plans saved before keep their bytes",
+          "items": {},
+          "maxItems": 0,
           "title": "Vehicles",
           "type": "array"
         },
@@ -986,6 +1080,12 @@
       "additionalProperties": false,
       "description": "@item: a World Item (library/objects.json card) on stage for this shot, flying a path when start and end\ndiffer (@do <tag>: fly left | right)",
       "properties": {
+        "driving": {
+          "default": false,
+          "description": "@do <tag>: drive left | right with riders inside: a travel shot, the item keeps pace with the camera (the world scrolls past it)",
+          "title": "Driving",
+          "type": "boolean"
+        },
         "end_pos": {
           "anyOf": [
             {
@@ -1231,106 +1331,6 @@
         "speed"
       ],
       "title": "Travel",
-      "type": "object"
-    },
-    "Vehicle": {
-      "additionalProperties": false,
-      "properties": {
-        "action": {
-          "enum": [
-            "arrive",
-            "drive",
-            "leave",
-            "idle",
-            "broken"
-          ],
-          "title": "Action",
-          "type": "string"
-        },
-        "end_pos": {
-          "anyOf": [
-            {
-              "maxItems": 2,
-              "minItems": 2,
-              "prefixItems": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "number"
-                }
-              ],
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "End Pos"
-        },
-        "facing": {
-          "enum": [
-            "left",
-            "right"
-          ],
-          "title": "Facing",
-          "type": "string"
-        },
-        "id": {
-          "pattern": "^[a-z0-9_-]+$",
-          "title": "Id",
-          "type": "string"
-        },
-        "kind": {
-          "const": "car",
-          "title": "Kind",
-          "type": "string"
-        },
-        "riders": {
-          "default": [],
-          "description": "cast ids seated (actors with action ride, or wave/talk while riding)",
-          "items": {
-            "type": "string"
-          },
-          "maxItems": 3,
-          "title": "Riders",
-          "type": "array"
-        },
-        "start_pos": {
-          "maxItems": 2,
-          "minItems": 2,
-          "prefixItems": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "number"
-            }
-          ],
-          "title": "Start Pos",
-          "type": "array"
-        },
-        "variant": {
-          "enum": [
-            "red",
-            "green",
-            "navy",
-            "yellow"
-          ],
-          "title": "Variant",
-          "type": "string"
-        }
-      },
-      "required": [
-        "id",
-        "kind",
-        "action",
-        "start_pos",
-        "facing",
-        "variant"
-      ],
-      "title": "Vehicle",
       "type": "object"
     },
     "Weather": {

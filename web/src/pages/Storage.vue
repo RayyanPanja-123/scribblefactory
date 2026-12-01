@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { api } from '../api/client'
 import EmptyState from '../components/EmptyState.vue'
 import ErrorCard from '../components/ErrorCard.vue'
+import PageHero from '../components/PageHero.vue'
 import { onLive } from '../composables/live'
 import { useApi } from '../composables/useApi'
 import { bytes } from '../composables/ui'
@@ -36,14 +37,12 @@ const KIND_LABEL = Object.fromEntries(KINDS.map((k) => [k.key, k.label]))
 </script>
 
 <template>
-  <div class="space-y-6">
-    <header class="flex flex-wrap items-end gap-x-4 gap-y-2">
-      <div>
-        <h1 class="font-display text-2xl font-semibold">Storage</h1>
-        <p class="text-sm text-muted">What each series keeps on disk, from library/database/storage.</p>
-      </div>
-      <button class="btn btn-secondary ml-auto" :disabled="loading" @click="reload"><RotateCw :size="16" aria-hidden="true" /> Check again</button>
-    </header>
+  <div class="space-y-8">
+    <PageHero title="Storage" label="What each series keeps on disk">
+      <template #actions>
+        <button class="btn btn-secondary" :disabled="loading" @click="reload"><RotateCw :size="16" aria-hidden="true" /> Check again</button>
+      </template>
+    </PageHero>
 
     <ErrorCard v-if="error" :message="error" @retry="reload" />
     <div v-else-if="loading" class="skeleton h-72" aria-busy="true" aria-label="Loading storage" />
@@ -54,7 +53,6 @@ const KIND_LABEL = Object.fromEntries(KINDS.map((k) => [k.key, k.label]))
         <section class="raised overflow-hidden" aria-labelledby="by-series">
           <div class="border-b border-rule px-5 py-4">
             <h2 id="by-series" class="font-display text-lg font-semibold">By series</h2>
-            <p class="text-sm text-muted">Stored files by kind, then rendered frames and work files, then the whole folder.</p>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full min-w-[760px] border-collapse text-sm">
@@ -94,7 +92,6 @@ const KIND_LABEL = Object.fromEntries(KINDS.map((k) => [k.key, k.label]))
         <section class="raised overflow-hidden" aria-labelledby="biggest">
           <div class="border-b border-rule px-5 py-4">
             <h2 id="biggest" class="font-display text-lg font-semibold">Biggest files</h2>
-            <p class="text-sm text-muted">Rendered frames aside. A part's frames go once its final is approved.</p>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full min-w-[640px] border-collapse text-sm">

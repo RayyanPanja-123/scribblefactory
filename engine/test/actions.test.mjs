@@ -135,7 +135,6 @@ before(async () => {
     s.shots[2].set = "dirt_road";
     s.shots[2].actors = [actor("bob", "carried", 0), actor("amy", "carry", -0.42, { target: "bob", end_pos: [0.98, 0], facing: "right" }),
       actor("cat", "carry", 0.42, { target: "bob", end_pos: [1.82, 0], facing: "right" })];
-    s.shots[2].vehicles = [{ id: "car1", kind: "car", action: "broken", start_pos: [-2.6, -0.6], facing: "right", riders: [], variant: "red" }];
     return s;
   }, SERIES);
   R = await renderNamed({ a: frames(part, "30-30", "a"), b: frames(part, "30-30", "b"),
@@ -149,7 +148,6 @@ test("every new action renders, and the same frame renders to the same bytes", (
     assert.ok(a.length > 10000);
     assert.ok(a.equals(b), `frame ${f} differs between renders`);
   }
-  assert.match(R.a3.out, /car1 broken/);
 });
 
 test("propsByShot: @hold props win over the look's, and a set change keeps them", () => {
@@ -165,4 +163,29 @@ test("propsByShot: a new @look brings its props, a set change goes back to the c
   const lookProps = (id, look) => (look === "medic" ? [{ kind: "syringe", hand: "right" }] : cast[id]);
   const m = propsByShot([sh("s1", "room"), sh("s2", "room", "medic"), sh("s3", "room", "medic"), sh("s4", "street")], cast, lookProps);
   assert.deepEqual(["s1", "s2", "s3", "s4"].map((s) => m.get(s).bob[0].kind), ["apple", "syringe", "syringe", "apple"]);
+});
+
+test("don: the item goes on at the swap and stays on in later shots; the hands rise then lower", async () => {
+  const { DON, donDef, wearOn } = await import("../page/actions.js");
+  const a = { action: "don", wear: "crown" };
+  assert.equal(wearOn(a, DON.swap - 0.01), false);
+  assert.equal(wearOn(a, DON.swap), true);
+  assert.equal(wearOn({ action: "idle", wear: "crown" }, 0), true);
+  assert.equal(wearOn({ action: "idle" }, 1), false);
+  const { customPose } = await import("../page/actions.js");
+  const up = customPose(donDef(2), 2 * DON.swap).arms[1][0], rest = customPose(donDef(2), 0).arms[1][0], end = customPose(donDef(2), 2).arms[1][0];
+  assert.ok(up > 120 && rest < 30 && end < 30);
+});
+
+test("climb: height goes from start_y to end_y, in steps on stairs, and stays at start_y when there is no climb", async () => {
+  const { heightAt } = await import("../page/actions.js");
+  assert.equal(heightAt({ start_y: 0 }, 0.5), 0);
+  assert.equal(heightAt({ start_y: 3 }, 0.5), 3);
+  const ramp = { start_y: 0, end_y: 3 };
+  assert.equal(heightAt(ramp, 0), 0); assert.equal(heightAt(ramp, 1), 3); assert.equal(heightAt(ramp, 0.5), 1.5);
+  const stairs = { start_y: 0, end_y: 3, steps: 3 };
+  assert.equal(heightAt(stairs, 0), 0); assert.ok(Math.abs(heightAt(stairs, 1) - 3) < 1e-9);
+  assert.ok(Math.abs(heightAt(stairs, 1 / 3) - 1) < 1e-9); // each step lands on a whole tread
+  const mid = heightAt(stairs, 0.5); assert.ok(mid > 1 && mid < 2);
+  assert.equal(heightAt({ start_y: 3, end_y: 0 }, 1), 0); // down
 });
