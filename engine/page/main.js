@@ -407,8 +407,10 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0) {
     const lead = shot.camera.angle === "over_shoulder" ? face * Math.min(Sh.ahead, Sh.frac * half) : 0;
     pos = [fx + A.pos[0], A.pos[1], A.pos[2]]; look = [fx + A.look[0] + lead, A.look[1], A.look[2]];
   }
+  // @cam at x y z look x y z: a free camera replaces the angle's framing (the move, dutch and shake still apply)
+  if (shot.camera.pos) { pos = [...shot.camera.pos]; look = [...(shot.camera.target || [pos[0], pos[1], 0])]; }
   // a lying subject: the framing comes down with it (drop: world units, 0 standing)
-  if (drop) { pos[1] = Math.max(0.3, pos[1] - drop); look[1] -= drop; }
+  if (drop && !shot.camera.pos) { pos[1] = Math.max(0.3, pos[1] - drop); look[1] -= drop; }
   // the camera creeps for the whole shot (speed >= 0.05), eased in and out; a reaction close-up holds first (motion.js);
   // an @cam hold doesn't move at all
   const k = shot.camera.speed * cameraProgress(shot, u);
@@ -442,7 +444,8 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0) {
   const tilt = Math.min(2, C.tilt) * (2 * rng(data.story.seed, shot.id, "tilt")() - 1), dutch = shot.camera.dutch_deg;
   camera.rotateZ(rad(shot.camera.roll_deg ? shot.camera.roll_deg * glide(u / 0.4)
     : dutch ? dutch * (shot.twist ? glide(u / 0.4) : 1) : tilt));
-  setFov(lerp(A.fov, att?.fov ?? A.fov, att?.w ?? 0) + punch);
+  const fov0 = shot.camera.fov ?? A.fov; // a free camera's own field of view
+  setFov(lerp(fov0, att?.fov ?? fov0, att?.w ?? 0) + punch);
 }
 
 const clampByShot = new Map(); // shot id -> clamped speed (fastClamp), or null when the shot's own speed fits

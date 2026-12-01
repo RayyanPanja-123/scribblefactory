@@ -419,6 +419,21 @@
           "title": "Forced",
           "type": "boolean"
         },
+        "fov": {
+          "anyOf": [
+            {
+              "maximum": 90,
+              "minimum": 20,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "@cam fov N: a free camera's field of view",
+          "title": "Fov"
+        },
         "move": {
           "anyOf": [
             {
@@ -442,6 +457,32 @@
           "description": "hold: no move (only from @cam; the planner always creeps)",
           "title": "Move"
         },
+        "pos": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "@cam at x y z: a free camera position (replaces the angle's own; the move still applies)",
+          "title": "Pos"
+        },
         "roll_deg": {
           "default": 0,
           "title": "Roll Deg",
@@ -458,6 +499,32 @@
           "minimum": 0.05,
           "title": "Speed",
           "type": "number"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "@cam look x y z: the point a free camera looks at",
+          "title": "Target"
         }
       },
       "required": [

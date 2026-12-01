@@ -23,14 +23,14 @@ from .io import (CREATURE_HINT, all_parts, library_of, part_id_of, storage_root,
 from .schemas import HAND_RIGS, ITEM_ACTIONS, actions_with
 from .stages.finish import MAX_RUNTIME_S, MIN_RUNTIME_S
 from .stages.prep import (ITEM_MOVES, item_state_ok, parse_item, FX_LIGHTNING, FX_MODES, MAX_LIGHTNING, TWIST_PREFIX, clean_markdown, parse_do, spoken,
-                          parse_cam, parse_chase, chase, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride,
+                          parse_at, parse_cam, parse_chase, chase, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride,
                           parse_pace, parse_pause, respell, speakers, strip_directives, RIDE_ACTIONS)
 from .stages.runner import StageError
 from .stages.shots import (ACTION_FACE, DEFAULT_CAST_SIZE, EXPRESSIONS, MAX_CAST, MAX_DOGS, MAX_ON_STAGE,
                            MAX_RUNNERS, parse_crowd, parse_crowd_look, parse_crowd_weapon, plan_part, token)
 from .validate import END_SCREEN_S, TAIL_S
 
-DIRECTIVES = ("set", "cast", "dogs", "car", "fx", "do", "look", "hold", "ride", "chase", "crowd", "crowd-look", "crowd-weapon", "runners", "weather", "mood", "sfx", "face", "cam", "background-music", "item", "pause", "pace")
+DIRECTIVES = ("set", "cast", "dogs", "car", "fx", "do", "look", "hold", "ride", "chase", "crowd", "crowd-look", "crowd-weapon", "runners", "weather", "mood", "sfx", "face", "at", "cam", "background-music", "item", "pause", "pace")
 LINE_PREFIX = re.compile(r"^story\.md line [0-9]+: ")
 FALLBACK_WPS = 2.6  # words per second before any part has been finished
 # a first line that opens on a date or backstory instead of the hook
@@ -190,7 +190,7 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
 
     sounds = sfx_lib.by_id(library)
     cast, pending_do, pending_strike, strikes = tuple(ids[:DEFAULT_CAST_SIZE]), None, None, 0
-    pending_sfx, n_sfx, pending_face, pending_cam = [], 0, None, None
+    pending_sfx, n_sfx, pending_face, pending_cam, pending_at = [], 0, None, None, None
     cur_set, fresh_set = None, True  # a set's first narration line opens on the establishing wide
     objects, items = world_object_kinds(library), {}  # @item: tag -> World Item id, reset by a set change
     held, inside = {}, {}  # pickup: tag -> who holds it; enter: cast id -> the tag it sits in (both reset with items)
@@ -256,6 +256,9 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                 elif name == "face":
                     parse_face(arg, no, ids)
                     pending_face = no
+                elif name == "at":
+                    parse_at(arg, no, ids)
+                    pending_at = no
                 elif name == "cam":
                     spec = parse_cam(arg, no)
                     if pending_cam:
@@ -378,7 +381,7 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
             if fresh_set and spec.get("angle", "wide") != "wide":
                 warnings.append({"line": cno, "message": f"@cam {spec['angle']} replaces the establishing wide of this "
                                                          "set's first line"})
-        pending_sfx, pending_face, pending_cam, fresh_set = [], None, None, False
+        pending_sfx, pending_face, pending_cam, pending_at, fresh_set = [], None, None, None, False
         if pending_strike:
             if pending_strike[1] in ids and pending_strike[1] not in cast:
                 bad(pending_strike[0], f"@fx lightning: {pending_strike[1]} is not on stage on the next line "
@@ -390,6 +393,8 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
         bad(pending_strike[0], "@fx lightning has no text line after it to strike on")
     if pending_face:
         bad(pending_face, "@face has no narration line after it")
+    if pending_at:
+        bad(pending_at, "@at has no narration line after it")
     if pending_cam:
         bad(pending_cam[0], "@cam has no narration line after it")
     if cam_lines and not problems:

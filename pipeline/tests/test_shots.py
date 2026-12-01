@@ -944,3 +944,25 @@ def test_newcomer_after_a_climb_enters_up_on_the_trail_not_at_the_foot():
     story = shots.plan(md, phrases_for(md), SERIES, 1, trails={"street": trail})
     amy = [a for s in story.shots for a in s.actors if a.cast_id == "amy"]
     assert amy and all(a.start_y > 0 and a.start_pos[1] == -0.5 for a in amy), amy
+
+
+# --- free camera (@cam at ... look ...) and @at pins ---
+
+def test_free_camera_and_at_pins():
+    from pipeline.scribble.stages.prep import parse_at, parse_cam
+    assert parse_cam("at 0 1.2 3 look 0 1 0 fov 60", 3) == {"at": (0.0, 1.2, 3.0), "look": (0.0, 1.0, 0.0), "fov": 60.0}
+    for bad, msg in [("at 0 1 3", "go together"), ("fov 50", "only goes with a free camera"), ("at 0 1 look 0 1 0", "needs 3 numbers"),
+                     ("at 0 1 3 look 0 1 0 fov 5", "outside 20..90")]:
+        with pytest.raises(StageError, match=re.escape(msg)):
+            parse_cam(bad, 3)
+    assert parse_at("bob, amy: -1.2 0.2 right", 4) == {"bob": (-1.2, 0.2, "right"), "amy": (-1.2, 0.2, "right")}
+    for bad, msg in [("bob: 3 0", "off the stage"), ("bob: 0 1", "off the stage"), ("bob: 0", "expected"), ("bob 0 0", "expected")]:
+        with pytest.raises(StageError, match=re.escape(msg)):
+            parse_at(bad, 4)
+    base = "# T\n\n@cast bob, amy\nBob walked in.\n{pre}Amy sat down.\nBob talked.\n"
+    story, _ = plan(base.format(pre="@cam at 0.5 1.6 3.2 look 0 1 0 fov 55 hold\n@at amy: 1.4 -0.4 left\n"))
+    shot = next(s for s in story.shots if s.phrase_range[0] == 1)
+    assert (shot.camera.pos, shot.camera.target, shot.camera.fov, shot.camera.move) == ((0.5, 1.6, 3.2), (0, 1, 0), 55, "hold")
+    amy = next(a for a in shot.actors if a.cast_id == "amy")
+    assert amy.start_pos == (1.4, -0.4) and amy.facing == "left"
+    assert story.shots[0].camera.pos is None

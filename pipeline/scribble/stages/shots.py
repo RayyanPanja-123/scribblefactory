@@ -23,7 +23,7 @@ from ..schemas import (Speech, ITEM_ACTIONS, ITEM_ASPECT, FRAME_SIZE, BUILTIN_CR
                        ItemSwitch, Shot, ShotItem, StoryModel, Strike, Travel)
 from ..validate import (CROWD_Z, DOG_RUN_SPEED, MAX_SHOT_FRAMES, MOODS, OUTDOOR_SETS, RUN_SPEED, SPEEDS,
                         custom_speeds, end_frame, validate)
-from .prep import (ITEM_MOVES, item_state_ok, parse_item, parse_cam, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, speakers,
+from .prep import (ITEM_MOVES, item_state_ok, parse_item, parse_cam, parse_at, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, speakers,
                    parse_chase, chase, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride, RIDE_ACTIONS)
 from .. import background_music
 from .runner import StageError
@@ -191,6 +191,7 @@ class Tag(NamedTuple):
     rides: dict = {}  # @ride: {rider cast id: mount cast id}, kept across @set changes until "@ride <rider>: none"
     shake: bool = False  # @fx shake: the first word of the line after it (camera shake, story.shakes)
     cam: "tuple | None" = None  # @cam: (story.md line, prep.parse_cam parts) for the words of the line after it
+    at: "dict | None" = None  # @at: {cast id: (x, z, facing or None)} for the words of the line after it
     items: dict = {}  # @item: {tag: prep.ItemOp (op "place", state updated by "@item <tag>: state <s>")}, per set
     mood: "str | None" = None  # @mood: from the directive until the next @mood or @set
     line: int = 0  # the story.md line the word is on
@@ -212,7 +213,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
     set_, cast, twist_next, dogs, do = DEFAULT_SET, tuple(default_cast), False, 0, None
     bg_music = None
     crowd, crowd_wardrobe, runners, looks, strike, face = {}, {}, 0, {}, None, None
-    holds, rides, shake_next, cam, items = {}, {}, False, None, {}
+    holds, rides, shake_next, cam, items, at = {}, {}, False, None, {}, None
     chases, mood = {}, None
     weather_of = weather_of or {}
     weather = weather_of.get(set_)
@@ -226,7 +227,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                             crowd={k: dict(v) for k, v in crowd.items()},
                             crowd_wardrobe={k: dict(v) for k, v in crowd_wardrobe.items()}, runners=runners,
                             looks=dict(looks), holds={k: dict(v) for k, v in holds.items()}, weather=weather, strike=strike, face=face, bg_music=bg_music,
-                            rides=dict(rides), shake=shake_next, cam=cam, items=dict(items), mood=mood, chases=dict(chases)))
+                            rides=dict(rides), shake=shake_next, cam=cam, at=at, items=dict(items), mood=mood, chases=dict(chases)))
             twist_next, strike, shake_next = False, None, False
         elif m[1] == "!":
             twist_next = True
@@ -237,7 +238,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                     break
                 tags[k] = tags[k]._replace(line=no)
         elif m[1] == "/":
-            do = face = cam = None  # the @do / @face / @cam line is over
+            do = face = cam = at = None  # the @do / @face / @cam / @at line is over
         else:
             line, d = directives[int(m[1])]
             name, _, arg = d.strip().partition(" ")
@@ -320,6 +321,8 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                 cam = (line, parse_cam(arg, line))
             elif name == "face":
                 face = {**(face or {}), **parse_face(arg, line, cast_ids)}
+            elif name == "at":
+                at = {**(at or {}), **parse_at(arg, line, cast_ids)}
             elif name == "sfx":
                 pass  # sound effect: the audio stage reads it
             elif name in ("pause", "pace"):
@@ -341,7 +344,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                 raise StageError(f"story.md line {line}: bad directive @{d.strip()} (use @set <name>, @cast a, b, "
                                  f"@dogs 0-{MAX_DOGS}, @fx {' | '.join(FX_MODES)} | lightning [target], "
                                  f"@weather <type> [intensity], @mood <tense|dark|flashback|bright|off>, "
-                                 f"@do <cast>: <action>, @cam <angle> [move] [fast] [shake] [dutch <deg>], @look <cast>: <look>, @hold <cast>: <prop> [hand], @ride <cast>: <creature>, @chase <creature>: <cast>[, <cast>] | none, @face <cast>: <expression>, @sfx <id>, "
+                                 f"@do <cast>: <action>, @cam <angle> [move] [fast] [shake] [dutch <deg>], @look <cast>: <look>, @hold <cast>: <prop> [hand], @ride <cast>: <creature>, @chase <creature>: <cast>[, <cast>] | none, @face <cast>: <expression>, @at <cast>: <x> <z> [left|right|camera], @sfx <id>, "
                                  f"@crowd <mood> [N] | <group> <mood> [N] | off, @crowd-look <group>: <wardrobe ids>, "
                                  f"@crowd-weapon <group>: <prop>, @item <tag>: <item> | state <s> | remove, or @runners 0-{MAX_RUNNERS})")
     return words, tags
@@ -1195,6 +1198,8 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                 if "dutch" in c:  # replaces a twist's roll
                     roll, cam_extra["dutch_deg"] = 0.0, c["dutch"]
                 cam_extra.update(shake=bool(c.get("shake")), forced=True)
+                if "at" in c:  # a free camera: its own position, look-at and field of view
+                    cam_extra.update(pos=c["at"], target=c["look"], fov=c.get("fov"))
             line_no = tags[p.word_start].line
             moved = next((ac for ac in actors if ac.cast_id == subject and ac.action in MOVE_SPEED), None)
             if notes is not None and action in MOVE_SPEED and not mentioned and line_no not in walk_note and (travel or moved) and not (
@@ -1203,6 +1208,15 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                 walk_note.add(line_no)
                 notes.append((line_no, f"'{word.strip('.,!?;:')}' starts a {'travel shot' if travel else action} for "
                                        f"{subject}; add @do {subject}: idle to stop it"))
+            for ac in actors:  # @at: this spot for the whole line (and from then on: pos), the planner's own for the rest
+                if (pin := (tags[p.word_start].at or {}).get(ac.cast_id)) and ac.cast_id not in elev:
+                    dx = pin[0] - ac.start_pos[0]
+                    ac.start_pos = (pin[0], pin[1])
+                    if ac.end_pos:  # a walk keeps its length, from the pinned spot
+                        ac.end_pos = (round(ac.end_pos[0] + dx, 3), pin[1])
+                    if pin[2]:
+                        ac.facing = pin[2]
+                    pos[ac.cast_id] = pin[0]
             if said:  # the engine frames the first actor that is not idle, else the first: on a narrator line
                 actors = sorted(actors, key=lambda ac: ac.cast_id != subject)  # (nobody talks) that is the subject
             shots.append(Shot(id=sid, start_frame=s0, end_frame=s1, set=set_,

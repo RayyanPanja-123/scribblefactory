@@ -31,11 +31,16 @@ class Camera(Strict):
     shake: bool = Field(default=False, description="@cam shake: a camera shake at the shot's first frame")
     forced: bool = Field(default=False, description="set by @cam: the validator lets its angle repeat the previous "
                                                      "shot's and a twist keep @cam's move / dutch")
+    pos: tuple[float, float, float] | None = Field(default=None, description="@cam at x y z: a free camera position "
+                                                   "(replaces the angle's own; the move still applies)")
+    target: tuple[float, float, float] | None = Field(default=None, description="@cam look x y z: the point a free "
+                                                      "camera looks at")
+    fov: float | None = Field(default=None, ge=20, le=90, description="@cam fov N: a free camera's field of view")
 
     @model_serializer(mode="wrap")
     def _omit_cam_defaults(self, handler):
         d = handler(self)
-        for k, v in (("dutch_deg", 0), ("shake", False), ("forced", False)):
+        for k, v in (("dutch_deg", 0), ("shake", False), ("forced", False), ("pos", None), ("target", None), ("fov", None)):
             if d.get(k) == v:
                 d.pop(k, None)
         return d
