@@ -340,3 +340,32 @@ def test_do_takes_custom_props_from_the_library():
     assert (c.action, c.prop, c.target) == ("give", "flag", "amy")
     with pytest.raises(StageError, match="unknown prop 'torch'"):
         prep.parse_do("fred: eat torch", 4, props=[*STARTER_PROPS, "flag"])
+
+
+def test_prop_exclusive_action_needs_the_prop_in_hand(tmp_path):
+    """requires_prop: @do plays it only while the cast member holds one of the props (cast, look or @hold)"""
+    swing = CustomAction.model_validate({**SALUTE, "id": "swing", "requires_prop": ["medal"]})
+    acts = {"swing": swing}
+    bare = "# T\n\n@set office\n@cast fred, amy\n@do fred: swing\nFred swung.\nAmy walked in.\n"
+    with pytest.raises(StageError, match=r"line 6: @do fred: swing needs fred to hold medal \(holding: nothing\); add @hold fred: medal"):
+        shots.plan(bare, phrases_for(bare), SERIES, 1, props=STARTER_PROPS, actions=acts)
+    held = "# T\n\n@set office\n@cast fred, amy\n@hold fred: medal\n@do fred: swing\nFred swung.\nAmy walked in.\n"
+    story = shots.plan(held, phrases_for(held), SERIES, 1, props=STARTER_PROPS, actions=acts)
+    assert who(story.shots[0], "fred").action == "swing"
+    # a global action ignores what is held; an empty list is the default and is not saved
+    assert "requires_prop" not in CustomAction.model_validate({**SALUTE, "id": "wave2"}).model_dump()
+    assert swing.model_dump()["requires_prop"] == ["medal"]
+    with pytest.raises(ValueError, match="each prop once"):
+        CustomAction.model_validate({**SALUTE, "requires_prop": ["medal", "medal"]})
+
+
+def test_requires_prop_must_exist_and_blocks_deleting_that_prop(tmp_path):
+    from pipeline.scribble.io import delete_prop, save_action, save_prop
+    from pipeline.scribble.schemas import CustomProp
+    swing = CustomAction.model_validate({**SALUTE, "id": "swing", "requires_prop": ["saber"]})
+    with pytest.raises(ValueError, match="not in the prop library: saber"):
+        save_action(tmp_path, swing)
+    save_prop(tmp_path, CustomProp.model_validate({"id": "saber", "name": "Saber", "shapes": [{"shape": "line", "pts": [[0, 0], [0, -90]]}]}))
+    save_action(tmp_path, swing)
+    with pytest.raises(ValueError, match="still required by action swing"):
+        delete_prop(tmp_path, "saber")

@@ -7,13 +7,13 @@ import { slugify } from './slug'
 
 const EXAMPLES: CustomAction[] = [
   { id: 'salute', name: 'Salute', duration: 1.4, loop: false, keys: [
-    { t: 0, lean: 0, ease: 'in-out', snap: false },
-    { t: 0.5, arms: [[-16, 0], [150, 70]], lean: 2, ease: 'back-out', snap: false },
-  ], facing: 'camera', move: 0 },
+    { t: 0, lean: 0, ease: 'in-out', snap: false, prop_turn: 0, prop_move: null },
+    { t: 0.5, arms: [[-16, 0], [150, 70]], lean: 2, ease: 'back-out', snap: false, prop_turn: 0, prop_move: null },
+  ], facing: 'camera', move: 0, requires_prop: [] },
   { id: 'dance', name: 'Dance', duration: 1, loop: true, keys: [
-    { t: 0, arms: [[-120, -40], [60, 30]], legs: [-20, 6], lean: -8, ease: 'in-out', snap: false },
-    { t: 0.5, arms: [[-60, -30], [120, 40]], legs: [-6, 20], lean: 8, ease: 'in-out', snap: false },
-  ], facing: 'camera', move: 0 },
+    { t: 0, arms: [[-120, -40], [60, 30]], legs: [-20, 6], lean: -8, ease: 'in-out', snap: false, prop_turn: 0, prop_move: null },
+    { t: 0.5, arms: [[-60, -30], [120, 40]], legs: [-6, 20], lean: 8, ease: 'in-out', snap: false, prop_turn: 0, prop_move: null },
+  ], facing: 'camera', move: 0, requires_prop: [] },
 ]
 
 /** the prompt for an action called "name": paste it into any AI chat; taken = action ids already in use (built-in and
@@ -40,12 +40,18 @@ Reply with ONE JSON object in a \`\`\`json code block and nothing else.
 - keys: 2 to 8 keys (max 40) in time order. The engine eases smoothly between them; a looping move wraps from the
   last key back to the first, so make them flow.
 
-Each key: {"t": 0.5, "arms": [[L, Lbend], [R, Rbend]], "legs": [L, R], "knees": [L, R], "lean": 0, "ease": "in-out"}
+Each key: {"t": 0.5, "arms": [[L, Lbend], [R, Rbend]], "legs": [L, R], "knees": [L, R], "lean": 0, "ease": "in-out", "prop_turn": 0, "prop_move": [0, 0]}
 (ease: how the pose moves into this key: "in-out" smooth (default), "linear" steady, "back-out" overshoots then settles,
 good for a snappy salute or a punch)
 - t: when, 0 to 1 (share of the duration). Start with a key at t 0.
 - arms (optional): [left arm, right arm], each [upper arm angle, forearm bend]. Left out: both arms at rest.
 - legs (optional): [left thigh, right thigh] angles, -90..90. Left out: at rest. The lowest foot stays on the ground.
+- prop_turn (optional, default 0): degrees added to the angle of whatever prop the character holds, -720..720, eased
+  between keys. 0 at the first key then 360 at the last (with "linear" ease, "loop": true) spins the prop once per
+  loop, e.g. a twirled lightsaber or baton; 0, 20, 0 is a little swing. Left out: the prop stays as it is.
+- prop_move (optional): [x, y] pixels, -300..300 (x to the figure's right, y down), eased between keys. Only for a
+  prop held in BOTH hands: it shifts where both hands hold it, e.g. [40, -20] thrusts it forward and up for a lunge, a
+  strike or a raised blade; both arms follow. Combine with prop_turn for a sword fight. Left out: no shift.
 - knees (optional): [left, right] knee bends, 0 (straight) to 170. On a side action the shin folds back, behind
   the figure; on a camera action the knees bend outward (a front-view squat). Left out: straight legs.
 - lean (optional): the whole figure, -60..60, about the feet. With bent knees it bends at the hips instead.
@@ -112,7 +118,8 @@ export function importAction(text: string): { action?: CustomAction; error?: str
     if (k.knees != null && !pair(k.knees, 0, 170)) return bad('"knees" must be [left, right], each 0..170.')
     if (k.lean != null && !num(k.lean, -60, 60)) return bad('"lean" must be a number from -60 to 60.')
     const ease = (['in-out', 'linear', 'back-out'] as const).find((e) => e === k.ease) ?? 'in-out' // unknown: the default
-    keys.push({ t: k.t as number, arms: (k.arms ?? null) as never, legs: (k.legs ?? null) as never, knees: (k.knees ?? null) as never, lean: (k.lean as number) ?? 0, ease, snap: k.snap === true })
+    keys.push({ t: k.t as number, arms: (k.arms ?? null) as never, legs: (k.legs ?? null) as never, knees: (k.knees ?? null) as never, lean: (k.lean as number) ?? 0, ease, snap: k.snap === true, prop_turn: num(k.prop_turn, -720, 720) ? (k.prop_turn as number) : 0,
+      prop_move: pair(k.prop_move, -300, 300) ? (k.prop_move as [number, number]) : null })
   }
   const name = typeof a.name === 'string' && a.name.trim() ? a.name.trim().slice(0, 40) : 'New action'
   const duration = num(a.duration, 0.2, 10) ? a.duration! : 1.5
@@ -122,6 +129,6 @@ export function importAction(text: string): { action?: CustomAction; error?: str
     return { error: `Key #${backward + 1}: on a side action both arm bends must be 0..180 (an elbow only bends forward).` }
   const move = typeof a.move === 'number' && Number.isFinite(a.move) ? Math.max(-2.5, Math.min(2.5, a.move)) : 0
   return { action: { id: slugify(typeof a.id === 'string' ? a.id : name) || 'action', name, duration, loop: a.loop !== false, facing,
-    move: facing === 'side' ? move : 0,
+    move: facing === 'side' ? move : 0, requires_prop: [],
     keys: keys.sort((x, y) => x.t - y.t) } }
 }

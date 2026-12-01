@@ -1162,6 +1162,20 @@ export interface components {
                 number
             ] | null;
             /**
+             * Prop Move
+             * @description a prop held in BOTH hands: shifts where both hands hold it, [x, y] px (x to the figure's right, y down), eased between keys: a thrust, a raised blade, a lunge. none: where the prop's own hold puts it
+             */
+            prop_move?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Prop Turn
+             * @description degrees added to the angle of the prop(s) held in the hand(s), eased between keys: 0 then 360 turns it once (a spun lightsaber)
+             * @default 0
+             */
+            prop_turn: number;
+            /**
              * Snap
              * @description arrive on this key exactly: no anticipation dip before it and no spring past it (the engine adds both to big pose changes)
              * @default false
@@ -1604,6 +1618,12 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Requires Prop
+             * @description prop-exclusive: the cast member must hold one of these props (any hand) for @do to play it; empty: global, anyone can
+             * @default []
+             */
+            requires_prop: string[];
+            /**
              * Use For
              * @description when a story should use it (shown to the story AI; never changes the drawing)
              */
@@ -1687,6 +1707,8 @@ export interface components {
              * @description drawn in order: later ones on top
              */
             shapes: components["schemas"]["PropShape"][];
+            /** @description how it is held in both hands (a cast member's prop with hand both); none: the defaults of TwoHands */
+            two_hands?: components["schemas"]["TwoHands"] | null;
             /**
              * Use For
              * @description when a story should use it (shown to the story AI; never changes the drawing)
@@ -1995,7 +2017,10 @@ export interface components {
         };
         /** JobRequest */
         JobRequest: {
-            /** Part */
+            /**
+             * Part
+             * @default
+             */
             part: string;
             /** Slug */
             slug: string;
@@ -2419,7 +2444,7 @@ export interface components {
              * @default right
              * @enum {string}
              */
-            hand: "left" | "right";
+            hand: "left" | "right" | "both";
             /** Kind */
             kind: string;
         };
@@ -2444,6 +2469,11 @@ export interface components {
              * @description no fill: outline only (ignored for line)
              */
             fill?: string | null;
+            /**
+             * Name
+             * @description what the editor calls this part (Blade, Handle); never changes the drawing
+             */
+            name?: string | null;
             /**
              * Pts
              * @description rect: 2 corners; circle: the centre; line: 2+ points; poly: 3+ points (closed)
@@ -3112,6 +3142,54 @@ export interface components {
              * @default 1
              */
             speed: number;
+        };
+        /**
+         * TwoHands
+         * @description a prop held in both hands: it is placed in front of the body (not hung off one hand) and both arms reach its
+         *     two grips, so a rifle, a staff and a lightsaber each get their own hold
+         */
+        TwoHands: {
+            /**
+             * Angle
+             * @description its tilt in both hands (like a clock hand: 0 upright, 90 level); none: the prop's own angle
+             */
+            angle?: number | null;
+            /**
+             * At
+             * @description where the main (right) hand holds it, in canvas px from the middle of the shoulders: x to the figure's right, y down
+             * @default [
+             *       26,
+             *       60
+             *     ]
+             */
+            at: [
+                number,
+                number
+            ];
+            /**
+             * Elbow L
+             * @description where the left elbow sits (same frame as at); none: bent the natural way. The arm then runs shoulder, elbow, hand as drawn
+             */
+            elbow_l?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Elbow R
+             * @description the right elbow, like elbow_l
+             */
+            elbow_r?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Grip2
+             * @description the point of the shapes the other (left) hand holds, in the prop's own coordinates; none: 30 below the grip
+             */
+            grip2?: [
+                number,
+                number
+            ] | null;
         };
         /** UploadText */
         UploadText: {

@@ -653,7 +653,8 @@
           "default": "right",
           "enum": [
             "left",
-            "right"
+            "right",
+            "both"
           ],
           "title": "Hand",
           "type": "string"

@@ -77,16 +77,18 @@ def series_code(title: str, fallback: str = "series") -> str:
 
 
 def job_tag(slug: str, part: str) -> str:
-    """Stable human-facing tag: series initials + three-digit part number."""
+    """Stable human-facing tag: series initials + three-digit part number (a cast render without a part: -CAST)."""
     d = series_path(slug)
     title = load_series(d / "series.json").title
+    if not part:
+        return f"{series_code(title, slug)}-CAST"
     number = load_part(part_dir_of(d, part) / "part.json").number
     return f"{series_code(title, slug)}{number:03d}"
 
 
 class JobRequest(BaseModel):
     slug: str
-    part: str
+    part: str = ""  # empty: a series-level job, only cast renders (cast-sheet) may run without a part
     steps: list[str]  # CLI commands without slug/part, e.g. "run --stage audio", "render-stills", "render --force"
 
 
@@ -175,7 +177,12 @@ def load_jobs() -> list[str]:
 
 @router.post("/api/jobs", response_model=Job)
 def submit_job(body: JobRequest):
-    part_path(body.slug, body.part)
+    if body.part:
+        part_path(body.slug, body.part)
+    else:
+        series_path(body.slug)
+        if any(s.split()[:1] != ["cast-sheet"] for s in body.steps):
+            raise HTTPException(409, "only a cast render (cast-sheet) can run without a part")
     if not body.steps:
         raise HTTPException(409, "steps is empty")
     try:

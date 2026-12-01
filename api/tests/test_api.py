@@ -413,6 +413,17 @@ def test_job_steps_validated(client):
     assert jobs.step_argv("demo", "part-01", "cast-sheet bob")[-2] == "bob"  # one member
 
 
+def test_cast_render_runs_without_a_part(client, monkeypatch, lib):
+    """a series with no part yet can still render its cast; nothing else may run without a part"""
+    r = client.post("/api/jobs", json={"slug": "demo", "steps": ["render-stills"]})
+    assert r.status_code == 409 and "without a part" in r.json()["detail"]
+    assert client.post("/api/jobs", json={"slug": "nope", "steps": ["cast-sheet"]}).status_code == 404
+    fake_steps(monkeypatch, {"cast-sheet": "print('rendered')"})
+    job = client.post("/api/jobs", json={"slug": "demo", "steps": ["cast-sheet"]})
+    assert job.status_code == 200 and job.json()["part"] == "" and job.json()["tag"].endswith("-CAST")
+    assert wait_job(client, job.json()["id"])["status"] == "done"
+
+
 def test_jobs_fifo_and_output(client, monkeypatch, lib):
     log = lib / "order.txt"
     fake_steps(monkeypatch, {s: f"import time; time.sleep(0.2); open(r'{log}', 'a').write('{s}\\n'); print('{s} out')"

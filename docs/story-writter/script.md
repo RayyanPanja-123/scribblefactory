@@ -59,7 +59,7 @@ Write like a human storyteller, not a viral-content template. The story must fee
   @look ethan: default
   He took it off.                  <- back to his own outfit
  `
-- `@hold <cast>: <prop> [left | right]`: puts a prop in a hand (right by default) from the next line for the rest of
+- `@hold <cast>: <prop> [left | right | both]`: puts a prop in a hand (right by default; `both` holds it with two hands, replacing whatever was held) from the next line for the rest of
     the part, on top of the current look (it replaces only that hand, and stays through later `@look` changes).
     `@hold <cast>: none [left | right]` empties a hand; `none` without a hand empties both. Use it for any object a
     character keeps holding; `@do give` / `eat` only use a prop for one line. Creatures without hands cannot hold.
@@ -177,7 +177,7 @@ fit the story's period or design.
 - `@do <cast>: <action> [prop] [target]`: controls the next narration line and must name cast members currently in
     `@cast`. Actions include `idle`, `talk`, `point`, `react`, `wave`, `cheer`, `angry`, `gasp`, `salute`, `walk`, `run`, `stagger`,
     `lie`, `collapse`, `eat [prop]`, `give <prop> <target>`, `carry <target>`, `support <target>`, and
-    custom actions. Several clauses may be comma-separated. A later `@do` before the narration line replaces the earlier one.
+    custom actions (a prop-exclusive one, e.g. a lightsaber swing or a gun shot, only plays while that cast member holds the prop: cast `props` or an earlier `@hold`; otherwise the check refuses it). Several clauses may be comma-separated. A later `@do` before the narration line replaces the earlier one.
 - `@face <cast>: <expression>`: sets a face for the next line: `neutral`, `happy`, `grin`, `cheer`, `laughing`, `giggle`, `excited`, `proud`, `smug`, `smirk`, `cool`, `cheeky`, `cheeky_grin`, `wink`, `love`, `smitten`, `starstruck`, `content`, `relieved`, `sad`, `crying`, `sobbing`, `heartbroken`, `pleading`, `pout`, `worried`, `nervous`, `scared`, `terrified`, `guilty`, `embarrassed`, `shy`, `surprised`, `startled`, `shocked`, `angry`, `furious`, `gritted`, `grumpy`, `annoyed`, `unimpressed`, `jealous`, `disgusted`, `sick`, `evil`, `sly`, `crazy`, `suspicious`, `confused`, `thinking`, `determined`, `deadpan`, `bored`, `sleepy`, `exhausted`, `defeated`, `facepalm_ready`, `dizzy`, `drunk`, `knocked_out`, `dead`, or `blank`. Pick the exact feeling (`nervous`, `smirk`, `cool`, `terrified`, `pleading`...), not just `happy`/`sad`/`angry`.
     `dead` draws X eyes. Use it for a reaction that narration words do not make
     clear; narration mood words can also change faces during the line. With no `@face` and no mood word, the line's

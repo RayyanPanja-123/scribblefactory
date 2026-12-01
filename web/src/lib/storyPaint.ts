@@ -111,10 +111,10 @@ export const KINDS: Record<string, Kind> = {
     parse: (a) => pair(a, 'look'), build: (r) => `${r.who}: ${r.look}` },
   hold: { label: 'Hold', common: false, rank: 3, start: (c) => `${first(c)}: ${c.props[0] ?? 'none'}`,
     fields: (c) => [who(c), { key: 'prop', label: 'Holds', type: 'select', options: ['none', ...c.props] },
-      { key: 'hand', label: 'Hand', type: 'select', options: ['', 'right', 'left'], names: { '': 'Right (or both for none)' } }],
+      { key: 'hand', label: 'Hand', type: 'select', options: ['', 'right', 'left', 'both'], names: { '': 'Right (or both for none)' } }],
     parse: (a) => {
       const p = pair(a, 'rest'), [prop = '', hand = '', ...more] = words(p?.rest ?? '')
-      return p && prop && !more.length && ['', 'left', 'right'].includes(hand) ? { who: p.who, prop, hand } : null
+      return p && prop && !more.length && ['', 'left', 'right', 'both'].includes(hand) ? { who: p.who, prop, hand } : null
     },
     build: (r) => `${r.who}: ${join(r.prop, r.hand)}` },
   // @ride <rider>: <creature> | none: stays (across places) until none; the check refuses a non-creature mount

@@ -122,8 +122,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               <span class="text-xs font-semibold tracking-wide text-[#9fb0c0] uppercase">Running · {{ run.tag }}</span>
               <span class="num ml-auto text-lg" :aria-label="`elapsed ${elapsed}`">{{ elapsed }}</span>
             </div>
-            <RouterLink :to="`/series/${run.slug}/${run.part}`" class="mt-1 block font-display text-lg font-semibold hover:underline"
-              @click="drawerOpen = false">{{ run.slug }} · {{ run.part }}</RouterLink>
+            <RouterLink :to="`/series/${run.slug}${run.part ? `/${run.part}` : ''}`" class="mt-1 block font-display text-lg font-semibold hover:underline"
+              @click="drawerOpen = false">{{ run.slug }}{{ run.part ? ` · ${run.part}` : ' · cast' }}</RouterLink>
             <ol class="mt-3 space-y-1.5" aria-label="Steps">
               <li v-for="(s, i) in run.steps" :key="i" class="flex items-center gap-2 font-mono text-xs"
                 :class="i < (run.current_step ?? 0) ? 'text-[#7fd8a6]' : i === run.current_step ? 'text-[#e9eef3]' : 'text-[#8496a8]'">
@@ -163,7 +163,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             class="raised mt-2 flex items-center gap-3 py-2 pr-2 pl-3 text-sm shadow-none!">
             <span class="num grid size-7 shrink-0 place-items-center rounded-sm bg-well text-muted">{{ i + 1 }}</span>
             <span class="min-w-0 flex-1">
-              <span class="block truncate font-semibold">{{ j.slug }} · {{ j.part }}</span>
+              <span class="block truncate font-semibold">{{ j.slug }}{{ j.part ? ` · ${j.part}` : ' · cast' }}</span>
               <span class="block truncate font-mono text-xs text-muted">{{ j.tag }} · {{ summary(j) }}</span>
             </span>
             <button class="grid size-8 shrink-0 place-items-center rounded-sm text-muted hover:bg-well hover:text-red-ink"
@@ -190,7 +190,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               @click="expanded = expanded === j.id ? null : j.id">
               <span class="size-2.5 shrink-0 rounded-full" :class="DOT[j.status] ?? 'bg-faint'" aria-hidden="true" />
               <span class="min-w-0 flex-1">
-                <span class="block truncate text-sm font-semibold">{{ j.slug }} · {{ j.part }}<span class="sr-only">: {{ j.status }}</span></span>
+                <span class="block truncate text-sm font-semibold">{{ j.slug }}{{ j.part ? ` · ${j.part}` : ' · cast' }}<span class="sr-only">: {{ j.status }}</span></span>
                 <span class="block truncate font-mono text-xs text-muted">{{ j.tag }} · {{ summary(j) }}</span>
               </span>
               <span class="shrink-0 text-right text-xs text-muted">
@@ -207,7 +207,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                   :aria-label="`Copy log of ${j.tag}`" @click="copyLog(j)"><Copy :size="13" /></button>
               </div>
               <div class="mt-2 flex flex-wrap gap-2">
-                <RouterLink :to="`/series/${j.slug}/${j.part}`" class="btn btn-secondary text-xs" @click="drawerOpen = false">Open part</RouterLink>
+                <RouterLink :to="`/series/${j.slug}${j.part ? `/${j.part}` : ''}`" class="btn btn-secondary text-xs" @click="drawerOpen = false">{{ j.part ? 'Open part' : 'Open series' }}</RouterLink>
                 <button v-if="j.status === 'failed'" class="btn btn-primary text-xs" @click="retry(j)">Run again</button>
               </div>
             </motion.div>

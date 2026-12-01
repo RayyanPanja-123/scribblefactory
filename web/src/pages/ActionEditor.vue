@@ -7,6 +7,7 @@ import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
 import { useLibraryEditor } from '../composables/libraryEditor'
 import { useApi } from '../composables/useApi'
+import type { Hand } from '../lib/props'
 
 
 // Create (/actions/new) or edit one custom action: keyframes of arm, leg and lean angles the stickman blends between,
@@ -16,38 +17,45 @@ const props = defineProps<{ id: string }>()
 const { data, error, loading, reload } = useApi(() => api.actions())
 
 type Ease = 'in-out' | 'linear' | 'back-out'
-type Key = { t: number; arms: [[number, number], [number, number]] | null; legs: [number, number] | null; knees?: [number, number] | null; lean: number; ease: Ease; snap: boolean }
+type Key = { t: number; arms: [[number, number], [number, number]] | null; legs: [number, number] | null; knees?: [number, number] | null; lean: number; ease: Ease; snap: boolean; prop_turn: number; prop_move: [number, number] }
 const REST = { arms: [[-16, 0], [16, 0]] as [[number, number], [number, number]], legs: [-6, 6] as [number, number] }
 const STARTER: Key[] = [ // a wave hello: rest, the right arm up, back down
-  { t: 0, arms: null, legs: null, lean: 0, ease: 'in-out', snap: false },
-  { t: 0.4, arms: [[-16, 0], [140, 40]], legs: null, lean: 2, ease: 'in-out', snap: false },
-  { t: 1, arms: null, legs: null, lean: 0, ease: 'in-out', snap: false },
+  { t: 0, arms: null, legs: null, lean: 0, ease: 'in-out', snap: false, prop_turn: 0, prop_move: [0, 0] },
+  { t: 0.4, arms: [[-16, 0], [140, 40]], legs: null, lean: 2, ease: 'in-out', snap: false, prop_turn: 0, prop_move: [0, 0] },
+  { t: 1, arms: null, legs: null, lean: 0, ease: 'in-out', snap: false, prop_turn: 0, prop_move: [0, 0] },
 ]
-const form = reactive({ id: '', name: '', use_for: '', idEdited: false, duration: 1.5, loop: true, facing: 'camera' as 'camera' | 'side', move: 0, keys: structuredClone(STARTER) })
+const form = reactive({ id: '', name: '', use_for: '', idEdited: false, duration: 1.5, loop: true, facing: 'camera' as 'camera' | 'side', move: 0, requires: [] as string[], keys: structuredClone(STARTER) })
 
 const { isNew, missing, saving, save: saveItem, remove: removeItem } = useLibraryEditor({
   id: () => props.id, base: '/actions', form, custom: () => data.value?.custom })
 watch(data, (cat) => {
   if (!cat || isNew.value) return
   const a = cat.custom.find((x) => x.id === props.id)
-  if (a) Object.assign(form, { id: a.id, name: a.name, use_for: a.use_for ?? '', idEdited: true, duration: a.duration, loop: a.loop ?? true, facing: a.facing ?? 'camera', move: a.move ?? 0,
-    keys: a.keys.map((k) => ({ t: k.t, arms: k.arms ?? null, legs: k.legs ?? null, knees: k.knees ?? (k.legs ? [0, 0] : null), lean: k.lean ?? 0, ease: k.ease ?? 'in-out', snap: k.snap ?? false })) })
+  if (a) Object.assign(form, { id: a.id, name: a.name, use_for: a.use_for ?? '', idEdited: true, duration: a.duration, loop: a.loop ?? true, facing: a.facing ?? 'camera', move: a.move ?? 0, requires: [...(a.requires_prop ?? [])],
+    keys: a.keys.map((k) => ({ t: k.t, arms: k.arms ?? null, legs: k.legs ?? null, knees: k.knees ?? (k.legs ? [0, 0] : null), lean: k.lean ?? 0, ease: k.ease ?? 'in-out', snap: k.snap ?? false, prop_turn: k.prop_turn ?? 0, prop_move: k.prop_move ? [...k.prop_move] as [number, number] : [0, 0] })) })
 }, { immediate: true })
 
 const sorted = computed(() => [...form.keys].sort((a, b) => a.t - b.t))
 const draft = computed<CustomAction>(() => ({ id: form.id || 'draft', name: form.name || 'Draft', duration: form.duration,
-  loop: form.loop, facing: form.facing, move: form.move, keys: sorted.value }))
+  loop: form.loop, facing: form.facing, move: form.move, requires_prop: form.requires,
+  keys: sorted.value.map((k) => ({ ...k, prop_move: k.prop_move[0] || k.prop_move[1] ? k.prop_move : null })) })) // [0, 0]: not saved
 const taken = computed(() => !!data.value && (data.value.builtin.includes(form.id) || (isNew.value && data.value.custom.some((a) => a.id === form.id))))
 const valid = computed(() => form.name.trim() && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(form.id) && !taken.value && form.keys.length)
 
 // preview: play it, or hold the moment the timeline slider picks
 const scrub = ref<number | undefined>(undefined)
 const color = ref('#3a7bd5')
+const propsData = useApi(() => api.props())
+const holdKind = ref('')
+const holdHand = ref<Hand>('right')
+// an exclusive action previews in the hands of what it needs
+watch(() => form.requires[0], (k) => { if (k) holdKind.value = k }, { immediate: true })
+const holding = computed(() => (holdKind.value && propsData.data.value ? { kind: holdKind.value, hand: holdHand.value, custom: propsData.data.value.custom } : undefined))
 
 function addKey() {
   const last = sorted.value.at(-1)
   form.keys.push({ t: Math.min(1, +((last?.t ?? 0) + 0.25).toFixed(2)), arms: last?.arms ? structuredClone(last.arms) : null,
-    legs: last?.legs ? [...last.legs] as [number, number] : null, knees: last?.knees ? [...last.knees] as [number, number] : null, lean: last?.lean ?? 0, ease: 'in-out', snap: false })
+    legs: last?.legs ? [...last.legs] as [number, number] : null, knees: last?.knees ? [...last.knees] as [number, number] : null, lean: last?.lean ?? 0, ease: 'in-out', snap: false, prop_turn: last?.prop_turn ?? 0, prop_move: [...(last?.prop_move ?? [0, 0])] as [number, number] })
 }
 const toggle = (k: Key, part: 'arms' | 'legs') => {
   k[part] = (k[part] ? null : structuredClone(REST[part])) as never
@@ -89,6 +97,17 @@ const ARM_SLIDERS = [[0, 0, 'Left arm'], [0, 1, 'Left bend'], [1, 0, 'Right arm'
           <label class="block text-xs font-semibold text-muted sm:col-span-2">Use for (tells the story AI when to use it)
             <input v-model="form.use_for" maxlength="200" placeholder="a god or king showing power, right before lightning" :class="field" />
           </label>
+          <fieldset class="sm:col-span-2">
+            <legend class="text-xs font-semibold text-muted">Who can do it?</legend>
+            <p class="mt-1 text-xs text-muted">Anyone, or only a character who is holding one of these props (a shot, a sword swing). A story that asks for it without the prop in hand is refused with a hint.</p>
+            <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+              <p v-if="!propsData.data.value?.custom.length" class="text-xs text-muted">No props yet.</p>
+              <label v-for="c in propsData.data.value?.custom ?? []" :key="c.id" class="flex items-center gap-2 text-sm">
+                <input v-model="form.requires" type="checkbox" :value="c.id" class="size-4" /> {{ c.name }}
+              </label>
+            </div>
+            <p class="mt-1 text-xs text-muted">{{ form.requires.length ? 'Only while holding one of the ticked props.' : 'Nothing ticked: anyone can do it.' }}</p>
+          </fieldset>
           <label class="block text-xs font-semibold text-muted">Duration (seconds for one pass)
             <input v-model.number="form.duration" type="number" min="0.2" max="10" step="0.1" required :class="field" />
           </label>
@@ -163,6 +182,16 @@ const ARM_SLIDERS = [[0, 0, 'Left arm'], [0, 1, 'Left bend'], [1, 0, 'Right arm'
                 <span class="flex justify-between">Lean <span class="font-mono font-normal">{{ k.lean }}°</span></span>
                 <input v-model.number="k.lean" type="range" min="-60" max="60" step="1" class="mt-1 block w-full" @input="scrub = k.t" />
               </label>
+              <label class="block text-xs font-semibold text-muted">
+                <span class="flex justify-between">Turn the held prop <span class="font-mono font-normal">({{ k.prop_turn }}°)</span></span>
+                <input v-model.number="k.prop_turn" type="range" min="-720" max="720" step="15" class="mt-1 block w-full" @input="scrub = k.t" />
+                <span class="mt-1 block font-normal">Spin a sword or lightsaber: 0 on the first key, 360 on the last (with “Steady”) turns it once per loop.</span>
+              </label>
+              <label v-for="(label, j) in ['Move both-hands prop: sideways', 'Move both-hands prop: up / down']" :key="label" class="block text-xs font-semibold text-muted">
+                <span class="flex justify-between">{{ label }} <span class="font-mono font-normal">({{ k.prop_move[j] }})</span></span>
+                <input v-model.number="k.prop_move[j]" type="range" min="-150" max="150" step="5" class="mt-1 block w-full" @input="scrub = k.t" />
+                <span v-if="!j" class="mt-1 block font-normal">For a prop held in both hands: a thrust, a raised blade, a lunge. Both hands follow it.</span>
+              </label>
               <label class="block text-xs font-semibold text-muted">Into this key
                 <select v-model="k.ease" :class="field">
                   <option value="in-out">Ease in and out</option>
@@ -191,8 +220,23 @@ const ARM_SLIDERS = [[0, 0, 'Left arm'], [0, 1, 'Left bend'], [1, 0, 'Right arm'
             <input v-model="color" type="color" class="h-9 w-12 cursor-pointer rounded-md" aria-label="Preview colour" />
           </label>
         </div>
-        <ActionPreview :action="draft" :at="scrub === undefined ? undefined : scrub * form.duration" :color="color"
+        <ActionPreview :action="draft" :at="scrub === undefined ? undefined : scrub * form.duration" :color="color" :holding="holding"
           :label="`${form.name || 'Action'} preview`" class="h-80" />
+        <div v-if="propsData.data.value?.custom.length" class="grid grid-cols-2 gap-2">
+          <label class="block text-xs font-semibold text-muted">Preview holding
+            <select v-model="holdKind" :class="field">
+              <option value="">Nothing</option>
+              <option v-for="c in propsData.data.value.custom" :key="c.id" :value="c.id">{{ c.name }}</option>
+            </select>
+          </label>
+          <label class="block text-xs font-semibold text-muted">In
+            <select v-model="holdHand" :class="field" :disabled="!holdKind">
+              <option value="right">Right hand</option>
+              <option value="left">Left hand</option>
+              <option value="both">Both hands</option>
+            </select>
+          </label>
+        </div>
         <label class="block text-xs font-semibold text-muted">
           <span class="flex justify-between">Timeline <span class="font-mono font-normal">{{ scrub === undefined ? 'playing' : scrub.toFixed(2) }}</span></span>
           <input type="range" min="0" max="1" step="0.01" :value="scrub ?? 0" class="mt-1 block w-full" @input="scrub = +($event.target as HTMLInputElement).value" />

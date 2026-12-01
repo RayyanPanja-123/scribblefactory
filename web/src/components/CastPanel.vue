@@ -26,8 +26,7 @@ const waiting = computed(() => cast.value.filter((c) => !c.approved_at))
 const ready = computed(() => waiting.value.filter((c) => !approveReason(c)))
 
 // why a character can't be rendered now (null: it can)
-const renderReason = (c?: CastMember) => !p.series.parts.length ? 'add a part first: the cast renders through a part'
-  : c && rendering(c) ? `${c.name} is rendering` : busy.value ? 'a job is running in this series' : null
+const renderReason = (c?: CastMember) => c && rendering(c) ? `${c.name} is rendering` : busy.value ? 'a job is running in this series' : null
 // why a character can't be approved now
 const approveReason = (c: CastMember) => {
   const r = render(c)
@@ -37,7 +36,7 @@ const approveReason = (c: CastMember) => {
 
 async function renderCast(members: CastMember[], what: string) {
   if (!members.length || renderReason()) return
-  await act(() => api.submitJob(p.series.slug, p.series.parts[0], [`cast-sheet ${members.map((c) => c.id).join(' ')}`]),
+  await act(() => api.submitJob(p.series.slug, p.series.parts[0] ?? '', [`cast-sheet ${members.map((c) => c.id).join(' ')}`]),
     `${what} queued`)
 }
 /** the series page's next-step button: whatever is new or changed, else everyone */
@@ -116,7 +115,15 @@ const newColor = ref(PALETTE[0])
 const newId = computed(() => slugify(newName.value))
 const addReason = computed(() => !newId.value ? 'type a name' : cast.value.some((c) => c.id === newId.value) ? `${newId.value} is already in the cast`
   : busy.value ? 'a job is running in this series' : null)
+// the library's characters (Characters page) that are not in this cast yet: copied in, never linked
+const library = ref<CastMember[]>([])
+const available = computed(() => library.value.filter((c) => !cast.value.some((x) => x.id === c.id)))
+async function addFromLibrary(c: CastMember) {
+  if (busy.value) return
+  if (await act(() => api.addCast(p.series.slug, [c as unknown as Record<string, unknown>]), `${c.name} added from your library`)) emit('changed')
+}
 function openAdd() {
+  api.characters().then((r) => { library.value = r.custom }, () => {})
   newName.value = ''
   newColor.value = PALETTE[cast.value.length % PALETTE.length]
   addOpen.value = true
@@ -183,6 +190,12 @@ defineExpose({ renderSheet })
         <input v-model="newColor" type="color" class="mt-1 block h-10 w-14 cursor-pointer rounded-md" />
       </label>
       <span class="h-10 self-end text-xs leading-10 text-muted">id <code>{{ newId || '…' }}</code></span>
+      <div v-if="available.length" class="w-full">
+        <p class="text-xs font-semibold text-muted">Or add one from your library</p>
+        <div class="mt-1 flex flex-wrap gap-2">
+          <button v-for="c in available" :key="c.id" type="button" class="btn btn-secondary" :disabled="busy" @click="addFromLibrary(c)"><Plus :size="14" aria-hidden="true" /> {{ c.name }}</button>
+        </div>
+      </div>
       <div class="ml-auto flex gap-2">
         <button type="button" class="btn btn-secondary" @click="addOpen = false">Cancel</button>
         <button class="btn btn-primary" :disabled="!!addReason" :title="addReason ?? undefined">Add</button>
@@ -248,7 +261,7 @@ defineExpose({ renderSheet })
               <button class="btn btn-secondary justify-start" role="menuitem" :disabled="!render(c).sheet" :title="render(c).sheet ? undefined : 'render it first'"
                 @click="zoom(render(c).sheet!, `${c.name}: every pose`)"><ZoomIn :size="14" aria-hidden="true" /> Preview</button>
               <button class="btn btn-secondary justify-start" role="menuitem" :disabled="!!renderReason(c)" :title="renderReason(c) ?? undefined"
-                @click="renderCast([c], `${c.name} render`)"><RefreshCw :size="14" :class="{ 'animate-spin': rendering(c) }" aria-hidden="true" /> {{ render(c).sheet ? 'Re-render' : 'Render' }}</button>
+                @click="renderCast([c], `${c.name} render`)"><RefreshCw :size="14" :class="{ 'animate-spin': rendering(c) }" aria-hidden="true" /> {{ rendering(c) ? 'Rendering…' : render(c).sheet ? 'Re-render' : 'Render' }}</button>
               <button v-if="!c.approved_at" class="btn btn-secondary justify-start" role="menuitem" :disabled="!!approveReason(c)" :title="approveReason(c) ?? undefined"
                 @click="approve(c)"><Check :size="14" aria-hidden="true" /> Approve</button>
               <button class="btn btn-secondary justify-start text-red-ink" role="menuitem" :disabled="busy" @click="remove(c)"><Trash2 :size="14" aria-hidden="true" /> Remove</button>
@@ -262,7 +275,7 @@ defineExpose({ renderSheet })
           </RouterLink>
           <button class="btn btn-secondary" :disabled="!!renderReason(c)" :title="renderReason(c) ?? undefined"
             :aria-label="`Re-render ${c.name}`" @click="renderCast([c], `${c.name} render`)">
-            <RefreshCw :size="14" :class="{ 'animate-spin': rendering(c) }" aria-hidden="true" /> {{ render(c).sheet ? 'Re-render' : 'Render' }}
+            <RefreshCw :size="14" :class="{ 'animate-spin': rendering(c) }" aria-hidden="true" /> {{ rendering(c) ? 'Rendering…' : render(c).sheet ? 'Re-render' : 'Render' }}
           </button>
           <button class="btn btn-secondary size-9 justify-center p-0" :disabled="busy" :title="busy ? 'a job is running in this series' : undefined"
             :aria-label="`Remove ${c.name}`" @click="remove(c)">

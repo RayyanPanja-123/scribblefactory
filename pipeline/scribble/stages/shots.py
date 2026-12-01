@@ -338,7 +338,8 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
             elif name == "hold":
                 who, hand, kind = parse_hold(arg, line, cast_ids, props, handless)
                 for w in who:
-                    holds[w] = {**holds.get(w, {}), **dict.fromkeys(["left", "right"] if hand == "both" else [hand], kind)}
+                    cur = {h: k for h, k in holds.get(w, {}).items() if h != "both"}  # one prop in both hands is replaced by any hold
+                    holds[w] = {"left": None, "right": None, "both": kind} if hand == "both" and kind else {**cur, **dict.fromkeys(["left", "right"] if hand == "both" else [hand], kind)}
             elif name == "ride":  # lasts until "none" or the part's end; a @set keeps it (the horse goes along)
                 rides = ride(rides, *parse_ride(arg, line, cast_ids, creatures), line)
             elif name == "chase":  # lasts until "none" or the part's end; a @set keeps it
@@ -1217,7 +1218,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                         del donned[ac.cast_id]
                 ac.look = looks.get(ac.cast_id)
                 if held := holds.get(ac.cast_id):  # @hold: the look's props, with each held hand replaced
-                    ac.props = [p for p in by_id[ac.cast_id].with_look(ac.look).props if p.hand not in held] + [
+                    ac.props = [p for p in by_id[ac.cast_id].with_look(ac.look).props if p.hand not in held and p.hand != "both"] + [
                         Prop(kind=k, hand=h) for h, k in held.items() if k]
                 if face and ac.cast_id in face:  # @face: this face for the whole line, nothing else
                     ac.expression, ac.faces = face[ac.cast_id], []
@@ -1237,6 +1238,13 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                 if "at" in c:  # a free camera: its own position, look-at and field of view
                     cam_extra.update(pos=c["at"], target=c["look"], fov=c.get("fov"))
             line_no = tags[p.word_start].line
+            for ac in actors:  # a prop-exclusive action (CustomAction.requires_prop) needs one of its props in hand
+                need = getattr((actions or {}).get(ac.action), "requires_prop", None)
+                held = ac.props if ac.props is not None else by_id[ac.cast_id].with_look(ac.look).props
+                if need and not any(h.kind in need for h in held):
+                    raise StageError(f"story.md line {line_no}: @do {ac.cast_id}: {ac.action} needs {ac.cast_id} to hold "
+                                     f"{' or '.join(need)} (holding: {', '.join(h.kind for h in held) or 'nothing'}); "
+                                     f"add @hold {ac.cast_id}: {need[0]} before it")
             moved = next((ac for ac in actors if ac.cast_id == subject and ac.action in MOVE_SPEED), None)
             if notes is not None and action in MOVE_SPEED and not mentioned and line_no not in walk_note and (travel or moved) and not (
                     do and subject in {w for c in do[1] for w in c.who}):

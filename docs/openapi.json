@@ -142,6 +142,36 @@
             "description": "[left, right] thigh angles, -90..90 (rest -6, 6); the feet stay on the ground; none: at rest",
             "title": "Legs"
           },
+          "prop_move": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "a prop held in BOTH hands: shifts where both hands hold it, [x, y] px (x to the figure's right, y down), eased between keys: a thrust, a raised blade, a lunge. none: where the prop's own hold puts it",
+            "title": "Prop Move"
+          },
+          "prop_turn": {
+            "default": 0,
+            "description": "degrees added to the angle of the prop(s) held in the hand(s), eased between keys: 0 then 360 turns it once (a spun lightsaber)",
+            "maximum": 720.0,
+            "minimum": -720.0,
+            "title": "Prop Turn",
+            "type": "number"
+          },
           "snap": {
             "default": false,
             "description": "arrive on this key exactly: no anticipation dip before it and no spring past it (the engine adds both to big pose changes)",
@@ -1420,6 +1450,17 @@
             "title": "Name",
             "type": "string"
           },
+          "requires_prop": {
+            "default": [],
+            "description": "prop-exclusive: the cast member must hold one of these props (any hand) for @do to play it; empty: global, anyone can",
+            "items": {
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Requires Prop",
+            "type": "array"
+          },
           "use_for": {
             "anyOf": [
               {
@@ -1599,6 +1640,17 @@
             "minItems": 1,
             "title": "Shapes",
             "type": "array"
+          },
+          "two_hands": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TwoHands"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "how it is held in both hands (a cast member's prop with hand both); none: the defaults of TwoHands"
           },
           "use_for": {
             "anyOf": [
@@ -2324,6 +2376,7 @@
       "JobRequest": {
         "properties": {
           "part": {
+            "default": "",
             "title": "Part",
             "type": "string"
           },
@@ -2341,7 +2394,6 @@
         },
         "required": [
           "slug",
-          "part",
           "steps"
         ],
         "title": "JobRequest",
@@ -3441,7 +3493,8 @@
             "default": "right",
             "enum": [
               "left",
-              "right"
+              "right",
+              "both"
             ],
             "title": "Hand",
             "type": "string"
@@ -3498,6 +3551,19 @@
             ],
             "description": "no fill: outline only (ignored for line)",
             "title": "Fill"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "what the editor calls this part (Blade, Handle); never changes the drawing",
+            "title": "Name"
           },
           "pts": {
             "description": "rect: 2 corners; circle: the centre; line: 2+ points; poly: 3+ points (closed)",
@@ -4919,6 +4985,113 @@
           "id"
         ],
         "title": "TtsVoice",
+        "type": "object"
+      },
+      "TwoHands": {
+        "additionalProperties": false,
+        "description": "a prop held in both hands: it is placed in front of the body (not hung off one hand) and both arms reach its\ntwo grips, so a rifle, a staff and a lightsaber each get their own hold",
+        "properties": {
+          "angle": {
+            "anyOf": [
+              {
+                "maximum": 180.0,
+                "minimum": -180.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "its tilt in both hands (like a clock hand: 0 upright, 90 level); none: the prop's own angle",
+            "title": "Angle"
+          },
+          "at": {
+            "default": [
+              26,
+              60
+            ],
+            "description": "where the main (right) hand holds it, in canvas px from the middle of the shoulders: x to the figure's right, y down",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "At",
+            "type": "array"
+          },
+          "elbow_l": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "where the left elbow sits (same frame as at); none: bent the natural way. The arm then runs shoulder, elbow, hand as drawn",
+            "title": "Elbow L"
+          },
+          "elbow_r": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the right elbow, like elbow_l",
+            "title": "Elbow R"
+          },
+          "grip2": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the point of the shapes the other (left) hand holds, in the prop's own coordinates; none: 30 below the grip",
+            "title": "Grip2"
+          }
+        },
+        "title": "TwoHands",
         "type": "object"
       },
       "UploadText": {

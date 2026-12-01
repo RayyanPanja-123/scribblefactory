@@ -1053,7 +1053,11 @@ function actionPose(shot, a, o, x, u, ts, n) {
   const sleepy = o.expression === "sleepy";
   let roll = { k: 0, sign: a.facing === "left" ? 1 : -1 }; // head toward the way it faced
   // a custom action (library/actions.json): its keyframed pose; humanoids play it, other creatures stand idle
-  if (!BUILTIN_ACTIONS.has(a.action)) o.custom = customPose(lookup("actions", a.action), ts);
+  if (!BUILTIN_ACTIONS.has(a.action)) {
+    o.custom = customPose(lookup("actions", a.action), ts);
+    const { turn, shift } = o.custom; // a spun / moved prop (ActionKey.prop_turn, prop_move)
+    if (turn || shift[0] || shift[1]) o.props = (o.props || []).map((p) => ({ ...p, turn, shift }));
+  }
   if (a.action === "don") o.custom = customPose(donDef((shot.end_frame - shot.start_frame) / FPS), ts);
   if (a.action === "stagger" || a.action === "supported") o.stagger = staggerAt(key, o.phase);
   if (MOOD_EXPRESSION[a.action]) o.mood = moodAt(a.action, n / FPS, charSeed(a.cast_id));
@@ -1296,14 +1300,14 @@ window.renderCast = ({ castId, pose, look: castLook = null, expression = castOf(
   if (pose === "stagger") Object.assign(o, { action: "stagger", facing: "right", phase: 0.3, stagger: { sway: 0.7, buckle: 0.6 } });
   if (pose === "lie" && sits(castId)) Object.assign(o, { action: "lie" });
   else if (pose === "lie") { Object.assign(o, { action: "lie" }); roll = -Math.PI / 2; y = LIE.lift; cam = [0, 0.62, 2.9]; look = [0, 0.3, 0]; }
+  // eat / give: with what the character holds (no built-in prop exists any more to borrow: an apple or a medal may not
+  // be in the library), else with empty hands: the arm still comes up to the mouth / out to the partner
   if (pose === "eat") {
-    const kind = "apple", has = props.find((p) => p.kind === kind);
-    const ps = has ? props : withProp(props, kind, "right"), side = (has?.hand || "right") === "left" ? -1 : 1;
-    Object.assign(o, { action: "eat", facing: "right", props: ps, eat: { k: 1, chew: 0.6, side }, mouth: 0.25 });
+    const side = props[0]?.hand === "left" ? -1 : 1;
+    Object.assign(o, { action: "eat", facing: "right", props, eat: { k: 1, chew: 0.6, side }, mouth: 0.25 });
   }
   if (pose === "give") {
-    const kind = props[0]?.kind || "medal";
-    Object.assign(o, { action: "give", facing: "right", props: withProp(props, kind, "right"), reach: { side: 1, k: 1 } });
+    Object.assign(o, { action: "give", facing: "right", props: props[0] ? withProp(props, props[0].kind, "right") : props, reach: { side: 1, k: 1 } });
   }
   if (pose === "carried") {
     Object.assign(o, { action: "carried", phase: 0.2 });

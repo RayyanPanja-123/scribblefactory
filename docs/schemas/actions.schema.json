@@ -112,6 +112,37 @@
           "description": "[left, right] thigh angles, -90..90 (rest -6, 6); the feet stay on the ground; none: at rest",
           "title": "Legs"
         },
+        "prop_move": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "a prop held in BOTH hands: shifts where both hands hold it, [x, y] px (x to the figure's right, y down), eased between keys: a thrust, a raised blade, a lunge. none: where the prop's own hold puts it",
+          "title": "Prop Move"
+        },
+        "prop_turn": {
+          "default": 0,
+          "description": "degrees added to the angle of the prop(s) held in the hand(s), eased between keys: 0 then 360 turns it once (a spun lightsaber)",
+          "maximum": 720,
+          "minimum": -720,
+          "title": "Prop Turn",
+          "type": "number"
+        },
         "snap": {
           "default": false,
           "description": "arrive on this key exactly: no anticipation dip before it and no spring past it (the engine adds both to big pose changes)",
@@ -187,6 +218,17 @@
           "minLength": 1,
           "title": "Name",
           "type": "string"
+        },
+        "requires_prop": {
+          "default": [],
+          "description": "prop-exclusive: the cast member must hold one of these props (any hand) for @do to play it; empty: global, anyone can",
+          "items": {
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Requires Prop",
+          "type": "array"
         },
         "use_for": {
           "anyOf": [

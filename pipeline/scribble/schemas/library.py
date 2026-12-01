@@ -23,6 +23,11 @@ class PropShape(Strict):
     r: float | None = Field(default=None, gt=0, le=200, description="circle: the radius")
     fill: HexColor | None = Field(default=None, description="no fill: outline only (ignored for line)")
     width: float = Field(default=8, ge=0, le=24, description="outline / line width; 0: no outline")
+    name: str | None = Field(default=None, max_length=30, description="what the editor calls this part (Blade, Handle); never changes the drawing")
+
+    @model_serializer(mode="wrap")
+    def _omit_name(self, handler):
+        return omit_defaults(handler(self), type(self), ("name",))
 
     @model_validator(mode="after")
     def _fits(self):
@@ -36,6 +41,27 @@ class PropShape(Strict):
         return self
 
 
+class TwoHands(Strict):
+    """a prop held in both hands: it is placed in front of the body (not hung off one hand) and both arms reach its
+    two grips, so a rifle, a staff and a lightsaber each get their own hold"""
+    at: tuple[float, float] = Field(default=(26, 60), description="where the main (right) hand holds it, in canvas px "
+                                    "from the middle of the shoulders: x to the figure's right, y down")
+    angle: float | None = Field(default=None, ge=-180, le=180, description="its tilt in both hands (like a clock hand: "
+                                "0 upright, 90 level); none: the prop's own angle")
+    grip2: tuple[float, float] | None = Field(default=None, description="the point of the shapes the other (left) hand "
+                                              "holds, in the prop's own coordinates; none: 30 below the grip")
+    elbow_l: tuple[float, float] | None = Field(default=None, description="where the left elbow sits (same frame as "
+                                                "at); none: bent the natural way. The arm then runs shoulder, elbow, hand as drawn")
+    elbow_r: tuple[float, float] | None = Field(default=None, description="the right elbow, like elbow_l")
+
+    @field_validator("at", "grip2", "elbow_l", "elbow_r")
+    @classmethod
+    def _near(cls, v):
+        if v is not None and any(abs(x) > 300 for x in v):
+            raise ValueError("points must stay within 300 px")
+        return v
+
+
 class CustomProp(Strict):
     id: Slug = Field(description="the prop kind used in cast props and @do eat / give")  # checked: _not_builtin
     name: str = Field(min_length=1, max_length=40)
@@ -45,6 +71,13 @@ class CustomProp(Strict):
     angle: PropAngle = 0
     grip: tuple[float, float] | None = Field(default=None, description="the point of the shapes the hand holds "
                                              "(default 0,0), e.g. the middle of a staff's shaft")
+
+    two_hands: TwoHands | None = Field(default=None, description="how it is held in both hands (a cast member's prop "
+                                       "with hand both); none: the defaults of TwoHands")
+
+    @model_serializer(mode="wrap")
+    def _omit_two_hands(self, handler):  # props saved before two_hands existed keep their bytes on a re-save
+        return omit_defaults(handler(self), type(self), ("two_hands",))
 
     @field_validator("grip")
     @classmethod
@@ -484,10 +517,16 @@ class ActionKey(Strict):
                                       "linear (steady), back-out (overshoots a little, then settles)")
     snap: bool = Field(default=False, description="arrive on this key exactly: no anticipation dip before it and no "
                                                   "spring past it (the engine adds both to big pose changes)")
+    prop_turn: float = Field(default=0, ge=-720, le=720, description="degrees added to the angle of the prop(s) held "
+                             "in the hand(s), eased between keys: 0 then 360 turns it once (a spun lightsaber)")
+
+    prop_move: tuple[float, float] | None = Field(default=None, description="a prop held in BOTH hands: shifts where "
+                             "both hands hold it, [x, y] px (x to the figure's right, y down), eased between keys: a "
+                             "thrust, a raised blade, a lunge. none: where the prop's own hold puts it")
 
     @model_serializer(mode="wrap")
-    def _omit_snap(self, handler):  # keys saved before snap existed keep their bytes on a re-save
-        return omit_defaults(handler(self), type(self), ("snap",))
+    def _omit_snap(self, handler):  # keys saved before snap / prop_turn / prop_move existed keep their bytes on a re-save
+        return omit_defaults(handler(self), type(self), ("snap", "prop_turn", "prop_move"))
 
     @model_validator(mode="after")
     def _ranges(self):
@@ -497,6 +536,8 @@ class ActionKey(Strict):
             raise ValueError("legs: angles -90..90")
         if self.knees and any(not 0 <= v <= 170 for v in self.knees):
             raise ValueError("knees: bends 0..170")
+        if self.prop_move and any(abs(v) > 300 for v in self.prop_move):
+            raise ValueError("prop_move: within 300 px")
         return self
 
 
@@ -514,6 +555,19 @@ class CustomAction(Strict):
     move: float = Field(default=0, ge=-2.5, le=2.5, description="side only: units/s across the stage while it plays; "
                                                                 "+ forward, - backward (a moonwalk), 0 in place")
     keys: list[ActionKey] = Field(min_length=1, max_length=40, description="in time order")
+    requires_prop: list[Slug] = Field(default=[], max_length=12, description="prop-exclusive: the cast member must hold "
+                                      "one of these props (any hand) for @do to play it; empty: global, anyone can")
+
+    @model_serializer(mode="wrap")
+    def _omit_requires(self, handler):  # actions saved before requires_prop existed keep their bytes on a re-save
+        return omit_defaults(handler(self), type(self), ("requires_prop",))
+
+    @field_validator("requires_prop")
+    @classmethod
+    def _distinct(cls, v):
+        if len(set(v)) != len(v):
+            raise ValueError("requires_prop: each prop once")
+        return v
 
     @field_validator("id")
     @classmethod

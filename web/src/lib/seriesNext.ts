@@ -32,7 +32,6 @@ export function seriesNext(s: SeriesState): SeriesStep {
   if (!s.cast) return { kind: 'add-cast', text: 'No cast yet. Add the characters with cast-add, or import cast JSON on a new series.' }
   if (s.castCurrent < s.cast || (s.castApproved < s.cast && s.sheetRendering)) {
     if (s.sheetRendering) return { kind: 'wait', text: 'The cast is rendering. Approve them once their poses show up.' }
-    if (!s.parts.length) return { kind: 'add-part', text: 'Add the first part: the cast renders through a part.' }
     const n = s.cast - s.castCurrent
     return { kind: 'render-sheet', text: n === s.cast ? 'Render the cast to check every character before approving them.'
       : `${n} of ${s.cast} cast ${n === 1 ? 'is' : 'are'} new or changed. Render ${n === 1 ? 'it' : 'them'} before approving.` }

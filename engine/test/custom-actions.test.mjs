@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BUILTIN_ACTIONS, customPose } from "../page/actions.js";
+import { setLibrary } from "../page/library.js";
 import { skeleton } from "../page/stickman.js";
 
 const SALUTE = { id: "salute", name: "Salute", duration: 2, loop: false, keys: [
@@ -10,7 +11,7 @@ const DANCE = { id: "dance", name: "Dance", duration: 1, loop: true, keys: [
   { t: 0, legs: [-20, 6], lean: -10 }, { t: 0.5, legs: [-6, 20], lean: 10 }] };
 
 test("customPose: eased between keys, rest where a key leaves a part out, once holds, loop wraps", () => {
-  assert.deepEqual(customPose(SALUTE, 0), { arms: [[-16, 0], [16, 0]], legs: [-6, 6], knees: [0, 0], lean: 0 }); // rest
+  assert.deepEqual(customPose(SALUTE, 0), { arms: [[-16, 0], [16, 0]], legs: [-6, 6], knees: [0, 0], lean: 0, turn: 0, shift: [0, 0] }); // rest
   const mid = customPose(SALUTE, 0.5); // a quarter in: half way to the 0.5 key, eased (smoothstep 0.5 = 0.5)
   assert.ok(Math.abs(mid.arms[1][0] - 83) < 1e-9 && Math.abs(mid.lean - 2) < 1e-9);
   assert.ok(customPose(SALUTE, 0.2).arms[1][0] < 16 + (150 - 16) * 0.2, "eased: slow start");
@@ -89,4 +90,29 @@ test("customPose spring: a big change dips first and overshoots after, scaled by
   for (let f = 0; f < 40; f++) assert.ok(Math.abs(customPose(limit, f / 30).legs[1]) <= 90, "clamped to the leg range");
   const off = { ...P }; Object.assign(P, { antic: 0, over: 0 });
   try { assert.equal(arm(up(), 20), 150, "knobs at 0: off"); } finally { Object.assign(P, off); }
+});
+
+test("prop_turn eases between keys (a spin), and a prop in both hands is placed in front of the body with a hand on each grip", () => {
+  const SPIN = { id: "spin", name: "Spin", duration: 1, loop: true, keys: [{ t: 0 }, { t: 0.5, prop_turn: 180, ease: "linear" }, { t: 1, prop_turn: 360, ease: "linear" }] };
+  assert.equal(customPose(SALUTE, 0).turn, 0);
+  assert.ok(Math.abs(customPose(SPIN, 0.25).turn - 90) < 1e-6 && Math.abs(customPose(SPIN, 0.75).turn - 270) < 1e-6);
+  setLibrary({ props: [{ id: "pole", name: "Pole", shapes: [], two_hands: { at: [20, 50], angle: 0, grip2: [0, 40] } }] });
+  const two = skeleton({ seed: "t", action: "idle", facing: "camera", t: 0, props: [{ kind: "pole", hand: "both" }] });
+  const [l, r] = [two.arms[0][2], two.arms[1][2]];
+  assert.ok(Math.abs(Math.hypot(r[0] - l[0], r[1] - l[1]) - 40) < 1.5, "both hands sit on the prop, 40 apart along it");
+  assert.ok(Math.abs(l[0] - r[0]) < 1.5 && l[1] > r[1], "an upright prop: the second hand is straight below the first");
+  assert.deepEqual(two.hold2.at.map(Math.round), [512 + 20, Math.round(two.arms[0][0][1] + 50)].map(Math.round), "placed in front of the chest");
+  setLibrary({ props: [{ id: "pole", name: "Pole", shapes: [], two_hands: { at: [300, 60], angle: 0 } }] });
+  const far = skeleton({ seed: "t", action: "idle", facing: "camera", t: 0, props: [{ kind: "pole", hand: "both" }] });
+  assert.deepEqual(far.arms[1][2], far.hold2.at, "out of reach: the arm stretches and the hand still lands on the grip");
+  setLibrary({ props: [{ id: "pole", name: "Pole", shapes: [], two_hands: { at: [20, 50], elbow_l: [-60, 120] } }] });
+  const el = skeleton({ seed: "t", action: "idle", facing: "camera", t: 0, props: [{ kind: "pole", hand: "both" }] });
+  assert.deepEqual(el.arms[0][1].map(Math.round), [512 - 60, Math.round(el.arms[0][0][1] + 120)], "a placed elbow sits where it was put");
+  const LUNGE = { id: "lunge", name: "Lunge", duration: 1, loop: false, keys: [{ t: 0 }, { t: 1, prop_move: [40, -20], ease: "linear" }] };
+  assert.deepEqual(customPose(LUNGE, 0.5).shift, [20, -10]);
+  setLibrary({ props: [{ id: "pole", name: "Pole", shapes: [], two_hands: { at: [20, 50] } }] });
+  const base = skeleton({ seed: "t", action: "idle", facing: "camera", t: 0, props: [{ kind: "pole", hand: "both" }] });
+  const moved = skeleton({ seed: "t", action: "idle", facing: "camera", t: 0, props: [{ kind: "pole", hand: "both", shift: [40, -20] }] });
+  assert.deepEqual(moved.hold2.at, [base.hold2.at[0] + 40, base.hold2.at[1] - 20], "prop_move shifts where both hands hold it");
+  setLibrary({});
 });

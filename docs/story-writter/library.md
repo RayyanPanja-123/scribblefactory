@@ -9,7 +9,7 @@
 
 ## New items
 
-- Every object used by a character must be a held prop, defined through cast `props`, `@look` props, `@hold`, or `@do eat` / `give`. One item per hand (`left` / `right`).
+- Every object used by a character must be a held prop, defined through cast `props`, `@look` props, `@hold`, or `@do eat` / `give`. One item per hand (`left` / `right`), or one item in `both` hands (`"hand": "both"`: staffs, two-handed swords, a lightsaber).
 - During library planning, first list **every cast-owned object** found in TTS scripts, before proposing sets or other categories. Keep this discovery list complete, even beyond the 3-props-per-part package limit. If limits conflict, explain and wait for the user's decision.
 - Add sets, creatures or wardrobe only when existing items cannot fit.
 - Package limits: 2 sets, 3 props per part, 2 creatures, 4 wardrobe items.

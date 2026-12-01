@@ -19,7 +19,7 @@ import { seriesBusy } from '../composables/live'
 import { useApi } from '../composables/useApi'
 import { slugify } from '../lib/slug'
 import { allCreatures } from '../lib/creatures'
-import { HANDS, propOptions, type Hand } from '../lib/props'
+import { ALL_HANDS, HANDS, propOptions, type Hand } from '../lib/props'
 import { DEFAULT_TOP_COLOR, SLOT_LABEL, wardrobeOptions, type Slot } from '../lib/wardrobe'
 import { EXPRESSIONS } from '../lib/expressions'
 
@@ -98,7 +98,7 @@ const worn = (v: unknown): Worn => {
 }
 /** a cast entry (the member, or the member with a look merged in) -> form state */
 function toDraft(c: Obj): Draft {
-  const hands: Record<Hand, string> = { left: '', right: '' }
+  const hands: Record<Hand, string> = { left: '', right: '', both: '' }
   for (const x of (c.props ?? []) as { kind: string; hand?: Hand }[]) hands[x.hand ?? 'right'] = x.kind
   const t = (c.top ?? {}) as Obj
   return {
@@ -123,7 +123,7 @@ function toEntry(d: Draft): Obj {
     headless: d.headless && !!creature(d.body)?.parts.stump,
     flame: d.flame, flame_color: d.flame !== 'off' ? d.flameColor : null, // the server stores off as unset
     top: { ...c.top, style: d.top.style, color: d.top.color, accent_color: d.top.accent, number: d.top.number.trim() || null },
-    props: HANDS.filter((h) => d.hands[h]).map((h) => ({ kind: d.hands[h], hand: h })),
+    props: d.hands.both ? [{ kind: d.hands.both, hand: 'both' }] : HANDS.filter((h) => d.hands[h]).map((h) => ({ kind: d.hands[h], hand: h })),
     ...Object.fromEntries(MANY.map((s) => [s, d.many[s].filter((w) => w.id).map((w) => ({ id: w.id, color: w.color, ...accentOf(w) }))])),
   }
 }
@@ -215,7 +215,7 @@ function pick(w: Worn) { // a new item: its own default colour (built-ins need o
 }
 const handOptions = computed(() => {
   const o = propOptions(data.value?.propCatalog), d = draft.value
-  return [...o, ...(d ? HANDS.map((h) => d.hands[h]).filter((k) => k && !o.some((x) => x.id === k)).map((k) => ({ id: k, name: `${k} (unknown)` })) : [])]
+  return [...o, ...(d ? ALL_HANDS.map((h) => d.hands[h]).filter((k) => k && !o.some((x) => x.id === k)).map((k) => ({ id: k, name: `${k} (unknown)` })) : [])]
 })
 const humanoid = computed(() => creature(base.value?.body ?? 'human')?.rig === 'humanoid')
 const library = computed(() => ({ props: data.value?.propCatalog.custom ?? [], wardrobe: data.value?.wardrobe.custom ?? [] }))
@@ -425,10 +425,10 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
 
         <!-- arms: props in hand -->
         <div v-show="tab === 'arms'" id="cast-panel-arms" role="tabpanel" aria-labelledby="cast-tab-arms" class="space-y-3">
-          <p class="text-xs text-muted">Held props, one per hand. Long props draw at their own angle (set on the Props page).</p>
+          <p class="text-xs text-muted">Held props, one per hand, or one prop held with both hands (a staff, a two-handed sword). Long props draw at their own angle (set on the Props page).</p>
           <div class="grid gap-4 sm:grid-cols-2">
-            <label v-for="h in HANDS" :key="h" class="block text-xs font-semibold text-muted">{{ h === 'left' ? 'Left hand' : 'Right hand' }}
-              <select v-model="draft.hands[h]" :class="field">
+            <label v-for="h in ALL_HANDS" :key="h" class="block text-xs font-semibold text-muted">{{ h === 'left' ? 'Left hand' : h === 'right' ? 'Right hand' : 'Both hands' }}
+              <select v-model="draft.hands[h]" :class="field" :disabled="h !== 'both' && !!draft.hands.both">
                 <option value="">nothing</option>
                 <option v-for="o in handOptions" :key="o.id" :value="o.id">{{ o.name }}</option>
               </select>

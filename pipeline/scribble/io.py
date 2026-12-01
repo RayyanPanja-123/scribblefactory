@@ -290,7 +290,8 @@ def save_prop(library, prop: CustomProp) -> list[str]:
     """add or replace a custom prop. A changed drawing changes the look of everyone holding it, so their cast
     approvals are cleared (like cast-edit). Returns "<slug>/<cast id>" for each approval cleared."""
     old = _put(library, "props.json", load_props(library), "props", prop)
-    return _clear_approvals(prop_holders(library, prop.id)) if old and (old.shapes, old.angle, old.grip) != (prop.shapes, prop.angle, prop.grip) else []
+    look = lambda p: (p.shapes, p.angle, p.grip, p.two_hands)  # noqa: E731 - what a holder is drawn with (name and use_for are not)
+    return _clear_approvals(prop_holders(library, prop.id)) if old and look(old) != look(prop) else []
 
 
 def prop_users(library, kind: str) -> list[str]:
@@ -305,7 +306,8 @@ def delete_prop(library, prop_id: str) -> None:
     _remove(library, "props.json", load_props(library), "props", prop_id,
             ("held by", lambda: _cast_names(prop_holders(library, prop_id))),
             ("used by @do in", lambda: prop_users(library, prop_id)),
-            ("the held prop of World Item", lambda: [o.id for o in load_objects(library).objects if o.prop == prop_id]))
+            ("the held prop of World Item", lambda: [o.id for o in load_objects(library).objects if o.prop == prop_id]),
+            ("required by action", lambda: [a.id for a in load_actions(library).actions if prop_id in a.requires_prop]))
 
 
 def load_creatures(library) -> CreatureLibrary:
@@ -506,7 +508,10 @@ def action_users(library, action_id: str) -> list[str]:
 
 
 def save_action(library, action: CustomAction) -> None:
-    """add or replace a custom action (in-place moves: no cast approval depends on them)"""
+    """add or replace a custom action (in-place moves: no cast approval depends on them). requires_prop must name
+    library props (ValueError)"""
+    if missing := [k for k in action.requires_prop if k not in prop_kinds(library)]:
+        raise ValueError(f"requires_prop: not in the prop library: {', '.join(missing)}")
     _put(library, "actions.json", load_actions(library), "actions", action)
 
 

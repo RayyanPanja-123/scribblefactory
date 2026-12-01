@@ -9,7 +9,7 @@ const MD = `# T
 Kai walked in.
 @at kai: -1 0 right
 @cam at 0 1.2 3 look 0 1 0 fov 55 push_in
-@do amy: wave
+@do amy: eat apple
 Amy waved.
 @crowd cheer 6
 They cheered.
@@ -31,7 +31,7 @@ describe('stageBeat', () => {
     s.placed = [{ id: 'amy', x: 1.2, z: -0.4, facing: 'left' }]
     s.cam = { preset: 'close', view: s.cam!.view, rest: ['push_in'] }
     applyState(p.beats[1], s.base, s)
-    expect(rows(p.beats[1])).toEqual(['do amy: wave', 'at amy: 1.2 -0.4 left', 'cam close push_in'])
+    expect(rows(p.beats[1])).toEqual(['do amy: eat apple', 'at amy: 1.2 -0.4 left', 'cam close push_in'])
     expect(writeStory(p)).toContain('@set street')
   })
   it('a new set and crowd go in the beat, an unchanged one writes nothing new', () => {
@@ -47,7 +47,7 @@ describe('stageBeat', () => {
     const p = parseStory('# T\n\n@set street\n@cast kai\nOne.\n@item ship: saucer stage at 1.5\n@hold kai: flag\nTwo.\nThree.\n')
     const s = stateAt(p.beats, 1)
     expect(s.items).toEqual([{ tag: 'ship', object: 'saucer', x: 1.5 }])
-    expect(s.holds).toEqual([{ id: 'kai', prop: 'flag' }])
+    expect(s.holds).toEqual([{ id: 'kai', prop: 'flag', hand: 'right' }])
     expect(stateAt(p.beats, 2).items).toEqual(s.items) // an item stays until removed
     const t = stateAt(p.beats, 2)
     t.items = []
@@ -93,14 +93,28 @@ describe('stageBeat', () => {
     expect(snap.map((s) => s.beat)).toEqual(['a0', 'b0', 'c0']) // the snapshot is untouched
   })
   it('item actions round-trip as @do and leave other @do rows alone', () => {
-    const p = parseStory('# T\n\n@set street\n@cast kai, amy\n@item b: bench stage at 1\nOne.\n@do kai: sit b\n@do amy: wave\nTwo.\n')
+    const p = parseStory('# T\n\n@set street\n@cast kai, amy\n@item b: bench stage at 1\nOne.\n@do kai: sit b\n@do amy: eat apple\nTwo.\n')
     const s = stateAt(p.beats, 1)
     expect(s.dos).toEqual([{ id: 'kai', action: 'sit', tag: 'b' }])
     s.dos = [{ id: 'kai', action: 'open', tag: 'b' }]
     applyState(p.beats[1], s.base, s)
-    expect(rows(p.beats[1])).toEqual(['do amy: wave', 'do kai: open b'])
+    expect(rows(p.beats[1])).toEqual(['do amy: eat apple', 'do kai: open b'])
     s.dos = []
     applyState(p.beats[1], s.base, s)
-    expect(rows(p.beats[1])).toEqual(['do amy: wave'])
+    expect(rows(p.beats[1])).toEqual(['do amy: eat apple'])
+  })
+  it('fight rows: holds carry with hands, aimed actions and faces round-trip', () => {
+    const p = parseStory(['# T', '', '@set street', '@cast jedi, sith', 'One.', '@hold jedi: saber both', 'Two.', '@do jedi: swing sith', '@face sith: angry', 'Three.', ''].join('\n'))
+    const acts = ['swing']
+    expect(stateAt(p.beats, 2, acts).holds).toEqual([{ id: 'jedi', prop: 'saber', hand: 'both' }]) // carried from shot 2
+    const s = stateAt(p.beats, 2, acts)
+    expect(s.dos).toEqual([{ id: 'jedi', action: 'swing', tag: 'sith' }])
+    expect(s.faces).toEqual({ sith: 'angry' })
+    s.holds = []; s.dos = []; s.faces = {}
+    applyState(p.beats[2], s.base, s, acts)
+    expect(rows(p.beats[2])).toEqual(['hold jedi: none']) // let go; the do / face rows are gone
+    s.holds = [{ id: 'jedi', prop: 'pistol', hand: 'left' }]; s.dos = [{ id: 'sith', action: 'swing', tag: 'jedi' }]
+    applyState(p.beats[2], s.base, s, acts)
+    expect(rows(p.beats[2])).toEqual(['hold jedi: pistol left', 'do sith: swing jedi'])
   })
 })

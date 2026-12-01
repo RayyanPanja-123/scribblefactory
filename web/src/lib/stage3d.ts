@@ -3,7 +3,7 @@
 export type Vec3 = [number, number, number]
 export interface View { pos: Vec3; target: Vec3; fov: number }
 export type Facing = 'left' | 'right' | 'camera' | 'away' // away: seen from behind, facing into the set
-export interface StageActor { id: string; x: number; z: number; facing?: Facing; color?: string; item?: boolean; object?: string; ghost?: boolean; look?: string; state?: string } // item: a World Item marker, not a person
+export interface StageActor { id: string; x: number; z: number; facing?: Facing; color?: string; item?: boolean; object?: string; ghost?: boolean; look?: string; state?: string; props?: { kind: string; hand: string }[] } // props: what they hold in this shot; item: a World Item marker, not a person
 
 // mirror pipeline prep.AT_X / AT_Z and shots.MIN_GAP (the story check rejects anything outside)
 export const AT_X: [number, number] = [-2, 2]

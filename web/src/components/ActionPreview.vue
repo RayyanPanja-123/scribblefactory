@@ -12,9 +12,13 @@ import { MOOD_EXPRESSION, moodAt } from '../../../engine/page/extras.js'
 import { waveAmount } from '../../../engine/page/motion.js'
 // @ts-expect-error plain JS module from the engine, no types
 import { CW, drawStickman } from '../../../engine/page/stickman.js'
+// @ts-expect-error plain JS module from the engine, no types
+import { setLibrary } from '../../../engine/page/library.js'
 import type { CustomAction } from '../api/client'
+import type { CustomProp, Hand } from '../lib/props'
 
-const p = defineProps<{ action: CustomAction | string; at?: number; color?: string; label: string }>()
+// holding: a library prop in a hand (or both), so a turned prop (ActionKey.prop_turn) shows
+const p = defineProps<{ action: CustomAction | string; at?: number; color?: string; label: string; holding?: { kind: string; hand: Hand; custom: CustomProp[] } }>()
 const cv = ref<HTMLCanvasElement>()
 const error = ref('')
 const TOP = 120, H = 900, W = 760 // crop of the CW x 1024 figure card: head (and raised hands) to the feet, room to lean
@@ -45,10 +49,15 @@ function draw(ts: number) {
   const out = cv.value
   if (!out) return
   try {
-    drawStickman(fig, {
+    const o: Record<string, any> = {
       seed: 'preview:action', boil: Math.floor(ts * 8), color: p.color ?? '#3a7bd5', eyes: 'dots', expression: 'neutral',
       phase: 0, lid: 0, mouth: 0, breath: 0, t: ts, props: [], ...pose(ts),
-    })
+    }
+    if (p.holding) { // what main.js does for a played action: the pose's turn is added to every held prop
+      setLibrary({ props: p.holding.custom })
+      o.props = [{ kind: p.holding.kind, hand: p.holding.hand, ...(o.custom ? { turn: o.custom.turn, shift: o.custom.shift } : {}) }]
+    }
+    drawStickman(fig, o)
     error.value = ''
   } catch (e) {
     error.value = (e as Error).message

@@ -12,8 +12,8 @@ import { orbit, orbitOf, type StageActor, type View } from '../lib/stage3d'
 const p = withDefaults(defineProps<{
   setId: string | null; custom?: CustomSet[]; objects?: WorldObject[]; actors?: StageActor[]
   view: View; scout?: boolean; landscape?: boolean
-  play?: { t: number; T: number; moves: { id: string; from: { x: number; z: number }; to: { x: number; z: number } }[]; cam: { move: string; fast: boolean } } | null
-  cast?: object[]; slug?: string; library?: { props?: object[]; creatures?: object[]; wardrobe?: object[] } // real figures: the series cast and the custom items they wear / hold
+  play?: { t: number; T: number; moves: { id: string; from: { x: number; z: number }; to: { x: number; z: number } }[]; acts?: { id: string; action: string; facing: string; props?: object[] }[]; cam: { move: string; fast: boolean } } | null
+  cast?: object[]; slug?: string; library?: { props?: object[]; creatures?: object[]; wardrobe?: object[]; actions?: object[] } // real figures: the series cast and the custom items they wear / hold
 }>(), { custom: () => [], objects: () => [], actors: () => [], scout: false, landscape: false, cast: () => [], slug: 'series', library: () => ({}), play: null })
 const emit = defineEmits<{ floor: [kind: 'down' | 'move' | 'up' | 'drop' | 'menu', pt: { x: number; z: number } | null, ev: PointerEvent | DragEvent | MouseEvent] }>()
 

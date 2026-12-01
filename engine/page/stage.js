@@ -3,7 +3,7 @@
 // by items.js, placed on its floor and seen through any camera. Not used by renders. One shared WebGL renderer
 // (browsers cap live contexts), copied into the caller's 2D canvas.
 import * as THREE from "three";
-import { gaitPhase } from "./actions.js";
+import { customPose, gaitPhase } from "./actions.js";
 import { dolly } from "./borrowed.js";
 import { CRW, creature, drawCreature, measure as creatureSize } from "./creatures.js";
 import { find, setLibrary } from "./library.js";
@@ -47,7 +47,7 @@ function figureCard(a, c0, slug) {
     const bodyId = !c.body || c.body === "stickman" ? "human" : c.body, d = creature(bodyId), humanoid = d.rig === "humanoid";
     const top = c.top || { style: "plain", color: c.outfit_color || "#888888" };
     const o = { seed: `${slug}:${c.id}`, color: top.color, top, headwear: c.headwear ?? { kind: "none" }, legwear: c.legwear ?? { kind: "none" },
-      props: c.props || [], eyes: c.eyes, headless: !!c.headless, flame: c.flame, flame_color: c.flame_color, hair: c.hair,
+      props: a.props ?? c.props ?? [], eyes: c.eyes, headless: !!c.headless, flame: c.flame, flame_color: c.flame_color, hair: c.hair,
       facial_hair: c.facial_hair, footwear: c.footwear, back: c.back, accessory: c.accessory, face: c.face, build: d.build,
       creature: humanoid ? null : d, boil: 0, lid: 0, breath: 0, mouth: 0, t: 0.3, phase: 0, action: "idle",
       facing: a.facing === "away" ? "camera" : a.facing ?? "camera", back: a.facing === "away", expression: c.default_expression ?? "neutral" };
@@ -202,7 +202,7 @@ export function createStage(out) {
     },
     /** [{ id, x, z, facing: left|right|camera, color?, item?, object? }] */
     setActors(list) { actors = list; people(); },
-    /** view = { pos, target, fov }. play: null (still), or { t, T, moves: [{ id, from, to }], cam: { move, fast } }: the shot t seconds
+    /** view = { pos, target, fov }. play: null (still), or { t, T, moves: [{ id, from, to }], acts: [{ id, action, facing, props }], cam: { move, fast } }: the shot t seconds
      *  in (of T): movers walk or run from -> to in a walking pose, the camera moves, item cards animate. Stop playing by
      *  calling setActors again (it rebuilds everyone where they stand). */
     draw(view, play = null) {
@@ -220,6 +220,16 @@ export function createStage(out) {
           last.set(m.id, key);
           const action = speed >= 1.8 ? "run" : "walk";
           e.userData.fig(u >= 1 ? { action: "idle", facing: "camera" } : { action, facing, phase: gaitPhase(action, dist * u, play.t), boil: step, t: play.t });
+        }
+        for (const ac of play.acts || []) { // a custom action (@do): its keyframed pose, at its facing; built-ins keep standing
+          const e = byId.get(ac.id), def = find("actions", ac.action);
+          if (!e?.userData.fig || !def || play.moves.some((m) => m.id === ac.id)) continue;
+          const step = Math.floor(play.t * 12), key = `act${step}`;
+          if (last.get(ac.id) === key) continue;
+          last.set(ac.id, key);
+          const custom = customPose(def, play.t);
+          e.userData.fig({ action: ac.action, custom, facing: ac.facing, t: play.t, boil: step,
+            props: (ac.props || []).map((p) => ({ ...p, turn: custom.turn, shift: custom.shift })) });
         }
         for (const g of byId.values()) {
           const c = g.userData.card;

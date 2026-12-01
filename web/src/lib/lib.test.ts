@@ -186,7 +186,7 @@ describe('seriesNext', () => {
 
   it('walks the series pipeline in order', () => {
     expect(seriesNext(s({ cast: 0 })).kind).toBe('add-cast')
-    expect(seriesNext(s({ castCurrent: 0, parts: [] })).kind).toBe('add-part') // a render needs a part
+    expect(seriesNext(s({ castCurrent: 0, parts: [] })).kind).toBe('render-sheet') // the cast renders without a part
     expect(seriesNext(s({ castCurrent: 0 })).text).toMatch(/^Render the cast/)
     expect(seriesNext(s({ castCurrent: 0, sheetRendering: true })).kind).toBe('wait')
     expect(seriesNext(s({ castCurrent: 2 })).text).toMatch(/^1 of 3 cast is new or changed/) // even with everyone approved
@@ -313,7 +313,7 @@ describe('action prompt', () => {
     const { action } = importAction('Sure!\n```json\n{"id": "Deep Bow", "name": "Bow", "duration": 2, "loop": false, "keys": [{"t": 0.6, "lean": 25}, {"t": 0}]}\n```')
     expect(action).toMatchObject({ id: 'deep-bow', duration: 2, loop: false })
     expect(action?.keys.map((k) => k.t)).toEqual([0, 0.6])
-    expect(action?.keys[0]).toEqual({ t: 0, arms: null, legs: null, knees: null, lean: 0, ease: 'in-out', snap: false })
+    expect(action?.keys[0]).toEqual({ t: 0, arms: null, legs: null, knees: null, lean: 0, ease: 'in-out', snap: false, prop_turn: 0, prop_move: null })
     expect(importAction('{"actions": [{"name": "Clap", "keys": [{"t": 0}]}]}').action).toMatchObject({ id: 'clap', loop: true, duration: 1.5 })
     expect(importAction('{"keys": [{"t": 0, "legs": [-100, 6]}]}').error).toMatch(/Key #1: "legs"/)
     expect(importAction('{"keys": [{"t": 0, "legs": [0, 90], "knees": [90, 200]}]}').error).toMatch(/Key #1: "knees"/)

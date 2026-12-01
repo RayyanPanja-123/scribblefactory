@@ -80,7 +80,7 @@ async function remove(o: { id: string; name: string }) {
       <LibraryCard v-for="o in shown" :key="o.id" tall cta :name="o.name" :code="o.id" tag="prop"
         :note="o.use_for ?? undefined" :users="holders[o.id] ?? []" used-by="held by"
         unused="nobody holds one yet" :icon="Backpack" :edit-to="`/props/${o.id}`"
-        :deletable="!holders[o.id]?.length" :json="o" @delete="remove(o)">
+        :deletable="!holders[o.id]?.length" :duplicate-to="`/props/new?from=${o.id}`" @delete="remove(o)">
         <template #preview><PropPreview :kind="o.id" :custom="custom" :label="`${o.name}`" only class="h-full w-full" /></template>
       </LibraryCard>
     </ul>

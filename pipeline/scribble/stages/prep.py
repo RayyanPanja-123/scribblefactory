@@ -322,7 +322,7 @@ def chase(chases: dict, chaser: str, targets: tuple[str, ...]) -> dict:
 
 
 def parse_hold(arg: str, line: int, cast_ids=None, props=None, handless=None) -> tuple[tuple[str, ...], str, str | None]:
-    """@hold <cast>[, <cast>]: <prop> [left | right] -> (cast ids, hand, prop kind or None for an empty hand).
+    """@hold <cast>[, <cast>]: <prop> [left | right | both] -> (cast ids, hand, prop kind or None for an empty hand).
     "none" empties the hand, "none" without a hand both hands ("both"). Kept for the rest of the part, over the look's
     props. cast_ids / props: the series cast and prop kinds, or None to check the syntax only. handless: cast id ->
     "a <rig>" for creatures without hands. Errors name the story.md line."""
@@ -330,8 +330,8 @@ def parse_hold(arg: str, line: int, cast_ids=None, props=None, handless=None) ->
         raise StageError(f"story.md line {line}: @hold: {msg}")
     who_txt, sep, rest = arg.partition(":")
     who, words = tuple(w.strip() for w in who_txt.split(",") if w.strip()), rest.split()
-    if not sep or not who or not 1 <= len(words) <= 2 or (len(words) == 2 and words[1] not in ("left", "right")):
-        bad('expected "@hold <cast>: <prop> [left | right]", e.g. "@hold ethan: flip-phone" (or "@hold ethan: none")')
+    if not sep or not who or not 1 <= len(words) <= 2 or (len(words) == 2 and words[1] not in ("left", "right", "both")):
+        bad('expected "@hold <cast>: <prop> [left | right | both]", e.g. "@hold ethan: flip-phone" (or "@hold ethan: none")')
     kind, hand = words[0], words[1] if len(words) == 2 else ("both" if words[0] == "none" else "right")
     for w in who if cast_ids is not None else ():
         if w not in cast_ids:

@@ -51,7 +51,7 @@ export async function libraryRecords(standalone = false): Promise<string> {
       `CREATURES (${creatures.builtin.length + creatures.custom.length})`,
       [...creatures.builtin, ...creatures.custom].map((c) => `${c.id} (${c.rig}${use(c as { use_for?: string | null })})`).join(', '),
       `ACTIONS (@do; ${actions.do.length + actions.custom.length})`,
-      `built-in: ${actions.do.join(', ')}${actions.custom.length ? ` | custom: ${ids(actions.custom)}` : ''}`,
+      `built-in: ${actions.do.join(', ')}${actions.custom.length ? ` | custom: ${actions.custom.map((a) => `\`${a.id}\` (${a.name}${use(a)}${a.requires_prop?.length ? `; ONLY while the character holds ${a.requires_prop.join(' or ')}: @hold it first` : ''})`).join(', ')}` : ''}`,
       'WARDROBE',
       SLOTS.map((s) => {
         const xs = [...wardrobe.builtin.filter((w) => w.slot === s), ...wardrobe.custom.filter((w) => w.slot === s)]

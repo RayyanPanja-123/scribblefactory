@@ -76,12 +76,12 @@ const easeOf = (key) => EASES[key.ease] || EASES["in-out"];
  *  degrees from straight down, + toward +x. Eased between the keys; a key leaving a part out holds it at rest. A
  *  looping action wraps from its last key back to its first; a once action holds its last key. */
 export function customPose(def, ts) {
-  const keys = def.keys.map((k) => ({ t: k.t, arms: k.arms ?? REST.arms, legs: k.legs ?? REST.legs, knees: k.knees ?? REST.knees, lean: k.lean ?? 0,
+  const keys = def.keys.map((k) => ({ t: k.t, arms: k.arms ?? REST.arms, legs: k.legs ?? REST.legs, knees: k.knees ?? REST.knees, lean: k.lean ?? 0, turn: k.prop_turn ?? 0, shift: k.prop_move ?? [0, 0],
     ease: k.ease, snap: !!k.snap }));
   const base = blendPose(def, keys, ts), off = springOffset(def, keys, ts);
   if (!off) return base;
   const v = flat(base).map((x, i) => Math.min(LIMITS[i][1], Math.max(LIMITS[i][0], x + off[i])));
-  return { arms: [[v[0], v[1]], [v[2], v[3]]], legs: [v[4], v[5]], knees: [v[6], v[7]], lean: v[8] };
+  return { arms: [[v[0], v[1]], [v[2], v[3]]], legs: [v[4], v[5]], knees: [v[6], v[7]], lean: v[8], turn: base.turn, shift: base.shift };
 }
 
 // a pose as 9 numbers (arms, legs, knees, lean) and each one's range (schema ActionKey): an overshoot never bends past it
@@ -143,7 +143,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 /** pose a blended k of the way to pose b (customPose shape): sitting down / getting up */
 export const poseMix = (a, b, k) => mix(a, b, k);
 const mix = (a, b, k) => ({ arms: a.arms.map((arm, s) => arm.map((v, j) => lerp(v, b.arms[s][j], k))),
-  legs: a.legs.map((v, s) => lerp(v, b.legs[s], k)), knees: a.knees.map((v, s) => lerp(v, b.knees[s], k)), lean: lerp(a.lean, b.lean, k) });
+  legs: a.legs.map((v, s) => lerp(v, b.legs[s], k)), knees: a.knees.map((v, s) => lerp(v, b.knees[s], k)), lean: lerp(a.lean, b.lean, k), turn: lerp(a.turn, b.turn, k), shift: [lerp(a.shift[0], b.shift[0], k), lerp(a.shift[1], b.shift[1], k)] });
 
 /** gait phase (cycles): walking gaits from distance travelled (no gliding), carried legs pedal by time */
 export function gaitPhase(action, distance, ts) {
@@ -227,8 +227,8 @@ export function propsByShot(shots, castProps, lookProps = null, itemProp = null)
   return out;
 }
 
-/** a prop list with `kind` in `hand` (whatever that hand held is put away) */
-export const withProp = (props, kind, hand) => [...(props || []).filter((p) => p.hand !== hand && p.kind !== kind), { kind, hand }];
+/** a prop list with `kind` in `hand` (whatever that hand held is put away; a prop held in both hands uses both) */
+export const withProp = (props, kind, hand) => [...(props || []).filter((p) => p.hand !== hand && p.kind !== kind && p.hand !== "both" && hand !== "both"), { kind, hand }];
 
 /** carried / supported: [x, z] at shot fraction u = its start spot moved like its holders (their mean), a little
  *  behind them. placeAt(actor, u) -> [x, z]; null when nobody holds it (draw it where it stands). */

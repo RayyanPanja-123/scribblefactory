@@ -11,7 +11,8 @@ import { useApi } from '../composables/useApi'
 import { act, toast } from '../composables/feedback'
 import { allCreatures } from '../lib/creatures'
 import { ANGLES, ITEM_X, ITEM_Z, clamp, clampToStage, crowded, defaultSpots, type Facing, type StageActor } from '../lib/stage3d'
-import { CAM_MOVES, ITEM_ACTIONS, applyState, mergeShot, put as putRow, stateAt, type BeatState } from '../lib/stageBeat'
+import { EXPRESSIONS } from '../lib/expressions'
+import { CAM_MOVES, ITEM_ACTIONS, PLAIN_ACTIONS, applyState, mergeShot, put as putRow, stateAt, type BeatState, type Hand } from '../lib/stageBeat'
 import { DRAG_TYPE, drawerItems, type DrawerItem } from '../lib/stageDrawer'
 import { parseStory, writeStory, type Beat, type Painting } from '../lib/storyPaint'
 
@@ -24,13 +25,15 @@ const { data: propCat } = useApi(() => api.props())
 const { data: detail } = useApi(() => api.part(props.slug, props.part))
 const { data: sfxCat } = useApi(() => api.sfx())
 const { data: wardrobe } = useApi(() => api.wardrobe())
-const library = computed(() => ({ props: propCat.value?.custom, creatures: creatures.value?.custom, wardrobe: wardrobe.value?.custom }))
+const { data: actionData } = useApi(() => api.actions())
+const acts = computed(() => actionData.value?.custom.map((a) => a.id) ?? []) // the custom actions the stage can set with @do
+const library = computed(() => ({ props: propCat.value?.custom, creatures: creatures.value?.custom, wardrobe: wardrobe.value?.custom, actions: actionData.value?.custom }))
 const items = computed(() => drawerItems({ sets: sets.value, cast: series.value?.series.cast, creatures: allCreatures(creatures.value), props: propCat.value?.custom, objects: objectData.value?.objects, sounds: sfxCat.value?.sfx }))
 
 const paint = ref<Painting>({ title: '', beats: [] })
 const idx = ref(0)
-const st = ref<BeatState>({ setId: null, cast: [], placed: [], crowd: null, cam: null, items: [], holds: [], moves: [], looks: {}, dos: [] })
-let base = { setId: null, cast: [], crowd: null, items: [], looks: {} } as ReturnType<typeof stateAt>['base']
+const st = ref<BeatState>({ setId: null, cast: [], placed: [], crowd: null, cam: null, items: [], holds: [], moves: [], looks: {}, dos: [], faces: {} })
+let base = { setId: null, cast: [], crowd: null, items: [], looks: {}, holds: [] } as ReturnType<typeof stateAt>['base']
 // unsaved work is tracked per shot: each shot has an id, and a snapshot of the story as last saved
 let nextId = 1
 const ids = ref<number[]>([])
@@ -58,20 +61,30 @@ watch(() => detail.value?.story_md, (md) => {
 }, { immediate: true })
 
 function load() {
-  const { base: b, ...s } = stateAt(paint.value.beats, idx.value)
+  const { base: b, ...s } = stateAt(paint.value.beats, idx.value, acts.value)
   base = b
   st.value = structuredClone(s)
   selected.value = null
 }
 function go(i: number) { stopPlay(); idx.value = i; load() }
 /** write the stage's state into the current beat's rows */
-function commit() { applyState(paint.value.beats[idx.value], base, st.value); checked.value = null }
+function commit() { applyState(paint.value.beats[idx.value], base, st.value, acts.value); checked.value = null }
+watch(acts, () => { if (paint.value.beats.length) load() }) // the custom actions arrived: re-read this shot's @do rows
 
 const beat = computed(() => paint.value.beats[idx.value])
 const view = computed(() => st.value.cam?.view ?? ANGLES.wide)
+const castOf = (id: string) => series.value?.series.cast.find((c) => c.id === id) as { props?: { kind: string; hand: string }[]; looks?: Record<string, { props?: { kind: string; hand: string }[] | null }> } | undefined
+/** what a person holds in this shot: their look's props with the @hold rows in effect put over them (pipeline shots.py: both replaces all, a hand replaces both and itself) */
+function effProps(id: string) {
+  const c = castOf(id), look = st.value.looks[id], base = (look && c?.looks?.[look]?.props) || c?.props || []
+  const mine = st.value.holds.filter((h) => h.id === id)
+  if (!mine.length) return base
+  const hands = new Set(mine.map((h) => h.hand))
+  return [...base.filter((p) => !hands.has('both') && p.hand !== 'both' && !hands.has(p.hand as Hand)), ...mine.map((h) => ({ kind: h.prop, hand: h.hand }))]
+}
 const shown = computed<StageActor[]>(() => [
-  ...auto.value.map((a) => ({ ...a, look: st.value.looks[a.id] })),
-  ...st.value.placed.map((a) => ({ ...a, look: st.value.looks[a.id], color: a.id === selected.value ? '#2f6fb4' : undefined })),
+  ...auto.value.map((a) => ({ ...a, look: st.value.looks[a.id], props: effProps(a.id) })),
+  ...st.value.placed.map((a) => ({ ...a, look: st.value.looks[a.id], props: effProps(a.id), color: a.id === selected.value ? '#2f6fb4' : undefined })),
   ...st.value.moves.map((m) => ({ id: `${m.id}>`, x: m.x, z: m.z, ghost: true })),
   ...st.value.items.map((i) => ({ id: i.tag, x: i.x, z: ITEM_Z, item: true, object: i.object, state: i.state, color: i.tag === selected.value ? '#2f6fb4' : undefined })),
 ])
@@ -125,12 +138,18 @@ function putItem(object: string, x: number) {
   st.value.items.push({ tag, object, x: Math.round(clamp(x, ITEM_X) * 1000) / 1000 })
   selected.value = tag
 }
+/** @hold: both replaces everything held, a hand replaces both and itself */
+function setHold(id: string, prop: string, hand: Hand) {
+  st.value.holds = [...st.value.holds.filter((h) => h.id !== id || (hand !== 'both' && h.hand !== 'both' && h.hand !== hand)), { id, prop, hand }]
+  commit()
+}
 /** a prop goes into the hand of the person nearest the drop (or the selected one): @hold <cast>: <prop> */
 function holdProp(prop: string, pt: { x: number; z: number } | null) {
   const near = pt ? [...st.value.placed].sort((a, b) => Math.hypot(a.x - pt.x, a.z - pt.z) - Math.hypot(b.x - pt.x, b.z - pt.z))[0] : undefined
   const who = (near && pt && Math.hypot(near.x - pt.x, near.z - pt.z) < 0.7 ? near.id : null) ?? st.value.placed.find((a) => a.id === selected.value)?.id
   if (!who) { toast('Drop a prop on a person (or select one first): props are held, not set on the floor.'); return false }
-  st.value.holds = [...st.value.holds.filter((h) => h.id !== who), { id: who, prop }]
+  const two = !!(propCat.value?.custom.find((x) => x.id === prop) as { two_hands?: unknown } | undefined)?.two_hands
+  setHold(who, prop, two ? 'both' : 'right')
   return true
 }
 /** a creature is a cast member's body: place the series cast member that has it */
@@ -196,6 +215,13 @@ function runShot() {
   const T = shotSeconds.value, t0 = performance.now()
   const spots = [...st.value.placed, ...auto.value]
   const moves = st.value.moves.flatMap((m) => { const f = spots.find((a) => a.id === m.id); return f ? [{ id: m.id, from: { x: f.x, z: f.z }, to: { x: m.x, z: m.z } }] : [] })
+  const actsNow = st.value.dos.flatMap((d) => {
+    const def = actionData.value?.custom.find((a) => a.id === d.action)
+    if (!def || d.action in ITEM_ACTIONS) return []
+    const me = spots.find((a) => a.id === d.id), at = spots.find((a) => a.id === d.tag)
+    const facing = def.facing === 'side' ? ((at?.x ?? (me?.x ?? 0) + 1) < (me?.x ?? 0) ? 'left' : 'right') : 'camera'
+    return [{ id: d.id, action: d.action, facing, props: effProps(d.id) }]
+  })
   const cam = { move: camRest.value.move, fast: camRest.value.fast }
   startAudio(beat.value, T)
   const tick = (now: number) => {
@@ -205,7 +231,7 @@ function runShot() {
       idx.value++; load(); return runShot()
     }
     if (t > T + 0.6) return stopPlay() // a moment on the last frame, then everyone is back where they stand
-    playState.value = { t: Math.min(t, T), T, moves, cam }
+    playState.value = { t: Math.min(t, T), T, moves, acts: actsNow, cam }
     raf = requestAnimationFrame(tick)
   }
   raf = requestAnimationFrame(tick)
@@ -223,6 +249,7 @@ const head = computed(() => (starts.value[idx.value] ?? 0) + (playState.value?.t
 const tc = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}.${Math.floor((s % 1) * 10)}`
 const ticks = computed(() => Array.from({ length: Math.ceil(total.value / 5) + 2 }, (_, i) => i * 5))
 const camLabel = (b: Beat) => b.rows.find((r) => r.name === 'cam')?.arg.trim() ?? ''
+const doLabel = (b: Beat) => b.rows.filter((r) => r.name === 'do').map((r) => r.arg).join('; ')
 const sfxOf = (b: Beat) => b.rows.filter((r) => r.name === 'sfx')
 const walking = ref<string | null>(null) // armed by "Walk to": the next floor click is where they walk to
 let moving: string | null = null
@@ -308,6 +335,27 @@ function setInteract(id: string, action: string | null, tag = '') {
   menu.value = null
   commit()
 }
+/** the person selected on the stage: what they hold, do and feel in this shot (a fight scene's controls) */
+const selectedCast = computed(() => (selected.value && effCast.value.includes(selected.value) ? selected.value : null))
+const holdChoices = computed(() => [...new Set([...(propCat.value?.custom ?? []).map((p) => p.id), ...(series.value?.series.cast ?? []).flatMap((c) => (castOf(c.id)?.props ?? []).map((p) => p.kind))])].sort())
+const actionChoices = (id: string) => {
+  const held = new Set(effProps(id).map((p) => p.kind))
+  return [...PLAIN_ACTIONS.map((a) => ({ id: a, need: '' })), ...(actionData.value?.custom ?? []).map((a) => ({ id: a.id, need: a.requires_prop.length && !a.requires_prop.some((k) => held.has(k)) ? a.requires_prop.join(' or ') : '' }))]
+}
+const actOf = (id: string) => st.value.dos.find((d) => d.id === id && !(d.action in ITEM_ACTIONS))
+/** @do <id>: <action> [target]: one per person; a custom action may be aimed at another person on stage */
+function setAct(id: string, action: string, target = '') {
+  st.value.dos = st.value.dos.filter((d) => d.id !== id)
+  if (action) st.value.dos.push({ id, action, tag: target })
+  commit()
+}
+function setFace(id: string, face: string) {
+  const f = { ...st.value.faces }
+  if (face) f[id] = face; else delete f[id]
+  st.value.faces = f
+  commit()
+}
+function releaseHold(h: { id: string; hand: Hand }) { st.value.holds = st.value.holds.filter((x) => !(x.id === h.id && x.hand === h.hand)); commit() }
 function removeGoal(id: string) { st.value.moves = st.value.moves.filter((m) => `${m.id}>` !== id); menu.value = null; commit() }
 function face(f: Facing) { const a = st.value.placed.find((x) => x.id === selected.value); if (a) { a.facing = f; commit() } }
 function removeItem() { st.value.dos = st.value.dos.filter((d) => d.tag !== selected.value); st.value.items = st.value.items.filter((i) => i.tag !== selected.value); selected.value = null; commit() }
@@ -457,6 +505,38 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <button class="btn" :disabled="!scout" @click="aimFromHere">Aim shot camera from here</button>
           <label class="flex items-center gap-2"><input v-model="landscape" type="checkbox" /> 16:9 frame</label>
         </section>
+        <section v-if="selectedCast" class="flex flex-col gap-2" aria-label="Selected person">
+          <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">{{ selectedCast }}</h2>
+          <div class="flex flex-col gap-1">
+            <span class="text-muted">Holds</span>
+            <p v-for="h in st.holds.filter((x) => x.id === selectedCast)" :key="h.hand" class="flex items-center gap-1">
+              <b class="min-w-0 flex-1 truncate">{{ h.prop }}</b>
+              <select class="input w-20" :value="h.hand" aria-label="Hand" @change="setHold(h.id, h.prop, ($event.target as HTMLSelectElement).value as Hand)">
+                <option value="right">right</option><option value="left">left</option><option value="both">both</option>
+              </select>
+              <button class="btn text-xs" @click="releaseHold(h)">Let go</button>
+            </p>
+            <select class="input w-full" aria-label="Pick up a prop" @change="($event.target as HTMLSelectElement).value && setHold(selectedCast, ($event.target as HTMLSelectElement).value, 'right'); ($event.target as HTMLSelectElement).value = ''">
+              <option value="">Hold a prop…</option>
+              <option v-for="k in holdChoices" :key="k" :value="k">{{ k }}</option>
+            </select>
+          </div>
+          <label class="flex flex-col gap-1"><span class="text-muted">Does</span>
+            <select class="input w-full" :value="actOf(selectedCast)?.action ?? ''" @change="setAct(selectedCast, ($event.target as HTMLSelectElement).value, actOf(selectedCast)?.tag ?? '')">
+              <option value="">nothing special</option>
+              <option v-for="a in actionChoices(selectedCast)" :key="a.id" :value="a.id" :disabled="!!a.need">{{ a.id }}{{ a.need ? ` (needs ${a.need})` : '' }}</option>
+            </select></label>
+          <label v-if="actOf(selectedCast) && !PLAIN_ACTIONS.includes(actOf(selectedCast)!.action)" class="flex flex-col gap-1"><span class="text-muted">Aimed at</span>
+            <select class="input w-full" :value="actOf(selectedCast)!.tag" @change="setAct(selectedCast, actOf(selectedCast)!.action, ($event.target as HTMLSelectElement).value)">
+              <option value="">nobody</option>
+              <option v-for="c in effCast.filter((x) => x !== selectedCast)" :key="c" :value="c">{{ c }}</option>
+            </select></label>
+          <label class="flex flex-col gap-1"><span class="text-muted">Face this line</span>
+            <select class="input w-full" :value="st.faces[selectedCast] ?? ''" @change="setFace(selectedCast, ($event.target as HTMLSelectElement).value)">
+              <option value="">automatic</option>
+              <option v-for="f in EXPRESSIONS" :key="f" :value="f">{{ f.replace('_', ' ') }}</option>
+            </select></label>
+        </section>
         <section class="flex flex-col gap-2">
           <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">On stage</h2>
           <p v-if="!st.setId" class="opacity-70">Drag a set from the drawer onto the stage.</p>
@@ -476,8 +556,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <div v-if="st.items.some((i) => i.tag === selected)" class="flex flex-wrap items-center gap-1">
             <b class="mr-1">{{ selected }}</b><button class="btn text-xs" @click="removeItem">Remove item</button>
           </div>
-          <p v-for="h in st.holds" :key="h.id" class="flex items-center gap-2">{{ h.id }} holds {{ h.prop }}
-            <button class="btn text-xs" @click="st.holds = st.holds.filter((x) => x !== h); commit()">Let go</button></p>
+          <p v-for="h in st.holds" :key="h.id + h.hand" class="flex items-center gap-2">{{ h.id }} holds {{ h.prop }} ({{ h.hand }})
+            <button class="btn text-xs" @click="releaseHold(h)">Let go</button></p>
           <p v-if="unpinned.length" class="opacity-70">Planner places: {{ unpinned.join(', ') }}</p>
           <div v-if="st.crowd" class="flex items-center gap-2">
             {{ st.crowd.mood }} crowd <input :value="st.crowd.n" type="number" min="1" max="12" class="input w-16" @change="setCrowdN" />
@@ -498,11 +578,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </section>
     </div>
     <!-- timeline -->
-    <div class="col-span-3 flex h-48 border-t border-rule bg-[#14161a] text-xs" aria-label="Timeline">
+    <div class="col-span-3 flex h-56 border-t border-rule bg-[#14161a] text-xs" aria-label="Timeline">
       <div class="w-24 shrink-0 border-r border-rule bg-panel">
         <div class="flex h-6 items-center justify-between px-2 text-muted"><span>Zoom</span><input v-model.number="zoom" type="range" min="20" max="100" class="w-12" aria-label="Timeline zoom" /></div>
         <div class="flex h-16 items-center border-t border-rule px-2 font-semibold">Shots</div>
         <div class="flex h-9 items-center border-t border-rule px-2 text-muted">Camera</div>
+        <div class="flex h-9 items-center border-t border-rule px-2 text-muted">Action</div>
         <div class="flex h-9 items-center border-t border-rule px-2 text-muted">Sound</div>
       </div>
       <div class="min-w-0 flex-1 overflow-x-auto overflow-y-hidden">
@@ -519,6 +600,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </div>
           <div class="relative h-9 border-t border-rule">
             <span v-for="(b, i) in paint.beats" v-show="camLabel(b)" :key="ids[i]" class="absolute top-1 bottom-1 truncate rounded bg-[#5b4a99] px-1.5 leading-6 text-white" :style="{ left: starts[i] * zoom + 'px', width: secsOf(b) * zoom - 2 + 'px' }">{{ camLabel(b).replace('_', ' ') }}</span>
+          </div>
+          <div class="relative h-9 border-t border-rule">
+            <span v-for="(b, i) in paint.beats" v-show="doLabel(b)" :key="ids[i]" class="absolute top-1 bottom-1 truncate rounded bg-[#a8452f] px-1.5 leading-6 text-white" :title="doLabel(b)" :style="{ left: starts[i] * zoom + 'px', width: secsOf(b) * zoom - 2 + 'px' }">{{ doLabel(b) }}</span>
           </div>
           <div class="relative h-9 border-t border-rule">
             <span v-for="(b, i) in paint.beats" :key="ids[i]" class="absolute top-1 bottom-1 flex gap-1 overflow-hidden" :style="{ left: starts[i] * zoom + 'px', width: secsOf(b) * zoom - 2 + 'px' }">
