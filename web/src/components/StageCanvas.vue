@@ -57,6 +57,7 @@ function move(e: PointerEvent) {
   emit('floor', 'move', pt(e), e)
 }
 const up = (e: PointerEvent) => { drag = null; emit('floor', 'up', pt(e), e) }
+defineExpose({ current: () => shown.value })
 const wheel = (e: WheelEvent) => { if (p.scout) o.value = { ...o.value, dist: Math.min(30, Math.max(1.5, o.value.dist * (1 + Math.sign(e.deltaY) * 0.1))) } }
 </script>
 
