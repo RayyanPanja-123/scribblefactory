@@ -163,7 +163,8 @@ let moving: string | null = null
 let grab: { y: number; dx: number; dz: number } | null = null
 function floor(kind: string, pt: { x: number; z: number } | null, ev: PointerEvent | DragEvent | MouseEvent) {
   if (kind === 'menu') return openMenu(ev as MouseEvent)
-  menu.value = null
+  if (kind === 'down' && (ev as PointerEvent).button !== 0) return // a right-click: the menu opens from its contextmenu event
+  if (kind === 'down' || kind === 'drop') menu.value = null // not on move / up: reaching for the menu must not close it
   if (kind === 'drop') {
     const raw = (ev as DragEvent).dataTransfer?.getData(DRAG_TYPE)
     if (!raw) return
