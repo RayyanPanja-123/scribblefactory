@@ -129,6 +129,9 @@ const DIRECTIVES: Directive[] = [
       'In a story with cast lines, nobody moves their mouth on the narrator’s lines.',
       'Their voice: the cast editor (TTS voice). A part makes it on the Voice tab with TTS switched on.'],
     example: 'kai: Everyone alive?\nmira: Define alive.' },
+  { id: 'background-music', syntax: '@background-music <track> [volume]', what: 'Background music under the narration, until you change it.',
+    rules: ['Moods: calm, mysterious, funny, scary. Switch as the story turns.', 'Volume 0 to 1, 0.5 if you don’t say. @background-music off stops it.', 'With none, the part plays the default synth loop.'],
+    example: '@background-music mysterious 0.4' },
   { id: 'pause', syntax: '@pause <seconds>', what: 'Silence before the next line, 0 to 3 seconds: a beat before the punchline.',
     rules: ['Only in a TTS voice: a recorded voice keeps its own timing.', 'It stays in the video: the gap is not shortened later.'],
     example: '@pause 1.2' },
@@ -167,6 +170,7 @@ Marcus ran into the waves.      <span class="text-muted">← …while this is sp
       <h2 class="colhead">Contents</h2>
       <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
         <li v-for="d in DIRECTIVES" :key="d.id"><a :href="`#${d.id}`" class="font-mono text-sm hover:underline">{{ d.nav ?? d.syntax.split(' ')[0] }}</a></li>
+        <li><a href="#stage-builder" class="font-mono text-sm hover:underline">stage builder</a></li>
         <li><a href="#props" class="font-mono text-sm hover:underline">props</a></li>
         <li><a href="#wardrobe" class="font-mono text-sm hover:underline">wardrobe</a></li>
       </ul>
@@ -195,6 +199,17 @@ Marcus ran into the waves.      <span class="text-muted">← …while this is sp
         <summary class="cursor-pointer font-semibold hover:text-ink">You can use</summary>
         <span class="mt-2 flex flex-wrap gap-1"><code v-for="x in live[d.list]" :key="x" class="chip">{{ x }}</code></span>
       </details>
+    </section>
+    <section id="stage-builder" class="mt-10 scroll-mt-6 space-y-2 border-t border-rule pt-8">
+      <h3 class="font-semibold">Stage Builder</h3>
+      <p class="text-sm">Set up each shot by clicking instead of typing directives. Every shot you save is written into <code>story.md</code> as the same <code>@</code> lines described above.</p>
+      <ul class="list-disc space-y-1 pl-5 text-sm text-muted">
+        <li>The <b>Getting started</b> panel ticks itself off as you go; “Got it, hide this” removes it for good.</li>
+        <li>Pick someone to set what they are <b>doing</b> (and to whom), their <b>expression</b>, and where they face. <b>Face each other</b> turns everyone toward the nearest person, handy for a duel. <b>Remove from frame</b> takes them off from this shot on.</li>
+        <li><b>Weather</b> (with strength), <b>mood</b> (lighting and haze) and <b>music</b> are set per shot. <b>Effect</b> adds a flash or a lightning strike; <b>Pause before</b> and <b>Spoken</b> pace shape the line’s timing (TTS voices only).</li>
+        <li>The gear icon holds camera motion, field of view, frame and mute. <b>Scout view</b> lets you drag to turn and scroll to zoom.</li>
+        <li><b>Save shot</b> (Ctrl+S) writes the shot; <b>Save &amp; next</b> saves and moves on, adding a new shot after the last.</li>
+      </ul>
     </section>
     <section id="props" class="mt-10 scroll-mt-6 space-y-2 border-t border-rule pt-8">
       <h3 class="font-semibold">Props</h3>
