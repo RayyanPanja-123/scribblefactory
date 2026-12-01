@@ -6,7 +6,9 @@ import path from "node:path";
 import { after, before, test } from "node:test";
 import { FEET_Y, FIGURE_PX, HAT_BRIM, drawStickman, hatFit, skeleton } from "../page/stickman.js";
 import { setLibrary } from "../page/library.js";
-import { FIX, jobOk, renderNamed } from "./batch.mjs";
+import { FIX, STARTER, jobOk, renderNamed } from "./batch.mjs";
+
+setLibrary({ props: STARTER }); // clipboard, stopwatch, bottle, syringe, apple, medal: ordinary library props now
 
 /** fake canvas: records every fill / stroke with its style and the path points (pre-transform canvas px) */
 function record(o) {
@@ -69,7 +71,7 @@ test("custom props (library/props.json) draw every shape in its colour, in eithe
     for (const c of ["#123456", "#abcdef", "#fedcba"]) assert.ok(fills(ops, c).length, `${hand}: ${c}`);
   }
   assert.throws(() => record({ ...BASE, props: [{ kind: "nope", hand: "right" }] }), /unknown prop "nope"/);
-  setLibrary({ props: [] });
+  setLibrary({ props: STARTER });
 });
 
 test("same options, same drawing (determinism); boil changes the jitter", () => {
@@ -164,8 +166,11 @@ function series(bobProps) {
   return s;
 }
 const TWO = [{ kind: "bottle", hand: "right" }, { kind: "medal", hand: "left" }];
-const sheetDir = fs.mkdtempSync(path.join(os.tmpdir(), "scribble-costume-"));
-temps.push(sheetDir);
+const sheetLib = fs.mkdtempSync(path.join(os.tmpdir(), "scribble-costume-")); // a library: its props.json holds the starter props
+temps.push(sheetLib);
+fs.writeFileSync(path.join(sheetLib, "props.json"), JSON.stringify({ props: STARTER }));
+const sheetDir = path.join(sheetLib, "series");
+fs.mkdirSync(sheetDir);
 fs.writeFileSync(path.join(sheetDir, "series.json"), JSON.stringify(series(TWO)));
 let R;
 before(async () => {
@@ -204,5 +209,5 @@ test("held props draw in front of the head, hair and beard; angle tips them outw
     { shape: "rect", pts: [[-5, -200], [5, 40]], fill: STAFF }, { shape: "circle", pts: [[0, -210]], r: 10, fill: TIP }] }] });
   const gripped = tip({ props: [{ kind: "staff", hand: "right" }] });
   assert.ok(Math.abs(gripped[1] - (up[1] + 100)) < 25, "held 100 px further up the staff: the tip sits 100 px lower");
-  setLibrary({ props: [] });
+  setLibrary({ props: STARTER });
 });

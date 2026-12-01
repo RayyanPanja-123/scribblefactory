@@ -6,7 +6,10 @@ import path from "node:path";
 import { after, before, test } from "node:test";
 import { EXTRA_SATURATION, EXTRA_TOPS, GAP, MOOD_EXPRESSION, desaturate, extraLook, fitCrowd, moodAt, placeExtras } from "../page/extras.js";
 import { CW, FEET_Y, drawStickman, skeleton } from "../page/stickman.js";
-import { fixturePart, frames, jobOk, png, render, renderNamed } from "./batch.mjs";
+import { setLibrary } from "../page/library.js";
+import { STARTER, fixturePart, frames, jobOk, png, render, renderNamed } from "./batch.mjs";
+
+setLibrary({ props: STARTER });
 
 const temps = [];
 after(() => { for (const d of temps) fs.rmSync(d, { recursive: true, force: true }); });
