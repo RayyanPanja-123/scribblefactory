@@ -25,6 +25,7 @@ function label(text, color) {
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
   s.scale.set(0.5, 0.25, 1);
+  s.renderOrder = 3; // tags over every card
   return s;
 }
 
@@ -52,7 +53,7 @@ function figureCard(a, c0, slug) {
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     const mesh = new THREE.Mesh(humanoid ? CARD_GEO : CREATURE_GEO,
       new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.05, depthWrite: false }));
-    mesh.renderOrder = 1;
+    mesh.renderOrder = a.z > 0.6 ? 1.01 : 1; // main.js FRONT_Z / FRONT_ORDER: forward of the items, over all their layers
     return { mesh, top: (CARD_H * (humanoid ? figurePx(d.build) : creatureSize(d).top)) / CH };
   } catch (e) {
     console.warn(`stage: ${a.id} drawn as a stand-in: ${e.message}`);

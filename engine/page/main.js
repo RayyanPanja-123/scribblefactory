@@ -21,6 +21,9 @@ import { FG_KINDS, foregroundCanvas } from "./foreground.js";
 
 const FPS = 30;
 let W = 1080, H = 1920; // the frame: story.width x story.height (setup); cast sheets stay 1080x1920
+// an actor this far forward (@at: z > FRONT_Z, past the old front lane) is in front of every World Item: it draws over all of an
+// item's layers (a throne's front layer would cover it), not just the item's back one
+const FRONT_Z = 0.6, FRONT_ORDER = 1.01;
 const CARD_H = 1.6, CARD_W = CARD_H * (CW / CH); // the whole canvas, held props included
 const BODY_CARD_W = CARD_H * (BODY_W / CH);       // just the figure: what framing and set-prop hiding measure
 const FIG_H = (CARD_H * FIGURE_PX) / CH; // tallest standing figure in world units, from stickman.js
@@ -795,7 +798,7 @@ function drawShot(shot, n) {
     if (perch) { const y = perch.y - (CARD_H * (FEET_Y - skeleton(figure(a.cast_id, o)).hipY)) / CH; mesh.position.y = perch.k == null ? y : y * perch.k; }
     if (perch?.clip != null) clipAt(mesh.material, perch.clip);
     else if (mesh.material.clippingPlanes) mesh.material.clippingPlanes = null;
-    mesh.renderOrder = perch?.mode === "ride" ? RIDER_ORDER : 1;
+    mesh.renderOrder = perch?.mode === "ride" ? RIDER_ORDER : z > FRONT_Z ? FRONT_ORDER : 1;
     // contact shadow: follows the feet, a little wider when the stride lowers the body; under a lying body it
     // stretches along it
     const { shadow } = cards[a.cast_id], k = 1 + SHADOW.bounce * Math.abs(Math.sin(2 * Math.PI * phase));
