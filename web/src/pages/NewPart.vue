@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Sparkles } from 'lucide-vue-next'
+import { ArrowLeft, Clapperboard, Sparkles } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api/client'
@@ -42,13 +42,14 @@ const storyView = ref<'text' | 'painter'>('text')
 const painterCast = computed(() => (data.value?.series.cast ?? []).map((c) => ({ id: c.id, name: c.name, looks: Object.keys(c.looks ?? {}) })))
 
 const saving = ref(false)
-async function create() {
+/** create the part from the title and story so far; stage: then open it in the Stage Builder instead of the part page */
+async function create(stage = false) {
   saving.value = true
   const d = await act(() => api.createPart(props.slug, { title: title.value.trim() || null, story: story.value }), 'Part created')
   saving.value = false
   if (d) {
     if (d.audio_notice) toast(d.audio_notice, d.audio_notice.startsWith('Audio auto-selected') ? 'ok' : 'info')
-    router.push(`/series/${props.slug}/${d.part.id}`)
+    router.push(`/series/${props.slug}/${d.part.id}${stage ? '/stage' : ''}`)
   }
 }
 </script>
@@ -65,7 +66,7 @@ async function create() {
       </template>
     </PageHero>
 
-    <form id="new-part" class="space-y-6" @submit.prevent="create">
+    <form id="new-part" class="space-y-6" @submit.prevent="create()">
       <label class="block max-w-xl text-xs font-semibold text-muted">Title
         <input v-model="title" :placeholder="`Part ${number}`" class="inset mt-1 block w-full rounded-md px-4 py-2 text-sm text-ink outline-none focus:border-blue" />
       </label>
@@ -93,10 +94,12 @@ async function create() {
                 :class="storyView === v ? 'bg-ink text-panel' : 'text-muted hover:text-ink'" :aria-pressed="storyView === v" @click="storyView = v">
                 {{ v === 'text' ? 'Text' : 'Typewriter' }}</button>
             </div>
+            <button type="button" class="btn btn-secondary ml-auto" :disabled="saving || !data" title="Creates the part, then opens it in the Stage Builder" @click="create(true)">
+              <Clapperboard :size="16" aria-hidden="true" /> Build on a stage</button>
           </div>
           <StoryPainter v-if="storyView === 'painter'" v-model="story" :cast="painterCast" no-title @update:model-value="storyEdited = true" @close="storyView = 'text'">
             <template #actions>
-              <button type="button" class="btn btn-primary" :disabled="saving || !data" @click="create">{{ saving ? 'Creating…' : 'Create part' }}</button>
+              <button type="button" class="btn btn-primary" :disabled="saving || !data" @click="create()">{{ saving ? 'Creating…' : 'Create part' }}</button>
             </template>
           </StoryPainter>
           <textarea id="story-md" v-model="story" class="paper inset block min-h-96 w-full resize-y p-5 font-mono text-sm leading-7 outline-none focus:border-blue"
