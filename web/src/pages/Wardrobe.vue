@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HintBanner from '../components/HintBanner.vue'
 import { shortName } from '../lib/aiName'
 import { Ellipsis, Plus, Shirt, Sparkles } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
@@ -22,13 +23,16 @@ const { data, error, loading, reload, refresh } = useApi(async () => {
 })
 refetchOn(() => null, () => null, refresh)
 
+// no slot = the list of types; /wardrobe/type/:slot = that type's items
+const props = defineProps<{ slot?: string }>()
 const custom = computed(() => data.value?.catalog.custom ?? [])
-const bySlot = computed(() => SLOTS.map((slot) => ({ slot, items: wardrobeOptions(data.value?.catalog).filter((o) => o.slot === slot) })))
+const bySlot = computed(() => SLOTS.filter((s) => !props.slot || s === props.slot)
+  .map((slot) => ({ slot, items: wardrobeOptions(data.value?.catalog).filter((o) => o.slot === slot) })))
 const worn = computed(() => Object.fromEntries(wardrobeOptions(data.value?.catalog)
   .map((o) => [o.id, wearers((data.value?.series ?? []) as never, o.id)])))
 const colorOf = (id: string) => custom.value.find((w) => w.id === id)?.default_color ?? '#6b4f3a'
 const aiOpen = ref(false)
-const aiSlot = ref<Slot>('top')
+const aiSlot = ref<Slot>(SLOTS.includes(props.slot as Slot) ? (props.slot as Slot) : 'top')
 const aiPrompt = (description: string, choice?: string) => buildWardrobePrompt(shortName(description) || 'new-item', (choice || aiSlot.value) as Slot, wardrobeOptions(data.value?.catalog).map((x) => x.id), description)
 const aiParse = (text: string, choice?: string) => { const r = importWardrobe(text, (choice || aiSlot.value) as Slot); return { data: r.item, error: r.error } }
 const aiSave = async (data: unknown) => { await api.saveWardrobeItem(data as Parameters<typeof api.saveWardrobeItem>[0]); refresh() }
@@ -44,28 +48,37 @@ async function remove(o: { id: string; name: string }) {
   <ErrorCard v-if="error" :message="error" @retry="reload" />
   <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading wardrobe" />
   <div v-else>
-    <PageHero title="Wardrobe" label="Library">
-      {{ wardrobeOptions(data?.catalog).length }} items in {{ SLOTS.length }} slots · {{ custom.length }} custom
-      <template #actions>
+    <PageHero :title="slot ? SLOT_LABEL[slot as Slot] ?? 'Wardrobe' : 'Wardrobe'" label="Library">
+      <RouterLink v-if="slot" to="/wardrobe" class="underline">← All types</RouterLink>
+      <template v-if="slot"> · {{ bySlot[0]?.items.length ?? 0 }} items</template>
+      <template v-else>{{ wardrobeOptions(data?.catalog).length }} items in {{ SLOTS.length }} slots · {{ custom.length }} custom</template>
+      <template v-if="slot" #actions>
         <details class="relative">
           <summary class="round-btn cursor-pointer list-none" aria-label="More ways to add"><Ellipsis :size="18" aria-hidden="true" /></summary>
           <div class="raised absolute right-0 z-10 mt-2 w-52 p-1">
             <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-well" @click="aiOpen = true; ($event.currentTarget as HTMLElement).closest('details')!.open = false"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
           </div>
         </details>
-        <RouterLink to="/wardrobe/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New item</RouterLink>
+        <RouterLink v-if="slot" :to="`/wardrobe/new?slot=${slot}`" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New item</RouterLink>
       </template>
     </PageHero>
-    <details class="mb-10 max-w-prose text-sm text-muted">
-      <summary class="cursor-pointer">How the wardrobe works</summary>
-      <p class="mt-2">
-        Clothing, hair and cosmetics for humanoid cast members, one item per slot (accessory and face: up to 3). In the cast
-        JSON: <code>"hair": {"id": "wild_hair", "color": "#e8e8e8"}</code>, or just <code>"hair": "wild_hair"</code>;
-        <code>null</code> for none. A look (<code>@look</code>) can swap any of them; <code>"none"</code> takes one off.
-        Items scale with every build and move with every pose. Changing an item clears the cast approval of everyone wearing it.
-      </p>
-    </details>
-    <div class="space-y-12"><LibrarySection v-for="g in bySlot" :id="g.slot" :key="g.slot" :title="SLOT_LABEL[g.slot]" :count="g.items.length">
+    <HintBanner v-if="!slot" title="How the wardrobe works">
+      <p>Clothing, hair and cosmetics for humanoid cast members. One item per slot (accessory and face: up to 3).</p>
+      <ul>
+        <li>In the cast JSON: <code>"hair": "wild_hair"</code>, or with a colour <code>"hair": {"id": "wild_hair", "color": "#e8e8e8"}</code>.</li>
+        <li><code>null</code> means none. A look (<code>@look</code>) can swap any item; <code>"none"</code> takes one off.</li>
+        <li>Items scale with every build and move with every pose.</li>
+        <li>Changing an item clears the cast approval of everyone wearing it.</li>
+      </ul>
+    </HintBanner>
+    <div v-if="!slot" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <RouterLink v-for="g in bySlot" :key="g.slot" :to="`/wardrobe/type/${g.slot}`" class="raised flex items-center gap-3 p-5 hover:bg-well">
+        <Shirt :size="20" aria-hidden="true" />
+        <span class="font-medium">{{ SLOT_LABEL[g.slot] }}</span>
+        <span class="ml-auto text-sm text-muted">{{ g.items.length }}</span>
+      </RouterLink>
+    </div>
+    <div v-else class="space-y-12"><LibrarySection v-for="g in bySlot" :id="g.slot" :key="g.slot" :title="SLOT_LABEL[g.slot]" :count="g.items.length">
       <LibraryCard v-for="o in g.items" :key="o.id" :name="o.name" :code="o.id" :tag="o.builtin ? 'built in' : 'custom'"
         :users="worn[o.id]" used-by="worn by" unused="nobody wears it" :icon="Shirt" :edit-to="o.builtin ? undefined : `/wardrobe/${o.id}`"
         :deletable="!o.builtin && !worn[o.id]?.length" readonly="hand-drawn: read only" :json="custom.find((c) => c.id === o.id)" @delete="remove(o)">

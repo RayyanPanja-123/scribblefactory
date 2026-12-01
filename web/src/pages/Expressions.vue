@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HintBanner from '../components/HintBanner.vue'
 import { Smile } from 'lucide-vue-next'
 import LibraryCard from '../components/LibraryCard.vue'
 import LibrarySection from '../components/LibrarySection.vue'
@@ -12,13 +13,10 @@ import { expressionNote, expressionOptions } from '../lib/expressions'
 <template>
   <div>
     <PageHero title="Expressions" label="Library">{{ expressionOptions.length }} built-in face expressions</PageHero>
-    <details class="mb-10 max-w-prose text-sm text-muted">
-      <summary class="cursor-pointer">How expressions work</summary>
-      <p class="mt-2">
+    <HintBanner title="How expressions work">
         Shared expressions for cast defaults, story actions and wardrobe layer conditions. Use one as
         <code>"default_expression": "worried"</code> in cast JSON or as <code>"when": ["worried"]</code> on a wardrobe layer.
-      </p>
-    </details>
+      </HintBanner>
     <LibrarySection id="builtin" title="Built in" :count="expressionOptions.length">
       <LibraryCard v-for="expression in expressionOptions" :key="expression.id" :name="expression.name"
         :code="expression.id" tag="built in" :note="expressionNote[expression.id]" :icon="Smile"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HintBanner from '../components/HintBanner.vue'
 import { shortName } from '../lib/aiName'
 import { Ellipsis, Plus, Sparkles } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
@@ -53,14 +54,11 @@ async function remove(a: { id: string; name: string }) {
         <RouterLink to="/actions/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New action</RouterLink>
       </template>
     </PageHero>
-    <details class="mb-10 max-w-prose text-sm text-muted">
-      <summary class="cursor-pointer">How actions work</summary>
-      <p class="mt-2">
+    <HintBanner title="How actions work">
         A story asks for one with <code>@do fred: salute</code> on the line before the narration it covers (see
         <RouterLink to="/help#do" class="underline">Help</RouterLink>). Custom actions are in-place moves made of keyframes:
         humanoids (every human) play them; other creatures stand idle through them.
-      </p>
-    </details>
+      </HintBanner>
     <div class="space-y-12"><LibrarySection id="builtin" title="Built in" :count="data.do.length">
       <LibraryCard v-for="a in data.do" :key="a" :name="title(a)" :code="`@do <cast>: ${a}`" tag="built in" readonly="engine code: read only">
         <template #preview><WardrobePreview :pose="a" :label="`Stickman: ${a}`" class="h-full w-full" /></template>

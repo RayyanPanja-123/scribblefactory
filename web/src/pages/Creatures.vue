@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HintBanner from '../components/HintBanner.vue'
 import { shortName } from '../lib/aiName'
 import { DEFAULT_TOP_COLOR } from '../lib/wardrobe'
 import { Ellipsis, Maximize2, PawPrint, Plus, Sparkles } from 'lucide-vue-next'
@@ -77,16 +78,13 @@ async function remove(o: { id: string; name: string }) {
         <RouterLink to="/creatures/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New creature</RouterLink>
       </template>
     </PageHero>
-    <details class="mb-10 max-w-prose text-sm text-muted">
-      <summary class="cursor-pointer">How bodies work</summary>
-      <p class="mt-2">
+    <HintBanner title="How bodies work">
         Every cast member has a body: <code>"body": "cat"</code> in its cast entry (or the Body choice when you create a
         series), <code>human</code> when it says none. Humanoids are stickmen with their own proportions and head colour:
         face, expressions, costume and hands. Every other creature is drawn in the top colour and accent colour, with eyes
         and a mouth only; <code>"headless": true</code> swaps its head for a stump, and bipeds have hands. Changing a
         creature clears the cast approval of everyone using it.
-      </p>
-    </details>
+      </HintBanner>
     <div class="space-y-12"><LibrarySection v-for="g in byRig" :id="g.rig" :key="g.rig" :title="g.rig[0].toUpperCase() + g.rig.slice(1)" :count="g.items.length" :note="RIG_NOTES[g.rig]"
       :empty="`No ${g.rig} bodies yet.`">
       <LibraryCard v-for="c in g.items" :key="c.id" tall :name="c.name" :code="c.id" :tag="tagOf(c.id)"

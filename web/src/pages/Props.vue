@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HintBanner from '../components/HintBanner.vue'
 import { shortName } from '../lib/aiName'
 import { Backpack, Ellipsis, Plus, SearchX, Sparkles } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
@@ -68,15 +69,12 @@ async function remove(o: { id: string; name: string }) {
         <RouterLink to="/props/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New prop</RouterLink>
       </template>
     </PageHero>
-    <details class="mb-10 max-w-prose text-sm text-muted">
-      <summary class="cursor-pointer">How props work</summary>
-      <p class="mt-2">
+    <HintBanner title="How props work">
         Custom props are shared by every series: any character can hold one once it’s assigned (left / right hand) when you
         create the series, or in its cast JSON as <code>"props": [{ "kind": "flag", "hand": "right" }]</code>. Stories use
         them too: <code>@do fred: eat apple</code>, <code>@do fred: give flag sam</code>. Changing a prop’s drawing clears
         the cast approval of everyone holding it.
-      </p>
-    </details>
+      </HintBanner>
     <EmptyState v-if="!items.length" :icon="SearchX" title="No match" :text="`No prop matches “${search}”.`" />
     <ul v-else class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       <LibraryCard v-for="o in items" :key="o.id" tall cta :name="o.name" :code="o.id" tag="prop"

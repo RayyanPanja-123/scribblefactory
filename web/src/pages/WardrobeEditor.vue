@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowLeft, ArrowUp, Plus, Trash2 } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { api } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
@@ -36,11 +37,12 @@ const toRow = (L: WardrobeLayer): Row => ({
 const STARTER: Row[] = [toRow({ shape: 'poly', anchor: 'head', pts: [[-150, -40], [-120, -120], [0, -165], [120, -120], [150, -40], [90, -95], [-90, -95]],
   fill: '$color', width: 8, r: null, ry: null, rot: 0, behind: false, when: null })]
 
-const DEFAULT_ACCENT = '#3a2a1e' // schema WardrobeItem.default_accent
+const route = useRoute()
+const DEFAULT_ACCENT ='#3a2a1e' // schema WardrobeItem.default_accent
 const form = reactive({ id: '', name: '', idEdited: false, slot: 'hair' as Slot, colorable: true, default_color: '#6b4f3a', default_accent: DEFAULT_ACCENT, rows: [] as Row[] })
 const load = (w: WardrobeItem | null) => Object.assign(form, w
   ? { id: w.id, name: w.name, idEdited: true, slot: w.slot, colorable: w.colorable, default_color: w.default_color, default_accent: w.default_accent ?? DEFAULT_ACCENT, rows: w.layers.map(toRow) }
-  : { id: '', name: '', idEdited: false, slot: 'hair', colorable: true, default_color: '#6b4f3a', default_accent: DEFAULT_ACCENT, rows: STARTER.map((r) => ({ ...r })) })
+  : { id: '', name: '', idEdited: false, slot: (SLOTS.find((s) => s === route.query.slot) ?? 'hair') as Slot, colorable: true, default_color: '#6b4f3a', default_accent: DEFAULT_ACCENT, rows: STARTER.map((r) => ({ ...r })) })
 const { isNew, missing, saving, save: saveItem, remove: removeItem } = useLibraryEditor({
   id: () => props.id, base: '/wardrobe', form, custom: () => data.value?.catalog.custom,
   toId: (s) => slugify(s).replace(/-/g, '_') }) // wardrobe ids use underscores

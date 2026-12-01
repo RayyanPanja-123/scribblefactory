@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowLeft, ArrowUp, Plus, Trash2 } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { api } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
@@ -22,6 +23,7 @@ const copy = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
 type Weather = NonNullable<CustomSet['default_weather']>
 const WEATHER = ['clear', 'rain', 'snow', 'fog', 'wind', 'storm'] as const
 const INTENSITY = ['light', 'medium', 'heavy'] as const
+const route = useRoute()
 const form = reactive({ id: '', name: '', use_for: '', idEdited: false, kind: 'indoor' as SetKind, floor: '', back: '', pieces: [] as SetPiece[], objects: [] as NonNullable<CustomSet['objects']>, lights: [] as NonNullable<CustomSet['lights']>, shafts: [] as NonNullable<CustomSet['shafts']>, cutaway: null as number | null,
   weather: 'clear' as Weather['kind'] | 'clear', intensity: 'medium' as Weather['intensity'], water: 'auto' as 'auto' | 'yes' | 'no' })
 function load(s: CustomSet) {
@@ -37,6 +39,7 @@ watch(data, (c) => {
   const s = c.custom.find((x) => x.id === props.id)
   if (s) { load(s); form.idEdited = true }
   else if (isNew.value) Object.assign(form, { id: '', name: '', use_for: '', idEdited: false, kind: 'indoor', weather: 'clear', intensity: 'medium', water: 'auto', objects: [], lights: [], shafts: [], cutaway: null }, copy(STARTER.indoor))
+  if (isNew.value && route.query.kind === 'outdoor') setKind('outdoor')
 }, { immediate: true })
 
 /** a new set: switching kind swaps in that kind's starter until you change a piece */

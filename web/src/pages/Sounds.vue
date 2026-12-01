@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HintBanner from '../components/HintBanner.vue'
 import { AudioLines, Save, Trash2, TriangleAlert, Upload } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
 import { api, sfxAudio } from '../api/client'
@@ -62,15 +63,12 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
         </label>
       </template>
     </PageHero>
-    <details class="mb-10 max-w-prose text-sm text-muted">
-      <summary class="cursor-pointer">How sounds work</summary>
-      <p class="mt-2">
+    <HintBanner title="How sounds work">
         A story plays one with <code>@sfx &lt;id&gt; [volume 0-1]</code> on its own line, right above the narration line it
         belongs to. <b>Line start</b> sounds play as the line starts; <b>ends on line</b> sounds (risers) end exactly as it
         starts; <b>after line</b> sounds play once it has been said. At most 12 per part, mixed under the voice. Files live in <code>library/sfx/</code>; an upload's id comes
         from its file name.
-      </p>
-    </details>
+      </HintBanner>
     <ul class="grid gap-6 lg:grid-cols-2">
       <li v-for="x in sounds" :key="x.id" class="raised space-y-3 p-5">
         <div class="flex flex-wrap items-center gap-2">
