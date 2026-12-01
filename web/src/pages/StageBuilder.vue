@@ -1,51 +1,92 @@
 <script setup lang="ts">
-// Stage Builder: drag a set from the drawer, drop cast on its floor, drag them about, aim the shot camera. The panel
-// shows the story.md lines this shot writes (@cam, @at, @crowd); the shot strip that saves them comes next.
-import { computed, ref } from 'vue'
+// Stage Builder: a part as a strip of shots. Each shot is one narration line with its stage: drag a set from the
+// drawer, drop cast on the floor, move them, aim the camera. Edits write straight back into the part's story.md
+// rows (lib/stageBeat.ts), so Check, the voice and the planner all read the same text.
+import { computed, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { api } from '../api/client'
 import StageCanvas from '../components/StageCanvas.vue'
 import LibraryDrawer from '../components/stage/LibraryDrawer.vue'
 import { useApi } from '../composables/useApi'
+import { act } from '../composables/feedback'
 import { allCreatures } from '../lib/creatures'
-import { ANGLES, atLine, camLine, clampToStage, crowded, type Facing, type StageActor, type View } from '../lib/stage3d'
+import { ANGLES, clampToStage, crowded, type Facing, type StageActor } from '../lib/stage3d'
+import { applyState, stateAt, type BeatState } from '../lib/stageBeat'
 import { DRAG_TYPE, drawerItems, type DrawerItem } from '../lib/stageDrawer'
+import { parseStory, writeStory, type Painting } from '../lib/storyPaint'
 
-const props = defineProps<{ slug: string }>()
+const props = defineProps<{ slug: string; part: string }>()
 const { data: sets } = useApi(() => api.sets())
 const { data: objectData } = useApi(() => api.objects())
 const { data: series } = useApi(() => api.seriesDetail(props.slug))
 const { data: creatures } = useApi(() => api.creatures())
 const { data: propCat } = useApi(() => api.props())
+const { data: detail } = useApi(() => api.part(props.slug, props.part))
 const items = computed(() => drawerItems({ sets: sets.value, cast: series.value?.series.cast, creatures: allCreatures(creatures.value), props: propCat.value?.custom, objects: objectData.value?.objects }))
 
-const setId = ref<string | null>(null)
-const preset = ref<string | null>('wide')
-const view = ref<View>(structuredClone(ANGLES.wide))
+const paint = ref<Painting>({ title: '', beats: [] })
+const idx = ref(0)
+const st = ref<BeatState>({ setId: null, cast: [], placed: [], crowd: null, cam: null })
+let base = { setId: null, cast: [], crowd: null } as ReturnType<typeof stateAt>['base']
+const dirty = ref(false)
 const scout = ref(false)
 const landscape = ref(false)
-const placed = ref<StageActor[]>([])
-const crowds = ref<{ mood: string; n: number }[]>([])
 const selected = ref<string | null>(null)
 const canvas = ref<InstanceType<typeof StageCanvas>>()
+const checked = ref<Awaited<ReturnType<typeof api.checkStory>> | null>(null)
 
-const shown = computed(() => placed.value.map((a) => (a.id === selected.value ? { ...a, color: '#2f6fb4' } : a)))
-const warn = computed(() => crowded(placed.value))
-const ids = computed(() => new Set((series.value?.series.cast ?? []).map((c) => c.id)))
+watch(() => detail.value?.story_md, (md) => {
+  if (md == null || dirty.value) return
+  paint.value = parseStory(md)
+  if (!paint.value.beats.length) paint.value.beats.push({ rows: [], text: '', twist: false })
+  idx.value = Math.min(idx.value, paint.value.beats.length - 1)
+  load()
+}, { immediate: true })
 
-function usePreset(a: string) { preset.value = a; view.value = structuredClone(ANGLES[a]); scout.value = false }
-function aimFromHere() { const v = canvas.value?.current(); if (v) { view.value = structuredClone(v); preset.value = null; scout.value = false } }
-function setFov(e: Event) { view.value = { ...view.value, fov: +(e.target as HTMLInputElement).value }; preset.value = null }
+function load() {
+  const { base: b, ...s } = stateAt(paint.value.beats, idx.value)
+  base = b
+  st.value = structuredClone(s)
+  selected.value = null
+}
+function go(i: number) { idx.value = i; load() }
+/** write the stage's state into the current beat's rows */
+function commit() { applyState(paint.value.beats[idx.value], base, st.value); dirty.value = true; checked.value = null }
+
+const beat = computed(() => paint.value.beats[idx.value])
+const view = computed(() => st.value.cam?.view ?? ANGLES.wide)
+const shown = computed<StageActor[]>(() => st.value.placed.map((a) => (a.id === selected.value ? { ...a, color: '#2f6fb4' } : a)))
+const warn = computed(() => crowded(st.value.placed))
+const unpinned = computed(() => st.value.cast.filter((c) => !st.value.placed.some((a) => a.id === c)))
+
+function usePreset(a: string | null) {
+  st.value.cam = a ? { preset: a, view: structuredClone(ANGLES[a]), rest: st.value.cam?.rest ?? [] } : null
+  scout.value = false
+  commit()
+}
+function aimFromHere() {
+  const v = canvas.value?.current()
+  if (v) { st.value.cam = { preset: null, view: structuredClone(v), rest: st.value.cam?.rest ?? [] }; scout.value = false; commit() }
+}
+function setFov(e: Event) {
+  const c = st.value.cam ?? { preset: null, view: structuredClone(ANGLES.wide), rest: [] }
+  st.value.cam = { preset: null, view: { ...c.view, fov: +(e.target as HTMLInputElement).value }, rest: c.rest }
+  commit()
+}
 
 function put(id: string, x: number, z: number) {
-  const at = clampToStage(x, z), i = placed.value.findIndex((a) => a.id === id)
-  if (i < 0) placed.value.push({ id, ...at, facing: 'camera' })
-  else placed.value[i] = { ...placed.value[i], ...at }
+  if (!st.value.cast.includes(id)) st.value.cast = [...st.value.cast, id]
+  const at = clampToStage(x, z), i = st.value.placed.findIndex((a) => a.id === id)
+  if (i < 0) st.value.placed.push({ id, ...at, facing: 'camera' })
+  else st.value.placed[i] = { ...st.value.placed[i], ...at }
   selected.value = id
 }
 function pick(it: DrawerItem) {
-  if (it.kind === 'set') setId.value = it.id
-  else if (it.kind === 'cast' && !placed.value.some((a) => a.id === it.id)) put(it.id, 0, 0)
-  else if (it.kind === 'crowd') crowds.value.push({ mood: it.id, n: 8 })
+  if (it.kind === 'set') st.value.setId = it.id
+  else if (it.kind === 'cast' && !st.value.placed.some((a) => a.id === it.id)) put(it.id, 0, 0)
+  else if (it.kind === 'crowd') st.value.crowd = { mood: it.id, n: st.value.crowd?.n ?? 8 }
+  else return
+  commit()
 }
 let moving: string | null = null
 function floor(kind: string, pt: { x: number; z: number } | null, ev: PointerEvent | DragEvent) {
@@ -53,62 +94,99 @@ function floor(kind: string, pt: { x: number; z: number } | null, ev: PointerEve
     const raw = (ev as DragEvent).dataTransfer?.getData(DRAG_TYPE)
     if (!raw) return
     const it: DrawerItem = JSON.parse(raw)
-    if (it.kind === 'cast' && pt) put(it.id, pt.x, pt.z)
-    else pick(it)
+    if (it.kind === 'cast' && pt) { put(it.id, pt.x, pt.z); commit() } else pick(it)
   } else if (scout.value || !pt) return
   else if (kind === 'down') { // grab the nearest placed actor within reach
-    const near = placed.value.filter((a) => Math.hypot(a.x - pt.x, a.z - pt.z) < 0.45).sort((a, b) => Math.hypot(a.x - pt.x, a.z - pt.z) - Math.hypot(b.x - pt.x, b.z - pt.z))[0]
+    const d = (a: StageActor) => Math.hypot(a.x - pt.x, a.z - pt.z)
+    const near = st.value.placed.filter((a) => d(a) < 0.45).sort((a, b) => d(a) - d(b))[0]
     moving = near?.id ?? null
     selected.value = moving
   } else if (kind === 'move' && moving && (ev as PointerEvent).buttons) put(moving, pt.x, pt.z)
-  else if (kind === 'up') moving = null
+  else if (kind === 'up' && moving) { moving = null; commit() }
 }
-function face(f: Facing) { const a = placed.value.find((x) => x.id === selected.value); if (a) a.facing = f }
-function remove() { placed.value = placed.value.filter((a) => a.id !== selected.value); selected.value = null }
+function face(f: Facing) { const a = st.value.placed.find((x) => x.id === selected.value); if (a) { a.facing = f; commit() } }
+function unpin() { st.value.placed = st.value.placed.filter((a) => a.id !== selected.value); selected.value = null; commit() }
+function setCrowdN(e: Event) { if (st.value.crowd) { st.value.crowd.n = Math.min(12, Math.max(1, +(e.target as HTMLInputElement).value || 1)); commit() } }
 
-const story = computed(() => [
-  camLine(preset.value ?? view.value),
-  ...placed.value.filter((a) => ids.value.has(a.id)).map(atLine),
-  ...crowds.value.map((c) => `@crowd ${c.mood} ${c.n}`),
-].join('\n'))
-const copy = () => navigator.clipboard?.writeText(story.value)
+function addBeat() { // a new shot after this one, keeping the same people where they stand
+  const next = { rows: st.value.placed.map((a) => ({ name: 'at', arg: `${a.id}: ${a.x} ${a.z} ${a.facing ?? 'camera'}` })), text: '', twist: false }
+  paint.value.beats.splice(idx.value + 1, 0, next)
+  dirty.value = true
+  go(idx.value + 1)
+}
+function removeBeat() {
+  if (paint.value.beats.length < 2) return
+  paint.value.beats.splice(idx.value, 1)
+  dirty.value = true
+  go(Math.min(idx.value, paint.value.beats.length - 1))
+}
+async function save() {
+  const md = writeStory(paint.value)
+  if (!(await act(() => api.saveStory(props.slug, props.part, md), 'story.md saved'))) return
+  dirty.value = false
+  checked.value = await api.checkStory(props.slug, props.part)
+}
 </script>
 
 <template>
-  <div class="mx-auto grid h-[calc(100vh-2rem)] max-w-6xl gap-4 p-4 md:grid-cols-[16rem_1fr_18rem]">
-    <LibraryDrawer :items="items" :custom="sets?.custom ?? []" :objects="objectData?.objects ?? []" @pick="pick" />
-    <StageCanvas ref="canvas" :set-id="setId" :custom="sets?.custom ?? []" :objects="objectData?.objects ?? []" :actors="shown"
-      :view="view" :scout="scout" :landscape="landscape" class="max-h-[85vh] justify-self-center" @floor="floor" />
-    <div class="flex min-h-0 flex-col gap-3 overflow-y-auto text-sm">
-      <section class="flex flex-col gap-2">
-        <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">Camera</h2>
-        <div class="flex flex-wrap gap-1">
-          <button v-for="(_, a) in ANGLES" :key="a" class="btn text-xs" :class="preset === a ? 'btn-primary' : ''" @click="usePreset(a)">{{ a.replace('_', ' ') }}</button>
-        </div>
-        <label>Field of view {{ Math.round(view.fov) }}°<input type="range" min="20" max="90" :value="view.fov" class="w-full" @input="setFov" /></label>
-        <label class="flex items-center gap-2"><input v-model="scout" type="checkbox" /> Scout view (drag turns, wheel zooms)</label>
-        <button class="btn" :disabled="!scout" @click="aimFromHere">Aim shot camera from here</button>
-        <label class="flex items-center gap-2"><input v-model="landscape" type="checkbox" /> 16:9 frame</label>
-      </section>
-      <section class="flex flex-col gap-2">
-        <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">On stage</h2>
-        <p v-if="!placed.length && !crowds.length" class="opacity-70">Drag cast from the drawer onto the floor.</p>
-        <div v-if="selected" class="flex flex-wrap items-center gap-1">
-          <b class="mr-1">{{ selected }}</b>
-          <button v-for="f in (['left', 'camera', 'right'] as const)" :key="f" class="btn text-xs" @click="face(f)">{{ f }}</button>
-          <button class="btn text-xs" @click="remove">Remove</button>
-        </div>
-        <div v-for="(c, i) in crowds" :key="i" class="flex items-center gap-2">
-          {{ c.mood }} crowd <input v-model.number="c.n" type="number" min="1" max="12" class="input w-16" />
-          <button class="btn text-xs" @click="crowds.splice(i, 1)">Remove</button>
-        </div>
-        <p v-if="warn.length" class="text-red-ink" role="alert">{{ warn.join(', ') }} stand too close (keep 0.8 apart).</p>
-      </section>
-      <section class="flex flex-col gap-2">
-        <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">Writes</h2>
-        <pre class="well overflow-x-auto rounded-md p-2 text-xs">{{ story }}</pre>
-        <button class="btn" @click="copy">Copy</button>
-      </section>
+  <div class="mx-auto flex h-[calc(100vh-2rem)] max-w-7xl flex-col gap-3 p-4">
+    <header class="flex items-center gap-3 text-sm">
+      <RouterLink :to="`/series/${slug}/${part}`" class="underline">← {{ paint.title || part }}</RouterLink>
+      <span class="opacity-70">Stage builder</span>
+      <span class="ml-auto flex items-center gap-2">
+        <span v-if="dirty" class="opacity-70">Unsaved</span>
+        <button class="btn btn-primary" :disabled="!dirty" @click="save">Save story</button>
+      </span>
+    </header>
+    <div class="grid min-h-0 flex-1 gap-4 md:grid-cols-[15rem_1fr_17rem]">
+      <LibraryDrawer :items="items" :custom="sets?.custom ?? []" :objects="objectData?.objects ?? []" @pick="pick" />
+      <div class="flex min-h-0 flex-col gap-2">
+        <StageCanvas ref="canvas" :set-id="st.setId" :custom="sets?.custom ?? []" :objects="objectData?.objects ?? []" :actors="shown"
+          :view="view" :scout="scout" :landscape="landscape" class="min-h-0 flex-1 justify-self-center" @floor="floor" />
+        <textarea v-if="beat" v-model="beat.text" rows="2" class="input w-full text-sm" placeholder="What is said in this shot…" aria-label="Narration" @input="dirty = true; checked = null" />
+      </div>
+      <div class="flex min-h-0 flex-col gap-3 overflow-y-auto text-sm">
+        <section class="flex flex-col gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">Camera</h2>
+          <div class="flex flex-wrap gap-1">
+            <button class="btn text-xs" :class="!st.cam ? 'btn-primary' : ''" @click="usePreset(null)">planner picks</button>
+            <button v-for="(_, a) in ANGLES" :key="a" class="btn text-xs" :class="st.cam?.preset === a ? 'btn-primary' : ''" @click="usePreset(a)">{{ a.replace('_', ' ') }}</button>
+          </div>
+          <label>Field of view {{ Math.round(view.fov) }}°<input type="range" min="20" max="90" :value="view.fov" class="w-full" @change="setFov" /></label>
+          <label class="flex items-center gap-2"><input v-model="scout" type="checkbox" /> Scout view (drag turns, wheel zooms)</label>
+          <button class="btn" :disabled="!scout" @click="aimFromHere">Aim shot camera from here</button>
+          <label class="flex items-center gap-2"><input v-model="landscape" type="checkbox" /> 16:9 frame</label>
+        </section>
+        <section class="flex flex-col gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">On stage</h2>
+          <p v-if="!st.setId" class="opacity-70">Drag a set from the drawer onto the stage.</p>
+          <p v-else-if="!st.placed.length" class="opacity-70">Drag cast onto the floor to choose where they stand.</p>
+          <div v-if="selected" class="flex flex-wrap items-center gap-1">
+            <b class="mr-1">{{ selected }}</b>
+            <button v-for="f in (['left', 'camera', 'right'] as const)" :key="f" class="btn text-xs" @click="face(f)">{{ f }}</button>
+            <button class="btn text-xs" @click="unpin">Let planner place</button>
+          </div>
+          <p v-if="unpinned.length" class="opacity-70">Planner places: {{ unpinned.join(', ') }}</p>
+          <div v-if="st.crowd" class="flex items-center gap-2">
+            {{ st.crowd.mood }} crowd <input :value="st.crowd.n" type="number" min="1" max="12" class="input w-16" @change="setCrowdN" />
+            <button class="btn text-xs" @click="st.crowd = null; commit()">Remove</button>
+          </div>
+          <p v-if="warn.length" class="text-red-ink" role="alert">{{ warn.join(', ') }} stand too close (keep 0.8 apart).</p>
+        </section>
+        <section v-if="checked" class="flex flex-col gap-1" aria-live="polite">
+          <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">Check</h2>
+          <p>{{ checked.ok ? 'Story check passed.' : `${checked.problems.length} problem(s):` }}</p>
+          <p v-for="p in checked.problems" :key="p.line + p.message" class="text-red-ink">{{ p.line ? `line ${p.line}: ` : '' }}{{ p.message }}</p>
+          <p v-for="p in checked.warnings.slice(0, 4)" :key="'w' + p.line + p.message" class="opacity-70">{{ p.line ? `line ${p.line}: ` : '' }}{{ p.message }}</p>
+        </section>
+      </div>
     </div>
+    <nav class="flex items-stretch gap-2 overflow-x-auto pb-1" aria-label="Shots">
+      <button v-for="(b, i) in paint.beats" :key="i" class="raised w-36 shrink-0 p-2 text-left text-xs" :class="i === idx ? 'ring-2 ring-current' : ''" @click="go(i)">
+        <b>{{ i + 1 }}</b> <span class="line-clamp-2">{{ b.text || '(no line)' }}</span>
+      </button>
+      <button class="btn shrink-0" @click="addBeat">+ Shot</button>
+      <button class="btn shrink-0" :disabled="paint.beats.length < 2" @click="removeBeat">Delete shot</button>
+    </nav>
   </div>
 </template>

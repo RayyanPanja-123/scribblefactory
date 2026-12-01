@@ -435,6 +435,7 @@ watch(() => props.part, () => { chosen.value = null })
           <h2 class="font-display text-xl font-semibold">Story</h2>
           <span v-if="storyDirty" class="size-2.5 rounded-full bg-amber" title="Unsaved changes" aria-label="Unsaved changes" />
           <div class="ml-auto flex gap-2">
+            <RouterLink :to="`/series/${slug}/${part}/stage`" class="btn btn-secondary" :class="storyDirty ? 'pointer-events-none opacity-50' : ''" :title="storyDirty ? 'Save the story first' : undefined"><ExternalLink :size="16" aria-hidden="true" /> Stage builder</RouterLink>
             <button type="button" class="btn btn-secondary" :disabled="!series" @click="stageOpen = true"><Sparkles :size="16" aria-hidden="true" /> Stage with AI</button>
             <button type="button" class="btn btn-secondary" :disabled="!series" @click="openDirectorScript"><ExternalLink :size="16" aria-hidden="true" /> Typewriter</button>
           </div>

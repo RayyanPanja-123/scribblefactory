@@ -142,6 +142,12 @@ export const KINDS: Record<string, Kind> = {
       { key: 'shake', label: 'Shake', type: 'select', options: ['', 'shake'], names: { '': 'No' } },
       { key: 'dutch', label: 'Tilt (dutch, -25..25)', type: 'number' }],
     parse: camParts, build: (r) => join(r.angle, r.move, r.fast, r.shake, r.dutch ? `dutch ${r.dutch}` : '') },
+  // @at <cast>: <x> <z> [left|right|camera]: written by the Stage Builder (who stands where the planner would not put them)
+  at: { label: 'Stand at', common: false, rank: 6, start: (c) => `${first(c)}: 0 0`,
+    fields: (c) => [who(c), { key: 'x', label: 'Across (-2..2)', type: 'number' }, { key: 'z', label: 'Depth (-0.9 back..0.6)', type: 'number' },
+      { key: 'facing', label: 'Faces', type: 'select', options: ['', 'left', 'right', 'camera'] }],
+    parse: (a) => { const p = pair(a, 'rest'), [x = '', z = '', f = '', ...more] = words(p?.rest ?? ''); return p && x && z && !more.length ? { who: p.who, x, z, facing: f } : null },
+    build: (r) => `${r.who}: ${join(r.x, r.z, r.facing)}` },
   fx: { label: 'Effect', common: true, rank: 7, start: () => 'pop',
     fields: (c, r) => [{ key: 'fx', label: 'Effect', type: 'select', options: FX },
       ...(r.fx === 'lightning' ? [{ key: 'at', label: 'Beside', type: 'select' as const, options: ['', ...ids(c), ...c.props] }] : [])],
