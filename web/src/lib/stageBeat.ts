@@ -67,7 +67,7 @@ export function stateAt(beats: Beat[], i: number): BeatState & { base: Base } {
   return { setId, cast, placed: placed.filter((a) => cast.includes(a.id)), crowd, cam, items, holds, base }
 }
 
-const put = (rows: Row[], name: string, arg: string) => {
+export const put = (rows: Row[], name: string, arg: string) => {
   const at = rows.findIndex((r) => (KINDS[r.name]?.rank ?? 4) > KINDS[name].rank)
   rows.splice(at < 0 ? rows.length : at, 0, { name, arg })
 }

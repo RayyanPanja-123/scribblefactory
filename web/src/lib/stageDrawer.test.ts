@@ -13,7 +13,7 @@ describe('stageDrawer', () => {
   })
   it('pages without a query, searches the whole library with one', () => {
     expect(visible(items, 'prop', '')).toMatchObject({ total: 40, shown: expect.any(Array) })
-    expect(visible(items, 'prop', '').shown).toHaveLength(24)
+    expect(visible(items, 'prop', '').shown).toHaveLength(12)
     expect(visible(items, 'prop', 'p3').shown.map((i) => i.id)).toEqual(['p3', 'p30', 'p31', 'p32', 'p33', 'p34', 'p35', 'p36', 'p37', 'p38', 'p39'])
     expect(visible(items, 'set', 'VAULT').shown.map((i) => i.id)).toEqual(['vault'])
   })

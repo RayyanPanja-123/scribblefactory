@@ -1,13 +1,13 @@
 // The Stage Builder drawer's data: every library item as one flat, searchable, draggable list (components/stage/LibraryDrawer.vue).
-export type DragKind = 'set' | 'cast' | 'creature' | 'crowd' | 'prop' | 'item'
+export type DragKind = 'set' | 'cast' | 'creature' | 'crowd' | 'prop' | 'item' | 'sfx'
 export interface DrawerItem { kind: DragKind; id: string; name: string; hint?: string }
 export const GROUPS: { kind: DragKind; title: string }[] = [
   { kind: 'set', title: 'Sets' }, { kind: 'cast', title: 'Cast' }, { kind: 'crowd', title: 'Crowds' },
-  { kind: 'creature', title: 'Creatures' }, { kind: 'prop', title: 'Props' }, { kind: 'item', title: 'World items' },
+  { kind: 'creature', title: 'Creatures' }, { kind: 'prop', title: 'Props' }, { kind: 'item', title: 'World items' }, { kind: 'sfx', title: 'Sounds' },
 ]
 export const CROWD_MOODS = ['cheer', 'angry', 'gasp', 'salute', 'neutral', 'fight'] // @crowd <mood>
 export const DRAG_TYPE = 'application/x-stage-item'
-export const PAGE = 24 // items shown per group until "show more" (search shows matches from the whole library)
+export const PAGE = 12 // items shown when a group opens, until "show more" (search matches the whole library)
 
 interface Named { id: string; name?: string }
 export interface DrawerSources {
@@ -16,6 +16,7 @@ export interface DrawerSources {
   creatures?: Named[] | null
   props?: Named[] | null
   objects?: Named[] | null
+  sounds?: Named[] | null
 }
 
 const title = (id: string) => id[0].toUpperCase() + id.slice(1).replace(/[_-]/g, ' ')
@@ -31,6 +32,7 @@ export function drawerItems(s: DrawerSources): DrawerItem[] {
     ...mk('creature', s.creatures),
     ...mk('prop', s.props),
     ...mk('item', s.objects),
+    ...mk('sfx', s.sounds),
   ]
 }
 

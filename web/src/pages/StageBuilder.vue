@@ -11,7 +11,7 @@ import { useApi } from '../composables/useApi'
 import { act, toast } from '../composables/feedback'
 import { allCreatures } from '../lib/creatures'
 import { ANGLES, ITEM_X, ITEM_Z, clamp, clampToStage, crowded, type Facing, type StageActor } from '../lib/stage3d'
-import { applyState, stateAt, type BeatState } from '../lib/stageBeat'
+import { applyState, put as putRow, stateAt, type BeatState } from '../lib/stageBeat'
 import { DRAG_TYPE, drawerItems, type DrawerItem } from '../lib/stageDrawer'
 import { parseStory, writeStory, type Painting } from '../lib/storyPaint'
 
@@ -22,7 +22,8 @@ const { data: series } = useApi(() => api.seriesDetail(props.slug))
 const { data: creatures } = useApi(() => api.creatures())
 const { data: propCat } = useApi(() => api.props())
 const { data: detail } = useApi(() => api.part(props.slug, props.part))
-const items = computed(() => drawerItems({ sets: sets.value, cast: series.value?.series.cast, creatures: allCreatures(creatures.value), props: propCat.value?.custom, objects: objectData.value?.objects }))
+const { data: sfxCat } = useApi(() => api.sfx())
+const items = computed(() => drawerItems({ sets: sets.value, cast: series.value?.series.cast, creatures: allCreatures(creatures.value), props: propCat.value?.custom, objects: objectData.value?.objects, sounds: sfxCat.value?.sfx }))
 
 const paint = ref<Painting>({ title: '', beats: [] })
 const idx = ref(0)
@@ -108,8 +109,15 @@ function placeCreature(body: string, pt: { x: number; z: number } | null) {
   put(c.id, pt?.x ?? 0, pt?.z ?? 0)
   return true
 }
+/** a sound effect on this shot's line: @sfx <id> (never two on one line; the story check wants them spread out) */
+function addSound(id: string) {
+  const rows = paint.value.beats[idx.value].rows
+  if (!rows.some((r) => r.name === 'sfx' && r.arg === id)) putRow(rows, 'sfx', id)
+}
+const sounds = computed(() => beat.value?.rows.filter((r) => r.name === 'sfx') ?? [])
 function pick(it: DrawerItem, pt: { x: number; z: number } | null = null) {
-  if (it.kind === 'set') st.value.setId = it.id
+  if (it.kind === 'sfx') addSound(it.id)
+  else if (it.kind === 'set') st.value.setId = it.id
   else if (it.kind === 'item') putItem(it.id, pt?.x ?? 0)
   else if (it.kind === 'prop') { if (!holdProp(it.id, pt)) return }
   else if (it.kind === 'creature') { if (!placeCreature(it.id, pt)) return }
@@ -164,24 +172,35 @@ async function save() {
 </script>
 
 <template>
-  <div class="mx-auto flex h-[calc(100vh-2rem)] max-w-7xl flex-col gap-3 p-4">
-    <header class="flex items-center gap-3 text-sm">
-      <RouterLink :to="`/series/${slug}/${part}`" class="underline">← {{ paint.title || part }}</RouterLink>
-      <span class="opacity-70">Stage builder</span>
-      <span class="ml-auto flex items-center gap-2">
-        <span v-if="dirty" class="opacity-70">Unsaved</span>
-        <button class="btn btn-primary" :disabled="!dirty" @click="save">Save story</button>
-      </span>
-    </header>
-    <div class="grid min-h-0 flex-1 gap-4 md:grid-cols-[15rem_1fr_17rem]">
-      <LibraryDrawer :items="items" :custom="sets?.custom ?? []" :objects="objectData?.objects ?? []" @pick="pick" />
-      <div class="flex min-h-0 flex-col gap-2">
+  <!-- full screen: the library is a sidebar on the left edge, the shot's controls on the right edge -->
+  <div class="fixed inset-0 z-10 flex">
+    <div class="glass flex w-72 shrink-0 flex-col p-3 pt-20 sm:w-80">
+      <LibraryDrawer class="min-h-0 flex-1" :items="items" :custom="sets?.custom ?? []" :objects="objectData?.objects ?? []" @pick="pick" />
+    </div>
+    <div class="flex min-w-0 flex-1 flex-col gap-2 px-4 pt-5 pb-3">
+      <header class="flex items-center gap-3 text-sm">
+        <RouterLink :to="`/series/${slug}/${part}`" class="underline">← {{ paint.title || part }}</RouterLink>
+        <span class="opacity-70">Stage builder</span>
+      </header>
+      <div class="flex min-h-0 flex-1 justify-center">
         <StageCanvas ref="canvas" :set-id="st.setId" :custom="sets?.custom ?? []" :objects="objectData?.objects ?? []" :actors="shown"
-          :view="view" :scout="scout" :landscape="landscape" class="min-h-0 flex-1 justify-self-center" @floor="floor" />
-        <textarea v-if="beat" v-model="beat.text" rows="2" class="input w-full text-sm" placeholder="What is said in this shot…" aria-label="Narration" @input="dirty = true; checked = null" />
+          :view="view" :scout="scout" :landscape="landscape" class="h-full max-w-full" @floor="floor" />
       </div>
-      <div class="flex min-h-0 flex-col gap-3 overflow-y-auto text-sm">
-        <section class="flex flex-col gap-2">
+      <textarea v-if="beat" v-model="beat.text" rows="2" class="input w-full text-sm" placeholder="What is said in this shot…" aria-label="Narration" @input="dirty = true; checked = null" />
+      <nav class="flex items-stretch gap-2 overflow-x-auto pb-1" aria-label="Shots">
+        <button v-for="(b, i) in paint.beats" :key="i" class="raised w-36 shrink-0 p-2 text-left text-xs" :class="i === idx ? 'ring-2 ring-current' : ''" @click="go(i)">
+          <b>{{ i + 1 }}</b> <span class="line-clamp-2">{{ b.text || '(no line)' }}</span>
+        </button>
+        <button class="btn shrink-0" @click="addBeat">+ Shot</button>
+        <button class="btn shrink-0" :disabled="paint.beats.length < 2" @click="removeBeat">Delete shot</button>
+      </nav>
+    </div>
+    <div class="glass flex w-72 shrink-0 flex-col gap-3 overflow-y-auto p-4 pt-20 text-sm sm:w-80">
+      <div class="flex items-center gap-2">
+        <button class="btn btn-primary flex-1" :disabled="!dirty" @click="save">Save story</button>
+        <span v-if="dirty" class="opacity-70">Unsaved</span>
+      </div>
+      <section class="flex flex-col gap-2">
           <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">Camera</h2>
           <div class="flex flex-wrap gap-1">
             <button class="btn text-xs" :class="!st.cam ? 'btn-primary' : ''" @click="usePreset(null)">planner picks</button>
@@ -213,20 +232,17 @@ async function save() {
           </div>
           <p v-if="warn.length" class="text-red-ink" role="alert">{{ warn.join(', ') }} stand too close (keep 0.8 apart).</p>
         </section>
+        <section v-if="sounds.length" class="flex flex-col gap-1">
+          <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">Sounds on this line</h2>
+          <p v-for="r in sounds" :key="r.arg" class="flex items-center gap-2">{{ r.arg }}
+            <button class="btn text-xs" @click="beat.rows = beat.rows.filter((x) => x !== r); dirty = true; checked = null">Remove</button></p>
+        </section>
         <section v-if="checked" class="flex flex-col gap-1" aria-live="polite">
           <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">Check</h2>
           <p>{{ checked.ok ? 'Story check passed.' : `${checked.problems.length} problem(s):` }}</p>
           <p v-for="p in checked.problems" :key="p.line + p.message" class="text-red-ink">{{ p.line ? `line ${p.line}: ` : '' }}{{ p.message }}</p>
           <p v-for="p in checked.warnings.slice(0, 4)" :key="'w' + p.line + p.message" class="opacity-70">{{ p.line ? `line ${p.line}: ` : '' }}{{ p.message }}</p>
         </section>
-      </div>
     </div>
-    <nav class="flex items-stretch gap-2 overflow-x-auto pb-1" aria-label="Shots">
-      <button v-for="(b, i) in paint.beats" :key="i" class="raised w-36 shrink-0 p-2 text-left text-xs" :class="i === idx ? 'ring-2 ring-current' : ''" @click="go(i)">
-        <b>{{ i + 1 }}</b> <span class="line-clamp-2">{{ b.text || '(no line)' }}</span>
-      </button>
-      <button class="btn shrink-0" @click="addBeat">+ Shot</button>
-      <button class="btn shrink-0" :disabled="paint.beats.length < 2" @click="removeBeat">Delete shot</button>
-    </nav>
   </div>
 </template>
