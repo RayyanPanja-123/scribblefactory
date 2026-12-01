@@ -12,8 +12,9 @@ import { orbit, orbitOf, type StageActor, type View } from '../lib/stage3d'
 const p = withDefaults(defineProps<{
   setId: string | null; custom?: CustomSet[]; objects?: WorldObject[]; actors?: StageActor[]
   view: View; scout?: boolean; landscape?: boolean
+  play?: { t: number; T: number; moves: { id: string; from: { x: number; z: number }; to: { x: number; z: number } }[]; cam: { move: string; fast: boolean } } | null
   cast?: object[]; slug?: string; library?: { props?: object[]; creatures?: object[]; wardrobe?: object[] } // real figures: the series cast and the custom items they wear / hold
-}>(), { custom: () => [], objects: () => [], actors: () => [], scout: false, landscape: false, cast: () => [], slug: 'series', library: () => ({}) })
+}>(), { custom: () => [], objects: () => [], actors: () => [], scout: false, landscape: false, cast: () => [], slug: 'series', library: () => ({}), play: null })
 const emit = defineEmits<{ floor: [kind: 'down' | 'move' | 'up' | 'drop' | 'menu', pt: { x: number; z: number } | null, ev: PointerEvent | DragEvent | MouseEvent] }>()
 
 const cv = ref<HTMLCanvasElement>()
@@ -30,7 +31,7 @@ function sets() {
 }
 function draw() {
   if (!stage) return
-  try { stage.draw(shown.value) } catch (e) { error.value = (e as Error).message }
+  try { stage.draw(shown.value, p.play) } catch (e) { error.value = (e as Error).message }
 }
 
 function figures() {
@@ -42,6 +43,7 @@ onMounted(() => { stage = createStage(cv.value!); stage.setLibrary(p.library); s
 onBeforeUnmount(() => stage?.dispose())
 watch(() => [p.setId, p.custom, p.objects], sets, { deep: true })
 watch(() => [p.cast, p.library, p.slug], figures, { deep: true })
+watch(() => p.play, (v) => { if (!v) stage?.setActors(p.actors); draw() }, { deep: true }) // playing stopped: everyone back where they stand
 watch(() => p.actors, () => { stage?.setActors(p.actors); draw() }, { deep: true })
 watch(() => [p.view, p.scout, o.value, p.landscape], draw, { deep: true })
 watch(() => p.scout, (on) => { if (on) o.value = orbitOf(p.view) })

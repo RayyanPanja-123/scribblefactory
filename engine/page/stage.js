@@ -3,10 +3,13 @@
 // by items.js, placed on its floor and seen through any camera. Not used by renders. One shared WebGL renderer
 // (browsers cap live contexts), copied into the caller's 2D canvas.
 import * as THREE from "three";
+import { gaitPhase } from "./actions.js";
+import { dolly } from "./borrowed.js";
 import { CRW, creature, drawCreature, measure as creatureSize } from "./creatures.js";
 import { find, setLibrary } from "./library.js";
 import { itemCard, updateCard } from "./items.js";
 import { CH, CW, FEET_Y, drawStickman, figurePx } from "./stickman.js";
+import { STYLE } from "./style.js";
 import { buildSet, setInk, setKind } from "./world.js";
 
 let gl = null;
@@ -49,12 +52,17 @@ function figureCard(a, c0, slug) {
       creature: humanoid ? null : d, boil: 0, lid: 0, breath: 0, mouth: 0, t: 0.3, phase: 0, action: "idle",
       facing: a.facing === "away" ? "camera" : a.facing ?? "camera", back: a.facing === "away", expression: c.default_expression ?? "neutral" };
     const cv = Object.assign(document.createElement("canvas"), { width: humanoid ? CW : CRW, height: CH });
-    if (humanoid) drawStickman(cv, o); else drawCreature(cv, d, { ...o, room: 0 });
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const redraw = (extra = {}) => { // idle by default; play() redraws walking poses
+      const oo = { ...o, ...extra };
+      if (humanoid) drawStickman(cv, oo); else drawCreature(cv, d, { ...oo, room: 0 });
+      tex.needsUpdate = true;
+    };
+    redraw();
     const mesh = new THREE.Mesh(humanoid ? CARD_GEO : CREATURE_GEO,
       new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.05, depthWrite: false }));
     mesh.renderOrder = a.z > 0.6 ? 1.01 : 1; // main.js FRONT_Z / FRONT_ORDER: forward of the items, over all their layers
-    return { mesh, top: (CARD_H * (humanoid ? figurePx(d.build) : creatureSize(d).top)) / CH };
+    return { mesh, redraw, top: (CARD_H * (humanoid ? figurePx(d.build) : creatureSize(d).top)) / CH };
   } catch (e) {
     console.warn(`stage: ${a.id} drawn as a stand-in: ${e.message}`);
     return null;
@@ -80,6 +88,7 @@ function standIn(a, cast, slug) {
       updateCard(c, { t: 0, boil: 0, state: a.state ?? null, facing: "right" });
       c.meshes.forEach((m) => { m.userData.keep = true; });
       g.add(c.root);
+      g.userData.card = c; g.userData.state = a.state ?? null;
       top = (def.size || 1) + 0.15;
     } catch {
       const card = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.05), new THREE.MeshBasicMaterial({ color: new THREE.Color("#6a8f3a") }));
@@ -93,6 +102,7 @@ function standIn(a, cast, slug) {
   const real = cast?.get(a.id) && figureCard(a, cast.get(a.id), slug);
   if (real) {
     g.add(real.mesh);
+    g.userData.fig = real.redraw;
     const tag = label(a.id, a.color || "#b4562b"); tag.position.y = real.top + 0.15;
     g.add(tag);
     if (a.color) g.add(ring(a.color));
@@ -119,6 +129,29 @@ function dispose(o) {
   });
 }
 
+const rad = (d) => (d * Math.PI) / 180;
+/** the shot camera `view` part way (u 0..1) through move cam = { move, fast } (main.js shotCamera's moves, at the planner's
+ *  usual speed: 0.25, or 0.8 for fast) */
+function moved(view, cam, u) {
+  if (!cam?.move || cam.move === "hold") return view;
+  const M = STYLE.camera.move, k = (cam.fast ? 0.8 : 0.25) * (u * u * (3 - 2 * u));
+  let pos = [...view.pos], look = [...view.target];
+  switch (cam.move) {
+    case "push_in": ({ pos, look } = dolly(pos, look, 1 - M.push * k)); break;
+    case "pull_out": ({ pos, look } = dolly(pos, look, 1 + M.pull * k)); break;
+    case "truck_left": pos[0] -= M.truck * k; look[0] -= M.truck * k; break;
+    case "truck_right": pos[0] += M.truck * k; look[0] += M.truck * k; break;
+    case "crane_up": pos[1] += M.crane * k; look[1] += 0.31 * M.crane * k; break;
+    case "crane_down": pos[1] = Math.max(0.2, pos[1] - M.crane * k); look[1] -= 0.25 * M.crane * k; break;
+    case "orbit_left": case "orbit_right": {
+      const a = rad(Math.min(M.orbitMax, M.orbit * k)) * (cam.move === "orbit_left" ? 1 : -1), dx = pos[0] - look[0], dz = pos[2] - look[2];
+      pos[0] = look[0] + dx * Math.cos(a) - dz * Math.sin(a); pos[2] = look[2] + dx * Math.sin(a) + dz * Math.cos(a);
+      break;
+    }
+  }
+  return { pos, target: look, fov: view.fov };
+}
+
 /** floor plane (y = 0) point under normalized device coords (-1..1, y up) for `cam`, or null above the horizon */
 export function floorAt(cam, nx, ny) {
   const ray = new THREE.Raycaster(); ray.setFromCamera({ x: nx, y: ny }, cam);
@@ -131,12 +164,13 @@ export function floorAt(cam, nx, ny) {
 /** a stage drawing into the 2D canvas `out`. draw(view) renders the current set and actors through
  *  view = { pos, target, fov }; throws the builder's error (stage clearance) from setSet */
 export function createStage(out) {
-  let scene = null, set = null, set_id = null, actors = [], group = null, cast = null, slug = "series";
+  let scene = null, set = null, set_id = null, actors = [], group = null, cast = null, slug = "series", byId = new Map(), last = new Map();
   const camera = new THREE.PerspectiveCamera(50, out.width / out.height, 0.05, 100);
   const people = () => { // the actors alone: the set stays built
     if (group) { scene?.remove(group); dispose(group); group = null; }
     if (!scene) return;
-    group = new THREE.Group().add(...actors.map((a) => standIn(a, cast, slug)));
+    byId = new Map(actors.map((a) => [a.id, standIn(a, cast, slug)]));
+    group = new THREE.Group().add(...byId.values());
     scene.add(group);
   };
   const rebuild = () => {
@@ -168,7 +202,31 @@ export function createStage(out) {
     },
     /** [{ id, x, z, facing: left|right|camera, color?, item?, object? }] */
     setActors(list) { actors = list; people(); },
-    draw(view) {
+    /** view = { pos, target, fov }. play: null (still), or { t, T, moves: [{ id, from, to }], cam: { move, fast } }: the shot t seconds
+     *  in (of T): movers walk or run from -> to in a walking pose, the camera moves, item cards animate. Stop playing by
+     *  calling setActors again (it rebuilds everyone where they stand). */
+    draw(view, play = null) {
+      if (play) {
+        const u = Math.min(1, play.t / play.T);
+        for (const m of play.moves) {
+          const e = byId.get(m.id);
+          if (!e) continue;
+          const dx = m.to.x - m.from.x, dist = Math.hypot(dx, m.to.z - m.from.z), speed = dist / play.T;
+          e.position.set(m.from.x + dx * u, 0, m.from.z + (m.to.z - m.from.z) * u);
+          if (!e.userData.fig) continue;
+          const step = Math.floor(play.t * 12), facing = Math.abs(dx) > 1e-6 ? (dx > 0 ? "right" : "left") : "camera";
+          const key = u >= 1 ? "end" : step;
+          if (last.get(m.id) === key) continue;
+          last.set(m.id, key);
+          const action = speed >= 1.8 ? "run" : "walk";
+          e.userData.fig(u >= 1 ? { action: "idle", facing: "camera" } : { action, facing, phase: gaitPhase(action, dist * u, play.t), boil: step, t: play.t });
+        }
+        for (const g of byId.values()) {
+          const c = g.userData.card;
+          if (c) { c.root.position.x = 0; updateCard(c, { t: play.t, boil: Math.floor(play.t * 12), state: g.userData.state, facing: "right" }); }
+        }
+        view = moved(view, play.cam, u);
+      } else last.clear();
       const { width: w, height: h } = out;
       gl ??= new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
       gl.setSize(w, h, false);

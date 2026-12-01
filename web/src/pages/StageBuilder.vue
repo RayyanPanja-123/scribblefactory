@@ -63,7 +63,7 @@ function load() {
   st.value = structuredClone(s)
   selected.value = null
 }
-function go(i: number) { idx.value = i; load() }
+function go(i: number) { stopPlay(); idx.value = i; load() }
 /** write the stage's state into the current beat's rows */
 function commit() { applyState(paint.value.beats[idx.value], base, st.value); checked.value = null }
 
@@ -158,6 +158,27 @@ function pick(it: DrawerItem, pt: { x: number; z: number } | null = null) {
   else return
   commit()
 }
+// ---- play the shot: walks, the camera move and item animation over the line's estimated duration ----
+const playState = ref<InstanceType<typeof StageCanvas>['$props']['play']>(null)
+const WPS = 2.7 // words per second (the story check's estimate)
+const shotSeconds = computed(() => Math.max(1.5, (beat.value?.text.trim().split(/\s+/).filter(Boolean).length ?? 0) / WPS))
+let raf = 0
+function stopPlay() { cancelAnimationFrame(raf); playState.value = null }
+function playShot() {
+  if (playState.value) return stopPlay()
+  const T = shotSeconds.value, t0 = performance.now()
+  const spots = [...st.value.placed, ...auto.value]
+  const moves = st.value.moves.flatMap((m) => { const f = spots.find((a) => a.id === m.id); return f ? [{ id: m.id, from: { x: f.x, z: f.z }, to: { x: m.x, z: m.z } }] : [] })
+  const cam = { move: camRest.value.move, fast: camRest.value.fast }
+  const tick = (now: number) => {
+    const t = (now - t0) / 1000
+    if (t > T + 0.6) return stopPlay() // a moment on the last frame, then everyone is back where they stand
+    playState.value = { t: Math.min(t, T), T, moves, cam }
+    raf = requestAnimationFrame(tick)
+  }
+  raf = requestAnimationFrame(tick)
+}
+onBeforeUnmount(stopPlay)
 const walking = ref<string | null>(null) // armed by "Walk to": the next floor click is where they walk to
 let moving: string | null = null
 let grab: { y: number; dx: number; dz: number } | null = null
@@ -307,7 +328,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       </header>
       <div class="flex min-h-0 flex-1 justify-center">
         <StageCanvas ref="canvas" :set-id="st.setId" :custom="sets?.custom ?? []" :objects="objectData?.objects ?? []" :actors="shown"
-          :view="view" :scout="scout" :landscape="landscape" :cast="series?.series.cast ?? []" :slug="slug" :library="library" class="h-full max-w-full" @floor="floor" />
+          :view="view" :scout="scout" :landscape="landscape" :play="playState" :cast="series?.series.cast ?? []" :slug="slug" :library="library" class="h-full max-w-full" @floor="floor" />
       </div>
       <textarea v-if="beat" v-model="beat.text" rows="2" class="input w-full text-sm" placeholder="What is said in this shot (required: every shot is one spoken line)…" aria-label="Narration" @input="checked = null" />
       <nav class="flex items-stretch gap-2 overflow-x-auto pb-1" aria-label="Shots">
@@ -358,6 +379,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <button class="btn btn-primary flex-1" :disabled="!shotDirty(idx)" title="Saves this shot into story.md (Ctrl+S)" @click="saveShot()">Save shot {{ idx + 1 }}</button>
         <button class="btn btn-secondary" title="Save this shot, then go to the next one (a new shot after the last)" @click="saveShot(true)">Save &amp; next →</button>
       </div>
+      <button class="btn btn-secondary w-full" :title="`Plays about ${shotSeconds.toFixed(1)} s: walks, the camera move, item animation`" @click="playShot">{{ playState ? '■ Stop' : `▶ Play shot (~${shotSeconds.toFixed(1)} s)` }}</button>
       <div v-if="dirty && dirtyCount + (deleted ? 1 : 0) > (shotDirty(idx) ? 1 : 0)" class="flex items-center gap-2 text-xs opacity-80">
         {{ deleted ? 'A shot was deleted' : `${dirtyCount} shot${dirtyCount > 1 ? 's' : ''} unsaved` }}
         <button class="btn text-xs" @click="saveAll">Save all</button>
