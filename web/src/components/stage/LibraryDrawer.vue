@@ -43,7 +43,7 @@ const showing = computed(() => !!open.value || !!query.value.trim())
       <input v-model="query" type="search" class="input min-w-0 flex-1" :placeholder="open ? `Search ${GROUPS.find((g) => g.kind === open)?.title.toLowerCase()}…` : 'Search the library…'" aria-label="Search the library" />
     </div>
     <div class="min-h-0 flex-1 overflow-y-auto pr-1">
-      <ul v-if="!showing" class="grid grid-cols-2 gap-2">
+      <ul v-if="!showing" class="grid grid-cols-1 gap-2">
         <li v-for="c in cards" :key="c.kind">
           <button class="raised w-full rounded-md p-4 text-left hover:bg-well" @click="open = c.kind">
             <span class="block font-semibold">{{ c.title }}</span><span class="text-xs opacity-70">{{ c.count }}</span>
@@ -53,11 +53,11 @@ const showing = computed(() => !!open.value || !!query.value.trim())
       <template v-else>
         <section v-for="g in groups" :key="g.kind" class="mb-3">
           <h3 v-if="!open" class="py-1 text-xs font-semibold uppercase tracking-wide opacity-70">{{ g.title }} <span>{{ g.total }}</span></h3>
-          <ul class="grid grid-cols-2 gap-2">
+          <ul class="grid grid-cols-1 gap-2">
             <li v-for="it in g.shown" :key="g.kind + it.id" v-vis="g.kind + it.id" draggable="true" :title="it.hint"
               class="raised cursor-grab select-none overflow-hidden rounded-md text-sm hover:bg-well" @dragstart="drag($event, it)" @click="emit('pick', it)">
               <div v-if="it.kind === 'set'" class="aspect-video bg-well">
-                <SetPreview v-if="seen.has(g.kind + it.id)" :id="it.id" :custom="custom ?? []" :objects="objects ?? []" :label="it.name" :w="160" :h="90" class="h-full w-full" />
+                <SetPreview v-if="seen.has(g.kind + it.id)" :id="it.id" :custom="custom ?? []" :objects="objects ?? []" :label="it.name" :w="320" :h="180" class="h-full w-full" />
               </div>
               <p class="truncate p-2">{{ it.name }}</p>
             </li>

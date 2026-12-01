@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Users, AudioLines, Backpack, Bell, Boxes, CircleHelp, ClipboardCheck, Film, History, Images, Layers, LayoutDashboard, Menu, Search, Monitor, Moon, Mountain, PawPrint, PersonStanding, Send, Shirt, SlidersHorizontal, Smile, Sun, X } from 'lucide-vue-next'
+import { Users, AudioLines, Backpack, Bell, Boxes, CircleHelp, ClipboardCheck, Film, History, Images, Layers, LayoutDashboard, Menu, Search, Monitor, Moon, Mountain, PawPrint, PersonStanding, Send, Settings, Shirt, Smile, Sun, X } from 'lucide-vue-next'
 import { AnimatePresence, motion, MotionConfig } from 'motion-v'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -41,7 +41,7 @@ const groups: { title: string; links: Link[] }[] = [
   { title: 'System', links: [
     { to: '/notifications', name: 'Notifications', icon: Bell, match: (n) => n === 'notifications' },
     { to: '/help', name: 'Help', icon: CircleHelp, match: (n) => n === 'help' },
-    { to: '/settings', name: 'Settings', icon: SlidersHorizontal, match: (n) => n === 'settings' },
+    { to: '/settings', name: 'Settings', icon: Settings, match: (n) => n === 'settings' },
   ] },
 ]
 const THEMES: { id: Theme; label: string; icon: typeof Sun }[] = [

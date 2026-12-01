@@ -2,6 +2,7 @@
 // Stage Builder: a part as a strip of shots. Each shot is one narration line with its stage: drag a set from the
 // drawer, drop cast on the floor, move them, aim the camera. Edits write straight back into the part's story.md
 // rows (lib/stageBeat.ts), so Check, the voice and the planner all read the same text.
+import { Settings, X } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api, sfxAudio, ttsClip } from '../api/client'
@@ -44,6 +45,7 @@ const shotDirty = (i: number) => { const s = snap.value.find((x) => x.id === ids
 const dirty = computed(() => deleted.value || paint.value.beats.some((_, i) => shotDirty(i)))
 const dirtyCount = computed(() => paint.value.beats.filter((_, i) => shotDirty(i)).length)
 const scout = ref(false)
+const settingsOpen = ref(false)
 const landscape = ref(false)
 const selected = ref<string | null>(null)
 const canvas = ref<InstanceType<typeof StageCanvas>>()
@@ -411,19 +413,46 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 <template>
   <!-- full screen: the library is a sidebar on the left edge, the shot's controls on the right edge -->
   <!-- full screen editor: top bar, library | monitor | inspector, timeline along the bottom. Flat hard colours (see <style>) -->
-  <div class="sb fixed inset-0 z-10 grid grid-cols-[17rem_minmax(0,1fr)_20rem] grid-rows-[auto_minmax(0,1fr)_auto]" @keydown.esc="menu = null" @click="menu = null">
+  <div class="sb fixed inset-0 z-10 grid grid-cols-[17rem_minmax(0,1fr)_20rem] grid-rows-[auto_minmax(0,1fr)_auto]" @keydown.esc="menu = null; settingsOpen = false" @click="menu = null; settingsOpen = false">
     <header class="col-span-3 flex h-[88px] items-center gap-4 border-b border-rule bg-panel px-24 pt-[30px] pb-3 text-sm">
       <div class="min-w-0">
         <RouterLink :to="`/series/${slug}/${part}`" class="block truncate text-xs text-muted underline">← {{ paint.title || part }}</RouterLink>
         <b class="block text-base">Stage builder <span class="font-normal text-muted">· shot {{ idx + 1 }} of {{ paint.beats.length }}</span></b>
       </div>
       <div class="ml-auto flex items-center gap-2">
+        <button class="btn size-8 justify-center !p-0" title="Settings: camera motion, field of view, frame, sound" aria-label="Settings" :aria-expanded="settingsOpen" @click.stop="settingsOpen = !settingsOpen"><Settings :size="22" aria-hidden="true" /></button>
         <span v-if="dirty" class="mr-1 flex items-center gap-1 text-xs text-muted"><span class="inline-block size-2 rounded-full bg-amber" aria-hidden="true" />{{ deleted ? 'unsaved changes' : `${dirtyCount} unsaved` }}</span>
         <button v-if="dirty && dirtyCount + (deleted ? 1 : 0) > (shotDirty(idx) ? 1 : 0)" class="btn" @click="saveAll">Save all</button>
         <button class="btn" title="Save this shot, then go to the next one (a new shot after the last)" @click="saveShot(true)">Save &amp; next →</button>
         <button class="btn btn-primary" :disabled="!shotDirty(idx)" title="Saves this shot into story.md (Ctrl+S)" @click="saveShot()">Save shot {{ idx + 1 }}</button>
       </div>
     </header>
+    <!-- settings: what used to crowd the right dock. No dimmed backdrop, so the stage stays visible while you tune it -->
+    <div v-if="settingsOpen" class="glass fixed top-[92px] right-4 z-40 w-80 space-y-4 rounded-md border border-rule p-4 text-sm" role="dialog" aria-label="Stage builder settings" @click.stop @keydown.esc="settingsOpen = false">
+      <div class="flex items-center">
+        <b class="text-base">Settings</b>
+        <button class="btn ml-auto size-8 justify-center p-0" aria-label="Close settings" @click="settingsOpen = false"><X :size="16" aria-hidden="true" /></button>
+      </div>
+      <section class="flex flex-col gap-2">
+        <h3 class="text-xs font-semibold uppercase tracking-wide opacity-70">Camera for this shot</h3>
+          <label>Move
+            <select class="input mt-1 w-full" :value="camRest.move" @change="setCamRest({ move: ($event.target as HTMLSelectElement).value })">
+              <option value="">planner picks</option>
+              <option v-for="m in CAM_MOVES" :key="m" :value="m">{{ m.replace('_', ' ') }}</option>
+            </select></label>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="flex items-center gap-1"><input type="checkbox" :checked="camRest.fast" :disabled="!camRest.move || camRest.move === 'hold'" @change="setCamRest({ fast: ($event.target as HTMLInputElement).checked })" /> fast</label>
+            <label class="flex items-center gap-1"><input type="checkbox" :checked="camRest.shake" @change="setCamRest({ shake: ($event.target as HTMLInputElement).checked })" /> shake</label>
+            <label class="flex items-center gap-1">tilt <input type="number" min="-25" max="25" class="input w-16" :value="camRest.dutch" @change="setCamRest({ dutch: Math.max(-25, Math.min(25, Number(($event.target as HTMLInputElement).value) || 0)) })" /></label>
+          </div>
+          <label>Field of view {{ Math.round(view.fov) }}°<input type="range" min="20" max="90" :value="view.fov" class="w-full" @change="setFov" /></label>
+      </section>
+      <section class="flex flex-col gap-2">
+        <h3 class="text-xs font-semibold uppercase tracking-wide opacity-70">Stage</h3>
+        <label class="flex items-center gap-2"><input v-model="landscape" type="checkbox" /> 16:9 frame</label>
+        <label class="flex items-center gap-2" title="Voice and sounds while playing"><input v-model="muted" type="checkbox" /> Mute while playing</label>
+      </section>
+    </div>
     <div class="min-h-0 overflow-hidden border-r border-rule bg-panel p-3">
       <LibraryDrawer class="h-full" :items="items" :custom="sets?.custom ?? []" :objects="objectData?.objects ?? []" @pick="pick" />
     </div>
@@ -439,7 +468,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <button class="btn btn-primary size-8 justify-center p-0" :title="`Plays about ${shotSeconds.toFixed(1)} s: walks, the camera move, item animation`" :aria-label="playState ? 'Stop' : 'Play shot'" @click="playShot()">{{ playState ? '■' : '▶' }}</button>
         <button class="btn h-8 px-2 text-xs" :disabled="!!playState" :title="`Plays every shot from shot ${idx + 1} on, in order (about ${tc(total - (starts[idx] ?? 0))})`" @click="playShot(true)">▶ All</button>
         <button class="btn size-8 justify-center p-0" :disabled="idx >= paint.beats.length - 1" title="Next shot" aria-label="Next shot" @click="go(idx + 1)">⏭</button>
-        <label class="ml-1 flex items-center gap-1 text-xs text-muted" title="Voice and sounds while playing"><input v-model="muted" type="checkbox" /> mute</label>
         <span class="ml-2 font-mono text-sm tabular-nums">{{ tc(head) }} <span class="text-muted">/ {{ tc(total) }}</span></span>
         <span class="ml-auto flex items-center gap-2">
           <button class="btn" @click="addBeat">+ Shot</button>
@@ -490,20 +518,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <button class="btn text-xs" :class="!st.cam || st.cam.preset === '' ? 'btn-primary' : ''" @click="usePreset(null)">planner picks</button>
             <button v-for="(_, a) in ANGLES" :key="a" class="btn text-xs" :class="st.cam?.preset === a ? 'btn-primary' : ''" @click="usePreset(a)">{{ a.replace('_', ' ') }}</button>
           </div>
-          <label>Move
-            <select class="input mt-1 w-full" :value="camRest.move" @change="setCamRest({ move: ($event.target as HTMLSelectElement).value })">
-              <option value="">planner picks</option>
-              <option v-for="m in CAM_MOVES" :key="m" :value="m">{{ m.replace('_', ' ') }}</option>
-            </select></label>
-          <div class="flex flex-wrap items-center gap-3">
-            <label class="flex items-center gap-1"><input type="checkbox" :checked="camRest.fast" :disabled="!camRest.move || camRest.move === 'hold'" @change="setCamRest({ fast: ($event.target as HTMLInputElement).checked })" /> fast</label>
-            <label class="flex items-center gap-1"><input type="checkbox" :checked="camRest.shake" @change="setCamRest({ shake: ($event.target as HTMLInputElement).checked })" /> shake</label>
-            <label class="flex items-center gap-1">tilt <input type="number" min="-25" max="25" class="input w-16" :value="camRest.dutch" @change="setCamRest({ dutch: Math.max(-25, Math.min(25, Number(($event.target as HTMLInputElement).value) || 0)) })" /></label>
-          </div>
-          <label>Field of view {{ Math.round(view.fov) }}°<input type="range" min="20" max="90" :value="view.fov" class="w-full" @change="setFov" /></label>
           <label class="flex items-center gap-2"><input v-model="scout" type="checkbox" /> Scout view (drag turns, wheel zooms)</label>
           <button class="btn" :disabled="!scout" @click="aimFromHere">Aim shot camera from here</button>
-          <label class="flex items-center gap-2"><input v-model="landscape" type="checkbox" /> 16:9 frame</label>
         </section>
         <section v-if="selectedCast" class="flex flex-col gap-2" aria-label="Selected person">
           <h2 class="text-xs font-semibold uppercase tracking-wide opacity-70">{{ selectedCast }}</h2>
