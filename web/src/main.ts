@@ -39,6 +39,7 @@ const router = createRouter({
     { path: '/sets/type/:kind', name: 'sets-type', component: () => import('./pages/Sets.vue'), props: true },
     { path: '/sets/:id', name: 'set-edit', component: () => import('./pages/SetEditor.vue'), props: true },
     { path: '/objects', name: 'objects', component: () => import('./pages/Objects.vue') },
+    { path: '/objects/:id', name: 'object-edit', component: () => import('./pages/ObjectEditor.vue'), props: true },
     { path: '/sounds', name: 'sounds', component: () => import('./pages/Sounds.vue') },
     { path: '/actions', name: 'actions', component: () => import('./pages/Actions.vue') },
     { path: '/actions/:id', name: 'action-edit', component: () => import('./pages/ActionEditor.vue'), props: true },
