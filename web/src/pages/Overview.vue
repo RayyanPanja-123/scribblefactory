@@ -44,7 +44,7 @@ const firstHref = computed(() => {
 })
 // the few parts that need the creator (their step, an approval, a failure) or are rendering, most urgent first
 const upNext = computed(() => groups.value.flatMap((g) => g.rows).sort((a, b) => rank(a) - rank(b))
-  .filter((r) => firstOwed(r) >= 0 || r.cells.includes('running')).slice(0, 6).map((r) => {
+  .filter((r) => firstOwed(r) >= 0 || r.cells.includes('running')).slice(0, 4).map((r) => {
     const i = firstOwed(r) >= 0 ? firstOwed(r) : r.cells.indexOf('running')
     const c = r.cells[i]
     const [text, tone] = c === 'failed' ? ['failed', 'chip-red'] : c === 'review' ? ['approve it', 'chip-amber'] : c === 'running' ? ['running', 'chip-blue'] : ['your turn', 'chip-amber']
@@ -62,8 +62,8 @@ const clock = computed(() => {
   return { hm: ps.filter((x) => x.type === 'hour' || x.type === 'minute' || x.type === 'literal').map((x) => x.value).join('').trim(), period: ps.find((x) => x.type === 'dayPeriod')?.value ?? '' }
 })
 const day = computed(() => now.value.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))
-const leftOpen = ref(true)
-const rightOpen = ref(true)
+const leftOpen = ref(false)
+const rightOpen = ref(false)
 const parts = computed(() => data.value?.[0].sheet.length ?? 0)
 
 // ---- the margin ----
@@ -86,12 +86,11 @@ const runningStep = computed(() => {
     <div class="skeleton h-72" />
   </div>
 
-  <div v-else-if="data" class="grid items-start gap-y-10 xl:gap-0 xl:transition-[grid-template-columns] xl:duration-500 xl:[grid-template-columns:var(--cols)]"
-    :style="{ '--cols': `${leftOpen ? '19rem' : '0rem'} minmax(0,1fr) ${rightOpen ? '21rem' : '0rem'}` }">
-    <!-- centre: the clock, the one action, what is up next -->
-    <div class="order-1 mx-auto w-full max-w-2xl min-w-0 space-y-10 xl:order-2 xl:px-4">
+  <!-- one screen, no scroll: the clock, the actions, what is up next. Folders and stats open as side drawers. -->
+  <div v-else-if="data" class="flex flex-col justify-center" style="height: calc(100dvh - 6rem)">
+    <div class="mx-auto w-full max-w-2xl min-w-0 space-y-[clamp(1rem,4vh,2.5rem)]">
       <header class="text-center">
-        <h1 class="font-sans text-7xl leading-none font-extralight tracking-tight whitespace-nowrap tabular-nums sm:text-9xl">
+        <h1 class="font-sans text-7xl leading-none font-extralight tracking-tight whitespace-nowrap tabular-nums sm:text-[clamp(5rem,16vh,8rem)]">
           <time :datetime="now.toISOString()">{{ clock.hm }}<span v-if="clock.period" class="ml-2 align-baseline text-3xl font-light text-muted sm:text-4xl">{{ clock.period }}</span></time>
         </h1>
         <p class="mt-3 text-lg text-muted">{{ day }}</p>
@@ -110,7 +109,7 @@ const runningStep = computed(() => {
         <h2 id="next-title" class="colhead mb-3 text-center">Up next</h2>
         <ul v-if="upNext.length" class="raised space-y-1 p-3">
           <li v-for="u in upNext" :key="`${u.r.slug}/${u.r.part}`">
-            <RouterLink :to="partHref(u.r.slug, u.r.part, u.i)" class="row-link flex items-center gap-4 px-5 py-4">
+            <RouterLink :to="partHref(u.r.slug, u.r.part, u.i)" class="row-link flex items-center gap-4 px-5 py-3">
               <span class="num w-7 shrink-0 text-muted">{{ String(u.r.number).padStart(2, '0') }}</span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate font-medium">{{ u.r.title || `Part ${u.r.number}` }}</span>
@@ -128,9 +127,11 @@ const runningStep = computed(() => {
       </section>
     </div>
 
-    <!-- left drawer: the series folders there is work in -->
-    <div class="col order-2 min-w-0 xl:order-1" :class="!leftOpen && 'max-xl:hidden'" :inert="!leftOpen">
-      <aside id="drawer-folders" class="raised drawer xl:w-72" aria-label="Series folders">
+    <Teleport to="body">
+      <div v-if="leftOpen || rightOpen" class="fixed inset-0 z-40" @keydown.esc="leftOpen = rightOpen = false">
+        <div class="absolute inset-0 bg-[var(--scrim)]" aria-hidden="true" @click="leftOpen = rightOpen = false" />
+        <div v-if="leftOpen" class="absolute inset-y-4 left-4 flex w-[min(20rem,calc(100vw-2rem))] flex-col">
+      <aside id="drawer-folders" class="raised drawer" aria-label="Series folders">
         <div class="flex items-center gap-2 px-5 pt-5">
           <h2 class="font-display text-lg font-normal">Folders</h2>
           <RouterLink to="/series" class="ml-auto text-sm text-muted hover:text-ink hover:underline">All series</RouterLink>
@@ -150,11 +151,9 @@ const runningStep = computed(() => {
         </ul>
         <p v-else class="p-5 text-sm text-muted">No series with work left. Start one with New series.</p>
       </aside>
-    </div>
-
-    <!-- right drawer: the stat cards -->
-    <div class="col order-3 min-w-0" :class="!rightOpen && 'max-xl:hidden'" :inert="!rightOpen">
-      <aside id="drawer-stats" class="raised drawer xl:ml-4 xl:w-80" aria-label="At a glance">
+        </div>
+        <div v-if="rightOpen" class="absolute inset-y-4 right-4 flex w-[min(22rem,calc(100vw-2rem))] flex-col">
+      <aside id="drawer-stats" class="raised drawer" aria-label="At a glance">
         <div class="flex items-center gap-2 px-5 pt-5">
           <h2 class="font-display text-lg font-normal">At a glance</h2>
           <button type="button" class="round-btn ml-auto !size-8" aria-label="Close stats" @click="rightOpen = false"><X :size="16" aria-hidden="true" /></button>
@@ -173,17 +172,14 @@ const runningStep = computed(() => {
           </RouterLink>
         </div>
       </aside>
-    </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <style scoped>
-.drawer { display: flex; flex-direction: column; max-height: 34rem; }
-/* wide screens: each drawer is a sticky column; closing it animates its column to 0 and clips the card */
-@media (min-width: 1280px) {
-  .col { position: sticky; top: 6rem; overflow: clip; overflow-clip-margin: 2rem; }
-  .drawer { max-height: calc(100vh - 8rem); }
-}
+.drawer { display: flex; flex-direction: column; max-height: 100%; }
 /* inner rows sit one concentric step inside the card (24 - 12 = 14px) */
 .row-link { border-radius: var(--radius-md); transition: transform 0.2s ease, background-color 0.2s ease; }
 .row-link:hover { background: color-mix(in oklab, var(--color-ink) 8%, transparent); transform: translateY(-2px); }

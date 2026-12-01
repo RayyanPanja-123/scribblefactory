@@ -87,7 +87,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <button class="btn btn-primary" :disabled="!dirty" @click="save"><Save :size="16" aria-hidden="true" /> Save</button>
     </div>
     <p class="mt-1 text-xs text-muted">Saved to upload.md (Ctrl+S). Gemini (key in Settings) uses the story; nothing is saved until you Save.</p>
-    <div class="mt-4 space-y-4" :aria-busy="writing">
+    <div class="mt-4 grid items-start gap-4 lg:grid-cols-2" :aria-busy="writing">
       <div v-for="c in CARDS" :key="c.name" class="inset space-y-3 p-4">
         <p class="flex items-center gap-2 font-semibold"><component :is="c.icon" :size="18" :class="c.color" aria-hidden="true" />{{ c.name }}</p>
         <div v-for="f in c.fields" :key="f.k">

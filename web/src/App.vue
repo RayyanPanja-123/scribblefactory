@@ -6,6 +6,8 @@ import { useRoute } from 'vue-router'
 import BrandMark from './components/BrandMark.vue'
 import JobDrawer from './components/JobDrawer.vue'
 import Overlays from './components/Overlays.vue'
+import Splash from './components/Splash.vue'
+import { playSplash } from './composables/splash'
 import { drawerOpen, onLive, online, queuedCount, runningJob, startLive } from './composables/live'
 import { refreshNotifications, unreadNotifications } from './composables/notifications'
 import { theme, type Theme } from './composables/theme'
@@ -72,7 +74,7 @@ watch(() => route.fullPath, () => { open.value = false })
   <MotionConfig :transition="{ type: 'spring', stiffness: 400, damping: 36 }" reduced-motion="user">
     <a href="#main" class="sr-only z-50 rounded-md bg-ink px-3 py-2 text-[var(--on-ink)] focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
 
-    <RouterLink to="/" class="fixed top-5 left-5 z-20 sm:left-8" aria-label="Scribble Factory, overview"><BrandMark class="size-10" /></RouterLink>
+    <RouterLink to="/" class="fixed top-5 left-5 z-20 sm:left-8" aria-label="Scribble Factory, overview" @click="playSplash"><BrandMark class="size-10" /></RouterLink>
 
     <!-- the one floating button: opens the glass sheet. Badge = queued jobs, dot = unread notifications. -->
     <button ref="opener" type="button" class="glass fixed top-5 right-5 z-30 grid size-12 place-items-center rounded-full text-ink sm:right-8"
@@ -134,7 +136,7 @@ watch(() => route.fullPath, () => { open.value = false })
       </Transition>
     </Teleport>
 
-    <main id="main" class="mx-auto min-h-full max-w-[88rem] px-5 pt-24 pb-16 sm:px-8 lg:px-24">
+    <main id="main" class="mx-auto min-h-full max-w-[88rem] px-5 sm:px-8 lg:px-24" :class="route.meta.full ? 'pt-20 pb-4' : 'pt-24 pb-16'">
       <RouterView v-slot="{ Component, route: r }">
         <AnimatePresence mode="wait">
           <motion.div :key="r.path" :initial="{ opacity: 0, y: 6 }" :animate="{ opacity: 1, y: 0 }"
@@ -146,6 +148,7 @@ watch(() => route.fullPath, () => { open.value = false })
     </main>
     <JobDrawer />
     <Overlays />
+    <Splash />
   </MotionConfig>
 </template>
 
