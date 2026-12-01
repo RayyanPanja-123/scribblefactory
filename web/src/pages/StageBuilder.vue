@@ -266,6 +266,14 @@ function removeBeat() {
  *  goes after the nearest earlier shot that is already saved) */
 const mergedFor = (i: number) => mergeShot(snap.value, ids.value, paint.value.beats.map((b) => json(b)), i)
 async function write(merged: { id: number; beat: Beat }[], ok: string) {
+  // every shot is one spoken line: rows (@at, @cam, @do ...) apply to the line after them, so a shot with no text would leave them dangling
+  const empty = merged.find((m) => !m.beat.text.trim())
+  if (empty) {
+    const n = ids.value.indexOf(empty.id) + 1
+    if (n) go(n - 1)
+    toast(`Shot ${n || '?'} has no narration line yet. Type what is said in it (the box under the stage), then save.`, 'error')
+    return false
+  }
   const md = writeStory({ title: paint.value.title, beats: merged.map((m) => m.beat) })
   if (!(await act(() => api.saveStory(props.slug, props.part, md), ok))) return false
   snap.value = merged.map((m) => ({ id: m.id, beat: json(m.beat) }))
@@ -301,7 +309,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <StageCanvas ref="canvas" :set-id="st.setId" :custom="sets?.custom ?? []" :objects="objectData?.objects ?? []" :actors="shown"
           :view="view" :scout="scout" :landscape="landscape" :cast="series?.series.cast ?? []" :slug="slug" :library="library" class="h-full max-w-full" @floor="floor" />
       </div>
-      <textarea v-if="beat" v-model="beat.text" rows="2" class="input w-full text-sm" placeholder="What is said in this shot…" aria-label="Narration" @input="checked = null" />
+      <textarea v-if="beat" v-model="beat.text" rows="2" class="input w-full text-sm" placeholder="What is said in this shot (required: every shot is one spoken line)…" aria-label="Narration" @input="checked = null" />
       <nav class="flex items-stretch gap-2 overflow-x-auto pb-1" aria-label="Shots">
         <button v-for="(b, i) in paint.beats" :key="i" class="raised w-36 shrink-0 p-2 text-left text-xs" :class="i === idx ? 'ring-2 ring-current' : ''" @click="go(i)">
           <b>{{ i + 1 }}</b> <span v-if="shotDirty(i)" class="ml-1 inline-block size-2 rounded-full bg-amber align-middle" title="Unsaved" aria-label="Unsaved" /> <span class="line-clamp-2">{{ b.text || '(no line)' }}</span>
