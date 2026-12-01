@@ -23,14 +23,14 @@ from .io import (CREATURE_HINT, all_parts, library_of, part_id_of, storage_root,
 from .schemas import HAND_RIGS, ITEM_ACTIONS, actions_with
 from .stages.finish import MAX_RUNTIME_S, MIN_RUNTIME_S
 from .stages.prep import (ITEM_MOVES, item_state_ok, parse_item, FX_LIGHTNING, FX_MODES, MAX_LIGHTNING, TWIST_PREFIX, clean_markdown, parse_do, spoken,
-                          parse_at, parse_cam, parse_chase, chase, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride,
+                          parse_at, parse_cam, parse_chase, chase, parse_herd, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride,
                           parse_pace, parse_pause, respell, speakers, strip_directives, RIDE_ACTIONS)
 from .stages.runner import StageError
 from .stages.shots import (ACTION_FACE, DEFAULT_CAST_SIZE, EXPRESSIONS, MAX_CAST, MAX_DOGS, MAX_ON_STAGE,
                            MAX_RUNNERS, parse_crowd, parse_crowd_look, parse_crowd_weapon, plan_part, token)
 from .validate import END_SCREEN_S, TAIL_S
 
-DIRECTIVES = ("set", "cast", "dogs", "car", "fx", "do", "look", "hold", "ride", "chase", "crowd", "crowd-look", "crowd-weapon", "runners", "weather", "mood", "sfx", "face", "at", "to", "cam", "background-music", "item", "pause", "pace")
+DIRECTIVES = ("set", "cast", "dogs", "car", "fx", "do", "look", "hold", "ride", "chase", "herd", "crowd", "crowd-look", "crowd-weapon", "runners", "weather", "mood", "sfx", "face", "at", "to", "cam", "background-music", "item", "pause", "pace")
 LINE_PREFIX = re.compile(r"^story\.md line [0-9]+: ")
 FALLBACK_WPS = 2.6  # words per second before any part has been finished
 # a first line that opens on a date or backstory instead of the hook
@@ -303,6 +303,8 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                     rides = ride(rides, *parse_ride(arg, no, ids, creatures), no)
                 elif name == "chase":
                     chases = chase(chases, *parse_chase(arg, no, ids, creatures))
+                elif name == "herd":
+                    parse_herd(arg, no, bodies)
                 elif name == "item":
                     op = parse_item(arg, no, objects, ids)
                     if op.op == "remove" and items.pop(op.tag, None) is None:
@@ -480,7 +482,7 @@ def _cam_repeats(part_dir: Path, cam_lines: list[int]) -> list[dict]:
             for no, (i, s) in zip(cam_lines, forced) if i and story.shots[i - 1].camera.angle == s.camera.angle]
 
 
-STAGING = ("do", "look", "hold", "ride", "chase", "face", "fx", "crowd", "dogs", "runners", "weather", "mood", "sfx", "cam", "item")
+STAGING = ("do", "look", "hold", "ride", "chase", "herd", "face", "fx", "crowd", "dogs", "runners", "weather", "mood", "sfx", "cam", "item")
 REACTIONS = {"shock-jump", "double-take", "facepalm", "sigh-slump", "smug-nod", "nervous-fidget", "lean-in", "point-quick"}  # the planner snaps the camera in on a reaction
 MIN_CAM, MIN_MOOD, MIN_SFX = 3, 2, 2  # per part (camera and mood: a part of 8+ narration lines)
 MIN_REACTIONS = 2  # per part of 8+ narration lines

@@ -299,6 +299,19 @@ def _check_extras(s, seconds, err) -> None:
     if len(set(ids)) != len(ids):
         err(s.id, "extra_id", f"extra ids repeat: {ids}")
     for e in s.extras:
+        if e.kind == "herd":  # creatures of a library body: stand, graze, walk or run behind the actors
+            moving = e.action in ("walk", "run")
+            if not e.body or e.action not in ("idle", "walk", "run", "eat"):
+                err(s.id, "extras", f"{e.id} herd {e.action}: needs a body and idle, walk, run or eat")
+                continue
+            if s.travel and not moving:
+                err(s.id, "extras", f"{e.id}: no standing herd in a travel shot (it would seem to run along with the actors)")
+            if max(e.start_pos[1], (e.end_pos or e.start_pos)[1]) > RUNNER_MAX_Z:
+                err(s.id, "extras_zone", f"{e.id}: a herd stays behind the actors (z <= {RUNNER_MAX_Z})")
+            if s.travel and moving and e.facing != travel_way(s):
+                err(s.id, "travel_extras", f"{e.id} faces {e.facing}: a herd in a travel shot runs {travel_way(s)}")
+            _check_move(s.id, e.id, e, moving, SPEEDS.get(e.action, WALK_SPEED), seconds, err, s.travel)
+            continue
         if e.kind == "crowd":
             if e.action not in MOODS and e.action != "fight":
                 err(s.id, "extras", f"{e.id} crowd {e.action}: a crowd extra takes a mood ({', '.join(sorted(MOODS))}) or fight")

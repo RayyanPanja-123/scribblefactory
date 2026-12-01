@@ -619,7 +619,7 @@
     },
     "Extra": {
       "additionalProperties": false,
-      "description": "non-cast stickman: a seeded runner or a crowd member with optional team costume/prop.",
+      "description": "non-cast figure: a seeded runner or a crowd member with optional team costume/prop, or a herd member (@herd:\na creature of a library body, drawn as that creature).",
       "properties": {
         "action": {
           "enum": [
@@ -629,10 +629,26 @@
             "salute",
             "neutral",
             "fight",
-            "run"
+            "run",
+            "idle",
+            "walk",
+            "eat"
           ],
           "title": "Action",
           "type": "string"
+        },
+        "body": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "herd: the creature body id it is drawn as (top.color paints it)",
+          "title": "Body"
         },
         "end_pos": {
           "anyOf": [
@@ -697,7 +713,8 @@
         "kind": {
           "enum": [
             "crowd",
-            "runner"
+            "runner",
+            "herd"
           ],
           "title": "Kind",
           "type": "string"

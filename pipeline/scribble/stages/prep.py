@@ -18,6 +18,7 @@ story.md directives (one per line) are stripped from the script:
   @cam close push_in fast  the camera for the next line's first shot (see parse_cam)
   @crowd cheer 10    crowd extras behind the stage: cheer | angry | gasp | salute | neutral [N, default 8, max 12] | off
   @runners 4         background runner extras (0-6)
+  @herd emu 6 wander background creatures of a library body: idle | wander | graze | run | chase [N 1-12] | off
   @item ship: saucer sky right  a World Item on stage until "@item ship: remove" or a set change (see parse_item);
                      "@item ship: state landed" changes its state; "@do ship: fly left" flies it across the next line
   @sfx riser 0.6     a sound effect (library/sfx/sfx.json id, optional volume 0-1) for the next line (see sfx.py)
@@ -319,6 +320,45 @@ def chase(chases: dict, chaser: str, targets: tuple[str, ...]) -> dict:
     """the chases (chaser -> targets) after one @chase; no targets: it stops. A new @chase for the chaser replaces its
     targets."""
     return {**{k: v for k, v in chases.items() if k != chaser}, **({chaser: targets} if targets else {})}
+
+
+HERD_MAX = 12
+# @herd action -> the creature action it draws (chase and run both run; the planner aims chase at the cast)
+HERD_ACTIONS = {"idle": "idle", "wander": "walk", "graze": "eat", "eat": "eat", "run": "run", "chase": "run"}
+
+
+def parse_herd(arg: str, line: int, bodies=None) -> tuple[str | None, int, str]:
+    """@herd <creature> <N> [action] | <creature> off | off -> (creature body id or None for all, N (0 clears),
+    action: a HERD_ACTIONS key, default wander). bodies: creature body id -> (rig, ...), or None to check the syntax
+    only. A humanoid body is a @crowd, not a herd. Errors name the story.md line."""
+    def bad(msg):
+        raise StageError(f"story.md line {line}: @herd: {msg}")
+    use = '@herd <creature> <N 1-12> [idle | wander | graze | run | chase], @herd <creature> off, or @herd off'
+    parts = arg.split()
+    if parts == ["off"]:
+        return None, 0, "wander"
+    if len(parts) == 2 and parts[1] == "off":
+        parts = [parts[0], "0"]
+    if len(parts) not in (2, 3) or not parts[1].isdigit():
+        bad(f"expected {use}")
+    body, n, action = parts[0], int(parts[1]), parts[2] if len(parts) == 3 else "wander"
+    if n > HERD_MAX:
+        bad(f"at most {HERD_MAX} in a herd, got {n}")
+    if action not in HERD_ACTIONS:
+        bad(f"{action!r} is not a herd action (use {', '.join(HERD_ACTIONS)})")
+    if bodies is not None:
+        if body not in bodies:
+            bad(f"unknown creature {body!r} (creatures: {', '.join(k for k, v in bodies.items() if v[0] != 'humanoid')})")
+        if bodies[body][0] == "humanoid":
+            bad(f"{body} is a humanoid: use @crowd for people")
+    return body, n, action
+
+
+def herd(herds: dict, body: str | None, n: int, action: str) -> dict:
+    """the herds (body -> {n, action}) after one @herd: off clears all, N 0 clears one, else it replaces that body's"""
+    if body is None:
+        return {}
+    return {**{k: v for k, v in herds.items() if k != body}, **({body: {"n": n, "action": action}} if n else {})}
 
 
 def parse_hold(arg: str, line: int, cast_ids=None, props=None, handless=None) -> tuple[tuple[str, ...], str, str | None]:

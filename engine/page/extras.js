@@ -9,7 +9,7 @@ const HATS = ["#4a4a4a", "#5a4632", "#3d3d46"], TROUSERS = ["#3a3530", "#43464d"
 export const MOOD_EXPRESSION = { cheer: "happy", angry: "angry", gasp: "surprised", salute: "neutral", neutral: "neutral" };
 export const MOOD = { cheerHz: 1.6, shakeHz: 4, offset: 2.0 }; // pumps / shakes per second; up to 2 s timing offset
 export const EXTRA_SATURATION = 0.85; // extras' colours at 85% of their palette's saturation: the cast reads first
-export const GAP = { crowd: 0.55, runner: 0.6 }; // min x between extras of a kind in one row (planner spacing too)
+export const GAP = { crowd: 0.55, runner: 0.6, herd: 0.9 }; // min x between extras of a kind in one row (planner spacing too)
 export const HEAD_GROW = 0.06;                  // cast head boxes grow by 6% per side for the overlap check
 
 /** #rrggbb with its HSL saturation scaled by k */
@@ -69,20 +69,21 @@ const grow = (r, k) => { const mx = (r[2] - r[0]) * k, my = (r[3] - r[1]) * k; r
  *  bounds(e) -> [lo, hi] or null: where the extra's x may go (crowd: its row's visible range). */
 export function placeExtras(extras, { setCamera, castRects, headRect, bounds = () => null }) {
   const out = new Map(), placed = new Map(); // row key -> x of extras already placed there
-  const samples = (e) => (e.kind === "runner" ? Array.from({ length: 11 }, (_, i) => i / 10) : [0, 0.5, 1]);
+  const moves = (e) => e.kind === "runner" || (e.kind === "herd" && !!e.end_pos); // a herd that stands is sampled like a crowd
+  const samples = (e) => (moves(e) ? Array.from({ length: 11 }, (_, i) => i / 10) : [0, 0.5, 1]);
   const us = [...new Set(extras.flatMap(samples))].sort();
   const cast = new Map(us.map((u) => { setCamera(u); return [u, castRects(u).map((r) => grow(r, HEAD_GROW))]; }));
   const shifts = [0];
   for (let k = 1; k <= 15; k++) shifts.push(k / 10, -k / 10);
   for (const e of extras) {
-    const row = `${e.kind}:${e.kind === "crowd" ? (e.start_pos[1] > -2.2 ? "front" : "back") : "all"}`;
+    const row = `${e.kind}:${e.kind === "crowd" || e.kind === "herd" ? (e.start_pos[1] > -2.2 ? "front" : "back") : "all"}`;
     const xs = placed.get(row) || [], gap = GAP[e.kind] ?? 0.55;
     // runners move: test the box swept between neighbouring samples, so no position along the run slips between them
     const box = (dx, u) => { setCamera(u); return headRect(e, dx, u); };
     const swept = (dx, i, ss) => { const a = box(dx, ss[i]), b = i + 1 < ss.length ? box(dx, ss[i + 1]) : a;
       return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]; };
     const clear = (dx) => samples(e).every((u, i, ss) => {
-      const r = e.kind === "runner" ? swept(dx, i, ss) : box(dx, u);
+      const r = moves(e) ? swept(dx, i, ss) : box(dx, u);
       return !cast.get(u).some((c) => overlaps(r, c)) && (i + 1 >= ss.length || !cast.get(ss[i + 1]).some((c) => overlaps(r, c)));
     });
     const lim = bounds(e), inside = (dx) => !lim || (e.start_pos[0] + dx >= lim[0] - 1e-9 && e.start_pos[0] + dx <= lim[1] + 1e-9);

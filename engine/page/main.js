@@ -1202,15 +1202,18 @@ function drawExtras(shot, n, kf, u, shift) {
   const list = (shot.extras || []).filter((e) => shift.get(e.id)).map((e) => ({ ...e, start_pos: shift.get(e.id).start, dx: shift.get(e.id).dx }));
   let out = 0; // drawn extras whose feet or head fall outside the frame
   for (const e of list) {
-    const [x0, z] = placeAt(e, u), x = x0 + e.dx, key = `${data.series.slug}:extra:${e.kind}:${e.variant}`, look = extraLook(data.series.slug, e);
+    const herd = e.kind === "herd" ? creature(e.body) : null; // @herd: a creature of a library body, not a stickman
+    const [x0, z] = placeAt(e, u), x = x0 + e.dx, key = `${data.series.slug}:extra:${e.kind}:${e.variant}`, look = herd ? null : extraLook(data.series.slug, e);
     const own = e.end_pos ? Math.hypot(e.end_pos[0] - e.start_pos[0], e.end_pos[1] - e.start_pos[1]) : 0;
-    const phase = e.action === "run" ? gaitPhase("run", ((shot.travel ? shot.travel.speed * secs : 0) + own) * u, 0) : 0;
+    const phase = e.action === "run" || e.action === "walk" ? gaitPhase(e.action, ((shot.travel ? shot.travel.speed * secs : 0) + own) * u, 0) : 0;
     const mood = e.kind === "crowd" ? moodAt(e.action, t, key) : null;
     camera.updateMatrixWorld();
     const feet = new THREE.Vector3(x, 0, z).project(camera), head = new THREE.Vector3(x, FIG_H, z).project(camera);
     if (e.kind === "crowd" && [feet, head].some((p) => Math.abs(p.x) > 1 || Math.abs(p.y) > 1)) out++;
-    const c = card(`extra:${e.id}`);
-    drawStickman(c.cv, { seed: key, ...look, color: look.top.color, boil: Math.floor(n / BOIL_FRAMES), lid: lidAt(n, key),
+    const c = herd ? card(`extra:${e.id}`, CREATURE_GEO, CRW, CH) : card(`extra:${e.id}`);
+    if (herd) drawCreature(c.cv, herd, { seed: key, top: e.top, color: e.top?.color, eyes: "dots", boil: Math.floor(n / BOIL_FRAMES), lid: lidAt(n, key),
+      breath: Math.sin((2 * Math.PI * t) / 3.4 + 2 * Math.PI * rng(key, "breath")()), mouth: 0, t, phase, action: e.action, facing: e.facing, expression: "neutral" });
+    else drawStickman(c.cv, { seed: key, ...look, color: look.top.color, boil: Math.floor(n / BOIL_FRAMES), lid: lidAt(n, key),
       breath: Math.sin((2 * Math.PI * t) / 3.4 + 2 * Math.PI * rng(key, "breath")()), mouth: 0, t, phase, mood,
       px: (((head.y - feet.y) / 2) * H) / FIGURE_PX, action: e.action === "neutral" ? "idle" : e.action === "fight" ? "angry" : e.action, facing: e.facing,
       expression: e.action === "fight" ? "angry" : MOOD_EXPRESSION[e.action] || "neutral" });
@@ -1219,7 +1222,7 @@ function drawExtras(shot, n, kf, u, shift) {
     c.mesh.rotation.set(0, Math.atan2(camera.position.x - x, camera.position.z - z), 0);
     const k = 1 + SHADOW.bounce * Math.abs(Math.sin(2 * Math.PI * phase));
     c.shadow.position.set(x, SHADOW.y, z);
-    c.shadow.scale.set(SHADOW.w * k, 1, SHADOW.d * k);
+    c.shadow.scale.set(SHADOW.w * k * (herd ? CRW / CW : 1), 1, SHADOW.d * k);
     scene.add(c.mesh, c.shadow);
   }
   return (shot.extras || []).length ? { extrasDropped: shift.dropped, extrasOut: out } : {};

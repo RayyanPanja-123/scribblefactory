@@ -140,10 +140,11 @@ ShotItem.model_rebuild()
 
 
 class Extra(Strict):
-    """non-cast stickman: a seeded runner or a crowd member with optional team costume/prop."""
+    """non-cast figure: a seeded runner or a crowd member with optional team costume/prop, or a herd member (@herd:
+    a creature of a library body, drawn as that creature)."""
     id: str = Field(pattern=r"^[a-z0-9_-]+$")
-    kind: Literal["crowd", "runner"]
-    action: Literal["cheer", "angry", "gasp", "salute", "neutral", "fight", "run"]  # crowd: a mood; runner: run
+    kind: Literal["crowd", "runner", "herd"]
+    action: Literal["cheer", "angry", "gasp", "salute", "neutral", "fight", "run", "idle", "walk", "eat"]  # crowd: a mood; runner: run; herd: idle, walk, run or eat
     group: str | None = Field(default=None, pattern=r"^[a-z0-9_-]+$")
     target_group: str | None = Field(default=None, pattern=r"^[a-z0-9_-]+$")
     start_pos: Pos
@@ -154,6 +155,11 @@ class Extra(Strict):
     headwear: Headwear | None = None
     legwear: Legwear | None = None
     props: list[Prop] = Field(default_factory=list, max_length=2)
+    body: str | None = Field(default=None, description="herd: the creature body id it is drawn as (top.color paints it)")
+
+    @model_serializer(mode="wrap")
+    def _omit_body(self, handler):  # plans saved before herds keep their bytes
+        return omit_defaults(handler(self), type(self), ("body",))
 
 
 class Shot(Strict):

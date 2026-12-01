@@ -24,7 +24,7 @@ from ..schemas import (Speech, ITEM_ACTIONS, ITEM_ASPECT, FRAME_SIZE, BUILTIN_CR
 from ..validate import (CROWD_Z, DOG_RUN_SPEED, MAX_SHOT_FRAMES, MOODS, OUTDOOR_SETS, RUN_SPEED, SPEEDS,
                         custom_speeds, end_frame, validate)
 from .prep import (ITEM_MOVES, item_state_ok, parse_item, parse_cam, parse_at, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, speakers,
-                   parse_chase, chase, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride, RIDE_ACTIONS)
+                   parse_chase, chase, parse_herd, herd, HERD_ACTIONS, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride, RIDE_ACTIONS)
 from .. import background_music
 from .runner import StageError
 from .validate import load_model
@@ -197,10 +197,11 @@ class Tag(NamedTuple):
     mood: "str | None" = None  # @mood: from the directive until the next @mood or @set
     line: int = 0  # the story.md line the word is on
     chases: dict = {}  # @chase: {creature cast id: its target cast ids}, kept across @set changes until "@chase <c>: none"
+    herds: dict = {}  # @herd: {creature body id: {n, action}}, per set (a set change clears them)
 
 
 def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), looks_of=None, actions=(),
-              weather_of=None, wardrobe=None, creatures=None, handless=None, objects=None):
+              weather_of=None, wardrobe=None, creatures=None, handless=None, objects=None, bodies=None):
     """Return (words, [Tag]) from
     story.md, words as prep's script has them. do: (story.md line, @do clauses) for the words of the line after an
     @do, else None. crowd: (mood, N) or None. A set change resets crowd and runners. looks: {cast id: look name} set
@@ -209,13 +210,14 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
     default_weather), else clear. strike: (story.md line, target) on the first word after an @fx lightning, else None.
     face: {cast id: expression} for the words of the line after an @face, else None. holds: @hold, kept like looks.
     handless: cast id -> "a <rig>" for creatures without hands (they cannot @hold). items: @item, reset by a set
-    change; objects: World Item id -> WorldObject (io.world_object_kinds; None: not checked)."""
+    change; objects: World Item id -> WorldObject (io.world_object_kinds; None: not checked). bodies: creature body
+    id -> (rig, ...), for @herd (None: its syntax only)."""
     text, directives = mark_directives(md)
     set_, cast, twist_next, dogs, do = DEFAULT_SET, tuple(default_cast), False, 0, None
     bg_music = None
     crowd, crowd_wardrobe, runners, looks, strike, face = {}, {}, 0, {}, None, None
     holds, rides, shake_next, cam, items, at, to = {}, {}, False, None, {}, None, None
-    chases, mood = {}, None
+    chases, mood, herds = {}, None, {}
     weather_of = weather_of or {}
     weather = weather_of.get(set_)
     looks_of = looks_of if looks_of is not None else {c: [] for c in cast_ids}
@@ -228,7 +230,8 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                             crowd={k: dict(v) for k, v in crowd.items()},
                             crowd_wardrobe={k: dict(v) for k, v in crowd_wardrobe.items()}, runners=runners,
                             looks=dict(looks), holds={k: dict(v) for k, v in holds.items()}, weather=weather, strike=strike, face=face, bg_music=bg_music,
-                            rides=dict(rides), shake=shake_next, cam=cam, at=at, to=to, items=dict(items), mood=mood, chases=dict(chases)))
+                            rides=dict(rides), shake=shake_next, cam=cam, at=at, to=to, items=dict(items), mood=mood, chases=dict(chases),
+                            herds={k: dict(v) for k, v in herds.items()}))
             twist_next, strike, shake_next = False, None, False
         elif m[1] == "!":
             twist_next = True
@@ -246,7 +249,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
             arg = arg.strip()
             if name == "set" and arg:
                 if arg != set_:
-                    crowd, crowd_wardrobe, runners, items = {}, {}, 0, {}  # extras and items belong to a set
+                    crowd, crowd_wardrobe, runners, items, herds = {}, {}, 0, {}, {}  # extras and items belong to a set
                 set_, weather, mood = arg, weather_of.get(arg), None
             elif name == "weather":
                 weather = parse_weather(arg, line)
@@ -344,11 +347,13 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                 rides = ride(rides, *parse_ride(arg, line, cast_ids, creatures), line)
             elif name == "chase":  # lasts until "none" or the part's end; a @set keeps it
                 chases = chase(chases, *parse_chase(arg, line, cast_ids, creatures))
+            elif name == "herd":  # background creatures of a library body; a @set clears them like a crowd
+                herds = herd(herds, *parse_herd(arg, line, bodies))
             else:
                 raise StageError(f"story.md line {line}: bad directive @{d.strip()} (use @set <name>, @cast a, b, "
                                  f"@dogs 0-{MAX_DOGS}, @fx {' | '.join(FX_MODES)} | lightning [target], "
                                  f"@weather <type> [intensity], @mood <tense|dark|flashback|bright|off>, "
-                                 f"@do <cast>: <action>, @cam <angle> [move] [fast] [shake] [dutch <deg>], @look <cast>: <look>, @hold <cast>: <prop> [hand], @ride <cast>: <creature>, @chase <creature>: <cast>[, <cast>] | none, @face <cast>: <expression>, @at <cast>: <x> <z> [left|right|camera|away], @to <cast>: <x> <z>, @sfx <id>, "
+                                 f"@do <cast>: <action>, @cam <angle> [move] [fast] [shake] [dutch <deg>], @look <cast>: <look>, @hold <cast>: <prop> [hand], @ride <cast>: <creature>, @chase <creature>: <cast>[, <cast>] | none, @herd <creature> <N> [idle|wander|graze|run|chase] | off, @face <cast>: <expression>, @at <cast>: <x> <z> [left|right|camera|away], @to <cast>: <x> <z>, @sfx <id>, "
                                  f"@crowd <mood> [N] | <group> <mood> [N] | off, @crowd-look <group>: <wardrobe ids>, "
                                  f"@crowd-weapon <group>: <prop>, @item <tag>: <item> | state <s> | remove, or @runners 0-{MAX_RUNNERS})")
     return words, tags
@@ -473,6 +478,67 @@ def runner_extras(n, seed, sid, seconds, actors, travel_dir=0, travel_speed=0.0,
             out.append(Extra(id=f"runner{i + 1}", kind="runner", action="run", start_pos=(round(x0, 3), round(z, 2)),
                              end_pos=(round(x0 + d * RUNNER_SPEED * seconds, 3), round(z, 2)),
                              facing="right" if d > 0 else "left", variant=variant))
+    return out
+
+
+HERD_SPEED = {"walk": 0.7, "run": 2.8}  # units/s: inside WALK_SPEED / RUN_SPEED
+HERD_GAP = 0.9             # min x between neighbours of a herd (and at least their body width + 0.2)
+HERD_Z = {"rows": (-1.9, -2.5), "travel": (-1.6, -0.8)}  # standing herds: two rows behind the cast; travel: like runners
+HERD_FALLBACK = "#8a7a66"
+
+
+def herd_extras(herds, seed, sid, set_, seconds, actors, travel_dir, travel_speed, indoor, widths, cast) -> list[Extra]:
+    """@herd <creature> <N> <action>: N background creatures per herd, drawn as the library body in the colours of the
+    series' cast members of that body. idle / graze (eat) / wander (walk): stand in two rows behind the cast, seeded per
+    set so the same animals stay in the same spots across cuts; wander drifts one way per row at HERD_SPEED. run /
+    chase: run (never in place). Not in travel shots unless they run: the world scrolls past, a standing herd would
+    seem to keep pace. Travel: run goes the travel way ahead of the cast, chase runs behind the rearmost cast member
+    gaining on it. Otherwise run crosses the background from off-screen (random way), chase runs at the cast from its
+    far side."""
+    out = []
+    xs = [x for a in actors for x in (a.start_pos[0], (a.end_pos or a.start_pos)[0])] or [0.0]
+    for body, spec in herds.items():
+        n, key = spec["n"], HERD_ACTIONS[spec["action"]]
+        colors = [c.top.color for c in cast if c.body == body] or [HERD_FALLBACK]
+        gap = max(HERD_GAP, 2 * widths.get(body, 0.5) + 0.2)
+        moving = key == "run"
+        if travel_dir and not moving:
+            continue
+        R = random.Random(f"{seed}:herd:{body}:{sid}" if moving else f"{seed}:herd:{body}:{set_}:{n}:{spec['action']}")
+        d = R.choice((-1, 1))
+        first = min(n, int(2 * CROWD_W / gap) + 1)
+        rows = (first, n - first)
+        zs = (HERD_Z["rows"][0], max(HERD_Z["rows"][1], INDOOR_BACK) if indoor else HERD_Z["rows"][1])
+        for i in range(n):
+            variant, top = R.randrange(1000), Top(style="plain", color=colors[i % len(colors)])
+            row, k = (0, i) if i < rows[0] else (1, i - rows[0])
+            ident = f"herd-{body}-{i + 1}"
+            if travel_dir:  # run / chase in a travel shot
+                gain = travel_dir * max(0.0, HERD_SPEED["run"] - travel_speed) * seconds
+                if spec["action"] == "chase":
+                    x0 = (min(xs) if travel_dir > 0 else max(xs)) - travel_dir * (CHASE_GAP + 0.9 * i)
+                else:
+                    x0 = _runner_spot(xs, [e.start_pos[0] for e in out if e.kind == "herd"], gain, travel_dir, R.uniform(0, 0.1))
+                z = round(R.uniform(*HERD_Z["travel"]), 2)
+                out.append(Extra(id=ident, kind="herd", action="run", body=body, start_pos=(round(x0, 3), z),
+                                 end_pos=(round(x0 + gain, 3), z), facing="right" if travel_dir > 0 else "left",
+                                 variant=variant, top=top))
+            elif moving:  # crosses the background in a pack, two lanes deep
+                way = (1 if sum(xs) / len(xs) >= 0 else -1) if spec["action"] == "chase" else d
+                x0 = -way * (2.0 + 0.9 * (i // 2) + R.uniform(0, 0.2))
+                z = round(zs[i % 2] + R.uniform(-0.1, 0.1), 2)
+                out.append(Extra(id=ident, kind="herd", action="run", body=body, start_pos=(round(x0, 3), z),
+                                 end_pos=(round(x0 + way * HERD_SPEED["run"] * seconds, 3), z),
+                                 facing="right" if way > 0 else "left", variant=variant, top=top))
+            else:  # stands, grazes or wanders in two rows (a wandering row drifts one way, the other row the opposite)
+                per = max(rows[row], 1)
+                x = -CROWD_W + 2 * CROWD_W * (k + 0.5) / per + R.uniform(-0.04, 0.04)
+                z = round(zs[row] + R.uniform(-0.08, 0.08), 2)
+                dirn = d if row == 0 else -d
+                end = (round(x + dirn * HERD_SPEED["walk"] * seconds, 3), z) if key == "walk" and seconds > 0 else None
+                out.append(Extra(id=ident, kind="herd", action="walk" if end else "idle" if key == "walk" else key,
+                                 body=body, start_pos=(round(x, 3), z), end_pos=end, facing="right" if dirn > 0 else "left",
+                                 variant=variant, top=top))
     return out
 
 
@@ -958,7 +1024,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
     by_id = {c.id: c for c in series.cast}
     halves = {c.id: max(HUMAN_HALF, (widths or {}).get(c.body, 0.0)) for c in series.cast}
     words, tags = tag_words(md, ids, ids[:DEFAULT_CAST_SIZE], props, {c.id: list(c.looks) for c in series.cast}, actions,
-                            weather_of, wardrobe, creature_wardrobe(series.cast, bodies), handless, objects)
+                            weather_of, wardrobe, creature_wardrobe(series.cast, bodies), handless, objects, bodies)
     heard = [w.text for w in phrases.words]
     moods = line_moods(md, words)
     puncts = punct_faces(md, words, tags)
@@ -1169,10 +1235,12 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
             animals, bark = _dogs(dogs, xs, way, s0, s1, seed, sid, tspeed if travel else None)
             # no crowd in a travel shot: the world scrolls past and a standing crowd would seem to keep pace
             groups = list(crowd.items())
+            herd_set = herd_extras(t.herds, seed, sid, set_, seconds, actors, way, tspeed if travel else 0.0,
+                                   set_ not in outdoor, widths or {}, series.cast)
             extras = ([e for gi, (group, spec) in enumerate(groups)
                        for e in crowd_extras(group, spec, seed, set_, set_ not in outdoor, gi, len(groups),
                                              crowd_wardrobe.get(group))] if crowd and not travel else []) + runner_extras(
-                runners, seed, sid, seconds, actors, way, tspeed if travel else 0.0, set_ not in outdoor)
+                runners, seed, sid, seconds, actors, way, tspeed if travel else 0.0, set_ not in outdoor) + herd_set
             if bark:
                 cues.append(bark)
             # a mood word later in the phrase switches the subject's face on that word (a phrase split into several

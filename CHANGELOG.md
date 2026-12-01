@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- New directive `@herd <creature> <N> [idle|wander|graze|run|chase]` (`@herd <creature> off`, `@herd off`): a background
+  herd of a library creature body (emu, horse...), drawn by the engine as that creature (extras of kind `herd`, field
+  `body`, painted with the colours of the series' cast of that body). Stands in two rows, wanders, grazes, runs across the
+  background or chases the cast; in a travel shot only run / chase show. Cleared by a `@set`. `herd_extras` in
+  stages/shots.py, `parse_herd` in stages/prep.py, `_check_extras` in validate.py, `drawExtras` in engine/page/main.js.
 - New directive `@chase <creature>: <cast>[, <cast>...]` (until `@chase <creature>: none`): a cast creature runs after cast
   members, as a trailing runner in a travel shot or toward the nearest target on a plain stage (`_chasers` in
   stages/shots.py). First step of replacing `@dogs`; `@dogs` still works until it is removed.

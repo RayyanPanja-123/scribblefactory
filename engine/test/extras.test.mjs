@@ -153,6 +153,18 @@ test("runner heads are checked along their whole run; rows keep the runner gap",
   assert.ok(Math.abs(2.5 + r.get("runner3") - 2.4) >= GAP.runner - 1e-9); // pushed 0.6 clear of runner2
 });
 
+test("herd extras keep the herd gap per row; a walking herd is checked along its walk, a standing one at three moments", () => {
+  const herdE = (id, x0, x1, z) => ({ id, kind: "herd", body: "emu", action: x1 == null ? "idle" : "walk", start_pos: [x0, z],
+    end_pos: x1 == null ? null : [x1, z], facing: "right", variant: 2 });
+  const opts = { setCamera() {}, castRects: () => [fakeRect(0, 0)],
+    headRect: (e, dx, u) => fakeRect(e.start_pos[0] + (e.end_pos ? (e.end_pos[0] - e.start_pos[0]) * u : 0) + dx, e.start_pos[1]) };
+  const r = placeExtras([herdE("herd-emu-1", 1.5, null, -1.9), herdE("herd-emu-2", 1.6, null, -1.9), herdE("herd-emu-3", -3, 3, -2.5)], opts);
+  assert.equal(r.get("herd-emu-1"), 0);
+  assert.ok(Math.abs(1.6 + r.get("herd-emu-2") - 1.5) >= GAP.herd - 1e-9); // pushed a herd gap clear of its neighbour in the row
+  assert.equal(r.get("herd-emu-3"), null);                                 // its walk crosses the cast head: dropped
+  assert.equal(GAP.herd, 0.9);
+});
+
 test("extras draw at 85% saturation: the cast's own colours are untouched", () => {
   assert.equal(EXTRA_SATURATION, 0.85);
   assert.equal(desaturate("#ff0000", 1), "#ff0000");

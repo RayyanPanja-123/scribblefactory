@@ -132,6 +132,13 @@ Write like a human storyteller, not a viral-content template. The story must fee
  `
 - `@dogs N`: persistent pack of 0–6 dogs. Dogs chase during travel shots and idle or bark at the edges otherwise.
     Use `@dogs 0` to clear them.
+- `@herd <creature> <N> [action]` / `@herd <creature> off` / `@herd off`: persistent background animals of a library creature
+    (`emu`, `horse`... never a human: use `@crowd`), N 1–12, drawn as that creature in the colours of the cast members
+    of the same body. Action: `wander` (default: drifts slowly), `idle`, `graze` (heads down, eating), `run` (crosses
+    the background, or runs the travel way ahead of the cast in a travel shot), `chase` (runs at the cast; in a travel
+    shot behind them, gaining). Standing actions are left out of travel shots. A `@set` clears every herd. One herd per
+    creature: a new `@herd emu ...` replaces the old one. Use it for a mob; cast members only for the animals the story
+    names. `@herd emu 8 graze`, later `@herd emu 8 run` when they scatter.
 - `@runners N`: persistent background runners, 0–6. They run with the scroll in travel shots and cross behind the cast
     in ordinary shots. Use `@runners 0` to clear them.
 - `@crowd <mood> [N]`: one anonymous background crowd, with mood `cheer`, `angry`, `gasp`, `salute`, or `neutral`; N is 1–12,
@@ -264,7 +271,7 @@ fit the story's period or design.
     - Otherwise the default face shows: every emotional beat needs one of these.
 - Direct every line: a `@do` and / or `@face` on nearly every narration line (the Model part: 12 of 12
     lines have a `@do`, 8 a `@face`). An undirected line plays as generic idle shots.
-- Groups: `@crowd` with the right mood, changed as the scene turns (cheer, then neutral, then gasp); `@dogs`,
+- Groups: `@crowd` with the right mood, changed as the scene turns (cheer, then neutral, then gasp); `@herd` for a mob of animals (`@herd emu 8 graze`, then `run`); `@dogs`,
     `@runners` where they fit.
 - Objects are seen: props held through a `@hold` (or a `@look`) switched on the line they are first used (coins before the give,
     the spear before the attack).
