@@ -513,3 +513,13 @@ def test_late_arrival_acts_in_the_next_shot():
     assert nxt.action == "pickup" and nxt.item == "gem" and nxt.approach is None
     assert nxt.start_pos[0] == a.end_pos[0]  # it picks up where the walk ended
     assert not validate(story, ph, {c.id for c in SERIES.cast})
+
+
+def test_item_at_x_exact_spot():
+    assert parse_item("ship: saucer back at -1.25 landed", 3, OBJECTS)[1:] == ("place", "saucer", "back", "-1.25", "landed")
+    for arg, msg in [("ship: saucer at", "needs a number"), ("ship: saucer at x", "needs a number"), ("ship: saucer at 9", "off the stage")]:
+        with pytest.raises(StageError, match=msg):
+            parse_item(arg, 3, OBJECTS)
+    md = "# T\n\n@set street\n@cast bob\n@item a: saucer back at 1.5\n@item b: saucer back at 7\nBob looked up at the sky.\n"
+    xs = {i.id: i.start_pos[0] for i in plan(md).shots[0].items}
+    assert xs == {"a": 1.5, "b": shots.ITEM_PLACE["back"]["far"]}  # b clamps to the back layer's edge

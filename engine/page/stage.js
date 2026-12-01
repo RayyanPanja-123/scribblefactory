@@ -24,6 +24,13 @@ function label(text, color) {
 /** a stand-in person at (x, z): grey body, head, a name tag; `facing` turns a small nose marker */
 function standIn(a) {
   const g = new THREE.Group();
+  if (a.item) { // a World Item marker: a card-sized box with its tag
+    const card = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.05), new THREE.MeshBasicMaterial({ color: new THREE.Color(a.color || "#6a8f3a") }));
+    card.position.y = 0.3;
+    const tag = label(a.id, "#6a8f3a"); tag.position.y = 0.85;
+    g.add(card, tag); g.position.set(a.x, 0, a.z);
+    return g;
+  }
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.1), grey); body.position.y = 0.55;
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.22), grey); head.position.y = 1.35;
   const nose = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 8), new THREE.MeshBasicMaterial({ color: 0x555555 }));

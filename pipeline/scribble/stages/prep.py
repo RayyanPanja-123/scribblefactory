@@ -127,6 +127,7 @@ DO_ACTIONS = actions_with("do")  # built in; plus the library's custom actions (
 ITEM_MOVES = ("fly", "drive")  # "@do <item tag>: fly left | right": the item crosses the next line (shots.py)
 ITEM_LAYERS = get_args(ItemLayer)
 ITEM_SPOTS = ("left", "center", "right", "far-left", "far-right")
+ITEM_AT_MAX = 8.0  # "@item ... at <x>": the widest layer (sky) reaches this far; narrower layers clamp to their own edge
 HOLDERS = {"carry": (2, 2), "support": (1, 2)}
 
 
@@ -429,15 +430,26 @@ def parse_item(arg: str, line: int, objects=None, cast_ids=()) -> ItemOp:
     if words[0] in ITEM_KEYWORDS:
         bad(f"{words[0]} takes no item before it")
     obj, layer, spot, state = words[0], None, None, None
-    for w in words[1:]:
-        if w in ITEM_LAYERS and layer is None:
+    rest_, skip = words[1:], False
+    for k, w in enumerate(rest_):
+        if skip:
+            skip = False
+        elif w in ITEM_LAYERS and layer is None:
             layer = w
         elif w in ITEM_SPOTS and spot is None:
             spot = w
+        elif w == "at" and spot is None:  # "at <x>": exact spot across the stage, world units (the layer limits it)
+            try:
+                x = float(rest_[k + 1])
+            except (IndexError, ValueError):
+                bad('"at" needs a number, e.g. "@item ship: saucer stage at 1.2"')
+            if abs(x) > ITEM_AT_MAX:
+                bad(f"at {x:g} is off the stage (-{ITEM_AT_MAX:g}..{ITEM_AT_MAX:g}; a layer stops at its own edge)")
+            spot, skip = f"{x:g}", True
         elif w not in ITEM_LAYERS + ITEM_SPOTS and state is None:
             state = w
         else:
-            bad(f"unexpected {w!r} (layers: {', '.join(ITEM_LAYERS)}; spots: {', '.join(ITEM_SPOTS)}; one state)")
+            bad(f"unexpected {w!r} (layers: {', '.join(ITEM_LAYERS)}; spots: {', '.join(ITEM_SPOTS)} or at <x>; one state)")
     if objects is not None:
         o = objects.get(obj)
         if o is None:

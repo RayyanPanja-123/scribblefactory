@@ -3,12 +3,14 @@
 export type Vec3 = [number, number, number]
 export interface View { pos: Vec3; target: Vec3; fov: number }
 export type Facing = 'left' | 'right' | 'camera'
-export interface StageActor { id: string; x: number; z: number; facing?: Facing; color?: string }
+export interface StageActor { id: string; x: number; z: number; facing?: Facing; color?: string; item?: boolean } // item: a World Item marker, not a person
 
 // mirror pipeline prep.AT_X / AT_Z and shots.MIN_GAP (the story check rejects anything outside)
 export const AT_X: [number, number] = [-2, 2]
 export const AT_Z: [number, number] = [-0.9, 0.6]
 export const MIN_GAP = 0.8
+export const ITEM_Z = -0.6 // a stage-layer World Item stands here (shots.py ITEM_PLACE.stage)
+export const ITEM_X: [number, number] = [-3, 3] // and this wide (ITEM_PLACE.stage.far)
 
 // mirror engine/page/main.js ANGLES (the shot camera of a plain `@cam <angle>`, before the planner's follow and move)
 export const ANGLES: Record<string, View> = {

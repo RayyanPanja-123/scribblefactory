@@ -43,4 +43,19 @@ describe('stageBeat', () => {
     applyState(p.beats[1], t.base, t)
     expect(rows(p.beats[1])).toEqual(['set room', 'crowd gasp 4'])
   })
+  it('items and held props round-trip, a set change drops items', () => {
+    const p = parseStory('# T\n\n@set street\n@cast kai\nOne.\n@item ship: saucer stage at 1.5\n@hold kai: flag\nTwo.\nThree.\n')
+    const s = stateAt(p.beats, 1)
+    expect(s.items).toEqual([{ tag: 'ship', object: 'saucer', x: 1.5 }])
+    expect(s.holds).toEqual([{ id: 'kai', prop: 'flag' }])
+    expect(stateAt(p.beats, 2).items).toEqual(s.items) // an item stays until removed
+    const t = stateAt(p.beats, 2)
+    t.items = []
+    applyState(p.beats[2], t.base, t)
+    expect(rows(p.beats[2])).toEqual(['item ship: remove'])
+    const u = stateAt(p.beats, 1)
+    u.items = [{ tag: 'ship', object: 'saucer', x: -1 }]; u.holds = []
+    applyState(p.beats[1], u.base, u)
+    expect(rows(p.beats[1])).toEqual(['item ship: saucer stage at -1'])
+  })
 })

@@ -8,9 +8,9 @@ import { api } from '../api/client'
 import StageCanvas from '../components/StageCanvas.vue'
 import LibraryDrawer from '../components/stage/LibraryDrawer.vue'
 import { useApi } from '../composables/useApi'
-import { act } from '../composables/feedback'
+import { act, toast } from '../composables/feedback'
 import { allCreatures } from '../lib/creatures'
-import { ANGLES, clampToStage, crowded, type Facing, type StageActor } from '../lib/stage3d'
+import { ANGLES, ITEM_X, ITEM_Z, clamp, clampToStage, crowded, type Facing, type StageActor } from '../lib/stage3d'
 import { applyState, stateAt, type BeatState } from '../lib/stageBeat'
 import { DRAG_TYPE, drawerItems, type DrawerItem } from '../lib/stageDrawer'
 import { parseStory, writeStory, type Painting } from '../lib/storyPaint'
@@ -26,8 +26,8 @@ const items = computed(() => drawerItems({ sets: sets.value, cast: series.value?
 
 const paint = ref<Painting>({ title: '', beats: [] })
 const idx = ref(0)
-const st = ref<BeatState>({ setId: null, cast: [], placed: [], crowd: null, cam: null })
-let base = { setId: null, cast: [], crowd: null } as ReturnType<typeof stateAt>['base']
+const st = ref<BeatState>({ setId: null, cast: [], placed: [], crowd: null, cam: null, items: [], holds: [] })
+let base = { setId: null, cast: [], crowd: null, items: [] } as ReturnType<typeof stateAt>['base']
 const dirty = ref(false)
 const scout = ref(false)
 const landscape = ref(false)
@@ -55,7 +55,10 @@ function commit() { applyState(paint.value.beats[idx.value], base, st.value); di
 
 const beat = computed(() => paint.value.beats[idx.value])
 const view = computed(() => st.value.cam?.view ?? ANGLES.wide)
-const shown = computed<StageActor[]>(() => st.value.placed.map((a) => (a.id === selected.value ? { ...a, color: '#2f6fb4' } : a)))
+const shown = computed<StageActor[]>(() => [
+  ...st.value.placed.map((a) => (a.id === selected.value ? { ...a, color: '#2f6fb4' } : a)),
+  ...st.value.items.map((i) => ({ id: i.tag, x: i.x, z: ITEM_Z, item: true, color: i.tag === selected.value ? '#2f6fb4' : undefined })),
+])
 const warn = computed(() => crowded(st.value.placed))
 const unpinned = computed(() => st.value.cast.filter((c) => !st.value.placed.some((a) => a.id === c)))
 
@@ -81,8 +84,35 @@ function put(id: string, x: number, z: number) {
   else st.value.placed[i] = { ...st.value.placed[i], ...at }
   selected.value = id
 }
-function pick(it: DrawerItem) {
+/** a World Item card on the stage floor at x (its tag: the item's id, numbered when it is already there) */
+function putItem(object: string, x: number) {
+  const slug = object.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item'
+  let tag = slug
+  for (let n = 2; st.value.items.some((i) => i.tag === tag) || st.value.cast.includes(tag); n++) tag = `${slug}-${n}`
+  st.value.items.push({ tag, object, x: Math.round(clamp(x, ITEM_X) * 1000) / 1000 })
+  selected.value = tag
+}
+/** a prop goes into the hand of the person nearest the drop (or the selected one): @hold <cast>: <prop> */
+function holdProp(prop: string, pt: { x: number; z: number } | null) {
+  const near = pt ? [...st.value.placed].sort((a, b) => Math.hypot(a.x - pt.x, a.z - pt.z) - Math.hypot(b.x - pt.x, b.z - pt.z))[0] : undefined
+  const who = (near && pt && Math.hypot(near.x - pt.x, near.z - pt.z) < 0.7 ? near.id : null) ?? st.value.placed.find((a) => a.id === selected.value)?.id
+  if (!who) { toast('Drop a prop on a person (or select one first): props are held, not set on the floor.'); return false }
+  st.value.holds = [...st.value.holds.filter((h) => h.id !== who), { id: who, prop }]
+  return true
+}
+/** a creature is a cast member's body: place the series cast member that has it */
+function placeCreature(body: string, pt: { x: number; z: number } | null) {
+  const mine = (series.value?.series.cast ?? []).filter((c) => c.body === body)
+  const c = mine.find((m) => !st.value.placed.some((a) => a.id === m.id)) ?? mine[0]
+  if (!c) { toast(`No cast member in this series has the ${body} body. Add one on the Cast page, then place it here.`); return false }
+  put(c.id, pt?.x ?? 0, pt?.z ?? 0)
+  return true
+}
+function pick(it: DrawerItem, pt: { x: number; z: number } | null = null) {
   if (it.kind === 'set') st.value.setId = it.id
+  else if (it.kind === 'item') putItem(it.id, pt?.x ?? 0)
+  else if (it.kind === 'prop') { if (!holdProp(it.id, pt)) return }
+  else if (it.kind === 'creature') { if (!placeCreature(it.id, pt)) return }
   else if (it.kind === 'cast' && !st.value.placed.some((a) => a.id === it.id)) put(it.id, 0, 0)
   else if (it.kind === 'crowd') st.value.crowd = { mood: it.id, n: st.value.crowd?.n ?? 8 }
   else return
@@ -94,17 +124,22 @@ function floor(kind: string, pt: { x: number; z: number } | null, ev: PointerEve
     const raw = (ev as DragEvent).dataTransfer?.getData(DRAG_TYPE)
     if (!raw) return
     const it: DrawerItem = JSON.parse(raw)
-    if (it.kind === 'cast' && pt) { put(it.id, pt.x, pt.z); commit() } else pick(it)
+    if (it.kind === 'cast' && pt) { put(it.id, pt.x, pt.z); commit() } else pick(it, pt)
   } else if (scout.value || !pt) return
-  else if (kind === 'down') { // grab the nearest placed actor within reach
+  else if (kind === 'down') { // grab the nearest placed person or item within reach
     const d = (a: StageActor) => Math.hypot(a.x - pt.x, a.z - pt.z)
-    const near = st.value.placed.filter((a) => d(a) < 0.45).sort((a, b) => d(a) - d(b))[0]
+    const near = shown.value.filter((a) => d(a) < 0.45).sort((a, b) => d(a) - d(b))[0]
     moving = near?.id ?? null
     selected.value = moving
-  } else if (kind === 'move' && moving && (ev as PointerEvent).buttons) put(moving, pt.x, pt.z)
+  } else if (kind === 'move' && moving && (ev as PointerEvent).buttons) {
+    const it = st.value.items.find((i) => i.tag === moving)
+    if (it) it.x = Math.round(clamp(pt.x, ITEM_X) * 1000) / 1000
+    else put(moving, pt.x, pt.z)
+  }
   else if (kind === 'up' && moving) { moving = null; commit() }
 }
 function face(f: Facing) { const a = st.value.placed.find((x) => x.id === selected.value); if (a) { a.facing = f; commit() } }
+function removeItem() { st.value.items = st.value.items.filter((i) => i.tag !== selected.value); selected.value = null; commit() }
 function unpin() { st.value.placed = st.value.placed.filter((a) => a.id !== selected.value); selected.value = null; commit() }
 function setCrowdN(e: Event) { if (st.value.crowd) { st.value.crowd.n = Math.min(12, Math.max(1, +(e.target as HTMLInputElement).value || 1)); commit() } }
 
@@ -166,6 +201,11 @@ async function save() {
             <button v-for="f in (['left', 'camera', 'right'] as const)" :key="f" class="btn text-xs" @click="face(f)">{{ f }}</button>
             <button class="btn text-xs" @click="unpin">Let planner place</button>
           </div>
+          <div v-if="st.items.some((i) => i.tag === selected)" class="flex flex-wrap items-center gap-1">
+            <b class="mr-1">{{ selected }}</b><button class="btn text-xs" @click="removeItem">Remove item</button>
+          </div>
+          <p v-for="h in st.holds" :key="h.id" class="flex items-center gap-2">{{ h.id }} holds {{ h.prop }}
+            <button class="btn text-xs" @click="st.holds = st.holds.filter((x) => x !== h); commit()">Let go</button></p>
           <p v-if="unpinned.length" class="opacity-70">Planner places: {{ unpinned.join(', ') }}</p>
           <div v-if="st.crowd" class="flex items-center gap-2">
             {{ st.crowd.mood }} crowd <input :value="st.crowd.n" type="number" min="1" max="12" class="input w-16" @change="setCrowdN" />

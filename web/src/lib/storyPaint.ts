@@ -148,6 +148,10 @@ export const KINDS: Record<string, Kind> = {
       { key: 'facing', label: 'Faces', type: 'select', options: ['', 'left', 'right', 'camera'] }],
     parse: (a) => { const p = pair(a, 'rest'), [x = '', z = '', f = '', ...more] = words(p?.rest ?? ''); return p && x && z && !more.length ? { who: p.who, x, z, facing: f } : null },
     build: (r) => `${r.who}: ${join(r.x, r.z, r.facing)}` },
+  // @item <tag>: <item> [layer] [spot | at <x>] [state] | state <s> | remove: the text stays whole (the Stage Builder writes `<item> stage at <x>`)
+  item: { label: 'Item', common: false, rank: 4, start: () => 'tag: item',
+    fields: () => [{ key: 'text', label: 'Item (tag: item layer spot state)', type: 'text' }],
+    parse: (a) => ({ text: a }), build: (r) => r.text },
   fx: { label: 'Effect', common: true, rank: 7, start: () => 'pop',
     fields: (c, r) => [{ key: 'fx', label: 'Effect', type: 'select', options: FX },
       ...(r.fx === 'lightning' ? [{ key: 'at', label: 'Beside', type: 'select' as const, options: ['', ...ids(c), ...c.props] }] : [])],

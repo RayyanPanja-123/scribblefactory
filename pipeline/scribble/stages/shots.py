@@ -1480,8 +1480,9 @@ class ItemStage:
             layer = self._layer(op)
             P = ITEM_PLACE[layer]
             if tag not in self.at or self.at[tag][2]._replace(state=None) != op._replace(state=None):  # newly placed
-                x = round(ITEM_SPOT[op.spot] * P["far"], 3)
-                if layer == "stage":
+                exact = op.spot not in ITEM_SPOT  # "at <x>": the written x, kept inside the layer's edge
+                x = round(max(-P["far"], min(P["far"], float(op.spot))), 3) if exact else round(ITEM_SPOT[op.spot] * P["far"], 3)
+                if layer == "stage" and not exact:
                     prefer = -1 if "left" in op.spot else 1 if "right" in op.spot else (1 if sx <= 0 else -1)
                     x = self._beside(sx, self.half(op), actor_xs, items, prefer, exclude=tag)
                 face = "right"  # a seat faces the rest of the cast, so whoever sits in it looks at them

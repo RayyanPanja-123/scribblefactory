@@ -7,12 +7,18 @@ import { CROWD_MOODS } from './stageDrawer'
 
 export interface Cam { preset: string | null; view: View; rest: string[] } // rest: move, fast, shake, dutch... kept as written
 export interface Crowd { mood: string; n: number }
-export interface BeatState { setId: string | null; cast: string[]; placed: StageActor[]; crowd: Crowd | null; cam: Cam | null }
-export type Base = Pick<BeatState, 'setId' | 'cast' | 'crowd'>
+export interface PlacedItem { tag: string; object: string; x: number } // @item <tag>: <object> stage at <x>
+export interface Hold { id: string; prop: string } // @hold <cast>: <prop>
+export interface BeatState { setId: string | null; cast: string[]; placed: StageActor[]; crowd: Crowd | null; cam: Cam | null; items: PlacedItem[]; holds: Hold[] }
+export type Base = Pick<BeatState, 'setId' | 'cast' | 'crowd' | 'items'>
 
 const w = (s: string) => s.split(/\s+/).filter(Boolean)
 const CROWD = new RegExp(`^(off|(${CROWD_MOODS.join('|')})( \\d+)?)$`) // a plain default-group crowd row: the stage's
 const isCrowd = (r: Row) => r.name === 'crowd' && CROWD.test(r.arg.trim())
+const ITEM = /^([a-z0-9]+(?:-[a-z0-9]+)*):\s*([a-z0-9_-]+)(?:\s+stage)?\s+at\s+(-?[\d.]+)$/ // an item row the stage wrote (or could have)
+const HOLD = /^([^:,\s]+):\s*([^\s:,]+)$/ // a plain @hold (right hand)
+const itemOf = (r: Row): PlacedItem | null => { const m = r.name === 'item' ? ITEM.exec(r.arg.trim()) : null; return m ? { tag: m[1], object: m[2], x: +m[3] } : null }
+const removeOf = (r: Row) => (r.name === 'item' ? /^([a-z0-9-]+):\s*remove$/.exec(r.arg.trim())?.[1] : undefined)
 
 export function parseCam(arg: string): Cam | null {
   const t = w(arg), i = t.indexOf('at'), j = t.indexOf('look')
@@ -41,20 +47,24 @@ function pins(arg: string): StageActor[] {
  *  (@at) and the camera are this beat's own. base: the carried-over part, before this beat's rows */
 export function stateAt(beats: Beat[], i: number): BeatState & { base: Base } {
   let setId: string | null = null, cast: string[] = [], crowd: Crowd | null = null
-  let base: Base = { setId, cast, crowd }
-  const placed: StageActor[] = []
+  let items: PlacedItem[] = []
+  let base: Base = { setId, cast, crowd, items }
+  const placed: StageActor[] = [], holds: Hold[] = []
   let cam: Cam | null = null
   for (let k = 0; k <= i && k < beats.length; k++) {
-    if (k === i) base = { setId, cast, crowd }
+    if (k === i) base = { setId, cast, crowd, items: [...items] }
     for (const r of beats[k].rows) {
-      if (r.name === 'set' && w(r.arg)[0]) { if (w(r.arg)[0] !== setId) crowd = null; setId = w(r.arg)[0] }
+      if (r.name === 'set' && w(r.arg)[0]) { if (w(r.arg)[0] !== setId) { crowd = null; items = [] } setId = w(r.arg)[0] }
       else if (r.name === 'cast') cast = r.arg.split(',').map((x) => x.trim()).filter(Boolean)
       else if (isCrowd(r)) { const [m, n] = w(r.arg); crowd = m === 'off' ? null : { mood: m, n: n ? +n : 8 } }
+      else if (itemOf(r)) { const it = itemOf(r)!; items = [...items.filter((x) => x.tag !== it.tag), it] }
+      else if (removeOf(r)) items = items.filter((x) => x.tag !== removeOf(r))
+      else if (k === i && r.name === 'hold' && HOLD.test(r.arg.trim())) { const m = HOLD.exec(r.arg.trim())!; holds.push({ id: m[1], prop: m[2] }) }
       else if (k === i && r.name === 'at') placed.push(...pins(r.arg))
       else if (k === i && r.name === 'cam') cam = parseCam(r.arg) ?? cam
     }
   }
-  return { setId, cast, placed: placed.filter((a) => cast.includes(a.id)), crowd, cam, base }
+  return { setId, cast, placed: placed.filter((a) => cast.includes(a.id)), crowd, cam, items, holds, base }
 }
 
 const put = (rows: Row[], name: string, arg: string) => {
@@ -65,7 +75,9 @@ const put = (rows: Row[], name: string, arg: string) => {
 /** write the stage's state into beat b as rows: only what differs from `base` (set, cast, crowd), plus its pins and camera */
 export function applyState(b: Beat, base: Base, s: BeatState): void {
   const managedCam = (r: Row) => r.name === 'cam' && !!parseCam(r.arg)
-  b.rows = b.rows.filter((r) => !['set', 'cast', 'at'].includes(r.name) && !isCrowd(r) && !(s.cam ? r.name === 'cam' : managedCam(r)))
+  const tags = new Set([...base.items, ...s.items].map((x) => x.tag))
+  b.rows = b.rows.filter((r) => !['set', 'cast', 'at'].includes(r.name) && !isCrowd(r) && !itemOf(r) && !(removeOf(r) && tags.has(removeOf(r)!)) &&
+    !(r.name === 'hold' && HOLD.test(r.arg.trim())) && !(s.cam ? r.name === 'cam' : managedCam(r)))
   const setChanged = s.setId !== base.setId
   if (s.setId && setChanged) put(b.rows, 'set', s.setId)
   if (s.cast.join() !== base.cast.join()) put(b.rows, 'cast', s.cast.join(', '))
@@ -74,6 +86,10 @@ export function applyState(b: Beat, base: Base, s: BeatState): void {
     if (was) put(b.rows, 'crowd', 'off')
     if (s.crowd) put(b.rows, 'crowd', `${s.crowd.mood} ${s.crowd.n}`)
   }
+  const had = setChanged ? [] : base.items
+  for (const it of had) if (!s.items.some((x) => x.tag === it.tag)) put(b.rows, 'item', `${it.tag}: remove`)
+  for (const it of s.items) if (!had.some((x) => x.tag === it.tag && x.object === it.object && x.x === it.x)) put(b.rows, 'item', `${it.tag}: ${it.object} stage at ${it.x}`)
+  for (const h of s.holds) put(b.rows, 'hold', `${h.id}: ${h.prop}`)
   for (const a of s.placed) put(b.rows, 'at', `${a.id}: ${a.x} ${a.z}${a.facing ? ' ' + a.facing : ''}`)
   if (s.cam) put(b.rows, 'cam', camArg(s.cam))
 }
