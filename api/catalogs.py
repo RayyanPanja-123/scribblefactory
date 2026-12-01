@@ -11,8 +11,8 @@ from api.jobs import check_no_jobs
 from pipeline.scribble.io import (delete_prop, delete_set, delete_object, load_props, load_sets, save_prop, save_set,
                                   delete_creature, load_creatures, save_creature, delete_action, load_actions,
                                   save_action, delete_wardrobe_item, load_wardrobe, save_wardrobe_item, load_objects,
-                                  save_object)
-from pipeline.scribble.schemas import (ACTIONS, BUILTIN_CREATURES, BUILTIN_SETS, CreatureRig,
+                                  save_object, load_characters, save_character, delete_character)
+from pipeline.scribble.schemas import (CastMember, ACTIONS, BUILTIN_CREATURES, BUILTIN_SETS, CreatureRig,
                                        CustomAction, CustomCreature, actions_with, CustomProp, CustomSet, SetKind,
                                        Slug, WorldObject, BUILTIN_WARDROBE, WardrobeId, WardrobeItem,
                                        WardrobeSlotName)
@@ -160,3 +160,18 @@ def object_catalog() -> WorldObjectCatalog:
 
 
 library_routes("objects", "object", "world object", object_catalog, save_object, delete_object, WorldObject)
+
+
+# ---------------- characters (library cast templates: copied into a series with POST /api/series/{slug}/cast) ----------------
+
+class CharacterCatalog(BaseModel):
+    custom: list[CastMember]
+    cleared: list[str] = []  # always empty: a template is nobody's render (same shape as the other catalogs)
+
+
+def character_catalog(cleared=()) -> CharacterCatalog:
+    return CharacterCatalog(custom=load_characters(lib()), cleared=list(cleared))
+
+
+library_routes("characters", "character", "library character", character_catalog, save_character, delete_character,
+               CastMember)

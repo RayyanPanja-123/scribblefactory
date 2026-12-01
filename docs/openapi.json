@@ -590,7 +590,269 @@
         "title": "CastLook",
         "type": "object"
       },
-      "CastMember": {
+      "CastMember-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "accessory": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WardrobeSlot"
+            },
+            "maxItems": 3,
+            "title": "Accessory",
+            "type": "array"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "back": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WardrobeSlot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "body": {
+            "default": "human",
+            "description": "creature id (built in or library/creatures.json). human (default) and other humanoids are stickmen: face, expressions, costume. Other rigs are drawn in top.color ($main) and top.accent_color ($accent), eyes and mouth only, no costume",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Body",
+            "type": "string"
+          },
+          "default_expression": {
+            "default": "neutral",
+            "enum": [
+              "neutral",
+              "happy",
+              "grin",
+              "cheer",
+              "laughing",
+              "giggle",
+              "excited",
+              "proud",
+              "smug",
+              "smirk",
+              "cool",
+              "cheeky",
+              "cheeky_grin",
+              "wink",
+              "love",
+              "smitten",
+              "starstruck",
+              "content",
+              "relieved",
+              "sad",
+              "crying",
+              "sobbing",
+              "heartbroken",
+              "pleading",
+              "pout",
+              "worried",
+              "nervous",
+              "scared",
+              "terrified",
+              "guilty",
+              "embarrassed",
+              "shy",
+              "surprised",
+              "startled",
+              "shocked",
+              "angry",
+              "furious",
+              "gritted",
+              "grumpy",
+              "annoyed",
+              "unimpressed",
+              "jealous",
+              "disgusted",
+              "sick",
+              "evil",
+              "sly",
+              "crazy",
+              "suspicious",
+              "confused",
+              "thinking",
+              "determined",
+              "deadpan",
+              "bored",
+              "sleepy",
+              "exhausted",
+              "defeated",
+              "facepalm_ready",
+              "dizzy",
+              "drunk",
+              "knocked_out",
+              "dead",
+              "blank"
+            ],
+            "title": "Default Expression",
+            "type": "string"
+          },
+          "eyes": {
+            "enum": [
+              "dots",
+              "half_closed"
+            ],
+            "title": "Eyes",
+            "type": "string"
+          },
+          "face": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WardrobeSlot"
+            },
+            "maxItems": 3,
+            "title": "Face",
+            "type": "array"
+          },
+          "facial_hair": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WardrobeSlot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "flame": {
+            "anyOf": [
+              {
+                "enum": [
+                  "off",
+                  "low",
+                  "high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: off. non-humanoid creatures only: fire on the mane, tail and hooves, eyes glowing (off | low | high). Left out of the saved file when unset, so older casts and their approvals stay as they were",
+            "title": "Flame"
+          },
+          "flame_color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the flame's outer colour; the middle layer and the core (and the glowing eyes) are lighter mixes of it. Unset: fire (red, orange, yellow core)",
+            "title": "Flame Color"
+          },
+          "footwear": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WardrobeSlot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hair": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WardrobeSlot"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "wardrobe slots: an id, {\"id\", \"color\"} or null"
+          },
+          "headless": {
+            "default": false,
+            "description": "creatures with a stump only: the stump instead of the head",
+            "title": "Headless",
+            "type": "boolean"
+          },
+          "headwear": {
+            "$ref": "#/components/schemas/Headwear",
+            "default": {
+              "kind": "none"
+            }
+          },
+          "id": {
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "legwear": {
+            "$ref": "#/components/schemas/Legwear",
+            "default": {
+              "kind": "none"
+            }
+          },
+          "looks": {
+            "default": {},
+            "description": "named variants a story switches to with @look <cast>: <name> (default: back to this entry's own)",
+            "patternProperties": {
+              "^[a-z0-9]+(-[a-z0-9]+)*$": {
+                "$ref": "#/components/schemas/CastLook"
+              }
+            },
+            "title": "Looks",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "props": {
+            "default": [],
+            "description": "held props, one per hand",
+            "items": {
+              "$ref": "#/components/schemas/Prop"
+            },
+            "maxItems": 2,
+            "title": "Props",
+            "type": "array"
+          },
+          "top": {
+            "$ref": "#/components/schemas/Top",
+            "default": {
+              "style": "plain"
+            }
+          },
+          "voice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TtsVoice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the TTS voice of this member's spoken lines (`<id>: line` in story.md) in parts with voice_source tts. Left out of the saved file when unset; never part of the look (no new approval)"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "eyes"
+        ],
+        "title": "CastMember",
+        "type": "object"
+      },
+      "CastMember-Output": {
         "additionalProperties": false,
         "properties": {
           "accessory": {
@@ -886,6 +1148,30 @@
           "current"
         ],
         "title": "CastRender",
+        "type": "object"
+      },
+      "CharacterCatalog": {
+        "properties": {
+          "cleared": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cleared",
+            "type": "array"
+          },
+          "custom": {
+            "items": {
+              "$ref": "#/components/schemas/CastMember-Output"
+            },
+            "title": "Custom",
+            "type": "array"
+          }
+        },
+        "required": [
+          "custom"
+        ],
+        "title": "CharacterCatalog",
         "type": "object"
       },
       "CreatureCatalog": {
@@ -3349,7 +3635,7 @@
           "cast": {
             "default": [],
             "items": {
-              "$ref": "#/components/schemas/CastMember"
+              "$ref": "#/components/schemas/CastMember-Output"
             },
             "title": "Cast",
             "type": "array"
@@ -5800,6 +6086,112 @@
           }
         },
         "summary": "Write Captions"
+      }
+    },
+    "/api/characters": {
+      "get": {
+        "operationId": "get_characters_api_characters_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Characters"
+      }
+    },
+    "/api/characters/{item_id}": {
+      "delete": {
+        "operationId": "remove_character_api_characters__item_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Character"
+      },
+      "put": {
+        "operationId": "put_character_api_characters__item_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CastMember-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Character"
       }
     },
     "/api/creatures": {

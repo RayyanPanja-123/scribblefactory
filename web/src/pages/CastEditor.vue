@@ -11,26 +11,33 @@ import { api, type CastMember, type TtsVoice, type TtsVoices } from '../api/clie
 import CreaturePreview from '../components/CreaturePreview.vue'
 import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
+import QuickCreateModal from '../components/QuickCreateModal.vue'
 import VoicePicker from '../components/VoicePicker.vue'
 import WardrobePreview from '../components/WardrobePreview.vue'
 import { act, confirm } from '../composables/feedback'
 import { seriesBusy } from '../composables/live'
 import { useApi } from '../composables/useApi'
+import { slugify } from '../lib/slug'
 import { allCreatures } from '../lib/creatures'
 import { HANDS, propOptions, type Hand } from '../lib/props'
 import { DEFAULT_TOP_COLOR, SLOT_LABEL, wardrobeOptions, type Slot } from '../lib/wardrobe'
 import { EXPRESSIONS } from '../lib/expressions'
 
-const props = defineProps<{ slug: string; id: string }>()
+// No slug: a library character (/characters/:id, id "new" to create one): the same outfit, props and looks, kept in
+// the shared library as a template; a series copies it in from its cast list. It has no render, approval or job.
+const props = defineProps<{ slug?: string; id: string }>()
+const isNew = props.id === 'new'
+const BLANK = { id: '', name: '', eyes: 'dots', top: { style: 'plain', color: DEFAULT_TOP_COLOR }, looks: {} } as unknown as CastMember
 const router = useRouter()
 const { data, error, loading, reload } = useApi(async () => {
-  const [detail, wardrobe, propCatalog, creatures] = await Promise.all([
-    api.seriesDetail(props.slug), api.wardrobe(), api.props(), api.creatures()])
-  return { detail, wardrobe, propCatalog, creatures }
+  const [detail, wardrobe, propCatalog, creatures, characters] = await Promise.all([
+    props.slug ? api.seriesDetail(props.slug) : null, api.wardrobe(), api.props(), api.creatures(), props.slug ? null : api.characters()])
+  return { detail, wardrobe, propCatalog, creatures, characters }
 })
-const member = computed(() => data.value?.detail.series.cast.find((c) => c.id === props.id))
-const render = computed(() => data.value?.detail.cast[props.id])
-const busy = computed(() => seriesBusy(props.slug))
+const peers = computed(() => (data.value?.detail?.series.cast ?? data.value?.characters?.custom ?? []).map((c) => c.id))
+const member = computed(() => data.value && (isNew ? BLANK : (data.value.detail?.series.cast ?? data.value.characters?.custom ?? []).find((c) => c.id === props.id)))
+const render = computed(() => data.value?.detail?.cast[props.id])
+const busy = computed(() => !!props.slug && seriesBusy(props.slug))
 
 const ONE: Slot[] = ['hair', 'facial_hair', 'headwear', 'legwear', 'footwear', 'back'] // one item each
 const MANY: Slot[] = ['accessory', 'face'] // up to 3 each
@@ -136,9 +143,11 @@ const base = ref<Draft>()
 const looks = ref<Record<string, Obj>>({}) // name -> overrides
 const active = ref('') // '' = the base outfit
 const lookDraft = ref<Draft>()
-const newId = ref(props.id) // editing it renames the member; the server rewrites story.md and moves the render
+const newId = ref(isNew ? '' : props.id) // editing it renames the member; the server rewrites story.md and moves the render
 const idError = computed(() => !LOOK_ID.test(newId.value) ? 'Lowercase letters, digits and dashes only.'
-  : newId.value !== props.id && data.value?.detail.series.cast.some((c) => c.id === newId.value) ? 'That id is taken.' : '')
+  : (isNew || newId.value !== props.id) && peers.value.includes(newId.value) ? 'That id is taken.' : '')
+watch(() => base.value?.name, (n) => { if (isNew && n !== undefined && !idTouched.value) newId.value = slugify(n) })
+const idTouched = ref(false)
 // the TTS voice of this member's own lines ("<id>: line" in story.md): not part of the look, no new approval
 const voice = ref<TtsVoice | null>(null)
 const voices = ref<TtsVoices | null>(null)
@@ -211,23 +220,39 @@ const handOptions = computed(() => {
 const humanoid = computed(() => creature(base.value?.body ?? 'human')?.rig === 'humanoid')
 const library = computed(() => ({ props: data.value?.propCatalog.custom ?? [], wardrobe: data.value?.wardrobe.custom ?? [] }))
 
+// quick-create a prop / wardrobe item into the shared library, then pick it where the button was
+const qc = ref<{ kind: 'prop' | 'wardrobe'; slot?: Slot; hand?: Hand; many?: boolean } | null>(null)
+const takenIds = computed(() => qc.value?.kind === 'prop' ? (data.value?.propCatalog.custom ?? []).map((p) => p.id) : items.value.map((w) => w.id))
+function created(kind: 'prop' | 'wardrobe', id: string, catalog: unknown) {
+  const q = qc.value!, d = draft.value!
+  if (kind === 'prop') {
+    data.value = { ...data.value!, propCatalog: catalog as NonNullable<typeof data.value>['propCatalog'] }
+    d.hands[q.hand!] = id
+    return
+  }
+  data.value = { ...data.value!, wardrobe: catalog as NonNullable<typeof data.value>['wardrobe'] }
+  const w: Worn = { id, color: defaultColor(id) }
+  if (MANY.includes(q.slot!)) { if (d.many[q.slot!].length < 3) d.many[q.slot!].push(w) } else d.one[q.slot!] = w
+}
+
 const saving = ref(false)
 async function save(andRender: boolean) {
   commitLook()
   if (!baseEntry.value || idError.value) return
   const body: Obj = { ...baseEntry.value, id: newId.value, looks: looks.value, voice: voice.value }
   saving.value = true
-  const s = await act(() => api.editCast(props.slug, props.id, body), `${body.name as string} saved`)
-  if (s && andRender) {
-    const part = data.value!.detail.series.parts[0]
-    if (part) await act(() => api.submitJob(props.slug, part, [`cast-sheet ${newId.value}`]), `${body.name as string} render queued`)
+  const s = await act(async () => { await (props.slug ? api.editCast(props.slug, props.id, body) : api.saveCharacter(body)); return true }, `${body.name as string} saved`)
+  const slug = props.slug
+  if (s && andRender && slug) {
+    const part = data.value!.detail!.series.parts[0]
+    if (part) await act(() => api.submitJob(slug, part, [`cast-sheet ${newId.value}`]), `${body.name as string} render queued`)
   }
   saving.value = false
   if (s) router.push(back.value)
 }
 // where Save and Back go: the page that opened the editor (a part or the series), else the series' cast
 const route = useRoute()
-const back = computed(() => { const b = route.query.back; return typeof b === 'string' && b.startsWith('/') && !b.startsWith('//') ? b : `/series/${props.slug}#cast` })
+const back = computed(() => { const b = route.query.back; return typeof b === 'string' && b.startsWith('/') && !b.startsWith('//') ? b : props.slug ? `/series/${props.slug}#cast` : '/characters' })
 const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink outline-none focus:border-blue'
 const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
 </script>
@@ -236,13 +261,13 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
   <div>
     <ErrorCard v-if="error" :message="error" @retry="reload" />
     <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading cast member" />
-    <ErrorCard v-else-if="!member" :message="`No cast member “${id}” in ${slug}.`" @retry="reload" />
+    <ErrorCard v-else-if="!member" :message="`No ${slug ? 'cast member' : 'character'} “${id}”${slug ? ` in ${slug}` : ''}.`" @retry="reload" />
     <form v-else-if="base && draft" @submit.prevent="save(true)">
-      <PageHero :title="base.name || id" label="Cast member">
+      <PageHero :title="base.name || (isNew ? 'New character' : id)" :label="slug ? 'Cast member' : 'Character'">
         <RouterLink :to="back" class="inline-flex items-center gap-1 underline"><ArrowLeft :size="14" aria-hidden="true" /> Back</RouterLink>
         <template #actions>
-          <button type="button" class="btn btn-secondary" :disabled="saving || busy || !base.name.trim()" @click="save(false)">Save only</button>
-          <button class="btn btn-primary" :disabled="saving || busy || !base.name.trim()"
+          <button type="button" class="btn btn-secondary" :disabled="saving || busy || !base.name.trim()" @click="save(false)">{{ slug ? 'Save only' : 'Save character' }}</button>
+          <button v-if="slug" class="btn btn-primary" :disabled="saving || busy || !base.name.trim()"
             :title="busy ? 'a job is running in this series' : undefined">
             <RefreshCw :size="16" aria-hidden="true" /> {{ saving ? 'Saving…' : 'Save and render' }}
           </button>
@@ -279,9 +304,9 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
             <input v-model="base.name" required :disabled="!!active" :class="field" />
           </label>
           <label class="block text-xs font-semibold text-muted">Id
-            <input v-model.trim="newId" required :disabled="!!active || busy" :class="field" />
+            <input v-model.trim="newId" required :disabled="!!active || busy || (!slug && !isNew)" @input="idTouched = true" :class="field" />
             <span v-if="idError" class="mt-1 block font-normal text-red-ink" role="alert">{{ idError }}</span>
-            <span v-else-if="newId !== id" class="mt-1 block font-normal">Story lines and directives using <code>{{ id }}</code> are rewritten to <code>{{ newId }}</code>.</span>
+            <span v-else-if="slug && newId !== id" class="mt-1 block font-normal">Story lines and directives using <code>{{ id }}</code> are rewritten to <code>{{ newId }}</code>.</span>
           </label>
           <label class="block text-xs font-semibold text-muted">Body
             <select v-model="base.body" :disabled="!!active" :class="field">
@@ -362,6 +387,7 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
                   <option v-for="w in ofSlot(s)" :key="w.id" :value="w.id">{{ w.name }}</option>
                   <option v-if="draft.one[s].id && !ofSlot(s).some((w) => w.id === draft!.one[s].id)" :value="draft.one[s].id">{{ draft.one[s].id }} (unknown)</option>
                 </select>
+                <button type="button" class="mt-1 text-xs font-normal underline" @click="qc = { kind: 'wardrobe', slot: s }">+ New {{ SLOT_LABEL[s].toLowerCase() }}</button>
               </label>
               <input v-if="draft.one[s].id && defaultColor(draft.one[s].id)" :value="draft.one[s].color ?? defaultColor(draft.one[s].id)"
                 type="color" :class="swatch" :aria-label="`${SLOT_LABEL[s]} colour`"
@@ -390,6 +416,9 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
                 @click="draft.many[s].push({ id: ofSlot(s)[0].id, color: defaultColor(ofSlot(s)[0].id) })">
                 <Plus :size="14" aria-hidden="true" /> Add {{ SLOT_LABEL[s].toLowerCase() }}
               </button>
+              <button v-if="draft.many[s].length < 3" type="button" class="btn btn-secondary ml-2 mt-2" @click="qc = { kind: 'wardrobe', slot: s }">
+                <Plus :size="14" aria-hidden="true" /> New {{ SLOT_LABEL[s].toLowerCase() }}
+              </button>
             </div>
           </div>
         </template>
@@ -403,6 +432,7 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
                 <option value="">nothing</option>
                 <option v-for="o in handOptions" :key="o.id" :value="o.id">{{ o.name }}</option>
               </select>
+              <button type="button" class="mt-1 text-xs font-normal underline" @click="qc = { kind: 'prop', hand: h }">+ New prop</button>
             </label>
           </div>
         </div>
@@ -459,5 +489,6 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
       </aside>
       </div>
     </form>
+    <QuickCreateModal :open="!!qc" :kind="qc?.kind ?? 'prop'" :slot="qc?.slot" :taken-ids="takenIds" @close="qc = null" @created="created" />
   </div>
 </template>

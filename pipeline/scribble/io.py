@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 from . import db
-from .schemas import (ACTIONS, BUILTIN_CREATURES, BUILTIN_SETS, BUILTIN_WARDROBE, ActionLibrary,
+from .schemas import (ACTIONS, BUILTIN_CREATURES, BUILTIN_SETS, BUILTIN_WARDROBE, ActionLibrary, CastMember,
                       JOINT_OF, CreatureLibrary, CustomAction, CustomCreature, CustomProp, CustomSet, PartModel, PropLibrary,
                       SeriesModel, SetLibrary, WardrobeItem, WardrobeLibrary, WorldObject, WorldObjectLibrary, worn)
 
@@ -410,6 +410,27 @@ def wardrobe_slots(library) -> dict[str, str]:
 def wardrobe_wearers(library, item_id: str) -> list[tuple[Path, str]]:
     """(series.json, cast id) for every cast member, in every series of the library, wearing this item in any look"""
     return _cast_using(library, "wardrobe", item_id)
+
+
+# ---- characters: library cast templates (catalog kind "characters"), copied into a series with its cast route ----
+
+def load_characters(library) -> list[CastMember]:
+    return [CastMember.model_validate(x) for x in db.get_catalog(library, "characters")]
+
+
+def save_character(library, c: CastMember) -> None:
+    """add or replace a template; an approval is a series' own, so a template never carries one"""
+    c = c.model_copy(update={"approved_at": None})
+    items = load_characters(library)
+    items = [c if x.id == c.id else x for x in items] if any(x.id == c.id for x in items) else [*items, c]
+    db.put_catalogs(library, {"characters": [x.model_dump(mode="json") for x in items]})
+
+
+def delete_character(library, item_id: str) -> None:
+    items = load_characters(library)
+    if not any(x.id == item_id for x in items):
+        raise KeyError(item_id)
+    db.put_catalogs(library, {"characters": [x.model_dump(mode="json") for x in items if x.id != item_id]})
 
 
 def _clear_approvals(pairs) -> list[str]:

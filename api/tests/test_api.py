@@ -933,3 +933,15 @@ def test_folder_move_waits_out_a_short_lock(tmp_path, monkeypatch):
     monkeypatch.setattr("pipeline.scribble.io.time.sleep", lambda s: None)
     c.move_aside(src, tmp_path / "t")
     assert (tmp_path / "t").is_dir() and not src.exists()
+
+
+def test_library_characters(client):
+    ann = {"id": "ann", "name": "Ann", "eyes": "dots", "approved_at": "2026-01-01T00:00:00Z"}
+    r = client.put("/api/characters/ann", json=ann).json()
+    assert [c["id"] for c in r["custom"]] == ["ann"] and r["custom"][0]["approved_at"] is None  # a template is never approved
+    assert client.put("/api/characters/bob", json=ann).status_code == 409
+    new = {"slug": "tpl", "title": "Tpl", "cast": [{"id": "bob", "name": "Bob", "color": "#00ff00"}]}
+    assert client.post("/api/series", json=new).status_code == 200
+    assert client.post("/api/series/tpl/cast", json={"cast": [{k: v for k, v in ann.items() if k != "approved_at"}]}).status_code == 200
+    assert client.delete("/api/characters/ann").json()["custom"] == []
+    assert client.delete("/api/characters/ann").status_code == 404

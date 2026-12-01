@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AudioLines, Backpack, Bell, Boxes, CircleHelp, ClipboardCheck, Film, History, Images, Layers, LayoutDashboard, Menu, Search, Monitor, Moon, Mountain, PawPrint, PersonStanding, Send, Shirt, SlidersHorizontal, Smile, Sun, X } from 'lucide-vue-next'
+import { Users, AudioLines, Backpack, Bell, Boxes, CircleHelp, ClipboardCheck, Film, History, Images, Layers, LayoutDashboard, Menu, Search, Monitor, Moon, Mountain, PawPrint, PersonStanding, Send, Shirt, SlidersHorizontal, Smile, Sun, X } from 'lucide-vue-next'
 import { AnimatePresence, motion, MotionConfig } from 'motion-v'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -24,6 +24,7 @@ const groups: { title: string; links: Link[] }[] = [
     { to: '/gallery', name: 'Gallery', icon: Images, match: (n) => n === 'gallery' },
   ] },
   { title: 'Library', links: [
+    { to: '/characters', name: 'Characters', icon: Users, match: (n) => n.startsWith('character') || n === 'cast-edit' },
     { to: '/props', name: 'Props', icon: Backpack, match: (n) => n.startsWith('prop') },
     { to: '/expressions', name: 'Expressions', icon: Smile, match: (n) => n === 'expressions' },
     { to: '/creatures', name: 'Creatures', icon: PawPrint, match: (n) => n.startsWith('creature') },

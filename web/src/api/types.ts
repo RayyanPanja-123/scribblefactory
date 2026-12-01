@@ -60,6 +60,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/characters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Characters */
+        get: operations["get_characters_api_characters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/characters/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Character */
+        put: operations["put_character_api_characters__item_id__put"];
+        post?: never;
+        /** Remove Character */
+        delete: operations["remove_character_api_characters__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/creatures": {
         parameters: {
             query?: never;
@@ -1250,7 +1285,98 @@ export interface components {
             top?: components["schemas"]["Top"] | null;
         };
         /** CastMember */
-        CastMember: {
+        "CastMember-Input": {
+            /**
+             * Accessory
+             * @default []
+             */
+            accessory: components["schemas"]["WardrobeSlot"][];
+            /** Approved At */
+            approved_at?: string | null;
+            back?: components["schemas"]["WardrobeSlot"] | null;
+            /**
+             * Body
+             * @description creature id (built in or library/creatures.json). human (default) and other humanoids are stickmen: face, expressions, costume. Other rigs are drawn in top.color ($main) and top.accent_color ($accent), eyes and mouth only, no costume
+             * @default human
+             */
+            body: string;
+            /**
+             * Default Expression
+             * @default neutral
+             * @enum {string}
+             */
+            default_expression: "neutral" | "happy" | "grin" | "cheer" | "laughing" | "giggle" | "excited" | "proud" | "smug" | "smirk" | "cool" | "cheeky" | "cheeky_grin" | "wink" | "love" | "smitten" | "starstruck" | "content" | "relieved" | "sad" | "crying" | "sobbing" | "heartbroken" | "pleading" | "pout" | "worried" | "nervous" | "scared" | "terrified" | "guilty" | "embarrassed" | "shy" | "surprised" | "startled" | "shocked" | "angry" | "furious" | "gritted" | "grumpy" | "annoyed" | "unimpressed" | "jealous" | "disgusted" | "sick" | "evil" | "sly" | "crazy" | "suspicious" | "confused" | "thinking" | "determined" | "deadpan" | "bored" | "sleepy" | "exhausted" | "defeated" | "facepalm_ready" | "dizzy" | "drunk" | "knocked_out" | "dead" | "blank";
+            /**
+             * Eyes
+             * @enum {string}
+             */
+            eyes: "dots" | "half_closed";
+            /**
+             * Face
+             * @default []
+             */
+            face: components["schemas"]["WardrobeSlot"][];
+            facial_hair?: components["schemas"]["WardrobeSlot"] | null;
+            /**
+             * Flame
+             * @description null: off. non-humanoid creatures only: fire on the mane, tail and hooves, eyes glowing (off | low | high). Left out of the saved file when unset, so older casts and their approvals stay as they were
+             */
+            flame?: ("off" | "low" | "high") | null;
+            /**
+             * Flame Color
+             * @description the flame's outer colour; the middle layer and the core (and the glowing eyes) are lighter mixes of it. Unset: fire (red, orange, yellow core)
+             */
+            flame_color?: string | null;
+            footwear?: components["schemas"]["WardrobeSlot"] | null;
+            /** @description wardrobe slots: an id, {"id", "color"} or null */
+            hair?: components["schemas"]["WardrobeSlot"] | null;
+            /**
+             * Headless
+             * @description creatures with a stump only: the stump instead of the head
+             * @default false
+             */
+            headless: boolean;
+            /**
+             * @default {
+             *       "kind": "none"
+             *     }
+             */
+            headwear: components["schemas"]["Headwear"];
+            /** Id */
+            id: string;
+            /**
+             * @default {
+             *       "kind": "none"
+             *     }
+             */
+            legwear: components["schemas"]["Legwear"];
+            /**
+             * Looks
+             * @description named variants a story switches to with @look <cast>: <name> (default: back to this entry's own)
+             * @default {}
+             */
+            looks: {
+                [key: string]: components["schemas"]["CastLook"];
+            };
+            /** Name */
+            name: string;
+            /**
+             * Props
+             * @description held props, one per hand
+             * @default []
+             */
+            props: components["schemas"]["Prop"][];
+            /**
+             * @default {
+             *       "style": "plain"
+             *     }
+             */
+            top: components["schemas"]["Top"];
+            /** @description the TTS voice of this member's spoken lines (`<id>: line` in story.md) in parts with voice_source tts. Left out of the saved file when unset; never part of the look (no new approval) */
+            voice?: components["schemas"]["TtsVoice"] | null;
+        };
+        /** CastMember */
+        "CastMember-Output": {
             /**
              * Accessory
              * @default []
@@ -1348,6 +1474,16 @@ export interface components {
             idle: string | null;
             /** Sheet */
             sheet: string | null;
+        };
+        /** CharacterCatalog */
+        CharacterCatalog: {
+            /**
+             * Cleared
+             * @default []
+             */
+            cleared: string[];
+            /** Custom */
+            custom: components["schemas"]["CastMember-Output"][];
         };
         /** CreatureCatalog */
         CreatureCatalog: {
@@ -2365,7 +2501,7 @@ export interface components {
              * Cast
              * @default []
              */
-            cast: components["schemas"]["CastMember"][];
+            cast: components["schemas"]["CastMember-Output"][];
             /** Created At */
             created_at: string;
             /**
@@ -3512,6 +3648,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Captions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_characters_api_characters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CharacterCatalog"];
+                };
+            };
+        };
+    };
+    put_character_api_characters__item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CastMember-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CharacterCatalog"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_character_api_characters__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CharacterCatalog"];
                 };
             };
             /** @description Validation Error */
