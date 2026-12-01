@@ -956,7 +956,7 @@ def test_free_camera_and_at_pins():
         with pytest.raises(StageError, match=re.escape(msg)):
             parse_cam(bad, 3)
     assert parse_at("bob, amy: -1.2 0.2 right", 4) == {"bob": (-1.2, 0.2, "right"), "amy": (-1.2, 0.2, "right")}
-    for bad, msg in [("bob: 3 0", "off the stage"), ("bob: 0 1", "off the stage"), ("bob: 0", "expected"), ("bob 0 0", "expected")]:
+    for bad, msg in [("bob: 3 0", "off the stage"), ("bob: 0 4", "off the stage"), ("bob: 0", "expected"), ("bob 0 0", "expected")]:
         with pytest.raises(StageError, match=re.escape(msg)):
             parse_at(bad, 4)
     base = "# T\n\n@cast bob, amy\nBob walked in.\n{pre}Amy sat down.\nBob talked.\n"
@@ -984,3 +984,14 @@ def test_to_walks_one_steady_path_over_the_line():
     assert not validate(story, ph, {c.id for c in SERIES.cast})
     with pytest.raises(StageError, match="units/s"):  # a tiny step over a long line is too slow to walk
         plan(md.replace("@at bob: -1.5 0", "@at bob: 1.4 0"), 0.2)
+
+
+def test_at_away_shows_the_back():
+    md = "# T\n\n@cast bob, amy\nBob walked in.\n@at amy: 0 2.8 away\nAmy sat down.\nBob talked.\n"
+    story, ph = plan(md)
+    amy = next(a for s in story.shots if s.phrase_range[0] == 1 for a in s.actors if a.cast_id == "amy")
+    assert (amy.start_pos, amy.facing, amy.back) == ((0.0, 2.8), "camera", True)
+    assert not any(a.back for s in story.shots if s.phrase_range[0] != 1 for a in s.actors)
+    dumped = json.dumps(story.model_dump(mode="json"))
+    assert dumped.count('"back": true') >= 1 and '"back": false' not in dumped  # only written when set
+    assert not validate(story, ph, {c.id for c in SERIES.cast})

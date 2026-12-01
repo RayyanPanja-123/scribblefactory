@@ -3,7 +3,7 @@ import { ANGLES, atLine, camLine, clampToStage, crowded, defaultSpots, orbit, or
 
 describe('stage3d', () => {
   it('clamps drops onto the stage', () => {
-    expect(clampToStage(5, 3)).toEqual({ x: 2, z: 0.6 })
+    expect(clampToStage(5, 3)).toEqual({ x: 2, z: 3 })
     expect(clampToStage(-1.23456, -2)).toEqual({ x: -1.235, z: -0.9 })
   })
   it('flags actors closer than the validator allows', () => {

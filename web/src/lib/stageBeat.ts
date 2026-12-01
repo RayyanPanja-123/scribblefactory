@@ -45,7 +45,7 @@ export const camArg = (c: Cam) => {
 }
 
 function pins(arg: string): StageActor[] {
-  const m = /^([^:,\s]+)\s*:\s*(-?[\d.]+)\s+(-?[\d.]+)(?:\s+(left|right|camera))?$/.exec(arg.trim())
+  const m = /^([^:,\s]+)\s*:\s*(-?[\d.]+)\s+(-?[\d.]+)(?:\s+(left|right|camera|away))?$/.exec(arg.trim())
   return m ? [{ id: m[1], x: +m[2], z: +m[3], facing: (m[4] as Facing) ?? 'camera' }] : []
 }
 

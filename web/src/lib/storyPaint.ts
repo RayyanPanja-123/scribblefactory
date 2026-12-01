@@ -144,8 +144,8 @@ export const KINDS: Record<string, Kind> = {
     parse: camParts, build: (r) => join(r.angle, r.move, r.fast, r.shake, r.dutch ? `dutch ${r.dutch}` : '') },
   // @at <cast>: <x> <z> [left|right|camera]: written by the Stage Builder (who stands where the planner would not put them)
   at: { label: 'Stand at', common: false, rank: 6, start: (c) => `${first(c)}: 0 0`,
-    fields: (c) => [who(c), { key: 'x', label: 'Across (-2..2)', type: 'number' }, { key: 'z', label: 'Depth (-0.9 back..0.6)', type: 'number' },
-      { key: 'facing', label: 'Faces', type: 'select', options: ['', 'left', 'right', 'camera'] }],
+    fields: (c) => [who(c), { key: 'x', label: 'Across (-2..2)', type: 'number' }, { key: 'z', label: 'Depth (-0.9 back..3 front)', type: 'number' },
+      { key: 'facing', label: 'Faces', type: 'select', options: ['', 'left', 'right', 'camera', 'away'] }],
     parse: (a) => { const p = pair(a, 'rest'), [x = '', z = '', f = '', ...more] = words(p?.rest ?? ''); return p && x && z && !more.length ? { who: p.who, x, z, facing: f } : null },
     build: (r) => `${r.who}: ${join(r.x, r.z, r.facing)}` },
   // @item <tag>: <item> [layer] [spot | at <x>] [state] | state <s> | remove: the text stays whole (the Stage Builder writes `<item> stage at <x>`)
@@ -154,7 +154,7 @@ export const KINDS: Record<string, Kind> = {
     parse: (a) => ({ text: a }), build: (r) => r.text },
   // @to <cast>: <x> <z>: walk or run there over the next line (written by the Stage Builder)
   to: { label: 'Walk to', common: false, rank: 6, start: (c) => `${first(c)}: 0 0`,
-    fields: (c) => [who(c), { key: 'x', label: 'Across (-2..2)', type: 'number' }, { key: 'z', label: 'Depth (-0.9 back..0.6)', type: 'number' }],
+    fields: (c) => [who(c), { key: 'x', label: 'Across (-2..2)', type: 'number' }, { key: 'z', label: 'Depth (-0.9 back..3 front)', type: 'number' }],
     parse: (a) => { const p = pair(a, 'rest'), [x = '', z = '', ...more] = words(p?.rest ?? ''); return p && x && z && !more.length ? { who: p.who, x, z } : null },
     build: (r) => `${r.who}: ${join(r.x, r.z)}` },
   fx: { label: 'Effect', common: true, rank: 7, start: () => 'pop',

@@ -347,7 +347,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                 raise StageError(f"story.md line {line}: bad directive @{d.strip()} (use @set <name>, @cast a, b, "
                                  f"@dogs 0-{MAX_DOGS}, @fx {' | '.join(FX_MODES)} | lightning [target], "
                                  f"@weather <type> [intensity], @mood <tense|dark|flashback|bright|off>, "
-                                 f"@do <cast>: <action>, @cam <angle> [move] [fast] [shake] [dutch <deg>], @look <cast>: <look>, @hold <cast>: <prop> [hand], @ride <cast>: <creature>, @chase <creature>: <cast>[, <cast>] | none, @face <cast>: <expression>, @at <cast>: <x> <z> [left|right|camera], @to <cast>: <x> <z>, @sfx <id>, "
+                                 f"@do <cast>: <action>, @cam <angle> [move] [fast] [shake] [dutch <deg>], @look <cast>: <look>, @hold <cast>: <prop> [hand], @ride <cast>: <creature>, @chase <creature>: <cast>[, <cast>] | none, @face <cast>: <expression>, @at <cast>: <x> <z> [left|right|camera|away], @to <cast>: <x> <z>, @sfx <id>, "
                                  f"@crowd <mood> [N] | <group> <mood> [N] | off, @crowd-look <group>: <wardrobe ids>, "
                                  f"@crowd-weapon <group>: <prop>, @item <tag>: <item> | state <s> | remove, or @runners 0-{MAX_RUNNERS})")
     return words, tags
@@ -668,7 +668,7 @@ def _walk_to(ac, line: int, to: tuple, starts: dict, span: list[int], s0: int, s
     at = lambda f: (round(a[0] + (to[0] - a[0]) * (f - L0) / (L1 - L0), 3), round(a[1] + (to[1] - a[1]) * (f - L0) / (L1 - L0), 3))  # noqa: E731
     ac.action, ac.item, ac.prop, ac.start_pos, ac.end_pos = kind, None, None, at(s0), at(s1)
     if abs(to[0] - a[0]) > 1e-6:
-        ac.facing = "right" if to[0] > a[0] else "left"
+        ac.facing, ac.back = "right" if to[0] > a[0] else "left", False  # walking sideways turns to show the side
     pos[ac.cast_id] = ac.end_pos[0]
 
 
@@ -1251,7 +1251,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                     if ac.end_pos:  # a walk keeps its length, from the pinned spot
                         ac.end_pos = (round(ac.end_pos[0] + dx, 3), pin[1])
                     if pin[2]:
-                        ac.facing = pin[2]
+                        ac.facing, ac.back = ("camera", True) if pin[2] == "away" else (pin[2], False)  # away: seen from behind
                     pos[ac.cast_id] = pin[0]
                 if (tg := tags[p.word_start].to) and (tp := tg[1].get(ac.cast_id)) and ac.cast_id not in elev:
                     _walk_to(ac, tg[0], tp, to_from, to_span[tg[0]], s0, s1, do, pos)

@@ -327,7 +327,7 @@ export function drawStickman(canvas, o) {
   const p = new Pen(g, INK);
   const boil = rng(o.seed, "boil", o.boil);
   const cos = rng(o.seed, "costume", o.boil); // costume jitter: its own stream, so a plain figure draws as before
-  const look = o.facing === "camera" ? 0 : 1;
+  const look = o.facing === "camera" ? 0 : 1, back = !!o.back; // back: seen from behind (@at ... away): no face, no front details
   const k = skeleton(o), S = k.size, fit = fitOf(o.build);
   const [hx, hy] = k.head;
   // custom wardrobe items (library/wardrobe.json): their own jitter stream, so built-in costumes draw as before
@@ -381,7 +381,7 @@ export function drawStickman(canvas, o) {
   const top = o.top ? { ...o.top, style: o.top.style ?? o.top.id ?? "plain" } : { style: "plain" };
   const light = (o.facing === "left") !== !!o.mirrored ? -1 : 1; // key light stays on screen right
   p.poly(body, top.color || o.color, 0);
-  if ((BUILTIN_WARDROBE[top.style] === "top" && top.style !== "plain") || top.number) {
+  if (!back && ((BUILTIN_WARDROBE[top.style] === "top" && top.style !== "plain") || top.number)) {
     g.save(); p.path(body, true); g.clip();
     topDetails(p, cos, top, k);
     if (top.number) chestNumber(p, cos, top.number, k, (o.facing === "left") !== !!o.mirrored);
@@ -415,8 +415,8 @@ export function drawStickman(canvas, o) {
   p.poly(headPts, o.expression === "sick" ? "#b8dca0" : S.b.head_color, 0); // sick: green tint
   p.path(headPts, true); paintVolume(g, headPts, light, STYLE.figure);
   p.poly(headPts, null, headW);
-  face(p, boil, o, hx + 26 * look, hy, look);
-  if (W.length) wear((slot, L) => !L.behind && head(L) && slot !== "headwear"); // face, facial hair, hair
+  if (!back) face(p, boil, o, hx + 26 * look, hy, look);
+  if (W.length) wear((slot, L) => !L.behind && head(L) && slot !== "headwear" && !(back && (slot === "face" || slot === "facial_hair"))); // face, facial hair, hair
   const hw = builtin("headwear", o.headwear);
   if (hw) headwear(p, cos, hw, headPts, hx, hy, look, top.accent_color);
   if (W.length) wear((slot, L) => !L.behind && head(L) && slot === "headwear");

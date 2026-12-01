@@ -942,6 +942,7 @@ function poseOf(F, a, px = 1) {
   const o = {
     boil: Math.floor(n / BOIL_FRAMES), action: walking ? "walk" : a.action, t, phase, px, look: a.look,
     facing: walking ? ((a.end_pos || a.start_pos)[0] < a.start_pos[0] ? "left" : "right") : a.facing, // its way, then the item
+    back: !!a.back && !walking, // @at ... away: seen from behind
     ...faceOf(a, kf),
     // a reaction close-up holds its eyes open while the reaction lands
     lid: isReactionClose(shot) && ts < STYLE.stickman.life.blink.reactionQuiet ? 0

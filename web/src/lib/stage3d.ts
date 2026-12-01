@@ -2,12 +2,12 @@
 // x sideways, y up, z toward the camera; actors stand on y = 0 with z 0 the front lane, lower further back.
 export type Vec3 = [number, number, number]
 export interface View { pos: Vec3; target: Vec3; fov: number }
-export type Facing = 'left' | 'right' | 'camera'
+export type Facing = 'left' | 'right' | 'camera' | 'away' // away: seen from behind, facing into the set
 export interface StageActor { id: string; x: number; z: number; facing?: Facing; color?: string; item?: boolean; object?: string; ghost?: boolean } // item: a World Item marker, not a person
 
 // mirror pipeline prep.AT_X / AT_Z and shots.MIN_GAP (the story check rejects anything outside)
 export const AT_X: [number, number] = [-2, 2]
-export const AT_Z: [number, number] = [-0.9, 0.6]
+export const AT_Z: [number, number] = [-0.9, 3] // up to 3 in front of the front lane (a camera at z 2.2 or 4 sits among them)
 export const MIN_GAP = 0.8
 export const ITEM_Z = -0.6 // a stage-layer World Item stands here (shots.py ITEM_PLACE.stage)
 export const ITEM_X: [number, number] = [-3, 3] // and this wide (ITEM_PLACE.stage.far)

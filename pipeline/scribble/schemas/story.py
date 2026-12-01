@@ -87,10 +87,12 @@ class Actor(Strict):
 
     behind: list[float] = Field(default=[], description="an approach walk passes behind the actors standing at these x "
                                                          "(a dip in z around each; engine actions.js passBehind)")
+    back: bool = Field(default=False, description="@at <cast>: <x> <z> away: seen from behind, facing into the set "
+                                                  "(drawn without a face; facing stays camera)")
 
     @model_serializer(mode="wrap")
     def _omit_item(self, handler):
-        return omit_defaults(handler(self), type(self), ("item", "approach", "behind"))
+        return omit_defaults(handler(self), type(self), ("item", "approach", "behind", "back"))
 
 
 class Travel(Strict):

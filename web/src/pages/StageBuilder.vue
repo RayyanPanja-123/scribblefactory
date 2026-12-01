@@ -265,7 +265,7 @@ async function save() {
           <p v-else-if="!st.placed.length" class="opacity-70">Cast stand where the planner puts them. Drag one to choose a spot.</p>
           <div v-if="selected" class="flex flex-wrap items-center gap-1">
             <b class="mr-1">{{ selected }}</b>
-            <button v-for="f in (['left', 'camera', 'right'] as const)" :key="f" class="btn text-xs" @click="face(f)">{{ f }}</button>
+            <button v-for="f in (['left', 'camera', 'right', 'away'] as const)" :key="f" class="btn text-xs" :title="f === 'away' ? 'Seen from behind, facing into the set' : undefined" @click="face(f)">{{ f === 'away' ? 'back' : f }}</button>
             <button class="btn text-xs" @click="unpin">Let planner place</button>
             <button v-if="st.placed.some((a) => a.id === selected)" class="btn text-xs" :class="walking ? 'btn-primary' : ''" @click="walking = walking ? null : selected">{{ walking ? 'Click the floor…' : 'Walk to…' }}</button>
           </div>

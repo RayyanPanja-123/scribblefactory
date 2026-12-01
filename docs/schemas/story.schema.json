@@ -24,6 +24,12 @@
           "description": "an item action after a walk to the item: the share of the shot the walk (start_pos to end_pos) takes; the action plays after",
           "title": "Approach"
         },
+        "back": {
+          "default": false,
+          "description": "@at <cast>: <x> <z> away: seen from behind, facing into the set (drawn without a face; facing stays camera)",
+          "title": "Back",
+          "type": "boolean"
+        },
         "behind": {
           "default": [],
           "description": "an approach walk passes behind the actors standing at these x (a dip in z around each; engine actions.js passBehind)",

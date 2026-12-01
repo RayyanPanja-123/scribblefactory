@@ -44,7 +44,7 @@ function figureCard(a, c, slug) {
       props: c.props || [], eyes: c.eyes, headless: !!c.headless, flame: c.flame, flame_color: c.flame_color, hair: c.hair,
       facial_hair: c.facial_hair, footwear: c.footwear, back: c.back, accessory: c.accessory, face: c.face, build: d.build,
       creature: humanoid ? null : d, boil: 0, lid: 0, breath: 0, mouth: 0, t: 0.3, phase: 0, action: "idle",
-      facing: a.facing ?? "camera", expression: c.default_expression ?? "neutral" };
+      facing: a.facing === "away" ? "camera" : a.facing ?? "camera", back: a.facing === "away", expression: c.default_expression ?? "neutral" };
     const cv = Object.assign(document.createElement("canvas"), { width: humanoid ? CW : CRW, height: CH });
     if (humanoid) drawStickman(cv, o); else drawCreature(cv, d, { ...o, room: 0 });
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;

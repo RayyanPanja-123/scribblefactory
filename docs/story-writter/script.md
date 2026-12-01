@@ -183,7 +183,7 @@ fit the story's period or design.
     clear; narration mood words can also change faces during the line. With no `@face` and no mood word, the line's
     punctuation picks the speaker's face: a `!!` twist line is `shocked`, a line ending in `!` is `surprised`, a line
     ending in `?` is `confused` (a `!` or `?` mid-line does nothing). Use `@face <cast>: neutral` to keep a plain face.
-- `@at <cast>: <x> <z> [left|right|camera]`: pins where cast stand on the next line (written by the Stage Builder; x -2..2, z -0.9..0.6). `@cam ... at <x y z> look <x y z> [fov N]` is a free camera.
+- `@at <cast>: <x> <z> [left|right|camera|away]`: pins where cast stand on the next line (written by the Stage Builder; x -2..2, z -0.9..3; `away` = seen from behind). `@cam ... at <x y z> look <x y z> [fov N]` is a free camera.
 - `@to <cast>: <x> <z>`: walk or run to that spot, steadily over the whole next line (pace 0.6-4.0 units/s).
 - `@cam [angle] [move] [fast] [shake] [dutch <deg>]`: picks the camera for the next line's first shot; the planner
     chooses everything you leave out (and every other shot). angle: `wide`, `medium`, `close`, `low`, `high`,
