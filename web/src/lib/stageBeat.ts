@@ -9,18 +9,20 @@ export interface Cam { preset: string | null; view: View; rest: string[] } // re
 export interface Crowd { mood: string; n: number }
 export interface Move { id: string; x: number; z: number } // @to <cast>: <x> <z>
 export const CAM_MOVES = ['push_in', 'pull_out', 'truck_left', 'truck_right', 'crane_up', 'crane_down', 'orbit_left', 'orbit_right', 'hold'] // pipeline CamMove + hold
-export interface PlacedItem { tag: string; object: string; x: number } // @item <tag>: <object> stage at <x>
+export interface PlacedItem { tag: string; object: string; x: number; state?: string } // @item <tag>: <object> stage at <x> [state]
 export interface Hold { id: string; prop: string } // @hold <cast>: <prop>
-export interface BeatState { setId: string | null; cast: string[]; placed: StageActor[]; crowd: Crowd | null; cam: Cam | null; items: PlacedItem[]; holds: Hold[]; moves: Move[] }
-export type Base = Pick<BeatState, 'setId' | 'cast' | 'crowd' | 'items'>
+export interface BeatState { setId: string | null; cast: string[]; placed: StageActor[]; crowd: Crowd | null; cam: Cam | null; items: PlacedItem[]; holds: Hold[]; moves: Move[]; looks: Record<string, string> } // looks: cast id -> @look in effect (carried over)
+export type Base = Pick<BeatState, 'setId' | 'cast' | 'crowd' | 'items' | 'looks'>
 
 const w = (s: string) => s.split(/\s+/).filter(Boolean)
 const CROWD = new RegExp(`^(off|(${CROWD_MOODS.join('|')})( \\d+)?)$`) // a plain default-group crowd row: the stage's
 const isCrowd = (r: Row) => r.name === 'crowd' && CROWD.test(r.arg.trim())
-const ITEM = /^([a-z0-9]+(?:-[a-z0-9]+)*):\s*([a-z0-9_-]+)(?:\s+stage)?\s+at\s+(-?[\d.]+)$/ // an item row the stage wrote (or could have)
+const ITEM = /^([a-z0-9]+(?:-[a-z0-9]+)*):\s*([a-z0-9_-]+)(?:\s+stage)?\s+at\s+(-?[\d.]+)(?:\s+([a-z0-9_-]+))?$/ // an item row the stage wrote (or could have)
 const TO = /^([^:,\s]+)\s*:\s*(-?[\d.]+)\s+(-?[\d.]+)$/
 const HOLD = /^([^:,\s]+):\s*([^\s:,]+)$/ // a plain @hold (right hand)
-const itemOf = (r: Row): PlacedItem | null => { const m = r.name === 'item' ? ITEM.exec(r.arg.trim()) : null; return m ? { tag: m[1], object: m[2], x: +m[3] } : null }
+const itemOf = (r: Row): PlacedItem | null => { const m = r.name === 'item' ? ITEM.exec(r.arg.trim()) : null; return m ? { tag: m[1], object: m[2], x: +m[3], ...(m[4] ? { state: m[4] } : {}) } : null }
+const LOOK = /^([^:]+):\s*(\S+)$/ // @look <cast>[, <cast>]: <look>
+const lookOf = (r: Row) => { const m = r.name === 'look' ? LOOK.exec(r.arg.trim()) : null; return m ? { ids: m[1].split(',').map((x) => x.trim()).filter(Boolean), look: m[2] } : null }
 const removeOf = (r: Row) => (r.name === 'item' ? /^([a-z0-9-]+):\s*remove$/.exec(r.arg.trim())?.[1] : undefined)
 
 export function parseCam(arg: string): Cam | null {
@@ -54,15 +56,17 @@ function pins(arg: string): StageActor[] {
 export function stateAt(beats: Beat[], i: number): BeatState & { base: Base } {
   let setId: string | null = null, cast: string[] = [], crowd: Crowd | null = null
   let items: PlacedItem[] = []
-  let base: Base = { setId, cast, crowd, items }
+  let looks: Record<string, string> = {}
+  let base: Base = { setId, cast, crowd, items, looks }
   const placed: StageActor[] = [], holds: Hold[] = [], moves: Move[] = []
   let cam: Cam | null = null
   for (let k = 0; k <= i && k < beats.length; k++) {
-    if (k === i) base = { setId, cast, crowd, items: [...items] }
+    if (k === i) base = { setId, cast, crowd, items: [...items], looks: { ...looks } }
     for (const r of beats[k].rows) {
       if (r.name === 'set' && w(r.arg)[0]) { if (w(r.arg)[0] !== setId) { crowd = null; items = [] } setId = w(r.arg)[0] }
       else if (r.name === 'cast') cast = r.arg.split(',').map((x) => x.trim()).filter(Boolean)
       else if (isCrowd(r)) { const [m, n] = w(r.arg); crowd = m === 'off' ? null : { mood: m, n: n ? +n : 8 } }
+      else if (lookOf(r)) { const l = lookOf(r)!; for (const id of l.ids) { if (l.look === 'default') delete looks[id]; else looks[id] = l.look } }
       else if (itemOf(r)) { const it = itemOf(r)!; items = [...items.filter((x) => x.tag !== it.tag), it] }
       else if (removeOf(r)) items = items.filter((x) => x.tag !== removeOf(r))
       else if (k === i && r.name === 'hold' && HOLD.test(r.arg.trim())) { const m = HOLD.exec(r.arg.trim())!; holds.push({ id: m[1], prop: m[2] }) }
@@ -71,7 +75,7 @@ export function stateAt(beats: Beat[], i: number): BeatState & { base: Base } {
       else if (k === i && r.name === 'cam') cam = parseCam(r.arg) ?? cam
     }
   }
-  return { setId, cast, placed: placed.filter((a) => cast.includes(a.id)), crowd, cam, items, holds, moves: moves.filter((m) => cast.includes(m.id)), base }
+  return { setId, cast, placed: placed.filter((a) => cast.includes(a.id)), crowd, cam, items, holds, looks, moves: moves.filter((m) => cast.includes(m.id)), base }
 }
 
 export const put = (rows: Row[], name: string, arg: string) => {
@@ -83,7 +87,7 @@ export const put = (rows: Row[], name: string, arg: string) => {
 export function applyState(b: Beat, base: Base, s: BeatState): void {
   const managedCam = (r: Row) => r.name === 'cam' && !!parseCam(r.arg)
   const tags = new Set([...base.items, ...s.items].map((x) => x.tag))
-  b.rows = b.rows.filter((r) => !['set', 'cast', 'at'].includes(r.name) && !isCrowd(r) && !itemOf(r) && !(removeOf(r) && tags.has(removeOf(r)!)) &&
+  b.rows = b.rows.filter((r) => !['set', 'cast', 'at'].includes(r.name) && !isCrowd(r) && !itemOf(r) && !(lookOf(r) && lookOf(r)!.ids.length === 1) && !(removeOf(r) && tags.has(removeOf(r)!)) &&
     !(r.name === 'hold' && HOLD.test(r.arg.trim())) && !(r.name === 'to' && TO.test(r.arg.trim())) && !(s.cam ? r.name === 'cam' : managedCam(r)))
   const setChanged = s.setId !== base.setId
   if (s.setId && setChanged) put(b.rows, 'set', s.setId)
@@ -94,8 +98,11 @@ export function applyState(b: Beat, base: Base, s: BeatState): void {
     if (s.crowd) put(b.rows, 'crowd', `${s.crowd.mood} ${s.crowd.n}`)
   }
   const had = setChanged ? [] : base.items
+  for (const id of new Set([...Object.keys(base.looks), ...Object.keys(s.looks)])) { // a look that differs from what earlier shots left
+    if ((s.looks[id] ?? 'default') !== (base.looks[id] ?? 'default')) put(b.rows, 'look', `${id}: ${s.looks[id] ?? 'default'}`)
+  }
   for (const it of had) if (!s.items.some((x) => x.tag === it.tag)) put(b.rows, 'item', `${it.tag}: remove`)
-  for (const it of s.items) if (!had.some((x) => x.tag === it.tag && x.object === it.object && x.x === it.x)) put(b.rows, 'item', `${it.tag}: ${it.object} stage at ${it.x}`)
+  for (const it of s.items) if (!had.some((x) => x.tag === it.tag && x.object === it.object && x.x === it.x && x.state === it.state)) put(b.rows, 'item', `${it.tag}: ${it.object} stage at ${it.x}${it.state ? ' ' + it.state : ''}`)
   for (const h of s.holds) put(b.rows, 'hold', `${h.id}: ${h.prop}`)
   for (const a of s.placed) put(b.rows, 'at', `${a.id}: ${a.x} ${a.z}${a.facing ? ' ' + a.facing : ''}`)
   for (const m of s.moves) put(b.rows, 'to', `${m.id}: ${m.x} ${m.z}`)

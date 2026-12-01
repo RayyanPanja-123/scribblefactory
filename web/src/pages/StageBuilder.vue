@@ -29,8 +29,8 @@ const items = computed(() => drawerItems({ sets: sets.value, cast: series.value?
 
 const paint = ref<Painting>({ title: '', beats: [] })
 const idx = ref(0)
-const st = ref<BeatState>({ setId: null, cast: [], placed: [], crowd: null, cam: null, items: [], holds: [], moves: [] })
-let base = { setId: null, cast: [], crowd: null, items: [] } as ReturnType<typeof stateAt>['base']
+const st = ref<BeatState>({ setId: null, cast: [], placed: [], crowd: null, cam: null, items: [], holds: [], moves: [], looks: {} })
+let base = { setId: null, cast: [], crowd: null, items: [], looks: {} } as ReturnType<typeof stateAt>['base']
 const dirty = ref(false)
 const scout = ref(false)
 const landscape = ref(false)
@@ -59,10 +59,10 @@ function commit() { applyState(paint.value.beats[idx.value], base, st.value); di
 const beat = computed(() => paint.value.beats[idx.value])
 const view = computed(() => st.value.cam?.view ?? ANGLES.wide)
 const shown = computed<StageActor[]>(() => [
-  ...auto.value,
-  ...st.value.placed.map((a) => (a.id === selected.value ? { ...a, color: '#2f6fb4' } : a)),
+  ...auto.value.map((a) => ({ ...a, look: st.value.looks[a.id] })),
+  ...st.value.placed.map((a) => ({ ...a, look: st.value.looks[a.id], color: a.id === selected.value ? '#2f6fb4' : undefined })),
   ...st.value.moves.map((m) => ({ id: `${m.id}>`, x: m.x, z: m.z, ghost: true })),
-  ...st.value.items.map((i) => ({ id: i.tag, x: i.x, z: ITEM_Z, item: true, object: i.object, color: i.tag === selected.value ? '#2f6fb4' : undefined })),
+  ...st.value.items.map((i) => ({ id: i.tag, x: i.x, z: ITEM_Z, item: true, object: i.object, state: i.state, color: i.tag === selected.value ? '#2f6fb4' : undefined })),
 ])
 // who is on stage: the @cast in effect, else the planner's default (the series' first two)
 const effCast = computed(() => (st.value.cast.length ? st.value.cast : (series.value?.series.cast ?? []).slice(0, 2).map((c) => c.id)))
@@ -150,7 +150,9 @@ function pick(it: DrawerItem, pt: { x: number; z: number } | null = null) {
 const walking = ref<string | null>(null) // armed by "Walk to": the next floor click is where they walk to
 let moving: string | null = null
 let grab: { y: number; dx: number; dz: number } | null = null
-function floor(kind: string, pt: { x: number; z: number } | null, ev: PointerEvent | DragEvent) {
+function floor(kind: string, pt: { x: number; z: number } | null, ev: PointerEvent | DragEvent | MouseEvent) {
+  if (kind === 'menu') return openMenu(ev as MouseEvent)
+  menu.value = null
   if (kind === 'drop') {
     const raw = (ev as DragEvent).dataTransfer?.getData(DRAG_TYPE)
     if (!raw) return
@@ -183,6 +185,38 @@ function floor(kind: string, pt: { x: number; z: number } | null, ev: PointerEve
     else put(moving, x, z)
   } else if (kind === 'up' && moving) { moving = null; commit() }
 }
+// ---- right-click menu on a person, an item or a walk goal ----
+const menu = ref<{ x: number; y: number; id: string } | null>(null)
+const isGoal = (id: string) => id.endsWith('>')
+const menuItem = computed(() => st.value.items.find((i) => i.tag === menu.value?.id))
+const menuCast = computed(() => (menu.value && !isGoal(menu.value.id) && !menuItem.value ? series.value?.series.cast.find((c) => c.id === menu.value!.id) : undefined))
+const menuLooks = computed(() => Object.keys((menuCast.value as { looks?: object } | undefined)?.looks ?? {}))
+const menuStates = computed(() => objectData.value?.objects.find((o) => o.id === menuItem.value?.object)?.states ?? [])
+function openMenu(ev: MouseEvent) {
+  const hit = canvas.value?.hitAt(ev as PointerEvent) ?? null
+  if (!hit) { menu.value = null; return }
+  selected.value = hit.id
+  const a = auto.value.find((s) => s.id === hit.id)
+  if (a) { put(a.id, a.x, a.z); commit() } // a menu choice (facing, walk) needs them pinned where they stand
+  menu.value = { x: Math.min(ev.clientX, window.innerWidth - 240), y: Math.min(ev.clientY, window.innerHeight - 320), id: hit.id }
+}
+/** off the stage from this shot on: out of the @cast (it stays out until a later @cast brings them back) */
+function removeCast(id: string) {
+  st.value.cast = effCast.value.filter((c) => c !== id)
+  st.value.placed = st.value.placed.filter((a) => a.id !== id)
+  st.value.moves = st.value.moves.filter((m) => m.id !== id)
+  st.value.holds = st.value.holds.filter((h) => h.id !== id)
+  selected.value = menu.value = null
+  commit()
+}
+function setLook(id: string, look: string) {
+  const l = { ...st.value.looks }
+  if (look === 'default') delete l[id]; else l[id] = look
+  st.value.looks = l
+  commit()
+}
+function setItemState(state: string) { if (menuItem.value) { menuItem.value.state = state || undefined; commit() } }
+function removeGoal(id: string) { st.value.moves = st.value.moves.filter((m) => `${m.id}>` !== id); menu.value = null; commit() }
 function face(f: Facing) { const a = st.value.placed.find((x) => x.id === selected.value); if (a) { a.facing = f; commit() } }
 function removeItem() { st.value.items = st.value.items.filter((i) => i.tag !== selected.value); selected.value = null; commit() }
 function unpin() { st.value.placed = st.value.placed.filter((a) => a.id !== selected.value); selected.value = null; commit() }
@@ -211,7 +245,7 @@ async function save() {
 
 <template>
   <!-- full screen: the library is a sidebar on the left edge, the shot's controls on the right edge -->
-  <div class="fixed inset-0 z-10 flex">
+  <div class="fixed inset-0 z-10 flex" @keydown.esc="menu = null" @click="menu = null">
     <div class="glass flex w-72 shrink-0 flex-col p-3 pt-20 sm:w-80">
       <LibraryDrawer class="min-h-0 flex-1" :items="items" :custom="sets?.custom ?? []" :objects="objectData?.objects ?? []" @pick="pick" />
     </div>
@@ -232,6 +266,33 @@ async function save() {
         <button class="btn shrink-0" @click="addBeat">+ Shot</button>
         <button class="btn shrink-0" :disabled="paint.beats.length < 2" @click="removeBeat">Delete shot</button>
       </nav>
+    </div>
+    <div v-if="menu" class="glass fixed z-40 w-56 space-y-2 rounded-lg p-3 text-sm shadow-lg" :style="{ left: menu.x + 'px', top: menu.y + 'px' }" role="menu" @click.stop @contextmenu.prevent>
+      <b class="block truncate">{{ isGoal(menu.id) ? `${menu.id.slice(0, -1)}'s goal` : menu.id }}</b>
+      <template v-if="isGoal(menu.id)">
+        <button class="btn w-full text-xs" role="menuitem" @click="removeGoal(menu.id)">Remove goal (stay put)</button>
+      </template>
+      <template v-else-if="menuItem">
+        <label v-if="menuStates.length" class="block text-xs">State
+          <select class="input mt-1 w-full" :value="menuItem.state ?? ''" @change="setItemState(($event.target as HTMLSelectElement).value)">
+            <option value="">first ({{ menuStates[0] }})</option>
+            <option v-for="s in menuStates" :key="s" :value="s">{{ s }}</option>
+          </select></label>
+        <button class="btn w-full text-xs" role="menuitem" @click="removeItem(); menu = null">Remove item</button>
+      </template>
+      <template v-else>
+        <div class="flex flex-wrap gap-1">
+          <button v-for="f in (['left', 'camera', 'right', 'away'] as const)" :key="f" class="btn text-xs" role="menuitem" @click="face(f)">{{ f === 'away' ? 'back' : f }}</button>
+        </div>
+        <label v-if="menuLooks.length" class="block text-xs">Look
+          <select class="input mt-1 w-full" :value="st.looks[menu.id] ?? 'default'" @change="setLook(menu.id, ($event.target as HTMLSelectElement).value)">
+            <option value="default">default</option>
+            <option v-for="l in menuLooks" :key="l" :value="l">{{ l }}</option>
+          </select></label>
+        <button class="btn w-full text-xs" role="menuitem" @click="walking = menu.id; menu = null">Walk to…</button>
+        <button class="btn w-full text-xs" role="menuitem" @click="unpin(); menu = null">Let planner place</button>
+        <button class="btn w-full text-xs" role="menuitem" title="Takes them off from this shot on, until a later @cast" @click="removeCast(menu.id)">Remove from frame</button>
+      </template>
     </div>
     <div class="glass flex w-72 shrink-0 flex-col gap-3 overflow-y-auto p-4 pt-20 text-sm sm:w-80">
       <div class="flex items-center gap-2">
@@ -267,6 +328,7 @@ async function save() {
             <b class="mr-1">{{ selected }}</b>
             <button v-for="f in (['left', 'camera', 'right', 'away'] as const)" :key="f" class="btn text-xs" :title="f === 'away' ? 'Seen from behind, facing into the set' : undefined" @click="face(f)">{{ f === 'away' ? 'back' : f }}</button>
             <button class="btn text-xs" @click="unpin">Let planner place</button>
+            <button v-if="effCast.includes(selected)" class="btn text-xs" title="Takes them off from this shot on, until a later @cast" @click="removeCast(selected)">Remove from frame</button>
             <button v-if="st.placed.some((a) => a.id === selected)" class="btn text-xs" :class="walking ? 'btn-primary' : ''" @click="walking = walking ? null : selected">{{ walking ? 'Click the floor…' : 'Walk to…' }}</button>
           </div>
           <p v-for="m in st.moves" :key="m.id" class="flex items-center gap-2">{{ m.id }} walks to ({{ m.x }}, {{ m.z }})

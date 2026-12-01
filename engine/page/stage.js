@@ -36,8 +36,10 @@ const ring = (color) => { // under a selected figure
 
 /** the cast member `c` (series.json entry) drawn idle on a card the way main.js figure() / castOf() do; null for
  *  anyone the drawers cannot draw (the caller falls back to the grey stand-in) */
-function figureCard(a, c, slug) {
+function figureCard(a, c0, slug) {
   try {
+    const L = a.look && c0.looks?.[a.look]; // a named look (@look) replaces only the fields it sets, as main.js castOf
+    const c = L ? { ...c0, ...Object.fromEntries(Object.entries(L).filter(([, v]) => v != null)) } : c0;
     const bodyId = !c.body || c.body === "stickman" ? "human" : c.body, d = creature(bodyId), humanoid = d.rig === "humanoid";
     const top = c.top || { style: "plain", color: c.outfit_color || "#888888" };
     const o = { seed: `${slug}:${c.id}`, color: top.color, top, headwear: c.headwear ?? { kind: "none" }, legwear: c.legwear ?? { kind: "none" },
@@ -74,7 +76,7 @@ function standIn(a, cast, slug) {
     try {
       if (!def || def.look !== "card") throw new Error("not a card item");
       const c = itemCard(def, { tag: a.id, layer: "stage" });
-      updateCard(c, { t: 0, boil: 0, facing: "right" });
+      updateCard(c, { t: 0, boil: 0, state: a.state ?? null, facing: "right" });
       c.meshes.forEach((m) => { m.userData.keep = true; });
       g.add(c.root);
       top = (def.size || 1) + 0.15;

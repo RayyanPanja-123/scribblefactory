@@ -71,4 +71,18 @@ describe('stageBeat', () => {
     applyState(p.beats[1], s.base, s)
     expect(rows(p.beats[1]).at(-1)).toBe('cam push_in fast')
   })
+  it('looks carry over and item states ride on the place row', () => {
+    const p = parseStory('# T\n\n@set street\n@cast kai\n@look kai: armor\nOne.\n@item pod: capsule stage at 1 open\nTwo.\nThree.\n')
+    expect(stateAt(p.beats, 0).looks).toEqual({ kai: 'armor' })
+    const s = stateAt(p.beats, 2)
+    expect(s.looks).toEqual({ kai: 'armor' }) // carried
+    expect(s.items).toEqual([{ tag: 'pod', object: 'capsule', x: 1, state: 'open' }])
+    s.looks = {}
+    s.items = [{ tag: 'pod', object: 'capsule', x: 1, state: 'closed' }]
+    applyState(p.beats[2], s.base, s)
+    expect(rows(p.beats[2])).toEqual(['look kai: default', 'item pod: capsule stage at 1 closed'])
+    s.looks = { kai: 'armor' }
+    applyState(p.beats[2], s.base, s)
+    expect(rows(p.beats[2])).toEqual(['item pod: capsule stage at 1 closed']) // same as carried: no row
+  })
 })

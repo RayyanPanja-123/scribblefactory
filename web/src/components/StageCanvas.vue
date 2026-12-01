@@ -14,7 +14,7 @@ const p = withDefaults(defineProps<{
   view: View; scout?: boolean; landscape?: boolean
   cast?: object[]; slug?: string; library?: { props?: object[]; creatures?: object[]; wardrobe?: object[] } // real figures: the series cast and the custom items they wear / hold
 }>(), { custom: () => [], objects: () => [], actors: () => [], scout: false, landscape: false, cast: () => [], slug: 'series', library: () => ({}) })
-const emit = defineEmits<{ floor: [kind: 'down' | 'move' | 'up' | 'drop', pt: { x: number; z: number } | null, ev: PointerEvent | DragEvent] }>()
+const emit = defineEmits<{ floor: [kind: 'down' | 'move' | 'up' | 'drop' | 'menu', pt: { x: number; z: number } | null, ev: PointerEvent | DragEvent | MouseEvent] }>()
 
 const cv = ref<HTMLCanvasElement>()
 const error = ref('')
@@ -46,7 +46,7 @@ watch(() => p.actors, () => { stage?.setActors(p.actors); draw() }, { deep: true
 watch(() => [p.view, p.scout, o.value, p.landscape], draw, { deep: true })
 watch(() => p.scout, (on) => { if (on) o.value = orbitOf(p.view) })
 
-function pt(e: PointerEvent | DragEvent) {
+function pt(e: PointerEvent | DragEvent | MouseEvent) {
   const r = cv.value!.getBoundingClientRect()
   return stage?.floor(((e.clientX - r.left) / r.width) * w.value, ((e.clientY - r.top) / r.height) * h.value) ?? null
 }
@@ -64,7 +64,7 @@ function move(e: PointerEvent) {
   emit('floor', 'move', pt(e), e)
 }
 const up = (e: PointerEvent) => { drag = null; emit('floor', 'up', pt(e), e) }
-const px = (e: PointerEvent | DragEvent) => { const r = cv.value!.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * w.value, ((e.clientY - r.top) / r.height) * h.value] as const }
+const px = (e: PointerEvent | DragEvent | MouseEvent) => { const r = cv.value!.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * w.value, ((e.clientY - r.top) / r.height) * h.value] as const }
 defineExpose({
   current: () => shown.value,
   /** the person / item / goal under the pointer: { id, y }, or null */
@@ -79,7 +79,7 @@ const wheel = (e: WheelEvent) => { if (p.scout) o.value = { ...o.value, dist: Ma
   <div class="relative overflow-hidden rounded-md bg-well" :class="landscape ? 'aspect-video' : 'aspect-[9/16]'">
     <canvas ref="cv" :width="w" :height="h" class="block h-full w-full touch-none" :class="scout ? 'cursor-grab' : ''"
       role="img" aria-label="Stage" @pointerdown="down" @pointermove="move" @pointerup="up" @wheel.prevent="wheel"
-      @dragover.prevent @drop.prevent="emit('floor', 'drop', pt($event), $event)" />
+      @contextmenu.prevent="emit('floor', 'menu', pt($event), $event)" @dragover.prevent @drop.prevent="emit('floor', 'drop', pt($event), $event)" />
     <p v-if="error" class="absolute inset-x-0 bottom-0 bg-panel/95 p-2 text-xs text-red-ink" role="alert">{{ error }}</p>
   </div>
 </template>
