@@ -11,6 +11,7 @@ import LibrarySection from '../components/LibrarySection.vue'
 import AiGenerateModal from '../components/AiGenerateModal.vue'
 import WardrobePreview from '../components/WardrobePreview.vue'
 import { act, confirm } from '../composables/feedback'
+import { hit } from '../composables/paged'
 import { refetchOn } from '../composables/live'
 import { useApi } from '../composables/useApi'
 import { SLOT_LABEL, SLOTS, buildWardrobePrompt, importWardrobe, wardrobeOptions, wearers, type Slot } from '../lib/wardrobe'
@@ -27,7 +28,7 @@ refetchOn(() => null, () => null, refresh)
 const props = defineProps<{ slot?: string }>()
 const custom = computed(() => data.value?.catalog.custom ?? [])
 const bySlot = computed(() => SLOTS.filter((s) => !props.slot || s === props.slot)
-  .map((slot) => ({ slot, items: wardrobeOptions(data.value?.catalog).filter((o) => o.slot === slot) })))
+  .map((slot) => ({ slot, items: wardrobeOptions(data.value?.catalog).filter((o) => o.slot === slot && hit(o.name, o.id)) })))
 const worn = computed(() => Object.fromEntries(wardrobeOptions(data.value?.catalog)
   .map((o) => [o.id, wearers((data.value?.series ?? []) as never, o.id)])))
 const colorOf = (id: string) => custom.value.find((w) => w.id === id)?.default_color ?? '#6b4f3a'
@@ -78,12 +79,12 @@ async function remove(o: { id: string; name: string }) {
         <span class="ml-auto text-sm text-muted">{{ g.items.length }}</span>
       </RouterLink>
     </div>
-    <div v-else class="space-y-12"><LibrarySection v-for="g in bySlot" :id="g.slot" :key="g.slot" :title="SLOT_LABEL[g.slot]" :count="g.items.length">
-      <LibraryCard v-for="o in g.items" :key="o.id" :name="o.name" :code="o.id" :tag="o.builtin ? 'built in' : 'custom'"
+    <div v-else class="space-y-12"><LibrarySection v-for="g in bySlot" :id="g.slot" :key="g.slot" :title="SLOT_LABEL[g.slot]" :count="g.items.length" :items="g.items">
+      <template #default="{ items }"><LibraryCard v-for="o in items" :key="o.id" :name="o.name" :code="o.id" :tag="o.builtin ? 'built in' : 'custom'"
         :users="worn[o.id]" used-by="worn by" unused="nobody wears it" :icon="Shirt" :edit-to="o.builtin ? undefined : `/wardrobe/${o.id}`"
         :deletable="!o.builtin && !worn[o.id]?.length" readonly="hand-drawn: read only" :json="custom.find((c) => c.id === o.id)" @delete="remove(o)">
         <template #preview><WardrobePreview :id="o.id" :slot="o.slot" :custom="custom" :color="colorOf(o.id)" :label="`Stickman wearing ${o.name}`" class="h-full w-full" /></template>
-      </LibraryCard>
+      </LibraryCard></template>
     </LibrarySection></div>
   </div>
   <AiGenerateModal :open="aiOpen" title="Generate wardrobe" description-hint="A bright red baker's hat with a soft, floppy crown" choice-label="Wardrobe slot" :choice-options="SLOTS.map((s) => ({ value: s, label: SLOT_LABEL[s] }))" v-model:choice="aiSlot" :prompt-builder="aiPrompt" :parser="aiParse" :save="aiSave" @close="aiOpen = false" @done="aiOpen = false" />

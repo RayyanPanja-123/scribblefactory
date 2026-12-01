@@ -14,6 +14,8 @@ import PropPreview from '../components/PropPreview.vue'
 import { act, confirm } from '../composables/feedback'
 import { refetchOn } from '../composables/live'
 import { search } from '../composables/ui'
+import { hit, usePaged } from '../composables/paged'
+import Pager from '../components/Pager.vue'
 import { useApi } from '../composables/useApi'
 import { buildPrompt, importProp } from '../lib/propPrompt'
 
@@ -27,10 +29,8 @@ refetchOn(() => null, () => null, refresh)
 
 const custom = computed(() => data.value?.catalog.custom ?? [])
 // one list, filtered by the search button in the shell
-const items = computed(() => {
-  const q = search.value.trim().toLowerCase()
-  return custom.value.filter((o) => !q || o.name.toLowerCase().includes(q) || o.id.includes(q))
-})
+const items = computed(() => custom.value.filter((o) => hit(o.name, o.id)))
+const { page, pages, shown, size } = usePaged(() => items.value)
 // ?ai=<id> (the story check's "Make <id> with AI"): open the generator for the id the story already uses
 const aiQuery = useRoute().query.ai
 const aiId = ref(typeof aiQuery === 'string' ? aiQuery : '')
@@ -77,13 +77,14 @@ async function remove(o: { id: string; name: string }) {
       </HintBanner>
     <EmptyState v-if="!items.length" :icon="SearchX" title="No match" :text="`No prop matches “${search}”.`" />
     <ul v-else class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      <LibraryCard v-for="o in items" :key="o.id" tall cta :name="o.name" :code="o.id" tag="prop"
+      <LibraryCard v-for="o in shown" :key="o.id" tall cta :name="o.name" :code="o.id" tag="prop"
         :note="o.use_for ?? undefined" :users="holders[o.id] ?? []" used-by="held by"
         unused="nobody holds one yet" :icon="Backpack" :edit-to="`/props/${o.id}`"
         :deletable="!holders[o.id]?.length" :json="o" @delete="remove(o)">
         <template #preview><PropPreview :kind="o.id" :custom="custom" :label="`${o.name}`" only class="h-full w-full" /></template>
       </LibraryCard>
     </ul>
+    <Pager v-model="page" :pages="pages" :total="items.length" :size="size" />
   </div>
   <AiGenerateModal :open="aiOpen" title="Generate a prop" description-hint="A red umbrella with a curved wooden handle" :prompt-builder="aiPrompt" :parser="aiParse" :save="aiSave" :initial="aiId.replaceAll('-', ' ')" @close="aiOpen = false; aiId = ''" @done="aiOpen = false; aiId = ''" />
 </template>

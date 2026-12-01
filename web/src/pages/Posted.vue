@@ -7,6 +7,9 @@ import EmptyState from '../components/EmptyState.vue'
 import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
 import { refetchOn } from '../composables/live'
+import Pager from '../components/Pager.vue'
+import { hit, usePaged } from '../composables/paged'
+import { search } from '../composables/ui'
 import { useApi } from '../composables/useApi'
 import { shortDate } from '../composables/ui'
 
@@ -16,6 +19,8 @@ refetchOn(() => null, () => null, refresh)
 
 const rows = computed(() =>
   (data.value ?? []).flatMap((s) => s.parts.filter((p) => !p.missing).map((p) => ({ s: s.series, p }))))
+const matching = computed(() => rows.value.filter((r) => hit(r.s.title, r.p.title)))
+const { page, pages, shown, size } = usePaged(() => matching.value, 15)
 const finished = (p: PartSummary) => p.stages.finish === 'done'
 const PLATFORMS: { key: Platform; name: string; icon: typeof Youtube; color: string }[] = [
   { key: 'youtube', name: 'YouTube', icon: Youtube, color: 'text-youtube' },
@@ -29,6 +34,7 @@ const PLATFORMS: { key: Platform; name: string; icon: typeof Youtube; color: str
   <div v-else>
     <PageHero title="Posted" label="Every part and where it went live" />
     <EmptyState v-if="!rows.length" :icon="Send" title="No parts yet" text="Parts show up here once a series has some." />
+    <EmptyState v-else-if="!matching.length" :icon="Send" title="No match" :text="`Nothing matches “${search}”.`" />
     <Card v-else class="overflow-hidden p-2">
       <div class="overflow-x-auto" tabindex="0" aria-label="Posted parts table. Scroll horizontally for platform links.">
       <table class="min-w-[680px] w-full text-left text-sm">
@@ -42,7 +48,7 @@ const PLATFORMS: { key: Platform; name: string; icon: typeof Youtube; color: str
           </tr>
         </thead>
         <tbody>
-          <tr v-for="r in rows" :key="`${r.s.slug}/${r.p.id}`" class="border-t border-rule">
+          <tr v-for="r in shown" :key="`${r.s.slug}/${r.p.id}`" class="border-t border-rule">
             <td class="px-4 py-3 font-semibold">{{ r.s.title }}</td>
             <td class="px-4 py-3">
               <RouterLink :to="`/series/${r.s.slug}/${r.p.id}#posting`" class="hover:underline">
@@ -65,5 +71,6 @@ const PLATFORMS: { key: Platform; name: string; icon: typeof Youtube; color: str
       </table>
       </div>
     </Card>
+    <Pager v-model="page" :pages="pages" :total="matching.length" :size="size" />
   </div>
 </template>

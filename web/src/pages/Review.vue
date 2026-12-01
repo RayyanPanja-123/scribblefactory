@@ -9,6 +9,8 @@ import PageHero from '../components/PageHero.vue'
 import { refetchOn } from '../composables/live'
 import { useApi } from '../composables/useApi'
 import { filterOption, label, search } from '../composables/ui'
+import Pager from '../components/Pager.vue'
+import { usePaged } from '../composables/paged'
 
 // Everything waiting for my approval, across all series; each row deep-links to the part's section.
 const { data, error, loading, reload, refresh } = useApi(() => Promise.all([api.overview(), api.series()]))
@@ -34,6 +36,7 @@ const rows = computed(() => {
 })
 const shown = computed(() => rows.value.filter((r) => (filterOption.value === 'all' || r.kind === filterOption.value)
   && (!search.value.trim() || `${r.series} ${r.where} ${r.what}`.toLowerCase().includes(search.value.trim().toLowerCase()))))
+const { page, pages, shown: pageItems, size } = usePaged(() => shown.value)
 </script>
 
 <template>
@@ -46,7 +49,7 @@ const shown = computed(() => rows.value.filter((r) => (filterOption.value === 'a
     <div class="space-y-3">
     <EmptyState v-if="!rows.length" :icon="Inbox" title="All caught up" text="Nothing needs your approval right now." />
     <EmptyState v-else-if="!shown.length" :icon="Inbox" title="No match" text="Nothing matches the filter." />
-    <Card v-for="(r, i) in shown" :key="r.key" :index="i" lift press>
+    <Card v-for="(r, i) in pageItems" :key="r.key" :index="i" lift press>
       <RouterLink :to="r.to" class="flex items-center gap-4 px-6 py-4">
         <span class="chip chip-amber">{{ r.what }}</span>
         <span class="min-w-0">
@@ -57,5 +60,6 @@ const shown = computed(() => rows.value.filter((r) => (filterOption.value === 'a
       </RouterLink>
     </Card>
     </div>
+    <Pager v-model="page" :pages="pages" :total="shown.length" :size="size" />
   </div>
 </template>

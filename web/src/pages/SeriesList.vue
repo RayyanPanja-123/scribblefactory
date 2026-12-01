@@ -7,6 +7,8 @@ import EmptyState from '../components/EmptyState.vue'
 import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
 import { refetchOn } from '../composables/live'
+import Pager from '../components/Pager.vue'
+import { usePaged } from '../composables/paged'
 import { useApi } from '../composables/useApi'
 import { search, filterOption as status, statusChip } from '../composables/ui'
 
@@ -19,6 +21,7 @@ const shown = computed(() => {
       && (!q || s.title.toLowerCase().includes(q) || s.slug.includes(q)))
     .sort((a, b) => b.created_at.localeCompare(a.created_at) || a.slug.localeCompare(b.slug))
 })
+const { page, pages, shown: pageItems, size } = usePaged(() => shown.value)
 const filtered = computed(() => !!search.value.trim() || status.value !== 'all')
 function clearFilters() { search.value = ''; status.value = 'all' }
 </script>
@@ -41,7 +44,7 @@ function clearFilters() { search.value = ''; status.value = 'all' }
     <EmptyState v-else-if="!shown.length" :icon="SearchX" title="No match" :text="`Nothing matches “${search}”.`" />
     <!-- three to a row; each card has two clear actions -->
     <div v-else class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" role="list">
-      <Card v-for="(s, i) in shown" :key="s.slug" role="listitem" :index="i" lift class="flex flex-col gap-5 p-6">
+      <Card v-for="(s, i) in pageItems" :key="s.slug" role="listitem" :index="i" lift class="flex flex-col gap-5 p-6">
         <div class="min-w-0 flex-1">
           <span class="chip" :class="statusChip(s.status)">{{ s.status }}</span>
           <h2 class="mt-3 font-display text-2xl leading-tight font-semibold text-balance">{{ s.title }}</h2>
@@ -53,5 +56,6 @@ function clearFilters() { search.value = ''; status.value = 'all' }
         </div>
       </Card>
     </div>
+    <Pager v-model="page" :pages="pages" :total="shown.length" :size="size" />
   </template>
 </template>

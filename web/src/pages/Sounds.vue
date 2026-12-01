@@ -7,16 +7,15 @@ import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
 import { act, confirm } from '../composables/feedback'
 import { useApi } from '../composables/useApi'
-import { search } from '../composables/ui'
+import { hit, usePaged } from '../composables/paged'
+import Pager from '../components/Pager.vue'
 import { ANCHORS, idFromFile, type SfxEntry, type SfxView } from '../lib/sfx'
 
 // The sound effects a story plays with @sfx <id> [volume]: files in library/sfx/, their entries in sfx.json.
 // A missing file only warns (that sound is left out of the mix); deleting is refused while a story uses it.
 const { data, error, loading, reload } = useApi(() => api.sfx())
-const sounds = computed(() => {
-  const q = search.value.trim().toLowerCase()
-  return (data.value?.sfx ?? []).filter((x) => !q || `${x.name} ${x.id}`.toLowerCase().includes(q))
-})
+const sounds = computed(() => (data.value?.sfx ?? []).filter((x) => hit(x.name, x.id)))
+const { page, pages, shown, size } = usePaged(() => sounds.value)
 
 // one editable copy per sound; tags edited as a comma list
 type Form = SfxEntry & { tagText: string }
@@ -84,7 +83,7 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
         from its file name.
       </HintBanner>
     <ul class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-      <li v-for="x in sounds" :key="x.id" class="raised space-y-3 p-5">
+      <li v-for="x in shown" :key="x.id" class="raised space-y-3 p-5">
         <div class="flex flex-wrap items-center gap-2">
           <AudioLines :size="18" class="text-muted" aria-hidden="true" />
           <p class="font-semibold">{{ x.name }}</p>
@@ -123,5 +122,6 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
         </details>
       </li>
     </ul>
+    <Pager v-model="page" :pages="pages" :total="sounds.length" :size="size" />
   </div>
 </template>

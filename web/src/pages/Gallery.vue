@@ -9,6 +9,8 @@ import EmptyState from '../components/EmptyState.vue'
 import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
 import { useApi } from '../composables/useApi'
+import Pager from '../components/Pager.vue'
+import { usePaged } from '../composables/paged'
 import { bytes, search, shortDate } from '../composables/ui'
 
 const { data, error, loading, reload } = useApi(() => api.gallery())
@@ -16,6 +18,7 @@ const shown = computed(() => {
   const q = search.value.trim().toLowerCase()
   return (data.value ?? []).filter((e) => !q || e.title.toLowerCase().includes(q) || e.parts.some((p) => p.title.toLowerCase().includes(q)))
 })
+const { page, pages, shown: pageItems, size } = usePaged(() => shown.value, 6)
 type Part = GalleryEntry['parts'][number]
 const POSTS = [
   { key: 'youtube', name: 'YouTube', icon: Youtube, color: 'text-youtube' },
@@ -34,7 +37,7 @@ const label = (p: Part) => `Part ${p.number}: ${p.title}`
     <EmptyState v-else-if="!data?.length" :icon="Images" title="Nothing in the gallery yet"
       text="Once every part of a series is posted to YouTube or Instagram, Move to gallery on the series page keeps its titles and links here and frees the disk." />
 
-    <section v-for="e in shown" v-else :key="e.slug" class="raised overflow-hidden" :aria-labelledby="`gallery-${e.slug}`">
+    <section v-for="e in pageItems" v-else :key="e.slug" class="raised overflow-hidden" :aria-labelledby="`gallery-${e.slug}`">
       <!-- the title block: the sheet's header fields -->
       <div class="flex flex-wrap items-stretch border-b border-rule">
         <h3 :id="`gallery-${e.slug}`" class="min-w-0 flex-1 basis-64 px-6 py-4 font-display text-xl leading-snug font-semibold text-balance">
@@ -66,6 +69,7 @@ const label = (p: Part) => `Part ${p.number}: ${p.title}`
         </li>
       </ol>
     </section>
+    <Pager v-model="page" :pages="pages" :total="shown.length" :size="size" />
   </div>
 </template>
 

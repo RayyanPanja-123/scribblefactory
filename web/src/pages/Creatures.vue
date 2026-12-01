@@ -13,6 +13,8 @@ import PageHero from '../components/PageHero.vue'
 import LibrarySection from '../components/LibrarySection.vue'
 import AiGenerateModal from '../components/AiGenerateModal.vue'
 import { act, confirm } from '../composables/feedback'
+import { hit } from '../composables/paged'
+import { search } from '../composables/ui'
 import { refetchOn } from '../composables/live'
 import { useApi } from '../composables/useApi'
 import { buildCreaturePrompt, importCreature } from '../lib/creatures'
@@ -36,7 +38,8 @@ const users = computed(() => {
         detail: c.headless || Object.values(c.looks ?? {}).some((l) => l.headless) ? 'headless' : undefined })
   return by
 })
-const byRig = computed(() => RIG_LIST.map((rig) => ({ rig, items: creatures.value.filter((c) => c.rig === rig) })))
+const byRig = computed(() => RIG_LIST.map((rig) => ({ rig, items: creatures.value.filter((c) => c.rig === rig && hit(c.name, c.id, rig)) }))
+  .filter((g) => g.items.length || !search.value.trim()))
 const tagOf = (id: string) => (isBuiltinCreature(id) ? 'built in' : 'custom')
 
 // the open model sheet (one at a time, under its rig's group); closing hands focus back to the card's drawing
@@ -85,9 +88,9 @@ async function remove(o: { id: string; name: string }) {
         and a mouth only; <code>"headless": true</code> swaps its head for a stump, and bipeds have hands. Changing a
         creature clears the cast approval of everyone using it.
       </HintBanner>
-    <div class="space-y-12"><LibrarySection v-for="g in byRig" :id="g.rig" :key="g.rig" :title="g.rig[0].toUpperCase() + g.rig.slice(1)" :count="g.items.length" :note="RIG_NOTES[g.rig]"
+    <div class="space-y-12"><LibrarySection v-for="g in byRig" :id="g.rig" :key="g.rig" :title="g.rig[0].toUpperCase() + g.rig.slice(1)" :count="g.items.length" :items="g.items" :note="RIG_NOTES[g.rig]"
       :empty="`No ${g.rig} bodies yet.`">
-      <LibraryCard v-for="c in g.items" :key="c.id" tall :name="c.name" :code="c.id" :tag="tagOf(c.id)"
+      <template #default="{ items }"><LibraryCard v-for="c in items" :key="c.id" tall :name="c.name" :code="c.id" :tag="tagOf(c.id)"
         :class="{ 'border-ink!': open === c.id }"
         :users="users[c.id] ?? []" unused="no cast member yet" :icon="PawPrint" :json="c"
         :edit-to="isBuiltinCreature(c.id) ? `/creatures/new?from=${c.id}` : `/creatures/${c.id}`" :edit-label="isBuiltinCreature(c.id) ? 'Copy' : 'Edit'"
@@ -100,7 +103,7 @@ async function remove(o: { id: string; name: string }) {
               <Maximize2 :size="12" aria-hidden="true" /> {{ open === c.id ? 'Showing poses' : 'All poses' }}</span>
           </button>
         </template>
-      </LibraryCard>
+      </LibraryCard></template>
       <template #after>
         <CreatureSheet v-if="sheet?.rig === g.rig" :key="sheet.id" :creature="sheet" :color="users[sheet.id]?.[0]?.color" :tag="tagOf(sheet.id)" @close="close" />
       </template>

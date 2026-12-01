@@ -12,6 +12,7 @@ import LibrarySection from '../components/LibrarySection.vue'
 import AiGenerateModal from '../components/AiGenerateModal.vue'
 import SetPreview from '../components/SetPreview.vue'
 import { act, confirm } from '../composables/feedback'
+import { hit } from '../composables/paged'
 import { refetchOn } from '../composables/live'
 import { useApi } from '../composables/useApi'
 import { builtinNote } from '../lib/sets'
@@ -34,8 +35,8 @@ const all = computed(() => [
 // no kind = the list of types; /sets/type/:kind = that type's sets
 const props = defineProps<{ kind?: string }>()
 const groups = computed(() => [
-  { kind: 'indoor', title: 'Indoor', note: 'a floor and a back wall', items: all.value.filter((s) => s.kind === 'indoor') },
-  { kind: 'outdoor', title: 'Outdoor', note: 'floor and sky; walking lines become travelling shots', items: all.value.filter((s) => s.kind === 'outdoor') },
+  { kind: 'indoor', title: 'Indoor', note: 'a floor and a back wall', items: all.value.filter((s) => s.kind === 'indoor' && hit(s.name, s.id)) },
+  { kind: 'outdoor', title: 'Outdoor', note: 'floor and sky; walking lines become travelling shots', items: all.value.filter((s) => s.kind === 'outdoor' && hit(s.name, s.id)) },
 ].filter((g) => !props.kind || g.kind === props.kind))
 // ?ai=<id> (the story check's "Make <id> with AI"): open the generator for the id the story already uses
 const aiQuery = useRoute().query.ai
@@ -85,8 +86,8 @@ async function remove(s: { id: string; name: string }) {
         <span class="ml-auto text-sm text-muted">{{ g.items.length }}</span>
       </RouterLink>
     </div>
-    <div v-else class="space-y-12"><LibrarySection v-for="g in groups" :id="g.kind" :key="g.kind" :title="g.title" :count="g.items.length" :note="g.note">
-      <LibraryCard v-for="s in g.items" :key="s.id" :name="s.name" :code="`@set ${s.id}`" :tag="s.builtin ? 'built in' : 'custom'"
+    <div v-else class="space-y-12"><LibrarySection v-for="g in groups" :id="g.kind" :key="g.kind" :title="g.title" :count="g.items.length" :items="g.items" :note="g.note">
+      <template #default="{ items }"><LibraryCard v-for="s in items" :key="s.id" :name="s.name" :code="`@set ${s.id}`" :tag="s.builtin ? 'built in' : 'custom'"
         :note="s.builtin ? builtinNote(s.id) : undefined" :edit-to="s.builtin ? undefined : `/sets/${s.id}`" :deletable="!s.builtin"
         readonly="built in: read only" :json="custom.find((c) => c.id === s.id)" @delete="remove(s)">
         <template #preview>
@@ -97,7 +98,7 @@ async function remove(s: { id: string; name: string }) {
             <Eye :size="16" aria-hidden="true" /> Preview
           </button>
         </template>
-      </LibraryCard>
+      </LibraryCard></template>
     </LibrarySection></div>
   </div>
   <Teleport to="body">

@@ -1,18 +1,24 @@
 <script setup lang="ts">
 import { shortName } from '../lib/aiName'
-import { Box, Braces, Ellipsis, Package, Pencil, Plus, Sparkles, Truck } from 'lucide-vue-next'
-import { ref } from 'vue'
+import { Box, Braces, Ellipsis, Package, Pencil, Plus, SearchX, Sparkles, Truck } from 'lucide-vue-next'
+import { computed, ref } from 'vue'
 import { api } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
 import HintBanner from '../components/HintBanner.vue'
 import PageHero from '../components/PageHero.vue'
 import { copyJson } from '../composables/feedback'
+import { hit, usePaged } from '../composables/paged'
+import { search } from '../composables/ui'
+import EmptyState from '../components/EmptyState.vue'
+import Pager from '../components/Pager.vue'
 import { useApi } from '../composables/useApi'
 import type { WorldObject } from '../lib/objects'
 import AiGenerateModal from '../components/AiGenerateModal.vue'
 import { buildObjectPrompt, importObject } from '../lib/objectPrompt'
 
 const { data, error, loading, reload } = useApi(() => api.objects())
+const items = computed(() => (data.value?.objects ?? []).filter((o) => hit(o.name, o.id, o.category)))
+const { page, pages, shown, size } = usePaged(() => items.value)
 const aiOpen = ref(false)
 const aiPrompt = (description: string) => buildObjectPrompt(shortName(description), data.value?.objects.map((x) => x.id) ?? [], description)
 const aiParse = (text: string) => { const r = importObject(text); return { data: r.object, error: r.error } }
@@ -46,12 +52,14 @@ const aiSave = async (value: unknown) => { const result = await api.saveObject(v
         </ul>
       </HintBanner>
       <div v-if="!data?.objects.length" class="py-10 text-center text-sm text-muted">No World Items yet. Draw a planet or a ship, or build a barrel.</div>
-      <div v-for="o in data?.objects" :key="o.id" class="raised group flex items-center gap-4 p-4 cursor-pointer" @click="$router.push(`/objects/${o.id}`)">
+      <EmptyState v-else-if="!items.length" :icon="SearchX" title="No match" :text="`No World Item matches “${search}”.`" />
+      <div v-for="o in shown" v-else :key="o.id" class="raised group flex items-center gap-4 p-4 cursor-pointer" @click="$router.push(`/objects/${o.id}`)">
         <div class="grid size-16 shrink-0 place-items-center rounded-md bg-well text-muted" aria-hidden="true"><component :is="o.look === 'card' ? Pencil : o.category === 'vehicle' ? Truck : o.category === 'container' ? Package : Box" :size="28" /></div>
         <div class="min-w-0"><h3 class="font-display text-lg font-semibold">{{ o.name }}</h3><p class="text-xs text-muted"><code>{{ o.id }}</code> · {{ o.look === 'card' ? `drawn ${o.draw ?? 'shapes'}` : 'built' }} · {{ o.category }}<template v-if="o.states?.length"> · states {{ o.states.join(', ') }}</template></p></div>
         <RouterLink :to="`/objects/${o.id}`" class="btn btn-secondary ml-auto" @click.stop>Edit</RouterLink>
         <button type="button" class="btn btn-secondary transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100" :aria-label="`Copy ${o.name} JSON`" title="Copy JSON" @click.stop="copyJson(o, o.name)"><Braces :size="16" aria-hidden="true" /> JSON</button>
       </div>
+      <Pager v-model="page" :pages="pages" :total="items.length" :size="size" />
   </div>
   <AiGenerateModal :open="aiOpen" title="Generate a built World Item" description-hint="A wooden maple syrup barrel with metal hoops, large enough for two thieves to carry" :prompt-builder="aiPrompt" :parser="aiParse" :save="aiSave" @close="aiOpen = false" @done="aiOpen = false" />
 </template>

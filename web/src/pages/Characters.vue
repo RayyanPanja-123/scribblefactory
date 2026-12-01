@@ -9,6 +9,8 @@ import PageHero from '../components/PageHero.vue'
 import WardrobePreview from '../components/WardrobePreview.vue'
 import { act, confirm } from '../composables/feedback'
 import { search } from '../composables/ui'
+import { hit, usePaged } from '../composables/paged'
+import Pager from '../components/Pager.vue'
 import { useApi } from '../composables/useApi'
 import { allCreatures } from '../lib/creatures'
 
@@ -19,10 +21,8 @@ const { data, error, loading, reload, refresh } = useApi(async () => {
     api.characters(), api.series(), api.wardrobe(), api.props(), api.creatures()])
   return { characters, series, wardrobe, props, creatures }
 })
-const items = computed(() => {
-  const q = search.value.trim().toLowerCase()
-  return (data.value?.characters.custom ?? []).filter((c) => !q || c.name.toLowerCase().includes(q) || c.id.includes(q))
-})
+const items = computed(() => (data.value?.characters.custom ?? []).filter((c) => hit(c.name, c.id)))
+const { page, pages, shown, size } = usePaged(() => items.value)
 const library = computed(() => ({ props: data.value?.props.custom ?? [], wardrobe: data.value?.wardrobe.custom ?? [] }))
 const build = (body: string) => allCreatures(data.value?.creatures).find((c) => c.id === body)
 const target = ref<Record<string, string>>({}) // character id -> chosen series slug
@@ -52,7 +52,7 @@ async function remove(c: { id: string; name: string }) {
     <EmptyState v-if="!data!.characters.custom.length" :icon="UserRound" title="No characters yet" text="Create one here, then add it to any series." />
     <EmptyState v-else-if="!items.length" :icon="SearchX" title="No match" :text="`No character matches “${search}”.`" />
     <ul v-else class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      <LibraryCard v-for="c in items" :key="c.id" tall cta :name="c.name" :code="c.id" tag="character" :icon="UserRound"
+      <LibraryCard v-for="c in shown" :key="c.id" tall cta :name="c.name" :code="c.id" tag="character" :icon="UserRound"
         :edit-to="`/characters/${c.id}`" deletable :json="c" @delete="remove(c)">
         <template #preview>
           <WardrobePreview v-if="build(c.body)?.rig === 'humanoid'" :wear="c as unknown as Record<string, unknown>" :library="library" :build="build(c.body)?.build"
@@ -68,5 +68,6 @@ async function remove(c: { id: string; name: string }) {
         </div>
       </LibraryCard>
     </ul>
+    <Pager v-model="page" :pages="pages" :total="items.length" :size="size" />
   </div>
 </template>

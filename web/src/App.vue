@@ -80,7 +80,15 @@ const FILTERS: Record<string, { placeholder: string; options?: [string, string][
   series: { placeholder: 'Search title or slug', options: [['all', 'All statuses'], ['draft', 'Draft'], ['active', 'Active'], ['complete', 'Complete'], ['archived', 'Archived']] },
   review: { placeholder: 'Search series', options: [['all', 'All kinds'], ['stills', 'Stills'], ['final', 'Final cuts'], ['cast', 'Cast sheets']] },
   gallery: { placeholder: 'Search series or part' },
+  posted: { placeholder: 'Search series or part' },
   props: { placeholder: 'Search props' },
+  actions: { placeholder: 'Search actions' },
+  creatures: { placeholder: 'Search creatures' },
+  expressions: { placeholder: 'Search expressions' },
+  'sets-type': { placeholder: 'Search sets' },
+  'wardrobe-type': { placeholder: 'Search wardrobe items' },
+  objects: { placeholder: 'Search World Items' },
+  characters: { placeholder: 'Search characters' },
   sounds: { placeholder: 'Search sounds' },
 }
 const filterCfg = computed(() => FILTERS[String(route.name)])

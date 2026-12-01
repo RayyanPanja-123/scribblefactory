@@ -13,6 +13,8 @@ import LibrarySection from '../components/LibrarySection.vue'
 import AiGenerateModal from '../components/AiGenerateModal.vue'
 import WardrobePreview from '../components/WardrobePreview.vue'
 import { act, confirm } from '../composables/feedback'
+import { hit } from '../composables/paged'
+import { search } from '../composables/ui'
 import { refetchOn } from '../composables/live'
 import { useApi } from '../composables/useApi'
 import { buildActionPrompt, importAction } from '../lib/actionPrompt'
@@ -21,8 +23,11 @@ import { buildActionPrompt, importAction } from '../lib/actionPrompt'
 // stickman plays), shared by every series.
 const { data, error, loading, reload, refresh } = useApi(() => api.actions())
 refetchOn(() => null, () => null, refresh)
-const custom = computed(() => data.value?.custom ?? [])
 const title = (id: string) => id[0].toUpperCase() + id.slice(1).replaceAll('_', ' ')
+const custom = computed(() => data.value?.custom ?? [])
+// what the search box leaves of each group
+const builtin = computed(() => (data.value?.do ?? []).filter((a) => hit(a, title(a))))
+const customShown = computed(() => custom.value.filter((a) => hit(a.name, a.id)))
 // ?ai=<id> (the story check's "Make <id> with AI"): open the generator for the id the story already uses
 const aiQuery = useRoute().query.ai
 const aiId = ref(typeof aiQuery === 'string' ? aiQuery : '')
@@ -59,16 +64,16 @@ async function remove(a: { id: string; name: string }) {
         <RouterLink to="/help#do" class="underline">Help</RouterLink>). Custom actions are in-place moves made of keyframes:
         humanoids (every human) play them; other creatures stand idle through them.
       </HintBanner>
-    <div class="space-y-12"><LibrarySection id="builtin" title="Built in" :count="data.do.length">
-      <LibraryCard v-for="a in data.do" :key="a" :name="title(a)" :code="`@do <cast>: ${a}`" tag="built in" readonly="engine code: read only">
+    <div class="space-y-12"><LibrarySection v-if="builtin.length || !search.trim()" id="builtin" title="Built in" :count="builtin.length" :items="builtin">
+      <template #default="{ items }"><LibraryCard v-for="a in items" :key="a" :name="title(a)" :code="`@do <cast>: ${a}`" tag="built in" readonly="engine code: read only">
         <template #preview><WardrobePreview :pose="a" :label="`Stickman: ${a}`" class="h-full w-full" /></template>
-      </LibraryCard>
+      </LibraryCard></template>
     </LibrarySection>
-    <LibrarySection id="custom" title="Custom" :count="custom.length" empty="No custom actions yet: make a salute, a bow or a dance with New action.">
-      <LibraryCard v-for="a in custom" :key="a.id" :name="a.name" :code="`@do <cast>: ${a.id}`" tag="custom"
+    <LibrarySection v-if="customShown.length || !search.trim()" id="custom" title="Custom" :count="customShown.length" :items="customShown" empty="No custom actions yet: make a salute, a bow or a dance with New action.">
+      <template #default="{ items }"><LibraryCard v-for="a in items" :key="a.id" :name="a.name" :code="`@do <cast>: ${a.id}`" tag="custom"
         :note="`${a.duration} s · ${a.loop ? 'loops' : 'plays once'} · ${a.keys.length} keys`" :edit-to="`/actions/${a.id}`" deletable :json="a" @delete="remove(a)">
         <template #preview><ActionPreview :action="a" :label="`Stickman playing ${a.name}`" class="h-full w-full" /></template>
-      </LibraryCard>
+      </LibraryCard></template>
     </LibrarySection></div>
   </div>
   <AiGenerateModal :open="aiOpen" title="Generate an action" description-hint="A slow, proud bow with one arm across the chest" :prompt-builder="aiPrompt" :parser="aiParse" :save="aiSave" :initial="aiId.replaceAll('-', ' ')" @close="aiOpen = false; aiId = ''" @done="aiOpen = false; aiId = ''" />
