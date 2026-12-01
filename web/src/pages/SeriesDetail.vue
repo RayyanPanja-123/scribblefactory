@@ -11,7 +11,6 @@ import EmptyState from '../components/EmptyState.vue'
 import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
 import PartCard from '../components/PartCard.vue'
-import StatTile from '../components/StatTile.vue'
 import VoicePicker from '../components/VoicePicker.vue'
 import { act, confirm } from '../composables/feedback'
 import { castSheetJob, jobs, refetchOn } from '../composables/live'
@@ -125,12 +124,6 @@ async function moveToGallery() {
         </RouterLink>
       </template>
     </PageHero>
-
-    <div class="grid gap-4 sm:grid-cols-3">
-      <StatTile label="Parts" :value="series.parts.length" />
-      <StatTile label="Cast" :value="series.cast.length" :note="`${series.cast.filter((c) => c.approved_at).length} approved`" />
-      <StatTile label="Style" :value="series.style.preset" :note="`${series.style.locked ? 'locked · ' : ''}${series.style.aspect}, captions ${series.style.captions ? 'on' : 'off'}`" />
-    </div>
 
     <CastPanel ref="castPanel" :series="series" :renders="data.cast" @changed="refresh" />
 

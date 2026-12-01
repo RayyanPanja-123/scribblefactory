@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AudioLines, Backpack, Bell, Boxes, CircleHelp, ClipboardCheck, Film, History, Images, Layers, LayoutDashboard, Menu, Monitor, Moon, Mountain, PawPrint, PersonStanding, Send, Shirt, SlidersHorizontal, Smile, Sun, X } from 'lucide-vue-next'
+import { AudioLines, Backpack, Bell, Boxes, CircleHelp, ClipboardCheck, Film, History, Images, Layers, LayoutDashboard, Menu, Search, Monitor, Moon, Mountain, PawPrint, PersonStanding, Send, Shirt, SlidersHorizontal, Smile, Sun, X } from 'lucide-vue-next'
 import { AnimatePresence, motion, MotionConfig } from 'motion-v'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -11,6 +11,7 @@ import { playSplash } from './composables/splash'
 import { drawerOpen, onLive, online, queuedCount, runningJob, startLive } from './composables/live'
 import { refreshNotifications, unreadNotifications } from './composables/notifications'
 import { theme, type Theme } from './composables/theme'
+import { filterOption, search } from './composables/ui'
 
 // The shell is one floating hamburger button (top right) that opens a frosted-glass sheet with every link, grouped.
 const route = useRoute()
@@ -67,7 +68,24 @@ const closer = ref<HTMLButtonElement>()
 watch(open, async (o) => {
   if (o) { await nextTick(); closer.value?.focus() } else opener.value?.focus()
 })
-watch(() => route.fullPath, () => { open.value = false })
+watch(() => route.fullPath, () => { open.value = false; filtersOpen.value = false })
+
+// the search button (Series list only): a small popover with the list's filters
+const filtersOpen = ref(false)
+const filterInput = ref<HTMLInputElement>()
+// the Studio pages that have filters: a placeholder, and an optional second dropdown
+const FILTERS: Record<string, { placeholder: string; options?: [string, string][] }> = {
+  overview: { placeholder: 'Search parts or series' },
+  series: { placeholder: 'Search title or slug', options: [['all', 'All statuses'], ['draft', 'Draft'], ['active', 'Active'], ['complete', 'Complete'], ['archived', 'Archived']] },
+  review: { placeholder: 'Search series', options: [['all', 'All kinds'], ['stills', 'Stills'], ['final', 'Final cuts'], ['cast', 'Cast sheets']] },
+  gallery: { placeholder: 'Search series or part' },
+  props: { placeholder: 'Search props' },
+}
+const filterCfg = computed(() => FILTERS[String(route.name)])
+const filtering = computed(() => !!search.value.trim() || filterOption.value !== 'all')
+watch(() => route.name, () => { search.value = ''; filterOption.value = 'all' }) // one page's filter never leaks into another
+watch(filtersOpen, async (o) => { if (o) { await nextTick(); filterInput.value?.focus() } })
+const clearFilters = () => { search.value = ''; filterOption.value = 'all' }
 </script>
 
 <template>
@@ -84,6 +102,27 @@ watch(() => route.fullPath, () => { open.value = false })
       <span v-if="queuedCount" class="num absolute -top-1 -left-1 grid size-5 place-items-center rounded-full bg-amber text-[11px] text-[#1b2531]">{{ queuedCount }}</span>
       <span v-if="unreadNotifications" class="absolute top-0.5 right-0.5 size-3 rounded-full border-2 border-panel bg-red" aria-hidden="true" />
     </button>
+
+    <!-- search: filters for the Series list, next to the menu button -->
+    <template v-if="filterCfg">
+      <button type="button" class="glass fixed top-5 right-[4.75rem] z-30 grid size-12 place-items-center rounded-full text-ink sm:right-[5.5rem]"
+        aria-label="Search and filter" :aria-expanded="filtersOpen" aria-controls="page-filters" @click="filtersOpen = !filtersOpen">
+        <Search :size="20" aria-hidden="true" />
+        <span v-if="filtering" class="absolute top-0.5 right-0.5 size-3 rounded-full border-2 border-panel bg-amber" aria-hidden="true" />
+      </button>
+      <!-- opens to the left of the button: a pill that unrolls out of it -->
+      <Transition name="filters">
+        <form v-if="filtersOpen" id="page-filters" class="glass fixed top-5 right-[8.25rem] z-30 flex h-12 w-[min(34rem,calc(100vw-10.75rem))] items-center gap-2 rounded-full pr-2 pl-5 sm:right-[9rem] sm:w-[min(34rem,calc(100vw-12rem))]"
+          aria-label="Search and filter" @submit.prevent="filtersOpen = false" @keydown.esc="filtersOpen = false">
+          <input ref="filterInput" v-model="search" type="search" v-bind:placeholder="filterCfg.placeholder" :aria-label="filterCfg.placeholder"
+            class="filter-field min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted" />
+          <select v-if="filterCfg.options" v-model="filterOption" aria-label="Filter" class="h-9 max-w-32 shrink-0 rounded-full border border-rule bg-transparent px-3 text-sm text-ink outline-none focus:border-blue">
+            <option v-for="o in filterCfg.options" :key="o[0]" :value="o[0]">{{ o[1] }}</option>
+          </select>
+          <button v-if="filtering" type="button" class="round-btn !size-9 shrink-0" aria-label="Clear filters" title="Clear filters" @click="clearFilters"><X :size="16" aria-hidden="true" /></button>
+        </form>
+      </Transition>
+    </template>
 
     <!-- the glass sheet -->
     <Teleport to="body">
@@ -181,5 +220,13 @@ a.glass-pill[aria-current='page'] { background: color-mix(in oklab, var(--color-
 .sheet-enter-from .glass, .sheet-leave-to .glass { transform: translateY(12px) scale(0.985); }
 @media (prefers-reduced-motion: reduce) {
   .sheet-enter-active, .sheet-leave-active, .sheet-enter-active .glass, .sheet-leave-active .glass { transition: none; }
+}
+/* the filter pill unrolls from the magnifier (its right edge) to the left, content fading in behind the reveal */
+.filters-enter-active, .filters-leave-active { transition: clip-path 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+.filters-enter-from, .filters-leave-to { clip-path: inset(0 0 0 100% round 9999px); opacity: 0; transform: translateX(1.5rem); }
+.filters-enter-to, .filters-leave-from { clip-path: inset(0 0 0 0 round 9999px); opacity: 1; transform: none; }
+.filter-field:focus-visible { text-decoration: underline; text-decoration-color: var(--color-blue); text-underline-offset: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .filters-enter-active, .filters-leave-active { transition: none; }
 }
 </style>

@@ -5,7 +5,6 @@ import { api } from '../api/client'
 import EmptyState from '../components/EmptyState.vue'
 import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
-import StatTile from '../components/StatTile.vue'
 import { onLive } from '../composables/live'
 import { useApi } from '../composables/useApi'
 import { bytes } from '../composables/ui'
@@ -51,12 +50,6 @@ const KIND_LABEL = Object.fromEntries(KINDS.map((k) => [k.key, k.label]))
     <template v-else-if="data">
       <EmptyState v-if="!rows.length" :icon="HardDrive" title="Nothing on disk" text="Create a series: its story, voice and renders show here as they are made." />
       <template v-else>
-        <div class="grid gap-4 sm:grid-cols-3">
-          <StatTile label="On disk" :value="bytes(totals.onDisk)" :note="`${rows.length} series`" />
-          <StatTile label="Stored files" :value="bytes(totals.onDisk - totals.other)" />
-          <StatTile label="Frames and work files" :value="bytes(totals.other)" note="Frames go once a final is approved" />
-        </div>
-
         <section class="raised overflow-hidden" aria-labelledby="by-series">
           <div class="border-b border-rule px-5 py-4">
             <h2 id="by-series" class="font-display text-lg font-semibold">By series</h2>

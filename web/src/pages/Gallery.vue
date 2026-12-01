@@ -8,14 +8,13 @@ import { api, type GalleryEntry } from '../api/client'
 import EmptyState from '../components/EmptyState.vue'
 import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
-import StatTile from '../components/StatTile.vue'
 import { useApi } from '../composables/useApi'
-import { bytes, shortDate } from '../composables/ui'
+import { bytes, search, shortDate } from '../composables/ui'
 
 const { data, error, loading, reload } = useApi(() => api.gallery())
-const totals = computed(() => {
-  const list = data.value ?? []
-  return { series: list.length, parts: list.reduce((n, e) => n + e.parts.length, 0), freed: list.reduce((n, e) => n + e.freed_bytes, 0) }
+const shown = computed(() => {
+  const q = search.value.trim().toLowerCase()
+  return (data.value ?? []).filter((e) => !q || e.title.toLowerCase().includes(q) || e.parts.some((p) => p.title.toLowerCase().includes(q)))
 })
 type Part = GalleryEntry['parts'][number]
 const POSTS = [
@@ -29,18 +28,13 @@ const label = (p: Part) => `Part ${p.number}: ${p.title}`
 <template>
   <div class="space-y-8">
     <PageHero title="Gallery" label="Posted everywhere">Series posted everywhere: their titles and links stay, the heavy files are gone.</PageHero>
-    <div v-if="totals.series" class="grid gap-4 sm:grid-cols-3">
-      <StatTile label="Series" :value="totals.series" />
-      <StatTile label="Parts" :value="totals.parts" />
-      <StatTile label="Disk freed" :value="bytes(totals.freed)" />
-    </div>
 
     <ErrorCard v-if="error" :message="error" @retry="reload" />
     <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading the gallery" />
     <EmptyState v-else-if="!data?.length" :icon="Images" title="Nothing in the gallery yet"
       text="Once every part of a series is posted to YouTube or Instagram, Move to gallery on the series page keeps its titles and links here and frees the disk." />
 
-    <section v-for="e in data" v-else :key="e.slug" class="raised overflow-hidden" :aria-labelledby="`gallery-${e.slug}`">
+    <section v-for="e in shown" v-else :key="e.slug" class="raised overflow-hidden" :aria-labelledby="`gallery-${e.slug}`">
       <!-- the title block: the sheet's header fields -->
       <div class="flex flex-wrap items-stretch border-b border-rule">
         <h3 :id="`gallery-${e.slug}`" class="min-w-0 flex-1 basis-64 px-6 py-4 font-display text-xl leading-snug font-semibold text-balance">

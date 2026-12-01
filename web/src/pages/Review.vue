@@ -6,10 +6,9 @@ import Card from '../components/Card.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
-import StatTile from '../components/StatTile.vue'
 import { refetchOn } from '../composables/live'
 import { useApi } from '../composables/useApi'
-import { label } from '../composables/ui'
+import { filterOption, label, search } from '../composables/ui'
 
 // Everything waiting for my approval, across all series; each row deep-links to the part's section.
 const { data, error, loading, reload, refresh } = useApi(() => Promise.all([api.overview(), api.series()]))
@@ -33,7 +32,8 @@ const rows = computed(() => {
       }
     }))
 })
-const count = (k: string) => rows.value.filter((r) => r.kind === k).length
+const shown = computed(() => rows.value.filter((r) => (filterOption.value === 'all' || r.kind === filterOption.value)
+  && (!search.value.trim() || `${r.series} ${r.where} ${r.what}`.toLowerCase().includes(search.value.trim().toLowerCase()))))
 </script>
 
 <template>
@@ -43,15 +43,10 @@ const count = (k: string) => rows.value.filter((r) => r.kind === k).length
   </div>
   <div v-else>
     <PageHero title="Review" label="Waiting for your approval" />
-    <div v-if="rows.length" class="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <StatTile label="Waiting" :value="rows.length" />
-      <StatTile label="Stills" :value="count('stills')" />
-      <StatTile label="Final cuts" :value="count('final')" />
-      <StatTile label="Cast sheets" :value="count('cast')" />
-    </div>
     <div class="space-y-3">
     <EmptyState v-if="!rows.length" :icon="Inbox" title="All caught up" text="Nothing needs your approval right now." />
-    <Card v-for="(r, i) in rows" :key="r.key" :index="i" lift press>
+    <EmptyState v-else-if="!shown.length" :icon="Inbox" title="No match" text="Nothing matches the filter." />
+    <Card v-for="(r, i) in shown" :key="r.key" :index="i" lift press>
       <RouterLink :to="r.to" class="flex items-center gap-4 px-6 py-4">
         <span class="chip chip-amber">{{ r.what }}</span>
         <span class="min-w-0">

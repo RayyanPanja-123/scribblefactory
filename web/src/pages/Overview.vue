@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { ArrowRight, Folder, FolderOpen, HardDrive, Plus, X } from 'lucide-vue-next'
+import { ArrowRight, Folder, FolderOpen, Plus, X } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api, type Overview } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
-import StatTile from '../components/StatTile.vue'
-import { queuedCount, refetchOn, runningJob } from '../composables/live'
+import { refetchOn } from '../composables/live'
 import { useApi } from '../composables/useApi'
-import { bytes } from '../composables/ui'
+import { search } from '../composables/ui'
 import { needsYou } from '../lib/partSteps'
 
 // The studio: what waits on the creator, what runs, what ships next.
@@ -44,7 +43,8 @@ const firstHref = computed(() => {
 })
 // the few parts that need the creator (their step, an approval, a failure) or are rendering, most urgent first
 const upNext = computed(() => groups.value.flatMap((g) => g.rows).sort((a, b) => rank(a) - rank(b))
-  .filter((r) => firstOwed(r) >= 0 || r.cells.includes('running')).slice(0, 4).map((r) => {
+  .filter((r) => firstOwed(r) >= 0 || r.cells.includes('running'))
+  .filter((r) => !search.value.trim() || `${r.title} ${r.series_title}`.toLowerCase().includes(search.value.trim().toLowerCase())).slice(0, 4).map((r) => {
     const i = firstOwed(r) >= 0 ? firstOwed(r) : r.cells.indexOf('running')
     const c = r.cells[i]
     const [text, tone] = c === 'failed' ? ['failed', 'chip-red'] : c === 'review' ? ['approve it', 'chip-amber'] : c === 'running' ? ['running', 'chip-blue'] : ['your turn', 'chip-amber']
@@ -63,19 +63,8 @@ const clock = computed(() => {
 })
 const day = computed(() => now.value.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))
 const leftOpen = ref(false)
-const rightOpen = ref(false)
 const parts = computed(() => data.value?.[0].sheet.length ?? 0)
 
-// ---- the margin ----
-// next to post: final approved, not posted yet
-const toPost = computed(() => (data.value?.[0].sheet ?? []).filter((r) => r.cells[4] === 'done' && r.cells[5] !== 'done'))
-// posts this month (the Posted page has every post)
-const postedThisMonth = computed(() => { const m = (data.value?.[0].posts_per_month ?? []).at(-1); return m ? m.youtube + m.instagram : 0 })
-const diskTotal = computed(() => Object.values(data.value?.[0].disk_usage ?? {}).reduce((a, b) => a + b, 0))
-const runningStep = computed(() => {
-  const j = runningJob.value
-  return j && j.current_step != null ? j.steps[j.current_step] : null
-})
 </script>
 
 <template>
@@ -100,7 +89,6 @@ const runningStep = computed(() => {
           <RouterLink v-if="firstHref" :to="firstHref" class="btn btn-primary" :aria-label="`${mine} thing${mine === 1 ? '' : 's'} need you: go to the first`">
             {{ mine }} need{{ mine === 1 ? 's' : '' }} you <ArrowRight :size="16" aria-hidden="true" />
           </RouterLink>
-          <button type="button" class="btn btn-secondary" aria-controls="drawer-stats" :aria-expanded="rightOpen" @click="rightOpen = !rightOpen">At a glance</button>
         </div>
       </header>
 
@@ -121,15 +109,15 @@ const runningStep = computed(() => {
           </li>
         </ul>
         <div v-else class="raised grid place-items-center gap-2 px-6 py-10 text-center">
-          <p class="font-display text-2xl font-light">{{ parts ? 'Nothing is waiting on you' : 'No parts yet' }}</p>
+          <p class="font-display text-2xl font-light">{{ search.trim() ? 'No match' : parts ? 'Nothing is waiting on you' : 'No parts yet' }}</p>
           <p class="max-w-sm text-sm text-muted">{{ parts ? 'Parts that need you or are rendering show up here.' : 'Start a series, then add its first part.' }}</p>
         </div>
       </section>
     </div>
 
     <Teleport to="body">
-      <div v-if="leftOpen || rightOpen" class="fixed inset-0 z-40" @keydown.esc="leftOpen = rightOpen = false">
-        <div class="absolute inset-0 bg-[var(--scrim)]" aria-hidden="true" @click="leftOpen = rightOpen = false" />
+      <div v-if="leftOpen" class="fixed inset-0 z-40" @keydown.esc="leftOpen = false">
+        <div class="absolute inset-0 bg-[var(--scrim)]" aria-hidden="true" @click="leftOpen = false" />
         <div v-if="leftOpen" class="absolute inset-y-4 left-4 flex w-[min(20rem,calc(100vw-2rem))] flex-col">
       <aside id="drawer-folders" class="raised drawer" aria-label="Series folders">
         <div class="flex items-center gap-2 px-5 pt-5">
@@ -150,27 +138,6 @@ const runningStep = computed(() => {
           </li>
         </ul>
         <p v-else class="p-5 text-sm text-muted">No series with work left. Start one with New series.</p>
-      </aside>
-        </div>
-        <div v-if="rightOpen" class="absolute inset-y-4 right-4 flex w-[min(22rem,calc(100vw-2rem))] flex-col">
-      <aside id="drawer-stats" class="raised drawer" aria-label="At a glance">
-        <div class="flex items-center gap-2 px-5 pt-5">
-          <h2 class="font-display text-lg font-normal">At a glance</h2>
-          <button type="button" class="round-btn ml-auto !size-8" aria-label="Close stats" @click="rightOpen = false"><X :size="16" aria-hidden="true" /></button>
-        </div>
-        <div class="grid min-h-0 flex-1 grid-cols-2 content-start gap-3 overflow-y-auto p-3">
-          <StatTile label="Needs you" :value="mine" :to="firstHref ?? undefined" :note="mine ? 'Go to the first' : 'All clear'" />
-          <StatTile label="Running" :value="runningJob ? runningJob.tag : 'Idle'" :to="runningJob ? partHref(runningJob.slug, runningJob.part) : undefined">
-            {{ runningJob ? (runningStep ?? 'starting') : 'Nothing rendering' }}<template v-if="queuedCount"> · {{ queuedCount }} queued</template>
-          </StatTile>
-          <StatTile label="Ready to post" :value="toPost.length" :to="toPost[0] ? partHref(toPost[0].slug, toPost[0].part, 5) : undefined"
-            :note="toPost[0] ? (toPost[0].title || `Part ${toPost[0].number}`) : 'None waiting'" />
-          <StatTile label="Posted" :value="postedThisMonth" to="/posted" note="This month" />
-          <RouterLink to="/storage" class="tile tile-link col-span-2 flex items-center gap-2 px-4 py-3 text-sm">
-            <HardDrive :size="16" class="shrink-0 text-muted" aria-hidden="true" />
-            <span class="flex-1">Library on disk</span><span class="num">{{ bytes(diskTotal) }}</span>
-          </RouterLink>
-        </div>
       </aside>
         </div>
       </div>

@@ -4,7 +4,6 @@ import { computed, ref } from 'vue'
 import { api, type Job } from '../api/client'
 import EmptyState from '../components/EmptyState.vue'
 import PageHero from '../components/PageHero.vue'
-import StatTile from '../components/StatTile.vue'
 import { act, confirm, toast } from '../composables/feedback'
 import { jobs } from '../composables/live'
 import { statusChip, today } from '../composables/ui'
@@ -60,18 +59,12 @@ async function cleanup(cut: string | null) {
   const left = await act(() => api.cleanupJobs(cut), `Deleted ${n} job${n === 1 ? '' : 's'} from the history`)
   if (left) jobs.value = left
 }
-const countOf = (st: string) => finished.value.filter((j) => j.status === st).length
 const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink outline-none focus:border-blue'
 </script>
 
 <template>
   <div class="space-y-8">
     <PageHero title="History" label="Finished jobs, newest first" />
-    <div class="grid gap-4 sm:grid-cols-3">
-      <StatTile label="Finished" :value="finished.length" note="The last 500 are kept" />
-      <StatTile label="Done" :value="countOf('done')" />
-      <StatTile label="Failed" :value="countOf('failed')" />
-    </div>
 
     <div class="grid items-start gap-6 lg:grid-cols-[1fr_300px]">
       <!-- filters + list -->
