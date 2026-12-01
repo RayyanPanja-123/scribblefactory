@@ -92,4 +92,15 @@ describe('stageBeat', () => {
     expect(mergeShot(snap, [5, 4, 1, 2, 3], ['x', 'y', 'a', 'b', 'c'], 1).map((s) => s.beat)).toEqual(['y', 'a0', 'b0', 'c0']) // nothing saved before it: first
     expect(snap.map((s) => s.beat)).toEqual(['a0', 'b0', 'c0']) // the snapshot is untouched
   })
+  it('item actions round-trip as @do and leave other @do rows alone', () => {
+    const p = parseStory('# T\n\n@set street\n@cast kai, amy\n@item b: bench stage at 1\nOne.\n@do kai: sit b\n@do amy: wave\nTwo.\n')
+    const s = stateAt(p.beats, 1)
+    expect(s.dos).toEqual([{ id: 'kai', action: 'sit', tag: 'b' }])
+    s.dos = [{ id: 'kai', action: 'open', tag: 'b' }]
+    applyState(p.beats[1], s.base, s)
+    expect(rows(p.beats[1])).toEqual(['do amy: wave', 'do kai: open b'])
+    s.dos = []
+    applyState(p.beats[1], s.base, s)
+    expect(rows(p.beats[1])).toEqual(['do amy: wave'])
+  })
 })

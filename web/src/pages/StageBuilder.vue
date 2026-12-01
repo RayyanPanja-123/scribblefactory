@@ -11,7 +11,7 @@ import { useApi } from '../composables/useApi'
 import { act, toast } from '../composables/feedback'
 import { allCreatures } from '../lib/creatures'
 import { ANGLES, ITEM_X, ITEM_Z, clamp, clampToStage, crowded, defaultSpots, type Facing, type StageActor } from '../lib/stage3d'
-import { CAM_MOVES, applyState, mergeShot, put as putRow, stateAt, type BeatState } from '../lib/stageBeat'
+import { CAM_MOVES, ITEM_ACTIONS, applyState, mergeShot, put as putRow, stateAt, type BeatState } from '../lib/stageBeat'
 import { DRAG_TYPE, drawerItems, type DrawerItem } from '../lib/stageDrawer'
 import { parseStory, writeStory, type Beat, type Painting } from '../lib/storyPaint'
 
@@ -29,7 +29,7 @@ const items = computed(() => drawerItems({ sets: sets.value, cast: series.value?
 
 const paint = ref<Painting>({ title: '', beats: [] })
 const idx = ref(0)
-const st = ref<BeatState>({ setId: null, cast: [], placed: [], crowd: null, cam: null, items: [], holds: [], moves: [], looks: {} })
+const st = ref<BeatState>({ setId: null, cast: [], placed: [], crowd: null, cam: null, items: [], holds: [], moves: [], looks: {}, dos: [] })
 let base = { setId: null, cast: [], crowd: null, items: [], looks: {} } as ReturnType<typeof stateAt>['base']
 // unsaved work is tracked per shot: each shot has an id, and a snapshot of the story as last saved
 let nextId = 1
@@ -175,6 +175,7 @@ function floor(kind: string, pt: { x: number; z: number } | null, ev: PointerEve
     if (!pt) return
     const t = clampToStage(pt.x, pt.z), id = walking.value
     st.value.moves = [...st.value.moves.filter((m) => m.id !== id), { id, ...t }]
+    st.value.dos = st.value.dos.filter((d) => d.id !== id) // a walk and an item action cannot share a line
     walking.value = null
     commit()
   } else if (kind === 'down') { // grab the person / item / goal under the pointer (hit-tested on screen)
@@ -218,6 +219,7 @@ function removeCast(id: string) {
   st.value.placed = st.value.placed.filter((a) => a.id !== id)
   st.value.moves = st.value.moves.filter((m) => m.id !== id)
   st.value.holds = st.value.holds.filter((h) => h.id !== id)
+  st.value.dos = st.value.dos.filter((d) => d.id !== id)
   selected.value = menu.value = null
   commit()
 }
@@ -228,9 +230,21 @@ function setLook(id: string, look: string) {
   commit()
 }
 function setItemState(state: string) { if (menuItem.value) { menuItem.value.state = state || undefined; commit() } }
+/** what a cast member can do to each item on stage: the item actions whose capability the item has */
+const doable = computed(() => st.value.items.map((it) => {
+  const caps = objectData.value?.objects.find((o) => o.id === it.object)?.capabilities ?? []
+  return { tag: it.tag, actions: Object.keys(ITEM_ACTIONS).filter((a) => (caps as string[]).includes(ITEM_ACTIONS[a])) }
+}).filter((d) => d.actions.length))
+/** @do <cast>: <action> <item>: they walk over first if out of reach. One action per person, and not while they also walk to a spot (@to) */
+function setInteract(id: string, action: string | null, tag = '') {
+  st.value.dos = st.value.dos.filter((d) => d.id !== id)
+  if (action) { st.value.dos.push({ id, action, tag }); st.value.moves = st.value.moves.filter((m) => m.id !== id) }
+  menu.value = null
+  commit()
+}
 function removeGoal(id: string) { st.value.moves = st.value.moves.filter((m) => `${m.id}>` !== id); menu.value = null; commit() }
 function face(f: Facing) { const a = st.value.placed.find((x) => x.id === selected.value); if (a) { a.facing = f; commit() } }
-function removeItem() { st.value.items = st.value.items.filter((i) => i.tag !== selected.value); selected.value = null; commit() }
+function removeItem() { st.value.dos = st.value.dos.filter((d) => d.tag !== selected.value); st.value.items = st.value.items.filter((i) => i.tag !== selected.value); selected.value = null; commit() }
 function unpin() { st.value.placed = st.value.placed.filter((a) => a.id !== selected.value); selected.value = null; commit() }
 function setCrowdN(e: Event) { if (st.value.crowd) { st.value.crowd.n = Math.min(12, Math.max(1, +(e.target as HTMLInputElement).value || 1)); commit() } }
 
@@ -318,6 +332,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <option value="default">default</option>
             <option v-for="l in menuLooks" :key="l" :value="l">{{ l }}</option>
           </select></label>
+        <div v-if="doable.length" class="space-y-1 text-xs">
+          <span class="opacity-70">Interact with</span>
+          <div v-for="d in doable" :key="d.tag" class="flex flex-wrap items-center gap-1"><b>{{ d.tag }}</b>
+            <button v-for="a in d.actions" :key="a" class="btn text-xs" :class="st.dos.some((x) => x.id === menu!.id && x.action === a && x.tag === d.tag) ? 'btn-primary' : ''" role="menuitem" @click="setInteract(menu!.id, a, d.tag)">{{ a }}</button>
+          </div>
+          <button v-if="st.dos.some((x) => x.id === menu!.id)" class="btn w-full text-xs" role="menuitem" @click="setInteract(menu!.id, null)">Stop interacting</button>
+        </div>
+        <p v-else-if="!st.items.length" class="text-xs opacity-70">Drop a World Item on the stage to interact with it.</p>
         <button class="btn w-full text-xs" role="menuitem" @click="walking = menu.id; menu = null">Walk to…</button>
         <button class="btn w-full text-xs" role="menuitem" @click="unpin(); menu = null">Let planner place</button>
         <button class="btn w-full text-xs" role="menuitem" title="Takes them off from this shot on, until a later @cast" @click="removeCast(menu.id)">Remove from frame</button>
@@ -364,6 +386,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <button v-if="effCast.includes(selected)" class="btn text-xs" title="Takes them off from this shot on, until a later @cast" @click="removeCast(selected)">Remove from frame</button>
             <button v-if="st.placed.some((a) => a.id === selected)" class="btn text-xs" :class="walking ? 'btn-primary' : ''" @click="walking = walking ? null : selected">{{ walking ? 'Click the floor…' : 'Walk to…' }}</button>
           </div>
+          <p v-for="d in st.dos" :key="d.id" class="flex items-center gap-2">{{ d.id }} {{ d.action }}s {{ d.tag }}
+            <button class="btn text-xs" @click="setInteract(d.id, null)">Stop</button></p>
           <p v-for="m in st.moves" :key="m.id" class="flex items-center gap-2">{{ m.id }} walks to ({{ m.x }}, {{ m.z }})
             <button class="btn text-xs" @click="st.moves = st.moves.filter((x) => x !== m); commit()">Stay</button></p>
           <p v-if="st.moves.length" class="opacity-70">One steady walk over the whole line (0.6–4 units/s): the story check says if it is too slow or fast once the voice is timed.</p>
