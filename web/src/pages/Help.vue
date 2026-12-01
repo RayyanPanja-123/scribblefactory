@@ -105,7 +105,7 @@ const DIRECTIVES: Directive[] = [
     rules: ['Use up to one top, one headwear item and one legwear item.', 'Built-in and library wardrobe IDs work.',
       'Set it before or after @crowd; it persists until the set changes or another look is assigned.'], example: '@crowd-look red: suit, flat_cap, trousers' },
   { id: 'crowd-weapon', syntax: '@crowd-weapon <group>: <prop>', what: 'Gives every member of a named crowd team the same held prop.', list: 'props',
-    rules: ['The prop must be built-in or present in the props library.', 'Use it for weapons, flags, tools, torches or banners.',
+    rules: ['The prop must be in the props library.', 'Use it for weapons, flags, tools, torches or banners.',
       'It persists until the set changes or the team receives another prop.'], example: '@crowd-weapon red: rifle' },
   { id: 'fx', syntax: '@fx drop | shake | pop | none', what: 'Makes the caption of the next line jump out.', rules: ['It applies only to the next spoken line.', 'Use shake for impact, pop for a reveal, and drop for a dramatic entrance.'], example: '@fx shake' },
   { id: 'weather', syntax: '@weather <type> [strength]', what: 'Sky and weather: clear, rain, snow, fog, wind or storm.',

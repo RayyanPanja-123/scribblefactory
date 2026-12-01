@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from pipeline.tests.helpers import new_part
+from pipeline.tests.helpers import STARTER_PROPS, new_part
 from pipeline.scribble.io import save_part, unknown_actions
 from pipeline.scribble.schemas import (ACTIONS, ActionLibrary, CustomAction, PartModel, SeriesModel, StoryModel,
                                        actions_with)
@@ -336,7 +336,7 @@ def test_do_takes_custom_props_from_the_library():
     line = "@do fred: give flag amy"
     with pytest.raises(StageError, match="give needs a prop and a target"):
         prep.parse_do(line[4:], 4)
-    [c] = prep.parse_do(line[4:], 4, props=[*prep.BUILTIN_PROPS, "flag"])
+    [c] = prep.parse_do(line[4:], 4, props=[*STARTER_PROPS, "flag"])
     assert (c.action, c.prop, c.target) == ("give", "flag", "amy")
     with pytest.raises(StageError, match="unknown prop 'torch'"):
-        prep.parse_do("fred: eat torch", 4, props=[*prep.BUILTIN_PROPS, "flag"])
+        prep.parse_do("fred: eat torch", 4, props=[*STARTER_PROPS, "flag"])

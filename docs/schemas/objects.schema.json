@@ -525,7 +525,7 @@
             }
           ],
           "default": null,
-          "description": "carry: the prop (built-in or library/props.json) held after pickup",
+          "description": "carry: the prop (library/props.json) held after pickup",
           "title": "Prop"
         },
         "seats": {

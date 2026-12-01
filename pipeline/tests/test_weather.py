@@ -48,7 +48,7 @@ def test_plan_weather_set_default_and_strikes():
     md = ("# T\n\n@set kitchen\n@cast bob, amy\nBob walked in.\n@weather storm heavy\n@fx lightning\nThe sky cracked.\n"
           "@fx lightning apple\nAmy screamed.\n@fx lightning bob\nBob fell.\n")
     ph = phrases_for(md)
-    story = shots.plan(md, ph, series, 1, weather_of={"kitchen": W("fog")})
+    story = shots.plan(md, ph, series, 1, props=("apple",), weather_of={"kitchen": W("fog")})
     by_text = {ph.phrases[s.phrase_range[0]].text: s.weather for s in story.shots}
     assert by_text == {"Bob walked in.": W("fog"), "The sky cracked.": W("storm", "heavy"),
                        "Amy screamed.": W("storm", "heavy"), "Bob fell.": W("storm", "heavy")}
@@ -59,16 +59,16 @@ def test_plan_weather_set_default_and_strikes():
     assert validate(story, ph, {c.id for c in series.cast}) == []
     with pytest.raises(StageError, match="line 4: @fx lightning: karen is not on stage"):
         md2 = "# T\n\n@cast bob\n@fx lightning karen\nBob ran.\n"
-        shots.plan(md2, phrases_for(md2), SERIES, 1)
+        shots.plan(md2, phrases_for(md2), SERIES, 1, props=("apple",))
     with pytest.raises(StageError, match="nobody on stage holds apple"):
         md2 = "# T\n\n@cast bob\n@fx lightning apple\nBob ran.\n"
-        shots.plan(md2, phrases_for(md2), SERIES, 1)
+        shots.plan(md2, phrases_for(md2), SERIES, 1, props=("apple",))
 
 
 def test_validator_checks_strike_target():
     md = "# T\n\n@cast bob\n@fx lightning bob\nBob ran.\n"
     ph = phrases_for(md)
-    story = shots.plan(md, ph, SERIES, 1)
+    story = shots.plan(md, ph, SERIES, 1, props=("apple",))
     story.lightning[0].target = "amy"
     assert [e.rule for e in validate(story, ph, {"bob", "amy"})] == ["lightning"]
 

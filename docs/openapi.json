@@ -3174,21 +3174,6 @@
       },
       "PropCatalog": {
         "properties": {
-          "builtin": {
-            "items": {
-              "enum": [
-                "clipboard",
-                "stopwatch",
-                "bottle",
-                "syringe",
-                "apple",
-                "medal"
-              ],
-              "type": "string"
-            },
-            "title": "Builtin",
-            "type": "array"
-          },
           "cleared": {
             "default": [],
             "items": {
@@ -3206,7 +3191,6 @@
           }
         },
         "required": [
-          "builtin",
           "custom"
         ],
         "title": "PropCatalog",
@@ -3214,7 +3198,7 @@
       },
       "PropShape": {
         "additionalProperties": false,
-        "description": "one piece of a custom prop, in hand space: the hand at (0, 0), y down, x away from the body (canvas px; the\ncard is 1024 x 1024 with the figure in the middle 512, the built-in props span about -40..110). Drawn with the same wobbly ink as the built-ins.",
+        "description": "one piece of a custom prop, in hand space: the hand at (0, 0), y down, x away from the body (canvas px; the\ncard is 1024 x 1024 with the figure in the middle 512, the starter props span about -40..110). Drawn with the same wobbly ink as the figure.",
         "properties": {
           "fill": {
             "anyOf": [
@@ -5400,7 +5384,7 @@
                 "type": "null"
               }
             ],
-            "description": "carry: the prop (built-in or library/props.json) held after pickup",
+            "description": "carry: the prop (library/props.json) held after pickup",
             "title": "Prop"
           },
           "seats": {

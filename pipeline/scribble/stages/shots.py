@@ -23,7 +23,7 @@ from ..schemas import (Speech, ITEM_ACTIONS, ITEM_ASPECT, FRAME_SIZE, BUILTIN_CR
                        ItemSwitch, Shot, ShotItem, StoryModel, Strike, Travel)
 from ..validate import (CROWD_Z, DOG_RUN_SPEED, MAX_SHOT_FRAMES, MOODS, OUTDOOR_SETS, RUN_SPEED, SPEEDS,
                         custom_speeds, end_frame, validate)
-from .prep import (BUILTIN_PROPS, ITEM_MOVES, item_state_ok, parse_item, parse_cam, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, speakers,
+from .prep import (ITEM_MOVES, item_state_ok, parse_item, parse_cam, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, speakers,
                    parse_chase, chase, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride, RIDE_ACTIONS)
 from .. import background_music
 from .runner import StageError
@@ -197,7 +197,7 @@ class Tag(NamedTuple):
     chases: dict = {}  # @chase: {creature cast id: its target cast ids}, kept across @set changes until "@chase <c>: none"
 
 
-def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=BUILTIN_PROPS, looks_of=None, actions=(),
+def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), looks_of=None, actions=(),
               weather_of=None, wardrobe=None, creatures=None, handless=None, objects=None):
     """Return (words, [Tag]) from
     story.md, words as prep's script has them. do: (story.md line, @do clauses) for the words of the line after an
@@ -910,7 +910,7 @@ def beat_cuts(a: int, b: int, beats: list[int]) -> list[int]:
     return cuts
 
 
-def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, props=BUILTIN_PROPS,
+def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, props=(),
          outdoor=OUTDOOR_SETS, bodies=BUILTIN_CREATURES, actions=(), weather_of=None, wardrobe=None,
          widths=None, objects=None, notes=None, trails=None) -> StoryModel:
     """bodies: creature id -> (rig, has a stump), io.creature_bodies (built-ins + library/creatures.json).

@@ -834,7 +834,7 @@ def build_parser() -> Parser:
     c.add_argument("--headwear-color", help="#rrggbb")
     c.add_argument("--legwear", choices=["none", "shorts", "ragged_shorts", "trousers"])
     c.add_argument("--legwear-color", help="#rrggbb")
-    c.add_argument("--props", help='held props "kind:hand,kind:hand" (max 2, one per hand; built-in or from '
+    c.add_argument("--props", help='held props "kind:hand,kind:hand" (max 2, one per hand; ids in '
                                     'library/props.json), e.g. "clipboard:right,stopwatch:left", or none')
     c.add_argument("--default-expression", choices=list(get_args(Expression)))
     c.add_argument("--eyes", choices=["dots", "half_closed"])

@@ -42,8 +42,8 @@ export async function libraryRecords(standalone = false): Promise<string> {
       `built-in: ${sets.builtin.map((s) => s.id).join(', ')}${indoor.length ? ` | indoor: ${setIds(indoor)}` : ''}${outdoor.length ? ` | outdoor: ${setIds(outdoor)}` : ''}`,
       'weather: clear, rain, snow, fog, wind, storm; intensity light, medium, heavy',
       'mood (@mood): tense, dark, flashback, bright, off',
-      `PROPS (${props.builtin.length + props.custom.length})`,
-      `built-in: ${props.builtin.join(', ')}${props.custom.length ? ` | custom: ${ids(props.custom)}` : ''}`,
+      `PROPS (${props.custom.length})`,
+      ids(props.custom),
       `WORLD ITEMS (${objects.objects.length}; drawn ones go on stage with @item <tag>: <id>)`,
       objects.objects.length ? objects.objects.map((o) => o.look === 'card'
         ? `${o.id} [drawn; ${o.layer ?? 'mid'}${o.states?.length ? `; states ${o.states.join('/')}` : ''}]`

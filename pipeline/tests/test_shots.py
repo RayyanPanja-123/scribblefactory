@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from pipeline.tests.helpers import new_part
+from pipeline.tests.helpers import STARTER_PROPS, new_part
 from pipeline.scribble.io import atomic_write_json, load_part, save_part, save_series
 from pipeline.scribble.schemas import PartModel, PhrasesModel, SeriesModel
 from pipeline.scribble.stages import prep, shots
@@ -47,7 +47,7 @@ def phrases_for(md: str, word_s=0.15) -> PhrasesModel:
 
 def plan(md, word_s=0.15, series=SERIES):
     ph = phrases_for(md, word_s)
-    return shots.plan(md, ph, series, 1), ph
+    return shots.plan(md, ph, series, 1, props=STARTER_PROPS), ph
 
 
 def errors(md, word_s=0.15):

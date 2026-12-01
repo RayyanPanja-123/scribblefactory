@@ -432,6 +432,15 @@ export function drawStickman(canvas, o) {
 /** smears (style.js stickman.life.smear) for hands and feet that moved more than `min` card px since the previous
  *  frame's skeleton pk (both relative to the body: same canvas space). The path runs along the arc about the shoulder
  *  / hip from the old spot to the new one, cut to the newest `max` px. Gaits (run, walk) use the short faint caps. */
+/** just a prop on an empty card, no figure (the web library's previews): drawn as if held at the card centre, upright.
+ *  o: { kind, seed }. The caller crops to the ink. Nothing in a render calls this. */
+export function drawPropOnly(canvas, o) {
+  const g = canvas.getContext("2d");
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, CW, CH);
+  drawProp(new Pen(g, INK), rng(o.seed, "costume", 0), { kind: o.kind }, [CW / 2, CH / 2], 0, 1);
+}
+
 export function smearsOf(k, pk, o) {
   const M = STYLE.stickman.life.smear, C = GAITS.has(o.action) ? M.run : M.gesture, out = [];
   if (!M.min || !C.max || !C.alpha) return out;
@@ -635,57 +644,25 @@ function chestNumber(p, cos, num, k, flip) {
 }
 
 // custom props: library/props.json (schema CustomProp: shapes in hand space) through library.js
-const BUILTIN = new Set(["clipboard", "stopwatch", "bottle", "syringe", "apple", "medal"]);
 
 /** the held prop's angle in degrees, like a clock hand with the top tipped away from the body (0 upright, 90 level,
  *  75 = 2:30 in the right hand): the cast's own { angle } wins over the prop's (library/props.json) */
-const propAngle = (pr) => pr.angle ?? (BUILTIN.has(pr.kind) ? 0 : lookup("props", pr.kind).angle ?? 0);
+const propAngle = (pr) => pr.angle ?? lookup("props", pr.kind).angle ?? 0;
 
 /** prop in a hand: local shapes (hand at 0,0, y down, x away from the body) turned partly with the forearm, plus its
  *  angle (propAngle); a custom prop's grip is the point of it the hand holds (default 0,0). pr: { kind, angle? } */
 export function drawProp(p, cos, pr, hand, fore, side) {
   const kind = pr.kind, th = -fore * 0.35 + side * propAngle(pr) * Math.PI / 180, c = Math.cos(th), s = Math.sin(th);
-  const [gx, gy] = (!BUILTIN.has(kind) && lookup("props", kind).grip) || [0, 0];
+  const [gx, gy] = lookup("props", kind).grip || [0, 0];
   const T = (pts) => jitter(pts.map(([x0, y0]) => [x0 - gx, y0 - gy]).map(([x, y]) =>
     [hand[0] + x * side * c - y * s, hand[1] + x * side * s + y * c]), cos, 1.2);
   const poly = (pts, fill, w = OL) => p.poly(T(pts), fill, w), line = (pts, w) => p.stroke(T(pts), w);
   const circ = (x, y, r) => ellPts(x, y, r, r, 0, 360, 0, 20);
-  if (!BUILTIN.has(kind)) {
-    for (const s of lookup("props", kind).shapes) {
-      if (s.shape === "line") { line(s.pts, s.width ?? OL); continue; }
-      const [[x0, y0], [x1, y1] = [0, 0]] = s.pts;
-      const pts = s.shape === "rect" ? rect(x0, y0, x1, y1) : s.shape === "circle" ? circ(x0, y0, s.r) : s.pts;
-      poly(pts, s.fill ?? null, s.width ?? OL);
-    }
-  } else if (kind === "clipboard") {
-    poly(rect(-6, -48, 74, 58), "#a8743a");
-    poly(rect(4, -30, 64, 50), "#fbf8ef", 4);
-    poly(rect(22, -56, 46, -40), "#9e9e9e", 6);
-    for (const [y, x1] of [[-14, 56], [2, 56], [18, 46]]) line([[12, y], [x1, y]], 4);
-  } else if (kind === "stopwatch") {
-    poly(rect(2, -66, 14, -54), "#cfd3d6", 6);
-    poly(circ(8, -26, 30), "#cfd3d6");
-    poly(circ(8, -26, 20), "#ffffff", 4);
-    line([[8, -26], [17, -38]], 4);
-  } else if (kind === "bottle") {
-    poly(rect(-7, -96, 7, -68), "#7fb8d6", 7);
-    poly(rect(-9, -108, 9, -96), "#d84a3a", 6);
-    poly(rect(-15, -72, 15, 22), "#7fb8d6");
-    poly(rect(-15, -42, 15, -14), "#ffffff", 4);
-  } else if (kind === "syringe") {
-    line([[-10, 0], [-36, 0]], 7); line([[-36, -13], [-36, 13]], 7);
-    poly(rect(-10, -12, 70, 12), "#eef6f8", 7);
-    poly(rect(22, -6, 66, 6), "#e05656", 0);
-    line([[-4, -22], [-4, 22]], 6);
-    line([[70, 0], [106, 0]], 3);
-  } else if (kind === "apple") {
-    line([[6, -48], [10, -66]], 6);
-    poly(ellPts(24, -62, 13, 6, 0, 360, -30, 12), "#4f9a3a", 5);
-    poly(circ(6, -24, 27), "#d93a2b");
-  } else if (kind === "medal") {
-    poly(rect(-12, -4, 12, 48), "#2f5fb3", 6);
-    poly(circ(0, 70, 24), "#e8b923");
-    poly(circ(0, 70, 13), null, 4);
+  for (const s of lookup("props", kind).shapes) {
+    if (s.shape === "line") { line(s.pts, s.width ?? OL); continue; }
+    const [[x0, y0], [x1, y1] = [0, 0]] = s.pts;
+    const pts = s.shape === "rect" ? rect(x0, y0, x1, y1) : s.shape === "circle" ? circ(x0, y0, s.r) : s.pts;
+    poly(pts, s.fill ?? null, s.width ?? OL);
   }
 }
 

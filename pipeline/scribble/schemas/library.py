@@ -1,12 +1,12 @@
 """The shared library catalogs: props, sets, world objects, creatures, actions and wardrobe (library/<kind>.json)."""
 
 import re
-from typing import Literal, get_args
+from typing import Literal
 
 from pydantic import Field, field_validator, model_serializer, model_validator
 
 from .base import HexColor, Slug, Strict, WardrobeId
-from .series import BUILTIN_WARDROBE, BuiltinProp, Expression, PropAngle, WardrobeAnchor, WardrobeSlotName
+from .series import BUILTIN_WARDROBE, Expression, PropAngle, WardrobeAnchor, WardrobeSlotName
 
 
 # --- library/props.json (custom props, shared by every series) ---
@@ -16,7 +16,7 @@ Point = tuple[float, float]
 
 class PropShape(Strict):
     """one piece of a custom prop, in hand space: the hand at (0, 0), y down, x away from the body (canvas px; the
-    card is 1024 x 1024 with the figure in the middle 512, the built-in props span about -40..110). Drawn with the same wobbly ink as the built-ins."""
+    card is 1024 x 1024 with the figure in the middle 512, the starter props span about -40..110). Drawn with the same wobbly ink as the figure."""
     shape: Literal["rect", "circle", "line", "poly"]
     pts: list[Point] = Field(min_length=1, max_length=24, description="rect: 2 corners; circle: the centre; "
                                                                       "line: 2+ points; poly: 3+ points (closed)")
@@ -56,8 +56,8 @@ class CustomProp(Strict):
     @field_validator("id")
     @classmethod
     def _not_builtin(cls, v):
-        if v in get_args(BuiltinProp) or v == "none":
-            raise ValueError(f"{v} is a built-in prop" if v != "none" else "none is reserved")
+        if v == "none":
+            raise ValueError("none is reserved")
         return v
 
 
@@ -223,7 +223,7 @@ class WorldObject(Strict):
                                                                                "front to back")
     clip_y: float | None = Field(default=None, description="enter: riders are drawn only above this height (the "
                                                            "panel line): their legs are inside")
-    prop: Slug | None = Field(default=None, description="carry: the prop (built-in or library/props.json) held after "
+    prop: Slug | None = Field(default=None, description="carry: the prop (library/props.json) held after "
                                                         "pickup")
     params: dict[str, float | str] = Field(default_factory=dict, description="the drawing's options: main / accent "
                                                                              "(default colours), rings (planet 0..3), "

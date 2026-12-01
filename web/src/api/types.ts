@@ -2289,8 +2289,6 @@ export interface components {
         };
         /** PropCatalog */
         PropCatalog: {
-            /** Builtin */
-            builtin: ("clipboard" | "stopwatch" | "bottle" | "syringe" | "apple" | "medal")[];
             /**
              * Cleared
              * @default []
@@ -2302,7 +2300,7 @@ export interface components {
         /**
          * PropShape
          * @description one piece of a custom prop, in hand space: the hand at (0, 0), y down, x away from the body (canvas px; the
-         *     card is 1024 x 1024 with the figure in the middle 512, the built-in props span about -40..110). Drawn with the same wobbly ink as the built-ins.
+         *     card is 1024 x 1024 with the figure in the middle 512, the starter props span about -40..110). Drawn with the same wobbly ink as the figure.
          */
         PropShape: {
             /**
@@ -3285,7 +3283,7 @@ export interface components {
             pieces?: components["schemas"]["SetPiece"][];
             /**
              * Prop
-             * @description carry: the prop (built-in or library/props.json) held after pickup
+             * @description carry: the prop (library/props.json) held after pickup
              */
             prop?: string | null;
             /**

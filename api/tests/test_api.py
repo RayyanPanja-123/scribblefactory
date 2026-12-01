@@ -320,16 +320,15 @@ FLAG = {"id": "flag", "name": "Flag", "shapes": [{"shape": "line", "pts": [[0, 4
 
 def test_custom_props(client, lib):
     r = client.get("/api/props").json()
-    assert "medal" in r["builtin"] and r["custom"] == []
+    assert "builtin" not in r and {"clipboard", "medal"} <= {p["id"] for p in r["custom"]}  # the starter props (migration 0007)
     assert client.put("/api/props/flag", json={**FLAG, "id": "other"}).status_code == 409
-    assert client.put("/api/props/medal", json={**FLAG, "id": "medal"}).status_code == 422  # built-in name
     bad = {**FLAG, "shapes": [{"shape": "circle", "pts": [[0, 0]]}]}
     assert client.put("/api/props/flag", json=bad).status_code == 422  # circle without r
     # unknown until it exists, then any series can hold it
     hold = {"slug": "flags", "title": "Flags", "cast": [{"id": "ann", "name": "Ann", "color": "#00ff00",
                                                         "props": [{"kind": "flag", "hand": "left"}]}]}
     assert "unknown prop ann: flag" in client.post("/api/series", json=hold).json()["detail"]
-    assert client.put("/api/props/flag", json=FLAG).json()["custom"][0]["id"] == "flag"
+    assert client.put("/api/props/flag", json=FLAG).json()["custom"][-1]["id"] == "flag"
     assert client.post("/api/series", json=hold).status_code == 200
     # a new drawing clears the holder's approval; a rename alone does not
     s = load_series(lib / "database" / "storage" / "flags" / "series.json").model_dump(mode="json")
@@ -349,7 +348,7 @@ def test_custom_props(client, lib):
     r = client.delete("/api/props/flag")
     assert r.status_code == 409 and "demo/part-01" in r.json()["detail"]
     story.write_text("# T\n\n@do bob: eat flagpole\nflag in narration is fine.\n", encoding="utf-8")
-    assert client.delete("/api/props/flag").json()["custom"] == []
+    assert client.delete("/api/props/flag").json()["custom"][-1]["id"] != "flag"
     assert client.delete("/api/props/flag").status_code == 404
 
 

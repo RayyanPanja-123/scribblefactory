@@ -146,7 +146,7 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
     if not ids:
         bad(None, f"series {series.slug} has no cast: add some with cast-add")
     for u in unknown_cast_props(series.cast, library):
-        bad(None, f"cast holds a prop that is neither built in nor in library/props.json: {u}")
+        bad(None, f"cast holds a prop that is not in library/props.json: {u}")
     for u in cast_body_problems(series.cast, library):
         bad(None, f"cast body: {u}")
     bodies = creature_bodies(library)
@@ -306,8 +306,8 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                     elif op.op == "place":
                         items[op.tag], items_used = op.object, True
                         if (o := objects.get(op.object)) and o.prop and o.prop not in prop_ids:
-                            bad(no, f"@item: {op.object} is held as prop {o.prop!r}, which is not a prop (built in or on "
-                                    "the Props page)")
+                            bad(no, f"@item: {op.object} is held as prop {o.prop!r}, which is not a prop "
+                                    "on the Props page")
                     if op.op in ("remove", "place"):  # gone (or replaced): nobody holds it or sits in it
                         held.pop(op.tag, None)
                         inside = {c: g for c, g in inside.items() if g != op.tag}
@@ -551,14 +551,14 @@ def unused_custom_actions(library: Path) -> list[str]:
     actions = custom_actions(library)
     if not actions:
         return []
-    used = set()
+    props, used = prop_kinds(library), set()
     for story in [*(f for _, pdir in all_parts(library) if (f := pdir / "story.md").is_file()), *library.glob("_gallery/*/part-*/story.md")]:
         for number, line in enumerate(story.read_text(encoding="utf-8").splitlines(), 1):
             directive = line.strip()
             if not directive.startswith("@do "):
                 continue
             try:
-                clauses = parse_do(directive[4:], number, actions=actions)
+                clauses = parse_do(directive[4:], number, props=props, actions=actions)
             except StageError:  # check-story reports malformed directives separately
                 continue
             used.update(clause.action for clause in clauses if clause.action in actions)

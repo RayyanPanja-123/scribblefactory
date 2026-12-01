@@ -67,7 +67,7 @@ const clock = (deg: number) => {
 const draft = computed<CustomProp>(() => ({ id: form.id || 'draft', name: form.name, shapes: parsed.value.flatMap((p) => p.shape ?? []),
   angle: form.angle, grip: grip.value.v }))
 const previewList = computed(() => [...(data.value?.custom ?? []).filter((p) => p.id !== draft.value.id), draft.value])
-const taken = computed(() => (data.value?.builtin as string[] | undefined)?.includes(form.id) || (isNew.value && data.value?.custom.some((p) => p.id === form.id)))
+const taken = computed(() => isNew.value && data.value?.custom.some((p) => p.id === form.id))
 const valid = computed(() => form.name.trim() && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(form.id) && !taken.value && form.rows.length && parsed.value.every((p) => p.shape) && !grip.value.err)
 
 const addRow = (shape: Kind) => form.rows.push({ shape, pts: SHAPES[shape].pts, r: 20, fill: '#d84a3a', filled: true, width: 8 })

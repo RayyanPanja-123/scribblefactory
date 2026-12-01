@@ -33,7 +33,7 @@ from typing import NamedTuple, get_args
 
 from ..io import (CREATURE_HINT, CREATURE_SLOTS, LIBRARY_FILES, atomic_write_text, custom_actions, library_of, load_series, series_exists,
                   prop_kinds)
-from ..schemas import (ITEM_ACTIONS, ITEM_KEYWORDS, BuiltinProp, CamAngle, CamMove, Expression, Intensity, ItemLayer, Mood, Weather, WeatherKind,
+from ..schemas import (ITEM_ACTIONS, ITEM_KEYWORDS, CamAngle, CamMove, Expression, Intensity, ItemLayer, Mood, Weather, WeatherKind,
                        actions_with)
 from .runner import StageError
 
@@ -127,7 +127,6 @@ DO_ACTIONS = actions_with("do")  # built in; plus the library's custom actions (
 ITEM_MOVES = ("fly", "drive")  # "@do <item tag>: fly left | right": the item crosses the next line (shots.py)
 ITEM_LAYERS = get_args(ItemLayer)
 ITEM_SPOTS = ("left", "center", "right", "far-left", "far-right")
-BUILTIN_PROPS = get_args(BuiltinProp)
 HOLDERS = {"carry": (2, 2), "support": (1, 2)}
 
 
@@ -138,9 +137,9 @@ class DoClause(NamedTuple):
     prop: str | None = None
 
 
-def parse_do(arg: str, line: int, cast_ids=None, props=BUILTIN_PROPS, actions=()) -> list[DoClause]:
+def parse_do(arg: str, line: int, cast_ids=None, props=(), actions=()) -> list[DoClause]:
     """Parse an @do directive (the text after "@do"). With cast_ids, cast and targets must be in the series too.
-    props: the prop kinds eat / give may name (io.prop_kinds: built-ins + library/props.json). actions: the
+    props: the prop kinds eat / give may name (io.prop_kinds: library/props.json). actions: the
     library's custom actions (io.custom_actions), which take no prop and at most one target to face / move toward.
     Errors name the story.md line."""
     def bad(msg):
@@ -475,7 +474,7 @@ def parse_mood(arg: str, line: int) -> str | None:
     return None if word == "off" else word
 
 
-def parse_lightning(arg: str, line: int, cast_ids=None, props=BUILTIN_PROPS) -> str | None:
+def parse_lightning(arg: str, line: int, cast_ids=None, props=()) -> str | None:
     """@fx lightning [cast id | prop id] (arg: the text after "@fx") -> the target or None. With cast_ids, the target
     must be a series cast id or a prop kind."""
     words = arg.split()
@@ -523,7 +522,7 @@ def mark_directives(md: str) -> tuple[str, list[tuple[int, str]]]:
     return "\n".join(out), found
 
 
-def check_do(md: str, props=BUILTIN_PROPS, actions=()) -> None:
+def check_do(md: str, props=(), actions=()) -> None:
     """syntax, actions and props of every @do line (cast ids are checked by the shots stage)"""
     for no, d in mark_directives(md)[1]:
         name, _, arg = d.partition(" ")

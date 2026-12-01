@@ -228,8 +228,7 @@ class Legwear(Strict):
     _check = model_validator(mode="after")(_needs_color)
 
 
-BuiltinProp = Literal["clipboard", "stopwatch", "bottle", "syringe", "apple", "medal"]
-# a built-in prop, or the id of a custom one in library/props.json (checked against the library where it is loaded);
+# the id of a prop in library/props.json (checked against the library where it is loaded);
 # "none" stays reserved: v2's "no prop"
 def _not_none(v):
     if v == "none":

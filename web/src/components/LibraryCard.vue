@@ -1,17 +1,21 @@
 <script setup lang="ts">
 // One library item as every library page lists it: the engine's own drawing, name, id (as a story or cast writes
 // it), who uses it. Edit / JSON / Delete for custom items appear on hover or focus (always on touch screens).
-import { Braces, Trash2 } from 'lucide-vue-next'
+import { Braces, Copy, Pencil, Trash2 } from 'lucide-vue-next'
 import type { Component } from 'vue'
-import { copyJson } from '../composables/feedback'
+import { copyJson, toast } from '../composables/feedback'
 
 // tall: the drawing sits on top, full width and large (galleries where the drawing is the point)
-defineProps<{
+const props = defineProps<{
   name: string; code: string; tag: string; note?: string; tall?: boolean
   users?: { slug: string; name: string; detail?: string }[]; usedBy?: string; unused?: string; icon?: Component
   editTo?: string; editLabel?: string; deletable?: boolean; readonly?: string
   json?: unknown // the item as stored: shows Copy JSON
+  cta?: boolean // actions always visible, with icons and labels, and a Copy id button for every card
 }>()
+async function copyId() {
+  try { await navigator.clipboard.writeText(props.code); toast(`Copied ${props.code}`, 'ok') } catch { toast('Could not copy to the clipboard', 'error') }
+}
 defineEmits<{ delete: [] }>()
 </script>
 
@@ -31,7 +35,13 @@ defineEmits<{ delete: [] }>()
         <p v-else class="flex items-center gap-1 text-xs text-muted"><component :is="icon" v-if="icon" :size="12" aria-hidden="true" /> {{ unused ?? 'nobody uses it' }}</p>
       </template>
       <p v-if="!editTo && !deletable && readonly" class="text-xs text-muted">{{ readonly }}</p>
-      <div v-if="editTo || deletable || json"
+      <div v-if="cta" class="mt-auto flex flex-wrap gap-2 pt-3">
+        <RouterLink v-if="editTo" :to="editTo" class="btn btn-primary"><Pencil :size="16" aria-hidden="true" /> {{ editLabel ?? 'Edit' }}</RouterLink>
+        <button type="button" class="btn btn-secondary" :title="`Copy the id ${code} to use in a story`" @click="copyId"><Copy :size="16" aria-hidden="true" /> Copy id</button>
+        <button v-if="json" type="button" class="btn btn-secondary" :aria-label="`Copy ${name} JSON`" @click="copyJson(json, name)"><Braces :size="16" aria-hidden="true" /> JSON</button>
+        <button v-if="deletable" type="button" class="btn btn-secondary text-red-ink" :aria-label="`Delete ${name}`" @click="$emit('delete')"><Trash2 :size="16" aria-hidden="true" /> Delete</button>
+      </div>
+      <div v-else-if="editTo || deletable || json"
         class="mt-auto flex flex-wrap gap-2 pt-2 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
         <RouterLink v-if="editTo" :to="editTo" class="btn btn-secondary">{{ editLabel ?? 'Edit' }}</RouterLink>
         <button v-if="json" type="button" class="btn btn-secondary" :aria-label="`Copy ${name} JSON`" title="Copy JSON" @click="copyJson(json, name)"><Braces :size="16" aria-hidden="true" /> JSON</button>
