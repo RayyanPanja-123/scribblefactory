@@ -327,6 +327,32 @@ HERD_MAX = 12
 HERD_ACTIONS = {"idle": "idle", "wander": "walk", "graze": "eat", "eat": "eat", "run": "run", "chase": "run"}
 
 
+MOB_MAX = 400
+MOB_MOODS = ("cheer", "angry", "gasp", "salute", "neutral")
+
+
+def parse_mob(arg: str, line: int) -> dict | None:
+    """@mob <cheer|angry|gasp|salute|neutral> <N 1-400> [width 3-24] | @mob off -> {action, count, width} or None (off)"""
+    parts = arg.split()
+    use = f"@mob <{' | '.join(MOB_MOODS)}> <N 1-{MOB_MAX}> [width 3-24], or @mob off"
+    if parts == ["off"]:
+        return None
+    if len(parts) not in (2, 4) or parts[0] not in MOB_MOODS or not parts[1].isdigit() or (len(parts) == 4 and parts[2] != "width"):
+        raise StageError(f"story.md line {line}: @mob: expected {use}")
+    n = int(parts[1])
+    if not 1 <= n <= MOB_MAX:
+        raise StageError(f"story.md line {line}: @mob: {n} people is outside 1-{MOB_MAX}")
+    width = 9.0
+    if len(parts) == 4:
+        try:
+            width = float(parts[3])
+        except ValueError:
+            raise StageError(f"story.md line {line}: @mob: width must be a number, got {parts[3]!r}") from None
+        if not 3 <= width <= 24:
+            raise StageError(f"story.md line {line}: @mob: width {width:g} is outside 3..24")
+    return {"action": parts[0], "count": n, "width": width}
+
+
 def parse_herd(arg: str, line: int, bodies=None) -> tuple[str | None, int, str]:
     """@herd <creature> <N> [action] | <creature> off | off -> (creature body id or None for all, N (0 clears),
     action: a HERD_ACTIONS key, default wander). bodies: creature body id -> (rig, ...), or None to check the syntax

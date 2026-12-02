@@ -28,10 +28,10 @@ from .stages.prep import (FX_STAGE, parse_stage_fx, parse_transition, ITEM_MOVES
                           parse_pace, parse_pause, respell, speakers, strip_directives, RIDE_ACTIONS)
 from .stages.runner import StageError
 from .stages.shots import (ACTION_FACE, DEFAULT_CAST_SIZE, EXPRESSIONS, MAX_CAST, MAX_DOGS, MAX_ON_STAGE,
-                           MAX_RUNNERS, parse_crowd, parse_crowd_look, parse_crowd_weapon, plan_part, token)
+                           MAX_RUNNERS, parse_crowd, parse_crowd_look, parse_mob, parse_crowd_weapon, plan_part, token)
 from .validate import END_SCREEN_S, TAIL_S
 
-DIRECTIVES = ("set", "cast", "dogs", "car", "fx", "do", "look", "hold", "ride", "chase", "herd", "crowd", "crowd-look", "crowd-weapon", "runners", "weather", "mood", "sfx", "face", "at", "to", "cam", "transition", "background-music", "item", "pause", "pace", "beat")
+DIRECTIVES = ("set", "cast", "dogs", "car", "fx", "do", "look", "hold", "ride", "chase", "herd", "mob", "crowd", "crowd-look", "crowd-weapon", "runners", "weather", "mood", "sfx", "face", "at", "to", "cam", "transition", "background-music", "item", "pause", "pace", "beat")
 LINE_PREFIX = re.compile(r"^story\.md line [0-9]+: ")
 FALLBACK_WPS = 2.6  # words per second before any part has been finished
 # a first line that opens on a date or backstory instead of the hook
@@ -316,6 +316,8 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                     chases = chase(chases, *parse_chase(arg, no, ids, creatures))
                 elif name == "herd":
                     parse_herd(arg, no, bodies)
+                elif name == "mob":
+                    parse_mob(arg, no)
                 elif name == "item":
                     op = parse_item(arg, no, objects, ids)
                     if op.op == "remove" and items.pop(op.tag, None) is None:
@@ -490,7 +492,7 @@ def _cam_repeats(part_dir: Path, cam_lines: list[int]) -> list[dict]:
             for no, (i, s) in zip(cam_lines, forced) if i and story.shots[i - 1].camera.angle == s.camera.angle]
 
 
-STAGING = ("do", "look", "hold", "ride", "chase", "herd", "face", "fx", "crowd", "dogs", "runners", "weather", "mood", "sfx", "cam", "item")
+STAGING = ("do", "look", "hold", "ride", "chase", "herd", "mob", "face", "fx", "crowd", "dogs", "runners", "weather", "mood", "sfx", "cam", "item")
 REACTIONS = {"shock-jump", "double-take", "facepalm", "sigh-slump", "smug-nod", "nervous-fidget", "lean-in", "point-quick"}  # the planner snaps the camera in on a reaction
 MIN_CAM, MIN_MOOD, MIN_SFX = 3, 2, 2  # per part (camera and mood: a part of 8+ narration lines)
 MIN_REACTIONS = 2  # per part of 8+ narration lines

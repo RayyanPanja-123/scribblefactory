@@ -356,7 +356,8 @@
   },
   "stage": {
     "max_front_row": 6,
-    "max_cast": 12
+    "max_cast": 12,
+    "mob_max": 400
   },
   "limits": [
     {

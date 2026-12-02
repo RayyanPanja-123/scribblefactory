@@ -1092,3 +1092,18 @@ def test_transition_and_effects_reach_the_plan():
     assert "effects" not in plan(base)[0].model_dump(mode="json")
     with pytest.raises(StageError, match="not on stage"):
         plan(base.replace("Amy sat", "@fx fire on torch\nAmy sat"))
+
+
+def test_mob_parse_and_plan():
+    from pipeline.scribble.stages.prep import parse_mob
+    assert parse_mob("cheer 300", 3) == {"action": "cheer", "count": 300, "width": 9.0}
+    assert parse_mob("angry 40 width 14", 3)["width"] == 14.0 and parse_mob("off", 3) is None
+    for bad, msg in [("", "expected"), ("dance 5", "expected"), ("cheer 500", "outside 1-400"), ("cheer 5 width 40", "outside 3..24"), ("cheer 5 wide 4", "expected")]:
+        with pytest.raises(StageError, match=re.escape(msg)):
+            parse_mob(bad, 3)
+    base = "# T\n\n@cast bob, amy\nBob walked in.\nAmy sat down.\nBob talked about the weather and the news.\n"
+    story, _ = plan(base.replace("Amy sat", "@mob cheer 200\nAmy sat"))
+    assert story.shots[0].mob is None and story.shots[1].mob.count == 200 and story.shots[2].mob.action == "cheer"
+    assert "mob" not in plan(base)[0].shots[0].model_dump(mode="json")
+    story, _ = plan(base.replace("Amy sat", "@mob cheer 200\n@mob off\nAmy sat"))
+    assert all(s.mob is None for s in story.shots)

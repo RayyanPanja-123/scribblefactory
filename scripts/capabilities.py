@@ -18,7 +18,7 @@ from pipeline.scribble.schemas import ACTIONS, BUILTIN_CREATURES, BUILTIN_SETS, 
 from pipeline.scribble.schemas.library import ITEM_ACTIONS, WeatherKind  # noqa: E402
 from pipeline.scribble.schemas.series import Expression  # noqa: E402
 from pipeline.scribble.schemas.story import CamAngle, CamMove, Mood  # noqa: E402
-from pipeline.scribble.stages.prep import FX_MODES, FX_STAGE, MAX_LIGHTNING, TRANSITIONS  # noqa: E402
+from pipeline.scribble.stages.prep import FX_MODES, FX_STAGE, MAX_LIGHTNING, MOB_MAX, TRANSITIONS  # noqa: E402
 from pipeline.scribble.stages.shots import MAX_ON_STAGE  # noqa: E402
 
 # Known limits, plainly: what a story must not ask for (or must ask for another way). One line each, newest last.
@@ -62,7 +62,7 @@ def manifest() -> dict:
         "moods": [*get_args(Mood), "off"],
         "caption_fx": list(FX_MODES), "max_lightning_per_part": MAX_LIGHTNING,
         "sets_builtin": dict(BUILTIN_SETS), "creatures_builtin": sorted(BUILTIN_CREATURES), "wardrobe_builtin": dict(BUILTIN_WARDROBE),
-        "stage": {"max_front_row": MAX_ON_STAGE, "max_cast": 12},
+        "stage": {"max_front_row": MAX_ON_STAGE, "max_cast": 12, "mob_max": MOB_MAX},  # @mob <mood> <N> [width W]: an instanced crowd
         "limits": LIMITS,
     }
 

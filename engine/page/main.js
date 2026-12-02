@@ -10,7 +10,7 @@ import { DH, DOG_FEET, DW, barkAmount, drawDog, gallopPhase } from "./dog.js";
 import { onTarget, pathAt, vertigoFov, sliceFraming, attentionAt, flightU, isFlight, cameraProgress, isReactionClose, dofBlur, fovPunch, HIT, heldFrame, hitFov, moodLook, noise1, popAt, shakeTriggers, speechEnv, trauma, gestureAmount, idleLife, lookTarget, gesturePlan, mouthCurve, mouthCycles, pointAmount, stressBob, waveAmount } from "./motion.js";
 import { BUILTIN_ACTIONS, CARRIED_LIFT, GIVE, donDef, heightAt, wearOn, HELD_Z, HOLD_GAP, ITEM_REACH, LIE, REST, SIT, SIT_LAND, STAND_UP, actU, passBehind, poseMix, collapseAt, customPose, eatAt, gaitPhase, giveAt, handOf, heldPlace, itemSide,
   propsByShot, sideToward, staggerAt, withProp, zzzAt } from "./actions.js";
-import { HEAD_GROW, MOOD_EXPRESSION, extraLook, fitCrowd, moodAt, placeExtras } from "./extras.js";
+import { HEAD_GROW, MOOD, MOOD_EXPRESSION, extraLook, fitCrowd, moodAt, placeExtras } from "./extras.js";
 const growRect = (r, k) => { const mx = (r[2] - r[0]) * k, my = (r[3] - r[1]) * k; return [r[0] - mx, r[1] - my, r[2] + mx, r[3] + my]; };
 import { rng, setVariant } from "./rng.js";
 import { SETS, VARIANTS, buildSet, loopExcess, parallaxOf, scrollSet, setInk, setKind } from "./world.js";
@@ -18,6 +18,7 @@ import { BOIL_FRAMES, RIDER_ORDER, animAt, cardHalf, itemCard, itemStats, phaseO
 import { fadePlan, fogAlpha, fogCanvas, layersAt, paint, paintBack, strikeAt } from "./weather.js";
 import { INK, STYLE, usePreset } from "./style.js";
 import { ANCHOR_Y, emit, tailOf } from "./fx3d.js";
+import { MOB, layoutMob } from "./crowd.js";
 import { FG_KINDS, foregroundCanvas } from "./foreground.js";
 
 const FPS = 30;
@@ -963,6 +964,7 @@ function drawShot(shot, n) {
   const extras = drawExtras(shot, n, kf, u, extraShift);
   const items = drawItems(shot, n, u, shift, sky);
   drawForeground(shot, fg);
+  const mobInfo = drawMob(shot, t);
   const fxCount = drawFx(shot, n, placeAt2);
   const layers = layersAt(shot, fadeByShot.get(shot.id), n);
   drawFog(layers, t, shift);
@@ -981,7 +983,7 @@ function drawShot(shot, n) {
   grade(moodLook(data.story.shots, shotIdx.get(shot.id), kf));
   const travel = shot.travel ? { travel: `${shot.travel.speed} u/s ${dir < 0 ? "left" : "right"}, shift ${shift.toFixed(2)}`
     + `, loop excess ${(({ excess, row }) => `${excess.toFixed(3)} (row z ${row})`)(loopExcess(group, shift))}` } : {};
-  return { ...(clamp ? { camClamp: clamp } : {}), life: lives, angle: shot.camera.angle, trauma: +shake.toFixed(4), fov: +camera.fov.toFixed(3), fg: fg?.kind ?? null, hidden: hidden.size, gestures, dogs: animals.length, ...(fxCount ? { fx: fxCount } : {}), ...extras, ...items, ...travel, ...weather,
+  return { ...(clamp ? { camClamp: clamp } : {}), life: lives, angle: shot.camera.angle, trauma: +shake.toFixed(4), fov: +camera.fov.toFixed(3), fg: fg?.kind ?? null, hidden: hidden.size, gestures, dogs: animals.length, ...(fxCount ? { fx: fxCount } : {}), ...mobInfo, ...extras, ...items, ...travel, ...weather,
     ...measure(shot.actors.map(place)) };
 }
 
@@ -1383,6 +1385,66 @@ function drawExtras(shot, n, kf, u, shift) {
     scene.add(c.mesh, c.shadow);
   }
   return (shot.extras || []).length ? { extrasDropped: shift.dropped, extrasOut: out } : {};
+}
+
+// @mob (crowd.js): one InstancedMesh for the whole crowd. The atlas holds MOB.looks looks x MOB.frames mood poses (drawn once
+// per series and mood, from the same stickman drawer as every extra); each person picks its frame from the time and its own
+// phase in the vertex shader, so the whole crowd is one draw call and still a pure function of the frame's time.
+const mobAtlas = new Map(), mobGeo = new Map();
+function atlasFor(action) {
+  const key = `${data.series.slug}:${action}`;
+  if (mobAtlas.has(key)) return mobAtlas.get(key);
+  const { looks, frames, cell, cols } = MOB, rows = Math.ceil((looks * frames) / cols), hz = action === "cheer" ? MOOD.cheerHz : action === "angry" ? MOOD.shakeHz : 0;
+  const atlas = Object.assign(document.createElement("canvas"), { width: cols * cell, height: rows * cell }), g = atlas.getContext("2d");
+  const tmp = Object.assign(document.createElement("canvas"), { width: CW, height: CH });
+  for (let l = 0; l < looks; l++) {
+    const e = { kind: "crowd", variant: `mob${l}` }, look = extraLook(data.series.slug, e), id = `${key}:${l}`;
+    for (let j = 0; j < frames; j++) {
+      const mood = moodAt(action, hz ? j / (frames * hz) : 0, id);
+      drawStickman(tmp, { seed: id, ...look, color: look.top.color, boil: 0, lid: 0, breath: 0, mouth: 0, t: 0, phase: 0, mood, px: 0.3, action: action === "neutral" ? "idle" : action, facing: "camera",
+        expression: action === "angry" ? "angry" : MOOD_EXPRESSION[action] || "neutral" });
+      const k = l * frames + j;
+      g.drawImage(tmp, 0, 0, CW, CH, (k % cols) * cell, Math.floor(k / cols) * cell, cell, cell);
+    }
+  }
+  const tex = new THREE.CanvasTexture(atlas);
+  tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true;
+  const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, uT: { value: 0 }, uHz: { value: hz }, uHop: { value: action === "cheer" ? MOOD_HOP : 0 }, uRight: { value: new THREE.Vector3(1, 0, 0) } },
+    alphaTest: 0.3, depthWrite: true, side: THREE.DoubleSide,
+    vertexShader: `attribute vec3 iPos; attribute vec3 iVar; varying vec2 vUv; uniform float uT, uHz, uHop; uniform vec3 uRight;
+      void main() {
+        float f = uHz > 0.0 ? floor(fract(uT * uHz + iVar.y) * ${frames}.0) : 0.0;
+        float cell = iVar.x * ${frames}.0 + f, col = mod(cell, ${cols}.0), row = floor(cell / ${cols}.0);
+        vUv = vec2((col + uv.x) / ${cols}.0, 1.0 - (row + 1.0 - uv.y) / ${rows}.0);
+        float hop = uHop * max(0.0, sin(6.2831853 * f / ${frames}.0));
+        vec3 p = iPos + uRight * position.x * iVar.z + vec3(0.0, position.y * iVar.z + hop, 0.0);
+        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+      }`,
+    fragmentShader: "uniform sampler2D map; varying vec2 vUv; void main() { vec4 c = texture2D(map, vUv); if (c.a < 0.3) discard; gl_FragColor = vec4(c.rgb, 1.0); }" });
+  const out = { mat };
+  mobAtlas.set(key, out);
+  return out;
+}
+/** the shot's @mob, added to the scene; returns { mob: count } or {} */
+function drawMob(shot, t) {
+  const m = shot.mob;
+  if (!m) return {};
+  const { mat } = atlasFor(m.action), gkey = `${data.story.seed}:${m.count}:${m.width}`;
+  if (!mobGeo.has(gkey)) {
+    const people = layoutMob(data.story.seed, m), geo = new THREE.InstancedBufferGeometry();
+    geo.index = CARD_GEO.index; geo.setAttribute("position", CARD_GEO.attributes.position); geo.setAttribute("uv", CARD_GEO.attributes.uv);
+    geo.setAttribute("iPos", new THREE.InstancedBufferAttribute(new Float32Array(people.flatMap((p) => [p.x, 0, p.z])), 3));
+    geo.setAttribute("iVar", new THREE.InstancedBufferAttribute(new Float32Array(people.flatMap((p) => [p.look, p.phase, p.scale])), 3));
+    geo.instanceCount = people.length;
+    mobGeo.set(gkey, geo);
+  }
+  camera.updateMatrixWorld();
+  mat.uniforms.uT.value = t;
+  mat.uniforms.uRight.value.set(1, 0, 0).applyQuaternion(camera.quaternion).setY(0).normalize();
+  const mesh = new THREE.Mesh(mobGeo.get(gkey), mat);
+  mesh.frustumCulled = false; mesh.renderOrder = 0.9; mesh.userData.dofBack = true;
+  scene.add(mesh);
+  return { mob: m.count };
 }
 
 /** sky lock: a camera looking up (a low angle) brings sky items down toward the middle of the frame. Returns

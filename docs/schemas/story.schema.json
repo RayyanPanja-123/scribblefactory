@@ -1104,6 +1104,43 @@
       "title": "Legwear",
       "type": "object"
     },
+    "Mob": {
+      "additionalProperties": false,
+      "description": "@mob: a massed crowd behind the stage, drawn instanced by the engine (positions are seeded from the story seed)",
+      "properties": {
+        "action": {
+          "enum": [
+            "cheer",
+            "angry",
+            "gasp",
+            "salute",
+            "neutral"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "count": {
+          "maximum": 400,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "width": {
+          "default": 9,
+          "description": "world units across; the rows run back from z -2.2",
+          "maximum": 24,
+          "minimum": 3,
+          "title": "Width",
+          "type": "number"
+        }
+      },
+      "required": [
+        "action",
+        "count"
+      ],
+      "title": "Mob",
+      "type": "object"
+    },
     "Prop": {
       "additionalProperties": false,
       "properties": {
@@ -1193,6 +1230,18 @@
           },
           "title": "Items",
           "type": "array"
+        },
+        "mob": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Mob"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "@mob: a massed crowd behind the stage"
         },
         "mood": {
           "anyOf": [

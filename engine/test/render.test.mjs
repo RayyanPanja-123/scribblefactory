@@ -27,6 +27,8 @@ const street = makePart((s) => { for (const sh of s.shots) sh.set = "street"; re
 // @transition: the cut into s03 (frame 120) as a glitch of 10 frames: frames 115..124 blend, the rest is untouched
 // @fx fire on the floor and an explosion from frame 116 (s03): frames before 116 are untouched
 const fxed = makePart((s) => { s.effects = [{ kind: "fire", frame: 116, frames: 90, on: "bob" }, { kind: "explode", frame: 116, frames: 45, on: "bob" }]; return s; });
+// @mob: 300 cheering people behind the stage on every shot
+const mobbed = makePart((s) => { for (const sh of s.shots) sh.mob = { action: "cheer", count: 300, width: 14 }; return s; });
 const glitched = makePart((s) => { s.shots[2].transition = { kind: "glitch", frames: 10 }; return s; });
 // set variant: same story, only the shot ids differ -> a different variant of dirt_road -> a different picture
 const IDS = Array.from({ length: 40 }, (_, i) => `s${String(i + 1).padStart(2, "0")}`);
@@ -92,6 +94,7 @@ const JOBS = {
   wipe114: frames(wiped, "114-114", "a"), wipe117: frames(wiped, "117-117", "a"), wipe117b: frames(wiped, "117-117", "b"),
   wide117: frames(wide, "117-117", "a"),
   fx114: frames(fxed, "114-114", "a"), fx124: frames(fxed, "124-124", "a"), fx124b: frames(fxed, "124-124", "b"), office124: frames(base, "124-124", "o"),
+  mob124: frames(mobbed, "124-124", "a"), mob124b: frames(mobbed, "124-124", "b"),
   glitch114: frames(glitched, "114-114", "a"), glitch117: frames(glitched, "117-117", "a"), glitch117b: frames(glitched, "117-117", "b"),
   office: frames(base, "114-114", "o"), office117: frames(base, "117-117", "o"), street117: frames(street, "117-117", "a"),
   variant0: frames(variants[0], "10-10", "a"), variant1: frames(variants[1], "10-10", "a"),
@@ -228,6 +231,12 @@ test("@fx: particles draw only while alive, deterministic", () => {
   assert.ok(png(path.join(fxed, "a"), 124).equals(png(path.join(fxed, "b"), 124)), "fx frame not deterministic");
   assert.ok(png(path.join(fxed, "a"), 114).equals(png(path.join(base, "o"), 114)), "frame before the effect changed");
   assert.ok(!png(path.join(fxed, "a"), 124).equals(png(path.join(base, "o"), 124)), "no particles on frame 124");
+});
+
+test("@mob: an instanced crowd draws, deterministic", () => {
+  for (const n of ["mob124", "mob124b", "office124"]) ok(n);
+  assert.ok(png(path.join(mobbed, "a"), 124).equals(png(path.join(mobbed, "b"), 124)), "mob frame not deterministic");
+  assert.ok(!png(path.join(mobbed, "a"), 124).equals(png(path.join(base, "o"), 124)), "no crowd on frame 124");
 });
 
 test("@transition: a glitch blends two shots of one set, deterministic, only inside its frames", () => {

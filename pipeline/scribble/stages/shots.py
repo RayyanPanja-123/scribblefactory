@@ -20,11 +20,11 @@ from ..io import (LIBRARY_FILES, atomic_write_json, library_of, load_part, load_
                   unknown_cast_props, world_object_kinds)
 from ..schemas import (Speech, ITEM_ACTIONS, ITEM_ASPECT, FRAME_SIZE, BUILTIN_CREATURES, BUILTIN_SETS, BUILTIN_WARDROBE, HAND_RIGS, Prop, Top, Headwear, Legwear,
                        actions_with, Actor, FaceChange, Animal, Camera, Cue, EndCard, Extra, PhrasesModel, SeriesModel,
-                       ItemSwitch, Shot, ShotItem, ShotTransition, StageEffect, StoryModel, Strike, Travel)
+                       ItemSwitch, Shot, Mob, ShotItem, ShotTransition, StageEffect, StoryModel, Strike, Travel)
 from ..validate import (CROWD_Z, DOG_RUN_SPEED, MAX_SHOT_FRAMES, MOODS, OUTDOOR_SETS, RUN_SPEED, SPEEDS,
                         custom_speeds, end_frame, validate)
 from .prep import (FX_STAGE, parse_stage_fx, parse_transition, ITEM_MOVES, item_state_ok, parse_item, parse_cam, parse_at, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, speakers,
-                   parse_chase, chase, parse_herd, herd, HERD_ACTIONS, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride, RIDE_ACTIONS)
+                   parse_chase, chase, parse_herd, parse_mob, herd, HERD_ACTIONS, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride, RIDE_ACTIONS)
 from .. import background_music
 from ..autodirect import autodirect
 from ..schemas import ACTIONS as BUILTIN_ACTIONS
@@ -203,6 +203,7 @@ class Tag(NamedTuple):
     chases: dict = {}  # @chase: {creature cast id: its target cast ids}, kept across @set changes until "@chase <c>: none"
     herds: dict = {}  # @herd: {creature body id: {n, action}}, per set (a set change clears them)
     transition: "tuple | None" = None  # @transition: (story.md line, {kind, frames}) for the words of the line after it
+    mob: "dict | None" = None  # @mob: {action, count, width}, per set (a set change clears it)
     fxs: tuple = ()  # @fx hit / fire / smoke / sparks / explode: ((story.md line, parsed), ...) on the first word of the line after
 
 
@@ -226,7 +227,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
     crowd, crowd_wardrobe, runners, looks, strike, face = {}, {}, 0, {}, None, None
     holds, rides, shake_next, cam, items, at, to = {}, {}, False, None, {}, None, None
     chases, mood, herds = {}, None, {}
-    transition, fx_now = None, ()
+    transition, fx_now, mob = None, (), None
     weather_of = weather_of or {}
     weather = weather_of.get(set_)
     looks_of = looks_of if looks_of is not None else {c: [] for c in cast_ids}
@@ -240,7 +241,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                             crowd_wardrobe={k: dict(v) for k, v in crowd_wardrobe.items()}, runners=runners,
                             looks=dict(looks), holds={k: dict(v) for k, v in holds.items()}, weather=weather, strike=strike, face=face, bg_music=bg_music,
                             rides=dict(rides), shake=shake_next, cam=cam, at=at, to=to, items=dict(items), mood=mood, chases=dict(chases),
-                            herds={k: dict(v) for k, v in herds.items()}, transition=transition, fxs=fx_now))
+                            herds={k: dict(v) for k, v in herds.items()}, transition=transition, fxs=fx_now, mob=mob))
             twist_next, strike, shake_next, fx_now = False, None, False, ()
         elif m[1] == "!":
             twist_next = True
@@ -258,7 +259,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
             arg = arg.strip()
             if name == "set" and arg:
                 if arg != set_:
-                    crowd, crowd_wardrobe, runners, items, herds = {}, {}, 0, {}, {}  # extras and items belong to a set
+                    crowd, crowd_wardrobe, runners, items, herds, mob = {}, {}, 0, {}, {}, None  # extras and items belong to a set
                 set_, weather, mood = arg, weather_of.get(arg), None
             elif name == "weather":
                 weather = parse_weather(arg, line)
@@ -359,6 +360,8 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                 rides = ride(rides, *parse_ride(arg, line, cast_ids, creatures), line)
             elif name == "chase":  # lasts until "none" or the part's end; a @set keeps it
                 chases = chase(chases, *parse_chase(arg, line, cast_ids, creatures))
+            elif name == "mob":
+                mob = parse_mob(arg, line)
             elif name == "herd":  # background creatures of a library body; a @set clears them like a crowd
                 herds = herd(herds, *parse_herd(arg, line, bodies))
             else:
@@ -1439,7 +1442,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                               phrase_range=(i, i), camera=Camera(angle=angle, move=move, speed=speed, roll_deg=roll, **cam_extra),
                               actors=actors, animals=animals, extras=extras, twist=is_twist,
                               travel=Travel(speed=tspeed) if travel else None, weather=weather, mood=t.mood,
-                              items=shot_items, transition=ShotTransition(**trans_here[1]) if trans_here else None))
+                              items=shot_items, mob=Mob(**t.mob) if t.mob and not travel else None, transition=ShotTransition(**trans_here[1]) if trans_here else None))
             if trans_here:
                 trans_used = trans_here[0]
             prev_angle, prev_set, prev_move, prev_items = angle, set_, move, {tag: (op.object, op.state) for tag, op in t.items.items()}

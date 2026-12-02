@@ -191,6 +191,13 @@ Transition = Literal["dissolve", "glitch", "flash", "smear", "whip"]
 StageFx = Literal["hit", "fire", "smoke", "sparks", "explode"]
 
 
+class Mob(Strict):
+    """@mob: a massed crowd behind the stage, drawn instanced by the engine (positions are seeded from the story seed)"""
+    action: Literal["cheer", "angry", "gasp", "salute", "neutral"]
+    count: int = Field(ge=1, le=400)
+    width: float = Field(default=9, ge=3, le=24, description="world units across; the rows run back from z -2.2")
+
+
 class ShotTransition(Strict):
     """@transition: how the cut INTO this shot looks, centred on its first frame (frames/2 either side)"""
     kind: Transition
@@ -234,12 +241,13 @@ class Shot(Strict):
                                                           "there are none, so older plans keep their bytes)")
     mood: Mood | None = Field(default=None, description="@mood: scene lighting, fog and colour tone (left out of "
                                                         "story.json when there is none); none: neutral")
+    mob: Mob | None = Field(default=None, description="@mob: a massed crowd behind the stage")
     transition: ShotTransition | None = Field(default=None, description="@transition: the look of the cut into this "
                                                "shot (left out when there is none: the set-change wipe, else a hard cut)")
 
     @model_serializer(mode="wrap")
     def _omit_items(self, handler):
-        return omit_defaults(handler(self), type(self), ("items", "mood", "transition"))
+        return omit_defaults(handler(self), type(self), ("items", "mood", "transition", "mob"))
 
 
 class Cue(Strict):
