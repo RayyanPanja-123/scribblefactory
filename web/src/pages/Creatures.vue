@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import HintBanner from '../components/HintBanner.vue'
-import { shortName } from '../lib/aiName'
 import { DEFAULT_TOP_COLOR } from '../lib/wardrobe'
 import { Maximize2, PawPrint, Sparkles } from 'lucide-vue-next'
 import { computed, nextTick, ref } from 'vue'
@@ -12,12 +11,13 @@ import LibraryCard from '../components/LibraryCard.vue'
 import PageHero from '../components/PageHero.vue'
 import LibrarySection from '../components/LibrarySection.vue'
 import AiGenerateModal from '../components/AiGenerateModal.vue'
+import BuilderGuideButton from '../components/BuilderGuideButton.vue'
 import { act, confirm } from '../composables/feedback'
 import { hit } from '../composables/paged'
 import { search } from '../composables/ui'
 import { refetchOn } from '../composables/live'
 import { useApi } from '../composables/useApi'
-import { buildCreaturePrompt, importCreature } from '../lib/creatures'
+import { importCreature } from '../lib/creatures'
 import { RIG_LIST, RIG_NOTES, allCreatures, isBuiltinCreature, type Rig } from '../lib/creatures'
 
 // Every body a cast member can have (default human): the engine's built-ins and the library's custom creatures, shared
@@ -52,8 +52,6 @@ async function close() {
   document.getElementById(`sheet-btn-${id}`)?.focus()
 }
 const aiOpen = ref(false)
-const aiRig = ref<Rig>('quadruped')
-const aiPrompt = (description: string, choice?: string) => buildCreaturePrompt(shortName(description) || 'new-creature', (choice || aiRig.value) as Rig, creatures.value.map((x) => x.id), description)
 const aiParse = (text: string) => { const r = importCreature(text); return { data: r.creature, error: r.error } }
 const aiSave = async (data: unknown) => { await api.saveCreature(data as Parameters<typeof api.saveCreature>[0]); refresh() }
 
@@ -71,7 +69,8 @@ async function remove(o: { id: string; name: string }) {
     <PageHero title="Creatures" label="Library">
       {{ creatures.length }} bodies for cast members · {{ custom }} custom
       <template #actions>
-        <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
+        <BuilderGuideButton kind="creature" :taken="creatures.map((x) => x.id)" />
+        <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Paste from AI</button>
       </template>
     </PageHero>
     <HintBanner title="How bodies work">
@@ -101,5 +100,5 @@ async function remove(o: { id: string; name: string }) {
       </template>
     </LibrarySection>
   </div>
-  <AiGenerateModal :open="aiOpen" title="Generate a creature" description-hint="A grumpy goose with a long neck" choice-label="Body rig" :choice-options="RIG_LIST.map((r) => ({ value: r, label: r }))" v-model:choice="aiRig" :prompt-builder="aiPrompt" :parser="aiParse" :save="aiSave" @close="aiOpen = false" @done="aiOpen = false" />
+  <AiGenerateModal :open="aiOpen" title="Add a creature from AI" builder-hint="Not made one yet? Use Copy Creature Builder guide on this page, paste it into a new AI chat and describe the character there." :parser="aiParse" :save="aiSave" @close="aiOpen = false" @done="aiOpen = false" />
 </template>

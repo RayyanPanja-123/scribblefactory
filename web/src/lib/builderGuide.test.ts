@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { buildActionPrompt } from './actionPrompt'
 import { buildBuilderGuide } from './builderGuide'
+import { buildCreaturePrompt } from './creatures'
+import { buildWardrobePrompt } from './wardrobe'
 import { buildObjectPrompt, importObject } from './objectPrompt'
 import { buildSetPrompt, importSet } from './setPrompt'
 
@@ -7,7 +10,7 @@ const json = (text: string, n = 0) => [...text.matchAll(/```json\n([\s\S]*?)\n``
 
 describe('builder guides', () => {
   it('each guide makes the chat ask first, lists the taken ids and carries the full spec', () => {
-    for (const k of ['set', 'prop', 'item'] as const) {
+    for (const k of ['set', 'prop', 'item', 'wardrobe', 'creature', 'action'] as const) {
       const g = buildBuilderGuide(k, ['taken-one'])
       expect(g).toContain('How this chat works')
       expect(g).toContain('Do NOT write any JSON in that first reply')
@@ -44,5 +47,22 @@ describe('the examples in the guides import cleanly', () => {
     const r = importObject('```json\n' + json(buildBuilderGuide('item', []), 0) + '\n```')
     expect(r.object!.pieces[0]).toMatchObject({ texture: 'wood' })
     expect(r.object!.carry_mode).toBe('two-hand')
+  })
+})
+
+describe('the wardrobe, creature and action guides', () => {
+  it('teach every slot, every rig and the angle rules', () => {
+    const w = buildBuilderGuide('wardrobe', ['cap'])
+    for (const slot of ['hair', 'facial_hair', 'headwear', 'top', 'legwear', 'footwear', 'back', 'accessory', 'face']) expect(w).toContain(slot)
+    expect(w).toContain('"slot": "<slot>"')
+    const c = buildBuilderGuide('creature', ['cat'])
+    for (const rig of ['bird', 'quadruped', 'biped', 'crawler', 'humanoid']) expect(c).toContain(rig)
+    expect(c).toContain('Humanoid format')
+    expect(buildBuilderGuide('action', ['wave'])).toContain('Angles (degrees')
+  })
+  it('the one-shot prompts still fix the id', () => {
+    expect(buildWardrobePrompt('Red Hat', 'headwear', [])).toContain('"id": "red_hat", "name": "Red Hat", "slot": "headwear"')
+    expect(buildCreaturePrompt('Goose', 'bird', [])).toContain('"id": "goose", "name": "Goose", "rig": "bird"')
+    expect(buildActionPrompt('Bow', [])).toContain('"id": "bow", "name": "Bow"')
   })
 })

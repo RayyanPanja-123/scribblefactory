@@ -16,21 +16,14 @@ const EXAMPLES: CustomAction[] = [
   ], facing: 'camera', move: 0, requires_prop: [] },
 ]
 
-/** the prompt for an action called "name": paste it into any AI chat; taken = action ids already in use (built-in and
- *  custom); details = how it should move (optional); id = the id a story already uses (default: from the name) */
-export function buildActionPrompt(name: string, taken: string[], details = '', id = ''): string {
-  const thing = name.trim() || 'an action'
-  id = slugify(id || thing) || 'action'
-  const title = name.trim() ? JSON.stringify(name.trim().slice(0, 40)) : '"<display name, max 40 chars>"'
-  const brief = details.trim() ? `\n\nHow it should move: ${details.trim()}` : ''
-  return `You are animating a stick figure for a hand-drawn cartoon video renderer. Create the move: **${thing}**.${brief}
+/** the whole teaching text for actions (format, angles, what the figure can do, checklists), without a task: the one-shot
+ *  prompt and the builder chat guide both wrap it. taken = action ids already in use (built-in and custom) */
+export function actionSpec(taken: string[], idLine = 'Choose a lowercase id (a-z, 0-9, single dashes) and a display name of at most 40 characters.', idJ = '"<id>"', nameJ = '"<display name>"'): string {
+  return `## Format
+{"id": ${idJ}, "name": ${nameJ}, "duration": <seconds>, "loop": true | false, "facing": "camera" | "side", "move": <units/s>, "keys": [ <key>, ... ]}
 
-Reply with ONE JSON object in a \`\`\`json code block and nothing else.
-
-## Format
-{"id": "${id}", "name": ${title}, "duration": <seconds>, "loop": true | false, "facing": "camera" | "side", "move": <units/s>, "keys": [ <key>, ... ]}
-
-- id and name: use exactly the ones above. The id must NOT be one of: ${taken.join(', ')}.
+- ${idLine} The id must NOT be one of: ${taken.join(', ') || '(none yet)'} (those are the built-in and existing actions).
+- requires_prop (optional): leave it out.
 - duration: seconds for one pass through the keys, 0.2 to 10 (a gesture ~1-2, a dance step ~0.6-1.2).
 - loop: true repeats for the whole shot (dancing, clapping, waving); false plays once and holds the last key
   (salute, bow, kneel, facepalm).
@@ -84,7 +77,21 @@ ${aiCheck([
   'The first key has t 0, t values increase, all within 0..1.',
   'arms is [[upper, bend], [upper, bend]], legs and knees are [left, right]; every angle is within its range.',
   'On a side action every forearm bend is 0..180; on a camera action nothing relies on bending toward the viewer.',
-])}
+])}`
+}
+
+/** the prompt for an action called "name": paste it into any AI chat; taken = action ids already in use (built-in and
+ *  custom); details = how it should move (optional); id = the id a story already uses (default: from the name) */
+export function buildActionPrompt(name: string, taken: string[], details = '', id = ''): string {
+  const thing = name.trim() || 'an action'
+  id = slugify(id || thing) || 'action'
+  const title = name.trim() ? JSON.stringify(name.trim().slice(0, 40)) : '"<display name, max 40 chars>"'
+  const brief = details.trim() ? `\n\nHow it should move: ${details.trim()}` : ''
+  return `You are animating a stick figure for a hand-drawn cartoon video renderer. Create the move: **${thing}**.${brief}
+
+Reply with ONE JSON object in a \`\`\`json code block and nothing else.
+
+${actionSpec(taken, 'Use exactly this id and name.', JSON.stringify(id), title)}
 
 Now create **${thing}** and reply with only its JSON object.`
 }

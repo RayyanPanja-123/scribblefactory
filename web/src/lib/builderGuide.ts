@@ -2,16 +2,22 @@
 // then asks what to build, builds it, and keeps building (revisions, more items) in the same chat. The guide's
 // knowledge is the same spec the one-shot "Generate with AI" prompts use (setSpec / propSpec / itemSpec): one place
 // teaches the formats, so the two never drift apart.
+import { actionSpec } from './actionPrompt'
+import { creatureSpec } from './creatures'
 import { itemSpec } from './objectPrompt'
 import { propSpec } from './propPrompt'
 import { setSpec } from './setPrompt'
+import { wardrobeSpec } from './wardrobe'
 
-export type BuilderKind = 'set' | 'prop' | 'item'
+export type BuilderKind = 'set' | 'prop' | 'item' | 'wardrobe' | 'creature' | 'action'
 
 export const BUILDERS: Record<BuilderKind, { title: string; noun: string; plural: string }> = {
   set: { title: 'Set Builder', noun: 'set', plural: 'sets' },
   prop: { title: 'Prop Builder', noun: 'prop', plural: 'props' },
   item: { title: 'World Item Builder', noun: 'World Item', plural: 'World Items' },
+  wardrobe: { title: 'Wardrobe Builder', noun: 'wardrobe item', plural: 'wardrobe items' },
+  creature: { title: 'Creature Builder', noun: 'creature', plural: 'creatures' },
+  action: { title: 'Action Builder', noun: 'action', plural: 'actions' },
 }
 
 // what the AI asks first: the few things that decide the quality of THIS kind of item (never JSON questions)
@@ -34,6 +40,24 @@ const QUESTIONS: Record<BuilderKind, string[]> = {
     'Does it change look (states such as lit / unlit, open / closed, landed / flying) or move all the time (bob, spin, sway, blink)?',
     'Roughly how big, and which colours? Anything it gives off (smoke, fire, sparks, a trail)?',
   ],
+  wardrobe: [
+    'What is the item, and which part of the character wears it (hair, facial hair, hat, top, trousers, shoes, back / cape, accessory, face: glasses and masks)?',
+    'Era, style and condition (a 1930s army cap, a worn leather coat, a royal crown)?',
+    'Colours: should cast members be able to recolour it (a main colour and an accent), or is it a fixed look?',
+    'Any detail that makes it recognisable (a badge, stripes, a feather, a patch, buttons)?',
+  ],
+  creature: [
+    'What is the character (an animal, a person-like figure, a robot, an alien, a monster)? Real or invented?',
+    'Its shape and size: tall, squat, long-necked, round? What 2-3 features make it recognisable in silhouette?',
+    'Colours: the main coat or skin colour and a second colour (mane, belly, spots)?',
+    'How does it move (two legs, four legs, flies, slithers)? Does it need hands to hold props?',
+  ],
+  action: [
+    'What is the movement and what does it express in the story (a proud bow, a panicked flail, a victory dance)?',
+    'Played once and holding the last pose, or looping for the whole shot? How long and how energetic?',
+    'Seen from the front, or in profile (bows, kicks, kneeling and walking-style moves need a profile)?',
+    'Does the character hold a prop that should move too (a spinning baton, a sword thrust)?',
+  ],
 }
 
 const protocol = (k: BuilderKind) => {
@@ -52,7 +76,7 @@ ${QUESTIONS[k].map((q, i) => `   ${i + 1}. ${q}`).join('\n')}
 /** the guide to paste at the start of a builder chat. taken = ids already in the library (the AI must not reuse them) */
 export function buildBuilderGuide(kind: BuilderKind, taken: string[]): string {
   const b = BUILDERS[kind]
-  const spec = kind === 'set' ? setSpec(taken) : kind === 'prop' ? propSpec(taken) : itemSpec(taken)
+  const spec = { set: setSpec, prop: propSpec, item: itemSpec, creature: creatureSpec, action: actionSpec, wardrobe: (t: string[]) => wardrobeSpec(t) }[kind](taken)
   return `# ${b.title} for a stick-figure cartoon renderer
 
 ${protocol(kind)}

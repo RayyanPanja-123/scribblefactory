@@ -72,20 +72,15 @@ const compact = (w: WardrobeItem) => `{"id": "${w.id}", "name": "${w.name}", "sl
 
 const toId = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
 
-/** the prompt for a wardrobe item called "name" in slot: paste it into any AI chat; taken = ids already in use */
-export function buildWardrobePrompt(name: string, slot: Slot, taken: string[], details = '', id = ''): string {
-  const thing = name.trim() || `a ${SLOT_LABEL[slot].toLowerCase()} item`
-  id = toId(id || thing) || slot
-  const title = name.trim() ? JSON.stringify(name.trim().slice(0, 40)) : '"<display name, max 40 chars>"'
-  const brief = details.trim() ? `\n\nWhat it should look like: ${details.trim()}` : ''
-  return `You are designing a wardrobe item (${SLOT_LABEL[slot].toLowerCase()}) for a hand-drawn stick-figure cartoon renderer. Design: **${thing}**.${brief}
+/** the whole teaching text for wardrobe items (format, anchors, draw order, one example per slot, checklists), without a
+ *  task: the one-shot prompt and the builder chat guide both wrap it. slot: the item's slot, or null when the AI picks it */
+export function wardrobeSpec(taken: string[], slot: Slot | null = null, idLine = 'Choose a lowercase id (a-z, 0-9, single dashes) and a display name of at most 40 characters.', idJ = '"<id>"', nameJ = '"<display name>"'): string {
+  const slotJ = slot ? JSON.stringify(slot) : '"<slot>"'
+  return `## Format
+{"id": ${idJ}, "name": ${nameJ}, "slot": ${slotJ}, "colorable": true, "default_color": "#rrggbb", "default_accent": "#rrggbb", "layers": [ <layer>, ... ]}
 
-Reply with ONE JSON object in a \`\`\`json code block and nothing else.
-
-## Format
-{"id": "${id}", "name": ${title}, "slot": "${slot}", "colorable": true, "default_color": "#rrggbb", "default_accent": "#rrggbb", "layers": [ <layer>, ... ]}
-
-- id, name and slot: use exactly the ones above (ids: lowercase a-z, 0-9, single _ or -). Must NOT be one of: ${taken.join(', ') || '(none)'}.
+- ${idLine} Ids: lowercase a-z, 0-9, single _ or -. Must NOT be one of: ${taken.join(', ') || '(none yet)'}.
+- slot: ${slot ? 'use exactly the one above' : 'what kind of item it is: ' + SLOTS.map((x) => `${x} (${SLOT_LABEL[x]})`).join(', ') + '. Pick the slot that fits (glasses and masks: face; a necklace, watch or bag: accessory; a cape or backpack: back).'}
 - colorable: true when a cast member may recolour it ("$color" fills take their main colour, "$accent" fills their
   accent), false for a fixed look. default_color / default_accent: the colours before anyone recolours it.
 - layers: 1 to 12 shapes (max 60), drawn in order, later ones on top. Each is one of:
@@ -129,7 +124,20 @@ ${aiCheck([
   PTS_CHECK,
   'Every layer has an anchor from the list; circles have "r", ellipses "r" and "ry".',
   'Nothing covers the eyes or mouth unless the item is meant to (glasses, a mask, a beard below the mouth).',
-])}
+])}`
+}
+
+/** the prompt for a wardrobe item called "name" in slot: paste it into any AI chat; taken = ids already in use */
+export function buildWardrobePrompt(name: string, slot: Slot, taken: string[], details = '', id = ''): string {
+  const thing = name.trim() || `a ${SLOT_LABEL[slot].toLowerCase()} item`
+  id = toId(id || thing) || slot
+  const title = name.trim() ? JSON.stringify(name.trim().slice(0, 40)) : '"<display name, max 40 chars>"'
+  const brief = details.trim() ? `\n\nWhat it should look like: ${details.trim()}` : ''
+  return `You are designing a wardrobe item (${SLOT_LABEL[slot].toLowerCase()}) for a hand-drawn stick-figure cartoon renderer. Design: **${thing}**.${brief}
+
+Reply with ONE JSON object in a \`\`\`json code block and nothing else.
+
+${wardrobeSpec(taken, slot, 'Use exactly this id and name.', JSON.stringify(id), title)}
 
 Now design **${thing}** and reply with only its JSON object.`
 }

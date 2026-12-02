@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import HintBanner from '../components/HintBanner.vue'
-import { shortName } from '../lib/aiName'
 import { Shirt, Sparkles } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { api } from '../api/client'
@@ -9,6 +8,7 @@ import LibraryCard from '../components/LibraryCard.vue'
 import PageHero from '../components/PageHero.vue'
 import LibrarySection from '../components/LibrarySection.vue'
 import AiGenerateModal from '../components/AiGenerateModal.vue'
+import BuilderGuideButton from '../components/BuilderGuideButton.vue'
 import WardrobePreview from '../components/WardrobePreview.vue'
 import { act, confirm } from '../composables/feedback'
 import { hit } from '../composables/paged'
@@ -33,9 +33,7 @@ const worn = computed(() => Object.fromEntries(wardrobeOptions(data.value?.catal
   .map((o) => [o.id, wearers((data.value?.series ?? []) as never, o.id)])))
 const colorOf = (id: string) => custom.value.find((w) => w.id === id)?.default_color ?? '#6b4f3a'
 const aiOpen = ref(false)
-const aiSlot = ref<Slot>(SLOTS.includes(props.slot as Slot) ? (props.slot as Slot) : 'top')
-const aiPrompt = (description: string, choice?: string) => buildWardrobePrompt(shortName(description) || 'new-item', (choice || aiSlot.value) as Slot, wardrobeOptions(data.value?.catalog).map((x) => x.id), description)
-const aiParse = (text: string, choice?: string) => { const r = importWardrobe(text, (choice || aiSlot.value) as Slot); return { data: r.item, error: r.error } }
+const aiParse = (text: string) => { const r = importWardrobe(text, SLOTS.includes(props.slot as Slot) ? (props.slot as Slot) : undefined); return { data: r.item, error: r.error } }
 const aiSave = async (data: unknown) => { await api.saveWardrobeItem(data as Parameters<typeof api.saveWardrobeItem>[0]); refresh() }
 
 // the server refuses (409, naming them) while anyone wears it
@@ -54,7 +52,8 @@ async function remove(o: { id: string; name: string }) {
       <template v-if="slot"> · {{ bySlot[0]?.items.length ?? 0 }} items</template>
       <template v-else>{{ wardrobeOptions(data?.catalog).length }} items in {{ SLOTS.length }} slots · {{ custom.length }} custom</template>
       <template v-if="slot" #actions>
-        <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
+        <BuilderGuideButton kind="wardrobe" :taken="wardrobeOptions(data?.catalog).map((x) => x.id)" />
+        <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Paste from AI</button>
       </template>
     </PageHero>
     <HintBanner v-if="!slot" title="How the wardrobe works">
@@ -81,5 +80,5 @@ async function remove(o: { id: string; name: string }) {
       </LibraryCard></template>
     </LibrarySection></div>
   </div>
-  <AiGenerateModal :open="aiOpen" title="Generate wardrobe" description-hint="A bright red baker's hat with a soft, floppy crown" choice-label="Wardrobe slot" :choice-options="SLOTS.map((s) => ({ value: s, label: SLOT_LABEL[s] }))" v-model:choice="aiSlot" :prompt-builder="aiPrompt" :parser="aiParse" :save="aiSave" @close="aiOpen = false" @done="aiOpen = false" />
+  <AiGenerateModal :open="aiOpen" title="Add a wardrobe item from AI" builder-hint="Not made one yet? Use Copy Wardrobe Builder guide on this page, paste it into a new AI chat and describe the item there." :parser="aiParse" :save="aiSave" @close="aiOpen = false" @done="aiOpen = false" />
 </template>

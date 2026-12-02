@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import HintBanner from '../components/HintBanner.vue'
-import { shortName } from '../lib/aiName'
 import { Sparkles } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -11,13 +10,14 @@ import LibraryCard from '../components/LibraryCard.vue'
 import PageHero from '../components/PageHero.vue'
 import LibrarySection from '../components/LibrarySection.vue'
 import AiGenerateModal from '../components/AiGenerateModal.vue'
+import BuilderGuideButton from '../components/BuilderGuideButton.vue'
 import WardrobePreview from '../components/WardrobePreview.vue'
 import { act, confirm } from '../composables/feedback'
 import { hit } from '../composables/paged'
 import { search } from '../composables/ui'
 import { refetchOn } from '../composables/live'
 import { useApi } from '../composables/useApi'
-import { buildActionPrompt, importAction } from '../lib/actionPrompt'
+import { importAction } from '../lib/actionPrompt'
 
 // Every move a story's @do can ask for: the engine's built-ins (code) and the library's custom ones (keyframes the
 // stickman plays), shared by every series.
@@ -34,7 +34,6 @@ const all = computed(() => [
 const aiQuery = useRoute().query.ai
 const aiId = ref(typeof aiQuery === 'string' ? aiQuery : '')
 const aiOpen = ref(!!aiId.value)
-const aiPrompt = (description: string) => buildActionPrompt(shortName(description) || 'new-action', [...(data.value?.do ?? []), ...custom.value.map((x) => x.id)], description, aiId.value)
 const aiParse = (text: string) => { const r = importAction(text); return { data: r.action, error: r.error } }
 const aiSave = async (data: unknown) => { await api.saveAction(data as Parameters<typeof api.saveAction>[0]); refresh() }
 
@@ -52,7 +51,8 @@ async function remove(a: { id: string; name: string }) {
     <PageHero title="Actions" label="Library">
       {{ data.do.length }} built in · {{ custom.length }} custom
       <template #actions>
-        <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
+        <BuilderGuideButton kind="action" :taken="[...(data?.do ?? []), ...custom.map((x) => x.id)]" />
+        <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Paste from AI</button>
       </template>
     </PageHero>
     <HintBanner title="How actions work">
@@ -72,5 +72,5 @@ async function remove(a: { id: string; name: string }) {
       </template></template>
     </LibrarySection>
   </div>
-  <AiGenerateModal :open="aiOpen" title="Generate an action" description-hint="A slow, proud bow with one arm across the chest" :prompt-builder="aiPrompt" :parser="aiParse" :save="aiSave" :initial="aiId.replaceAll('-', ' ')" @close="aiOpen = false; aiId = ''" @done="aiOpen = false; aiId = ''" />
+  <AiGenerateModal :open="aiOpen" title="Add an action from AI" builder-hint="Not made one yet? Use Copy Action Builder guide on this page, paste it into a new AI chat and describe the move there." :parser="aiParse" :save="aiSave" :want-id="aiId" @close="aiOpen = false; aiId = ''" @done="aiOpen = false; aiId = ''" />
 </template>

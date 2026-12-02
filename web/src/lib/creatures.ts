@@ -35,27 +35,29 @@ export const isBuiltinCreature = (id: string) => builtinCreatures.some((c) => c.
 
 const compact = (c: CustomCreature) => JSON.stringify(c)
 
-/** the prompt for a creature called "name" on rig: paste it into any AI chat. taken = ids already in use */
-export function buildCreaturePrompt(name: string, rig: Rig, taken: string[], details = '', id = ''): string {
-  const thing = name.trim() || 'an animal'
-  id = slugify(id || thing) || 'creature'
-  if (rig === 'humanoid') return humanoidPrompt(thing, name, id, taken, details)
-  const spec = rigParts[rig].parts
-  const parts = Object.entries(spec).map(([p, need]) => `- ${p}${need ? ' (required)' : ' (optional)'}${p === 'body' ? ': ground space' : `: around joint "${jointOf[p]}"`}`).join('\n')
-  const example = builtinCreatures.find((c) => c.rig === rig)!
-  const brief = details.trim() ? `\n\nWhat it should look like: ${details.trim()}` : ''
-  return `You are drawing a cartoon character (an animal, a person, a robot…) for a hand-drawn stick-figure video renderer. Design: **${thing}**, on the **${rig}** rig (${RIG_NOTES[rig]}).${brief}
+const partsOf = (rig: Rig) => Object.entries(rigParts[rig].parts).map(([p, need]) => `- ${p}${need ? ' (required)' : ' (optional)'}${p === 'body' ? ': ground space' : `: around joint "${jointOf[p]}"`}`).join('\n')
+const exampleBlock = (rig: Rig | null) => {
+  if (rig) {
+    const example = builtinCreatures.find((c) => c.rig === rig)!
+    return `## Example (the built-in ${example.name.toLowerCase()}, a ${rig})
+This shows the format and scale only. Do NOT copy its look: unless you were asked for a ${example.name.toLowerCase()}, nothing about yours should look like one.
+\`\`\`json
+${compact(example)}
+\`\`\``
+  }
+  return `## Examples (one built-in per rig: they show the format and scale only; never copy their look)
+${RIG_LIST.filter((r) => r !== 'humanoid').map((r) => builtinCreatures.find((c) => c.rig === r)).filter(Boolean).map((c) => `\`\`\`json\n${compact(c!)}\n\`\`\``).join('\n\n')}`
+}
 
-Reply with ONE JSON object in a \`\`\`json code block and nothing else.
-
-## Format
-{"id": "${id}", "name": ${JSON.stringify(name.trim().slice(0, 40) || 'New creature')}, "rig": "${rig}", "accent": "#rrggbb",
+/** the teaching text for a drawn creature (bird, quadruped, biped, crawler) without a task; rig: its rig, or null when the AI chooses */
+export function drawnCreatureSpec(taken: string[], rig: Rig | null, idLine = 'Choose a lowercase id (a-z, 0-9, single dashes) and a display name of at most 40 characters.', idJ = '"<id>"', nameJ = '"<display name>"'): string {
+  return `## Format
+{"id": ${idJ}, "name": ${nameJ}, "rig": ${rig ? JSON.stringify(rig) : '"<rig>"'}, "accent": "#rrggbb",
  "joints": {"<joint>": [x, y], ...}, "face": {"eye": [x, y], "mouth": [x, y]}, "parts": {"<part>": [<shape>, ...], ...}}
 
-- id, name and rig: use exactly the ones above. The id must NOT be one of: ${taken.join(', ') || '(none)'}.
-- Parts of a ${rig}:
-${parts}
-- joints: one per part you draw (besides body), named as above, plus "hip"${rig === 'crawler' ? ' (not used by a crawler)' : ''}. Each joint is where that part attaches, in ground space. No unused joints.
+- ${idLine} The id must NOT be one of: ${taken.join(', ') || '(none yet)'}.
+${rig ? `- Parts of a ${rig}:\n${partsOf(rig)}` : `- rig: how it moves, one of bird, quadruped, biped, crawler (a person-like stickman body is the separate "humanoid" format at the end). The parts you may draw depend on the rig:\n${RIG_LIST.filter((r) => r !== 'humanoid').map((r) => `  ${r} (${RIG_NOTES[r]}):\n${partsOf(r).replace(/^/gm, '  ')}`).join('\n')}`}
+- joints: one per part you draw (besides body), named as above, plus "hip"${rig === 'crawler' ? ' (not used by a crawler)' : rig ? '' : ' (a crawler does not use hip)'}. Each joint is where that part attaches, in ground space. No unused joints.
 - stump (optional): a short neck stump with a dark red cut on top, drawn instead of the head for a headless character.
 - face: eye = a dot that blinks, mouth = opens while it talks (hidden when shut), both in the head's space (in body space if there is no head). Animals have only eyes and a mouth: no eyebrows, no expressions.
 
@@ -80,11 +82,7 @@ Each shape is one of (1 to 60 per part, drawn in order, later on top):
 ## Style
 Flat, bold, readable cartoon: few simple shapes, flat fills, thick black outlines, no gradients, no tiny details. The renderer adds a hand-drawn wobble. Big shapes first, details on top.
 
-## Example (the built-in ${example.name.toLowerCase()}, a ${rig})
-This shows the format and scale only. Do NOT copy its look: unless you were asked for a ${example.name.toLowerCase()}, nothing about yours should look like one.
-\`\`\`json
-${compact(example)}
-\`\`\`
+${exampleBlock(rig)}
 
 ${aiCheck([
   'Name what makes this animal recognisable in silhouette (a horse: long neck and head, mane, deep chest, a bushy tail; a giraffe: the neck; a pig: round body, snout, curly tail) and exaggerate exactly that.',
@@ -99,25 +97,16 @@ ${aiCheck([
   'Every joint sits inside or on the edge of the body shape, and there is a joint for every part you drew.',
   'The total height matches the real animal at a person = 950 scale, and everything fits x -512..512, y -1000..0.',
   'The eye and mouth are on the head, in the head\'s space (around the neck joint), where the face actually is.',
-])}
-
-Now design **${thing}** from scratch${brief ? ` (${details.trim()})` : ''} and reply with only its JSON object.`
+])}`
 }
 
-/** a humanoid is the stickman with its own proportions and skin: no drawing, only a build */
-function humanoidPrompt(thing: string, name: string, id: string, taken: string[], details: string): string {
-  const brief = details.trim() ? `
-
-What it should look like: ${details.trim()}` : ''
-  return `You are designing a humanoid body for a hand-drawn stick-figure video renderer. Design: **${thing}** (${RIG_NOTES.humanoid}).${brief}
-
-Reply with ONE JSON object in a \`\`\`json code block and nothing else.
-
-## Format
-{"id": "${id}", "name": ${JSON.stringify(name.trim().slice(0, 40) || 'New humanoid')}, "rig": "humanoid",
+/** the teaching text for a humanoid body (a build, no drawing) without a task */
+export function humanoidSpec(taken: string[], idLine = 'Choose a lowercase id (a-z, 0-9, single dashes) and a display name of at most 40 characters.', idJ = '"<id>"', nameJ = '"<display name>"'): string {
+  return `## Format
+{"id": ${idJ}, "name": ${nameJ}, "rig": "humanoid",
  "build": {"head": 1, "body_w": 1, "body_h": 1, "leg": 1, "arm": 1, "head_color": "#ffffff"}}
 
-- id, name and rig: use exactly the ones above. The id must NOT be one of: ${taken.join(', ') || '(none)'}.
+- ${idLine} The id must NOT be one of: ${taken.join(', ') || '(none yet)'}.
 - build: factors of the standard stickman (1 = a normal human), each 0.7 to 1.3: head (head size), body_w (body
   width), body_h (body height), leg (leg length), arm (arm length). Push them toward the edges for a clear silhouette
   (a giant: legs and body 1.3, small head; a child: big head, short legs). head_color: the skin, "#rrggbb".
@@ -130,9 +119,33 @@ ${aiCheck([
   'Pick a head_color that reads clearly against black ink and a light background (skin tones, or a bold colour for an alien / robot).',
 ], [
   'Every build factor is a number from 0.7 to 1.3; head_color is a 6-digit hex.',
-])}
+])}`
+}
+
+/** the whole text a builder chat needs for creatures: every rig, the drawn format and the humanoid build */
+export const creatureSpec = (taken: string[]) => drawnCreatureSpec(taken, null) + '\n\n---\n\n# Humanoid bodies (rig "humanoid"): a person-like stickman, no drawing\n' + humanoidSpec(taken).replace('## Format', '## Humanoid format')
+
+/** the prompt for a creature called "name" on rig: paste it into any AI chat. taken = ids already in use */
+export function buildCreaturePrompt(name: string, rig: Rig, taken: string[], details = '', id = ''): string {
+  const thing = name.trim() || 'an animal'
+  id = slugify(id || thing) || 'creature'
+  const brief = details.trim() ? `\n\nWhat it should look like: ${details.trim()}` : ''
+  if (rig === 'humanoid') {
+    return `You are designing a humanoid body for a hand-drawn stick-figure video renderer. Design: **${thing}** (${RIG_NOTES.humanoid}).${brief}
+
+Reply with ONE JSON object in a \`\`\`json code block and nothing else.
+
+${humanoidSpec(taken, 'Use exactly this id and name.', JSON.stringify(id), JSON.stringify(name.trim().slice(0, 40) || 'New humanoid'))}
 
 Now design **${thing}**${brief ? ` (${details.trim()})` : ''} and reply with only its JSON object.`
+  }
+  return `You are drawing a cartoon character (an animal, a person, a robot…) for a hand-drawn stick-figure video renderer. Design: **${thing}**, on the **${rig}** rig (${RIG_NOTES[rig]}).${brief}
+
+Reply with ONE JSON object in a \`\`\`json code block and nothing else.
+
+${drawnCreatureSpec(taken, rig, 'Use exactly this id and name.', JSON.stringify(id), JSON.stringify(name.trim().slice(0, 40) || 'New creature'))}
+
+Now design **${thing}** from scratch${brief ? ` (${details.trim()})` : ''} and reply with only its JSON object.`
 }
 
 /** the AI's reply (raw JSON, a fenced block, or JSON inside other text; a {"creatures": [...]} file takes the first)
