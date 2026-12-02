@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import HintBanner from '../components/HintBanner.vue'
 import { shortName } from '../lib/aiName'
-import { Backpack, Ellipsis, Plus, SearchX, Sparkles } from 'lucide-vue-next'
+import { Backpack, Ellipsis, SearchX, Sparkles } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api/client'
@@ -66,7 +66,6 @@ async function remove(o: { id: string; name: string }) {
             <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-well" @click="aiOpen = true; ($event.currentTarget as HTMLElement).closest('details')!.open = false"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
           </div>
         </details>
-        <RouterLink to="/props/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New prop</RouterLink>
       </template>
     </PageHero>
     <HintBanner title="How props work">
@@ -80,7 +79,7 @@ async function remove(o: { id: string; name: string }) {
       <LibraryCard v-for="o in shown" :key="o.id" tall cta :name="o.name" :code="o.id" tag="prop"
         :note="o.use_for ?? undefined" :users="holders[o.id] ?? []" used-by="held by"
         unused="nobody holds one yet" :icon="Backpack" :edit-to="`/props/${o.id}`"
-        :deletable="!holders[o.id]?.length" :duplicate-to="`/props/new?from=${o.id}`" @delete="remove(o)">
+        :deletable="!holders[o.id]?.length" @delete="remove(o)">
         <template #preview><PropPreview :kind="o.id" :custom="custom" :label="`${o.name}`" only class="h-full w-full" /></template>
       </LibraryCard>
     </ul>

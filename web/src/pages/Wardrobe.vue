@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import HintBanner from '../components/HintBanner.vue'
 import { shortName } from '../lib/aiName'
-import { Ellipsis, Plus, Shirt, Sparkles } from 'lucide-vue-next'
+import { Ellipsis, Shirt, Sparkles } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { api } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
@@ -60,7 +60,6 @@ async function remove(o: { id: string; name: string }) {
             <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-well" @click="aiOpen = true; ($event.currentTarget as HTMLElement).closest('details')!.open = false"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
           </div>
         </details>
-        <RouterLink v-if="slot" :to="`/wardrobe/new?slot=${slot}`" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New item</RouterLink>
       </template>
     </PageHero>
     <HintBanner v-if="!slot" title="How the wardrobe works">

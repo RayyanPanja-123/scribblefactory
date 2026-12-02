@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import HintBanner from '../components/HintBanner.vue'
 import { shortName } from '../lib/aiName'
-import { Ellipsis, Plus, Sparkles } from 'lucide-vue-next'
+import { Ellipsis, Sparkles } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api/client'
@@ -56,7 +56,6 @@ async function remove(a: { id: string; name: string }) {
             <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-well" @click="aiOpen = true; ($event.currentTarget as HTMLElement).closest('details')!.open = false"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
           </div>
         </details>
-        <RouterLink to="/actions/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New action</RouterLink>
       </template>
     </PageHero>
     <HintBanner title="How actions work">
@@ -69,7 +68,7 @@ async function remove(a: { id: string; name: string }) {
         <template #preview><WardrobePreview :pose="a" :label="`Stickman: ${a}`" class="h-full w-full" /></template>
       </LibraryCard></template>
     </LibrarySection>
-    <LibrarySection v-if="customShown.length || !search.trim()" id="custom" title="Custom" :count="customShown.length" :items="customShown" empty="No custom actions yet: make a salute, a bow or a dance with New action.">
+    <LibrarySection v-if="customShown.length || !search.trim()" id="custom" title="Custom" :count="customShown.length" :items="customShown" empty="No custom actions yet: use Generate with AI to make a salute, a bow or a dance.">
       <template #default="{ items }"><LibraryCard v-for="a in items" :key="a.id" :name="a.name" :code="`@do <cast>: ${a.id}`" tag="custom"
         :note="`${a.duration} s · ${a.loop ? 'loops' : 'plays once'} · ${a.keys.length} keys${a.requires_prop?.length ? ' · only holding ' + a.requires_prop.join(' / ') : ''}`" :edit-to="`/actions/${a.id}`" deletable :json="a" @delete="remove(a)">
         <template #preview><ActionPreview :action="a" :label="`Stickman playing ${a.name}`" class="h-full w-full" /></template>

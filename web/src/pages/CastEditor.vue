@@ -11,7 +11,6 @@ import { api, type CastMember, type TtsVoice, type TtsVoices } from '../api/clie
 import CreaturePreview from '../components/CreaturePreview.vue'
 import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
-import QuickCreateModal from '../components/QuickCreateModal.vue'
 import VoicePicker from '../components/VoicePicker.vue'
 import WardrobePreview from '../components/WardrobePreview.vue'
 import { act, confirm } from '../composables/feedback'
@@ -220,21 +219,6 @@ const handOptions = computed(() => {
 const humanoid = computed(() => creature(base.value?.body ?? 'human')?.rig === 'humanoid')
 const library = computed(() => ({ props: data.value?.propCatalog.custom ?? [], wardrobe: data.value?.wardrobe.custom ?? [] }))
 
-// quick-create a prop / wardrobe item into the shared library, then pick it where the button was
-const qc = ref<{ kind: 'prop' | 'wardrobe'; slot?: Slot; hand?: Hand; many?: boolean } | null>(null)
-const takenIds = computed(() => qc.value?.kind === 'prop' ? (data.value?.propCatalog.custom ?? []).map((p) => p.id) : items.value.map((w) => w.id))
-function created(kind: 'prop' | 'wardrobe', id: string, catalog: unknown) {
-  const q = qc.value!, d = draft.value!
-  if (kind === 'prop') {
-    data.value = { ...data.value!, propCatalog: catalog as NonNullable<typeof data.value>['propCatalog'] }
-    d.hands[q.hand!] = id
-    return
-  }
-  data.value = { ...data.value!, wardrobe: catalog as NonNullable<typeof data.value>['wardrobe'] }
-  const w: Worn = { id, color: defaultColor(id) }
-  if (MANY.includes(q.slot!)) { if (d.many[q.slot!].length < 3) d.many[q.slot!].push(w) } else d.one[q.slot!] = w
-}
-
 const saving = ref(false)
 async function save(andRender: boolean) {
   commitLook()
@@ -387,7 +371,6 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
                   <option v-for="w in ofSlot(s)" :key="w.id" :value="w.id">{{ w.name }}</option>
                   <option v-if="draft.one[s].id && !ofSlot(s).some((w) => w.id === draft!.one[s].id)" :value="draft.one[s].id">{{ draft.one[s].id }} (unknown)</option>
                 </select>
-                <button type="button" class="mt-1 text-xs font-normal underline" @click="qc = { kind: 'wardrobe', slot: s }">+ New {{ SLOT_LABEL[s].toLowerCase() }}</button>
               </label>
               <input v-if="draft.one[s].id && defaultColor(draft.one[s].id)" :value="draft.one[s].color ?? defaultColor(draft.one[s].id)"
                 type="color" :class="swatch" :aria-label="`${SLOT_LABEL[s]} colour`"
@@ -416,9 +399,6 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
                 @click="draft.many[s].push({ id: ofSlot(s)[0].id, color: defaultColor(ofSlot(s)[0].id) })">
                 <Plus :size="14" aria-hidden="true" /> Add {{ SLOT_LABEL[s].toLowerCase() }}
               </button>
-              <button v-if="draft.many[s].length < 3" type="button" class="btn btn-secondary ml-2 mt-2" @click="qc = { kind: 'wardrobe', slot: s }">
-                <Plus :size="14" aria-hidden="true" /> New {{ SLOT_LABEL[s].toLowerCase() }}
-              </button>
             </div>
           </div>
         </template>
@@ -432,7 +412,6 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
                 <option value="">nothing</option>
                 <option v-for="o in handOptions" :key="o.id" :value="o.id">{{ o.name }}</option>
               </select>
-              <button type="button" class="mt-1 text-xs font-normal underline" @click="qc = { kind: 'prop', hand: h }">+ New prop</button>
             </label>
           </div>
         </div>
@@ -489,6 +468,5 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
       </aside>
       </div>
     </form>
-    <QuickCreateModal :open="!!qc" :kind="qc?.kind ?? 'prop'" :slot="qc?.slot" :taken-ids="takenIds" @close="qc = null" @created="created" />
   </div>
 </template>

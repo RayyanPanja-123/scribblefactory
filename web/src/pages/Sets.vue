@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import HintBanner from '../components/HintBanner.vue'
 import { shortName } from '../lib/aiName'
-import { Ellipsis, Eye, Plus, Sparkles, X } from 'lucide-vue-next'
+import { Ellipsis, Eye, Sparkles, X } from 'lucide-vue-next'
 import { computed, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api/client'
@@ -68,7 +68,6 @@ async function remove(s: { id: string; name: string }) {
             <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-well" @click="aiOpen = true; ($event.currentTarget as HTMLElement).closest('details')!.open = false"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
           </div>
         </details>
-        <RouterLink :to="`/sets/new?kind=${kind}`" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New set</RouterLink>
       </template>
     </PageHero>
     <HintBanner v-if="!kind" title="How sets work">

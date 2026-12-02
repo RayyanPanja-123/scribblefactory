@@ -2,7 +2,7 @@
 import HintBanner from '../components/HintBanner.vue'
 import { shortName } from '../lib/aiName'
 import { DEFAULT_TOP_COLOR } from '../lib/wardrobe'
-import { Ellipsis, Maximize2, PawPrint, Plus, Sparkles } from 'lucide-vue-next'
+import { Ellipsis, Maximize2, PawPrint, Sparkles } from 'lucide-vue-next'
 import { computed, nextTick, ref } from 'vue'
 import { api } from '../api/client'
 import CreaturePreview from '../components/CreaturePreview.vue'
@@ -78,7 +78,6 @@ async function remove(o: { id: string; name: string }) {
             <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-well" @click="aiOpen = true; ($event.currentTarget as HTMLElement).closest('details')!.open = false"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
           </div>
         </details>
-        <RouterLink to="/creatures/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New creature</RouterLink>
       </template>
     </PageHero>
     <HintBanner title="How bodies work">
@@ -93,7 +92,7 @@ async function remove(o: { id: string; name: string }) {
       <template #default="{ items }"><LibraryCard v-for="c in items" :key="c.id" tall :name="c.name" :code="c.id" :tag="tagOf(c.id)"
         :class="{ 'border-ink!': open === c.id }"
         :users="users[c.id] ?? []" unused="no cast member yet" :icon="PawPrint" :json="c"
-        :edit-to="isBuiltinCreature(c.id) ? `/creatures/new?from=${c.id}` : `/creatures/${c.id}`" :edit-label="isBuiltinCreature(c.id) ? 'Copy' : 'Edit'"
+        :edit-to="isBuiltinCreature(c.id) ? undefined : `/creatures/${c.id}`"
         :deletable="!isBuiltinCreature(c.id) && !users[c.id]?.length" @delete="remove(c)">
         <template #preview>
           <button :id="`sheet-btn-${c.id}`" type="button" class="group relative block h-full w-full cursor-zoom-in rounded-md"
