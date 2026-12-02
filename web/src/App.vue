@@ -10,7 +10,7 @@ import Splash from './components/Splash.vue'
 import { playSplash } from './composables/splash'
 import { drawerOpen, onLive, online, queuedCount, runningJob, startLive } from './composables/live'
 import { refreshNotifications, unreadNotifications } from './composables/notifications'
-import { theme, type Theme } from './composables/theme'
+import { isDark, switchTheme, theme, type Theme } from './composables/theme'
 import { filterOption, search } from './composables/ui'
 
 // The shell is one floating hamburger button (top right) that opens a frosted-glass sheet with every link, grouped.
@@ -121,16 +121,22 @@ const clearFilters = () => { search.value = ''; filterOption.value = 'all' }
       <span v-if="queuedCount" class="num absolute -top-1 -left-1 grid size-5 place-items-center rounded-full bg-amber text-[11px] text-[#1b2531]">{{ queuedCount }}</span>
     </button>
 
+    <!-- theme toggle: light <-> dark, right of the search button -->
+    <button type="button" class="glass fixed top-5 right-[4.75rem] z-30 grid size-12 place-items-center rounded-full text-ink sm:right-[5.5rem]"
+      aria-label="Toggle light or dark theme" title="Toggle light or dark theme" @click="switchTheme(isDark() ? 'light' : 'dark', $event.currentTarget as HTMLElement)">
+      <Moon :size="20" class="dark:hidden" aria-hidden="true" /><Sun :size="20" class="hidden dark:block" aria-hidden="true" />
+    </button>
+
     <!-- search: filters for the Series list, next to the menu button -->
     <template v-if="filterCfg">
-      <button type="button" class="glass fixed top-5 right-[4.75rem] z-30 grid size-12 place-items-center rounded-full text-ink sm:right-[5.5rem]"
+      <button type="button" class="glass fixed top-5 right-[8.25rem] z-30 grid size-12 place-items-center rounded-full text-ink sm:right-[9rem]"
         aria-label="Search and filter" :aria-expanded="filtersOpen" aria-controls="page-filters" @click="filtersOpen = !filtersOpen">
         <Search :size="20" aria-hidden="true" />
         <span v-if="filtering" class="absolute top-0.5 right-0.5 size-3 rounded-full border-2 border-panel bg-amber" aria-hidden="true" />
       </button>
       <!-- opens to the left of the button: a pill that unrolls out of it -->
       <Transition name="filters">
-        <form v-if="filtersOpen" id="page-filters" class="glass fixed top-5 right-[8.25rem] z-30 flex h-12 w-[min(34rem,calc(100vw-10.75rem))] items-center gap-2 rounded-full pr-2 pl-5 sm:right-[9rem] sm:w-[min(34rem,calc(100vw-12rem))]"
+        <form v-if="filtersOpen" id="page-filters" class="glass fixed top-5 right-[11.75rem] z-30 flex h-12 w-[min(34rem,calc(100vw-14.25rem))] items-center gap-2 rounded-full pr-2 pl-5 sm:right-[12.5rem] sm:w-[min(34rem,calc(100vw-15.5rem))]"
           aria-label="Search and filter" @submit.prevent="filtersOpen = false" @keydown.esc="filtersOpen = false">
           <input ref="filterInput" v-model="search" type="search" v-bind:placeholder="filterCfg.placeholder" :aria-label="filterCfg.placeholder"
             class="filter-field min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted" />
@@ -183,7 +189,7 @@ const clearFilters = () => { search.value = ''; filterOption.value = 'all' }
                 <label v-for="t in THEMES" :key="t.id"
                   class="flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-blue"
                   :class="theme === t.id ? 'bg-ink text-[var(--on-ink)]' : 'text-muted hover:text-ink'">
-                  <input v-model="theme" type="radio" name="theme" :value="t.id" class="sr-only" />
+                  <input type="radio" name="theme" :value="t.id" :checked="theme === t.id" class="sr-only" @change="switchTheme(t.id, ($event.target as HTMLElement).parentElement)" />
                   <component :is="t.icon" :size="15" aria-hidden="true" />{{ t.label }}
                 </label>
               </fieldset>

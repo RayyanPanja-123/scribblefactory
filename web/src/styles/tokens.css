@@ -87,32 +87,32 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-page: #081a45;
-  --color-surface: #081a45;
-  --color-panel: #10285c;
-  --color-well: #153370;
-  --color-rule: #2b4a8c;
-  --color-rule-strong: #5278be;
-  --color-ink: #f4f8ff;
-  --color-muted: #bccae6;
-  --color-faint: #7f98c6;
-  --color-green: #f4f8ff;
+  --color-page: #060b16;
+  --color-surface: #060b16;
+  --color-panel: #0a1628;
+  --color-well: #101d33;
+  --color-rule: #1d2b45;
+  --color-rule-strong: #3a4d70;
+  --color-ink: #eef3fb;
+  --color-muted: #aab6cc;
+  --color-faint: #6a7a96;
+  --color-green: #eef3fb;
   --color-red: #ff6a5c;
   --color-amber: #f2c94c;
   --color-blue: #6aa6ec;
-  --color-green-ink: #f4f8ff;
+  --color-green-ink: #eef3fb;
   --color-red-ink: #ffaaa0;
   --color-amber-ink: #ffd96a;
   --color-blue-ink: #bcd7ff;
   --color-grey-ink: #bccae6;
   --color-youtube: #ff6b4f;
   --color-instagram: #c97bf0;
-  --on-ink: #10224a;
-  --sky: radial-gradient(60rem 26rem at 50% 108%, rgb(242 201 76 / 0.5), transparent 70%), radial-gradient(40rem 30rem at 8% 35%, rgb(60 130 255 / 0.35), transparent 70%), linear-gradient(180deg, #081a45 0%, #0f3a8a 45%, #2f6fc9 75%, #c9a64a 100%);
-  --glass: 42%;
-  --shadow-sheet: 0 1px 2px rgb(4 14 45 / 0.25), 0 8px 24px rgb(4 14 45 / 0.25), 0 24px 64px rgb(4 14 45 / 0.35);
-  --shadow-pop: 0 2px 6px rgb(4 14 45 / 0.3), 0 20px 44px -12px rgb(4 14 45 / 0.6);
-  --scrim: rgb(2 8 28 / 0.55);
+  --on-ink: #0a1628;
+  --sky: radial-gradient(60rem 24rem at 50% 110%, rgb(242 201 76 / 0.1), transparent 70%), linear-gradient(180deg, #050912 0%, #0a1428 60%, #0e1c36 100%);
+  --glass: 72%;
+  --shadow-sheet: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35), 0 24px 64px rgb(0 0 0 / 0.5);
+  --shadow-pop: 0 2px 6px rgb(0 0 0 / 0.45), 0 20px 44px -12px rgb(0 0 0 / 0.8);
+  --scrim: rgb(0 0 0 / 0.6);
 }
 
 html, body, #app { min-height: 100%; }
@@ -302,3 +302,8 @@ select, input[type="date"] { background-color: var(--color-well); color: var(--c
 
 /* every modal dialog: an opaque sheet in the theme's panel colour (dark navy in dark) */
 [role="dialog"].raised, [role="alertdialog"].raised { background: var(--color-panel); }
+
+/* theme switch: the new theme grows as a circle (clip-path animated in theme.ts) over the old one */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 0; }
+::view-transition-new(root) { z-index: 1; }

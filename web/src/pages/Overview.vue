@@ -3,6 +3,7 @@ import { ArrowRight, CalendarClock, Folder, FolderOpen, Plus, X } from 'lucide-v
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api, type Overview } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
+import SkyScene from '../components/SkyScene.vue'
 import { refetchOn } from '../composables/live'
 import { useApi } from '../composables/useApi'
 import { search } from '../composables/ui'
@@ -77,6 +78,7 @@ const parts = computed(() => data.value?.[0].sheet.length ?? 0)
 </script>
 
 <template>
+  <SkyScene />
   <ErrorCard v-if="error" :message="error" @retry="reload" />
 
   <div v-else-if="loading" class="space-y-6" aria-busy="true" aria-label="Loading overview">
