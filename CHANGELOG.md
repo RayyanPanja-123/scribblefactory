@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Plain stories: a story with no `@cast` / `@set` is cast from the names in its text (per scene) and set from set-id words;
+  `autodirect` adds `@weather`, `@mood` and reaction `@do` from keywords and from `@beat <tags>` lines (weather, mood,
+  reaction action id, cast id) that the AI adds. The story guide offers plain staging, and the Check no longer rejects thin
+  staging (a `staging:` warning only, none for plain or `@beat` stories).
+- Removed the Stage Builder and the Typewriter (the engine, planner and directives they wrote stay; hand-edit story.md or
+  use Stage with AI). New parts start as plain text.
 - New directive `@herd <creature> <N> [idle|wander|graze|run|chase]` (`@herd <creature> off`, `@herd off`): a background
   herd of a library creature body (emu, horse...), drawn by the engine as that creature (extras of kind `herd`, field
   `body`, painted with the colours of the series' cast of that body). Stands in two rows, wanders, grazes, runs across the

@@ -7,7 +7,6 @@ import { api, media, ttsClip, type Approval, type StoryCheck } from '../api/clie
 import PartCaptions from '../components/PartCaptions.vue'
 import PartPosting from '../components/PartPosting.vue'
 import SfxSuggestions from '../components/SfxSuggestions.vue'
-import StoryPainter from '../components/StoryPainter.vue'
 import StoryTips from '../components/StoryTips.vue'
 import AddCastModal from '../components/AddCastModal.vue'
 import AiStage from '../components/AiStage.vue'
@@ -154,20 +153,12 @@ async function saveStory() {
     story.value = null // an old check result no longer applies
   }
 }
-// The story is edited inline; the fullscreen Typewriter is the other way in.
-const directorOpen = ref(false)
+// The story is edited inline (or staged with AI).
 const stageOpen = ref(false)
 const closePanel = () => { toolsOpen.value = false; linesOpen.value = false; story.value = null }
 const toolsOpen = ref(false) // the side drawer: cast, redo a step, sound, QA, disk
 const linesOpen = ref(false) // the Voice page's lines and TTS script
 const postView = ref<'captions' | 'links'>('captions')
-const painterCast = computed(() => (series.value?.cast ?? []).map((c) => ({ id: c.id, name: c.name, looks: Object.keys(c.looks ?? {}) })))
-function openDirectorScript() {
-  directorOpen.value = true
-}
-function closeDirectorScript() {
-  directorOpen.value = false
-}
 function onStoryKey(e: KeyboardEvent) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
     e.preventDefault()
@@ -435,9 +426,7 @@ watch(() => props.part, () => { chosen.value = null })
           <h2 class="font-display text-xl font-semibold">Story</h2>
           <span v-if="storyDirty" class="size-2.5 rounded-full bg-amber" title="Unsaved changes" aria-label="Unsaved changes" />
           <div class="ml-auto flex gap-2">
-            <RouterLink :to="`/series/${slug}/${part}/stage`" class="btn btn-secondary" :class="storyDirty ? 'pointer-events-none opacity-50' : ''" :title="storyDirty ? 'Save the story first' : undefined"><ExternalLink :size="16" aria-hidden="true" /> Stage builder</RouterLink>
             <button type="button" class="btn btn-secondary" :disabled="!series" @click="stageOpen = true"><Sparkles :size="16" aria-hidden="true" /> Stage with AI</button>
-            <button type="button" class="btn btn-secondary" :disabled="!series" @click="openDirectorScript"><ExternalLink :size="16" aria-hidden="true" /> Typewriter</button>
           </div>
         </div>
         <label class="sr-only" for="story-md">story.md</label>
@@ -527,12 +516,6 @@ watch(() => props.part, () => { chosen.value = null })
     <AddCastModal :open="addCastIds.length > 0" :slug="slug" :ids="addCastIds" :taken="series.cast.length" @close="addCastIds = []" @done="castAdded" />
     <AiStage :open="stageOpen" :slug="slug" :title="p.title ?? props.part" :story="storyText" @close="stageOpen = false"
       @apply="(md) => { storyText = md; toast('Staged script in the story box: Save, then Check', 'ok') }" />
-    <StoryPainter v-if="directorOpen" v-model="storyText" :cast="painterCast" @keydown="onStoryKey" @close="closeDirectorScript">
-      <template #actions>
-        <span v-if="storyDirty" class="size-2.5 rounded-full bg-amber" title="Unsaved changes" aria-label="Unsaved changes" />
-        <button class="btn btn-primary" :disabled="!storyDirty || !!busy" :title="busy ?? undefined" @click="saveStory"><Save :size="16" aria-hidden="true" /> Save</button>
-      </template>
-    </StoryPainter>
 
     <!-- the side drawer: everything that is not the one task. One panel at a time. -->
     <Teleport to="body">
