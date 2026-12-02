@@ -10,6 +10,7 @@ import LibraryCard from '../components/LibraryCard.vue'
 import PageHero from '../components/PageHero.vue'
 import LibrarySection from '../components/LibrarySection.vue'
 import AiGenerateModal from '../components/AiGenerateModal.vue'
+import BuilderGuideButton from '../components/BuilderGuideButton.vue'
 import SetPreview from '../components/SetPreview.vue'
 import { act, confirm } from '../composables/feedback'
 import { hit } from '../composables/paged'
@@ -61,8 +62,9 @@ async function remove(s: { id: string; name: string }) {
       <RouterLink v-if="kind" to="/sets" class="underline">← All types</RouterLink>
       <template v-if="kind"> · {{ groups[0]?.items.length ?? 0 }} sets</template>
       <template v-else>{{ all.length }} places a story can happen · {{ custom.length }} custom</template>
-      <template v-if="kind" #actions>
-        <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
+      <template #actions>
+        <BuilderGuideButton kind="set" :taken="all.map((x) => x.id)" />
+        <button v-if="kind" type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
       </template>
     </PageHero>
     <HintBanner v-if="!kind" title="How sets work">

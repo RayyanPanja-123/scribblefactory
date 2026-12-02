@@ -17,7 +17,7 @@ bash scripts/serve.sh      # http://127.0.0.1:8765
    then `cli cast-edit <slug> <id> --top suit --headwear flat_cap --props "medal:right" ...`.
 2. Custom props (anything beyond clipboard, stopwatch, bottle, syringe, apple, medal): **Props** page.
    Custom sets (places beyond the seven built in, e.g. a kitchen or a beach): **Sets** page. A set is a floor, a back
-   wall or sky, and simple pieces (boxes, cylinders, balls, mounds) with a live preview; *Build with AI* drafts one.
+   wall or sky, and simple pieces (boxes, cylinders, balls, mounds) with a live preview; *Build with AI* drafts one. *Copy Set Builder guide* (also on Props and World Items) copies a guide to paste once at the start of an AI chat, which then works as a dedicated builder: it asks what you want and keeps building and revising in that chat.
    Saved in the library database (library/database/scribble.db), shared by every series; stories use it by id (`@set kitchen`).
 3. **Cast**: the series page shows one card per character (its idle pose). *Render* draws that character in every
    pose (`cli cast-sheet <slug> <id>`; no id: everyone); click the picture to check them all, then *Approve*

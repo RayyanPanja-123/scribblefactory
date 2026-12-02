@@ -10,6 +10,7 @@ import LibraryCard from '../components/LibraryCard.vue'
 import PageHero from '../components/PageHero.vue'
 import EmptyState from '../components/EmptyState.vue'
 import AiGenerateModal from '../components/AiGenerateModal.vue'
+import BuilderGuideButton from '../components/BuilderGuideButton.vue'
 import PropPreview from '../components/PropPreview.vue'
 import { act, confirm } from '../composables/feedback'
 import { refetchOn } from '../composables/live'
@@ -60,6 +61,7 @@ async function remove(o: { id: string; name: string }) {
     <PageHero title="Props" label="Library">
       {{ custom.length }} things a cast member can hold, one per hand
       <template #actions>
+        <BuilderGuideButton kind="prop" :taken="custom.map((c) => c.id)" />
         <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
       </template>
     </PageHero>

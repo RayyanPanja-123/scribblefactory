@@ -14,6 +14,7 @@ import Pager from '../components/Pager.vue'
 import { useApi } from '../composables/useApi'
 import type { WorldObject } from '../lib/objects'
 import AiGenerateModal from '../components/AiGenerateModal.vue'
+import BuilderGuideButton from '../components/BuilderGuideButton.vue'
 import { buildObjectPrompt, importObject } from '../lib/objectPrompt'
 
 const { data, error, loading, reload } = useApi(() => api.objects())
@@ -32,6 +33,7 @@ const aiSave = async (value: unknown) => { const result = await api.saveObject(v
       <PageHero title="World Items" label="Library">
         {{ data?.objects.length ?? 0 }} reusable scene items
         <template #actions>
+          <BuilderGuideButton kind="item" :taken="(data?.objects ?? []).map((x) => x.id)" />
           <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Build with AI</button>
         </template>
       </PageHero>
