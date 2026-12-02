@@ -293,19 +293,20 @@ export function skeleton(o) {
     arms[i] = [arms[i][0], elbow, at(elbow, ua + ub, ARM * 0.48)];
     if (i) { aR = ua; bendR = ub; } else { aL = ua; bendL = ub; }
   }
-  // a prop held in both hands (hand "both"): placed in front of the body (TwoHands: where, tilt, second grip), both
-  // arms reaching its two grips, instead of hanging off one hand
+  // a prop held in both hands (hand "both"): one automatic pose, no per-prop tuning. It sits in front of the body at its
+  // own angle, the right hand on its grip and the left hand halfway toward its far end (barrel, blade, staff tip)
   let hold2 = null;
   const two = (o.props || []).find((p) => p.hand === "both");
   if (two) {
-    const def = lookup("props", two.kind), H = def.two_hands || {}, [gx, gy] = def.grip || [0, 0], [x2, y2] = H.grip2 || [gx, gy + 30];
-    const ang = two.angle ?? H.angle ?? def.angle ?? 0, th = (ang + (two.turn || 0)) * Math.PI / 180, c = Math.cos(th), s2 = Math.sin(th);
-    const [ax, ay] = H.at || [26, 60], [sx, sy] = two.shift || [0, 0], A = [CW / 2 + ax + sx, sh + ay + sy], B = [A[0] + (x2 - gx) * c - (y2 - gy) * s2, A[1] + (x2 - gx) * s2 + (y2 - gy) * c];
+    const def = lookup("props", two.kind), [gx, gy] = def.grip || [0, 0];
+    const top = Math.min(gy, ...(def.shapes || []).flatMap((s) => s.pts.map((p) => p[1] - (s.r || 0)))), reach = gy - top;
+    const [x2, y2] = [gx, reach > 60 ? gy - Math.min(reach / 2, 90) : gy + 30];
+    const ang = two.angle ?? def.angle ?? 0, th = (ang + (two.turn || 0)) * Math.PI / 180, c = Math.cos(th), s2 = Math.sin(th);
+    const [sx, sy] = two.shift || [0, 0], A = [CW / 2 + 26 + sx, sh + 60 + sy], B = [A[0] + (x2 - gx) * c - (y2 - gy) * s2, A[1] + (x2 - gx) * s2 + (y2 - gy) * c];
     [[1, A], [0, B]].forEach(([i, target]) => {
-      const shp = arms[i][0], side = i ? 1 : -1, [up, bend] = reachFor(shp, target, side, ARM), e = H[i ? "elbow_r" : "elbow_l"];
-      const elbow = e ? [CW / 2 + e[0] + sx, sh + e[1] + sy] : at(shp, up, ARM * 0.52); // a dragged elbow (TwoHands) sits where it was put
-      // out of reach (or a placed elbow): the arm stretches so the hand still lands on the grip (a stick figure may)
-      arms[i] = [shp, elbow, e || Math.hypot(target[0] - shp[0], target[1] - shp[1]) > ARM - 1 ? target : at(elbow, up + bend, ARM * 0.48)];
+      const shp = arms[i][0], side = i ? 1 : -1, [up, bend] = reachFor(shp, target, side, ARM), elbow = at(shp, up, ARM * 0.52);
+      // out of reach: the arm stretches so the hand still lands on the grip (a stick figure may)
+      arms[i] = [shp, elbow, Math.hypot(target[0] - shp[0], target[1] - shp[1]) > ARM - 1 ? target : at(elbow, up + bend, ARM * 0.48)];
       if (i) { aR = up; bendR = bend; } else { aL = up; bendL = bend; }
     });
     hold2 = { at: A, angle: ang };

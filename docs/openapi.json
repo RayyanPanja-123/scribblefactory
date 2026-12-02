@@ -1641,17 +1641,6 @@
             "title": "Shapes",
             "type": "array"
           },
-          "two_hands": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TwoHands"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "how it is held in both hands (a cast member's prop with hand both); none: the defaults of TwoHands"
-          },
           "use_for": {
             "anyOf": [
               {
@@ -4985,113 +4974,6 @@
           "id"
         ],
         "title": "TtsVoice",
-        "type": "object"
-      },
-      "TwoHands": {
-        "additionalProperties": false,
-        "description": "a prop held in both hands: it is placed in front of the body (not hung off one hand) and both arms reach its\ntwo grips, so a rifle, a staff and a lightsaber each get their own hold",
-        "properties": {
-          "angle": {
-            "anyOf": [
-              {
-                "maximum": 180.0,
-                "minimum": -180.0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "its tilt in both hands (like a clock hand: 0 upright, 90 level); none: the prop's own angle",
-            "title": "Angle"
-          },
-          "at": {
-            "default": [
-              26,
-              60
-            ],
-            "description": "where the main (right) hand holds it, in canvas px from the middle of the shoulders: x to the figure's right, y down",
-            "maxItems": 2,
-            "minItems": 2,
-            "prefixItems": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "number"
-              }
-            ],
-            "title": "At",
-            "type": "array"
-          },
-          "elbow_l": {
-            "anyOf": [
-              {
-                "maxItems": 2,
-                "minItems": 2,
-                "prefixItems": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "number"
-                  }
-                ],
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "where the left elbow sits (same frame as at); none: bent the natural way. The arm then runs shoulder, elbow, hand as drawn",
-            "title": "Elbow L"
-          },
-          "elbow_r": {
-            "anyOf": [
-              {
-                "maxItems": 2,
-                "minItems": 2,
-                "prefixItems": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "number"
-                  }
-                ],
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "the right elbow, like elbow_l",
-            "title": "Elbow R"
-          },
-          "grip2": {
-            "anyOf": [
-              {
-                "maxItems": 2,
-                "minItems": 2,
-                "prefixItems": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "number"
-                  }
-                ],
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "the point of the shapes the other (left) hand holds, in the prop's own coordinates; none: 30 below the grip",
-            "title": "Grip2"
-          }
-        },
-        "title": "TwoHands",
         "type": "object"
       },
       "UploadText": {

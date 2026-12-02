@@ -41,27 +41,6 @@ class PropShape(Strict):
         return self
 
 
-class TwoHands(Strict):
-    """a prop held in both hands: it is placed in front of the body (not hung off one hand) and both arms reach its
-    two grips, so a rifle, a staff and a lightsaber each get their own hold"""
-    at: tuple[float, float] = Field(default=(26, 60), description="where the main (right) hand holds it, in canvas px "
-                                    "from the middle of the shoulders: x to the figure's right, y down")
-    angle: float | None = Field(default=None, ge=-180, le=180, description="its tilt in both hands (like a clock hand: "
-                                "0 upright, 90 level); none: the prop's own angle")
-    grip2: tuple[float, float] | None = Field(default=None, description="the point of the shapes the other (left) hand "
-                                              "holds, in the prop's own coordinates; none: 30 below the grip")
-    elbow_l: tuple[float, float] | None = Field(default=None, description="where the left elbow sits (same frame as "
-                                                "at); none: bent the natural way. The arm then runs shoulder, elbow, hand as drawn")
-    elbow_r: tuple[float, float] | None = Field(default=None, description="the right elbow, like elbow_l")
-
-    @field_validator("at", "grip2", "elbow_l", "elbow_r")
-    @classmethod
-    def _near(cls, v):
-        if v is not None and any(abs(x) > 300 for x in v):
-            raise ValueError("points must stay within 300 px")
-        return v
-
-
 class CustomProp(Strict):
     id: Slug = Field(description="the prop kind used in cast props and @do eat / give")  # checked: _not_builtin
     name: str = Field(min_length=1, max_length=40)
@@ -72,12 +51,10 @@ class CustomProp(Strict):
     grip: tuple[float, float] | None = Field(default=None, description="the point of the shapes the hand holds "
                                              "(default 0,0), e.g. the middle of a staff's shaft")
 
-    two_hands: TwoHands | None = Field(default=None, description="how it is held in both hands (a cast member's prop "
-                                       "with hand both); none: the defaults of TwoHands")
-
-    @model_serializer(mode="wrap")
-    def _omit_two_hands(self, handler):  # props saved before two_hands existed keep their bytes on a re-save
-        return omit_defaults(handler(self), type(self), ("two_hands",))
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_two_hands(cls, v):  # the old hand-tuned two-hand hold: props saved with it still load, the engine poses both hands itself
+        return {k: x for k, x in v.items() if k != "two_hands"} if isinstance(v, dict) else v
 
     @field_validator("grip")
     @classmethod

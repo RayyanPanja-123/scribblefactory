@@ -1707,8 +1707,6 @@ export interface components {
              * @description drawn in order: later ones on top
              */
             shapes: components["schemas"]["PropShape"][];
-            /** @description how it is held in both hands (a cast member's prop with hand both); none: the defaults of TwoHands */
-            two_hands?: components["schemas"]["TwoHands"] | null;
             /**
              * Use For
              * @description when a story should use it (shown to the story AI; never changes the drawing)
@@ -3142,54 +3140,6 @@ export interface components {
              * @default 1
              */
             speed: number;
-        };
-        /**
-         * TwoHands
-         * @description a prop held in both hands: it is placed in front of the body (not hung off one hand) and both arms reach its
-         *     two grips, so a rifle, a staff and a lightsaber each get their own hold
-         */
-        TwoHands: {
-            /**
-             * Angle
-             * @description its tilt in both hands (like a clock hand: 0 upright, 90 level); none: the prop's own angle
-             */
-            angle?: number | null;
-            /**
-             * At
-             * @description where the main (right) hand holds it, in canvas px from the middle of the shoulders: x to the figure's right, y down
-             * @default [
-             *       26,
-             *       60
-             *     ]
-             */
-            at: [
-                number,
-                number
-            ];
-            /**
-             * Elbow L
-             * @description where the left elbow sits (same frame as at); none: bent the natural way. The arm then runs shoulder, elbow, hand as drawn
-             */
-            elbow_l?: [
-                number,
-                number
-            ] | null;
-            /**
-             * Elbow R
-             * @description the right elbow, like elbow_l
-             */
-            elbow_r?: [
-                number,
-                number
-            ] | null;
-            /**
-             * Grip2
-             * @description the point of the shapes the other (left) hand holds, in the prop's own coordinates; none: 30 below the grip
-             */
-            grip2?: [
-                number,
-                number
-            ] | null;
         };
         /** UploadText */
         UploadText: {

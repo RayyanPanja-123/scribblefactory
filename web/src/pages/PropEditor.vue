@@ -48,7 +48,7 @@ const TEMPLATES: Record<string, { label: string; rows: Row[] }> = {
   hammer: { label: 'Hammer', rows: [mk('Handle', 'line', '0,30 0,-90', null, 8), mk('Head', 'rect', '-24,-95 24,-65', '#8a5a2b', 6)] },
 }
 
-const form = reactive({ id: '', name: '', use_for: '', idEdited: false, rows: [] as Row[], angle: 0, grip: '', grip2: '', twoAt: '26,60', twoAngle: null as number | null, elbowL: '', elbowR: '' })
+const form = reactive({ id: '', name: '', use_for: '', idEdited: false, rows: [] as Row[], angle: 0, grip: '' })
 const hand = ref<Hand>('right')
 const tab = ref<'basic' | 'shapes'>('basic')
 const TABS = [{ id: 'basic', label: 'Basic details' }, { id: 'shapes', label: 'Parts' }] as const
@@ -63,8 +63,8 @@ watch(data, (c) => {
   if (!c) return
   const p = c.custom.find((x) => x.id === props.id)
   if (!isNew.value && !p) return
-  Object.assign(form, p ? { id: p.id, name: p.name, use_for: p.use_for ?? '', idEdited: true, rows: p.shapes.map(toRow), angle: p.angle ?? 0, grip: p.grip ? p.grip.join(',') : '', grip2: p.two_hands?.grip2 ? p.two_hands.grip2.join(',') : '', twoAt: p.two_hands?.at.join(',') ?? '26,60', twoAngle: p.two_hands?.angle ?? null, elbowL: p.two_hands?.elbow_l?.join(',') ?? '', elbowR: p.two_hands?.elbow_r?.join(',') ?? '' }
-    : { id: '', name: '', use_for: '', idEdited: false, rows: STARTER.map((r) => ({ ...r })), angle: 0, grip: '', grip2: '', twoAt: '26,60', twoAngle: null as number | null, elbowL: '', elbowR: '' })
+  Object.assign(form, p ? { id: p.id, name: p.name, use_for: p.use_for ?? '', idEdited: true, rows: p.shapes.map(toRow), angle: p.angle ?? 0, grip: p.grip ? p.grip.join(',') : '' }
+    : { id: '', name: '', use_for: '', idEdited: false, rows: STARTER.map((r) => ({ ...r })), angle: 0, grip: '' })
   if (isNew.value && typeof from === 'string') startFrom(from, true)
 }, { immediate: true })
 
@@ -78,27 +78,18 @@ function parse(r: Row): { shape?: PropShape; err?: string } {
   return { shape: { name: r.name?.trim() || null, shape: r.shape, pts: pts as [number, number][], r: r.shape === 'circle' ? r.r : null, fill: r.shape !== 'line' && r.filled ? r.fill : null, width: r.width } }
 }
 const parsed = computed(() => form.rows.map(parse))
-// grip: "x,y" (the point of the shapes the hand holds) or empty for 0,0; grip2: where the other hand goes in both hands
+// grip: "x,y" (the point of the shapes the hand holds) or empty for 0,0
 const point = (s: string): { v: [number, number] | null; err?: string } => {
   if (!s.trim()) return { v: null }
   const xy = s.split(',').map((t) => Number(t.trim()))
   return xy.length === 2 && xy.every((v) => Number.isFinite(v) && Math.abs(v) <= 300) ? { v: xy as [number, number] } : { v: null, err: 'x,y within 300 of the hand' }
 }
-const grip = computed(() => point(form.grip)), grip2 = computed(() => point(form.grip2)), twoAt = computed(() => point(form.twoAt)), elbowL = computed(() => point(form.elbowL)), elbowR = computed(() => point(form.elbowR))
-/** where the main hand holds it in both hands: from the middle of the shoulders (x to the figure's right, y down) */
-const HOLDS = [['High, by the shoulder', '34,10'], ['Chest', '26,40'], ['Waist', '26,60'], ['Low, by the hip', '26,95']]
-const holdKey = computed(() => HOLDS.find((h) => h[1] === form.twoAt.replace(/\s/g, ''))?.[1] ?? '')
-/** the two-hand hold, saved only when it differs from the defaults */
-const twoHands = computed(() => {
-  const at = twoAt.value.v ?? [26, 60]
-  return at[0] !== 26 || at[1] !== 60 || form.twoAngle !== null || grip2.value.v || elbowL.value.v || elbowR.value.v
-    ? { at, angle: form.twoAngle, grip2: grip2.value.v, elbow_l: elbowL.value.v, elbow_r: elbowR.value.v } : null
-})
+const grip = computed(() => point(form.grip))
 const draft = computed<CustomProp>(() => ({ id: form.id || 'draft', name: form.name, shapes: parsed.value.flatMap((p) => p.shape ?? []),
-  angle: form.angle, grip: grip.value.v, two_hands: twoHands.value }))
+  angle: form.angle, grip: grip.value.v }))
 const previewList = computed(() => [...(data.value?.custom ?? []).filter((p) => p.id !== draft.value.id), draft.value])
 const taken = computed(() => isNew.value && data.value?.custom.some((p) => p.id === form.id))
-const valid = computed(() => form.name.trim() && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(form.id) && !taken.value && form.rows.length && parsed.value.every((p) => p.shape) && !grip.value.err && !grip2.value.err && !twoAt.value.err)
+const valid = computed(() => form.name.trim() && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(form.id) && !taken.value && form.rows.length && parsed.value.every((p) => p.shape) && !grip.value.err)
 
 /** the simple controls: move or resize a shape by editing its points (the points box under "Exact numbers" shows them) */
 const num2 = (r: Row) => r.pts.trim().split(/\s+/).filter(Boolean).map((t) => t.split(',').map(Number))
@@ -121,9 +112,9 @@ function stretch(r: Row, kx: number, ky: number) {
 /** a new prop can start as a copy of one that exists */
 function startFrom(id: string, copyName = false) {
   const t = TEMPLATES[id]
-  if (t) return void Object.assign(form, { rows: t.rows.map((r) => ({ ...r })), angle: 0, grip: '', grip2: '', twoAt: '26,60', twoAngle: null as number | null, elbowL: '', elbowR: '' })
+  if (t) return void Object.assign(form, { rows: t.rows.map((r) => ({ ...r })), angle: 0, grip: '' })
   const p = data.value?.custom.find((x) => x.id === id)
-  if (p) Object.assign(form, { rows: p.shapes.map(toRow), angle: p.angle ?? 0, grip: p.grip ? p.grip.join(',') : '', grip2: p.two_hands?.grip2 ? p.two_hands.grip2.join(',') : '', twoAt: p.two_hands?.at.join(',') ?? '26,60', twoAngle: p.two_hands?.angle ?? null, elbowL: p.two_hands?.elbow_l?.join(',') ?? '', elbowR: p.two_hands?.elbow_r?.join(',') ?? '', use_for: p.use_for ?? '', ...(copyName ? { name: `${p.name} copy`.slice(0, 40) } : {}) })
+  if (p) Object.assign(form, { rows: p.shapes.map(toRow), angle: p.angle ?? 0, grip: p.grip ? p.grip.join(',') : '', use_for: p.use_for ?? '', ...(copyName ? { name: `${p.name} copy`.slice(0, 40) } : {}) })
 }
 const move = (i: number, d: number) => form.rows.splice(i + d, 0, ...form.rows.splice(i, 1))
 
@@ -185,32 +176,6 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
             <label class="block text-xs font-semibold text-muted">Where does the hand grip it? (x,y)
               <input v-model="form.grip" spellcheck="false" placeholder="0,0" :class="[field, 'font-mono']" :aria-invalid="!!grip.err" />
               <span v-if="grip.err" class="mt-1 block text-red-ink" role="alert">{{ grip.err }}</span>
-            </label>
-          </div>
-        </fieldset>
-
-        <fieldset class="space-y-3">
-          <legend class="font-display text-lg font-semibold">Held in both hands</legend>
-          <p class="text-xs text-muted">How a character holds it with two hands (pick “both hands” under the preview). A rifle, a staff and a lightsaber are each held differently.</p>
-          <div class="grid gap-4 sm:grid-cols-2">
-            <label class="block text-xs font-semibold text-muted">Held at
-              <select :class="field" :value="holdKey" @change="form.twoAt = ($event.target as HTMLSelectElement).value || form.twoAt">
-                <option v-for="[label, v] in HOLDS" :key="v" :value="v">{{ label }}</option>
-                <option value="">Custom (exact numbers below)</option>
-              </select>
-            </label>
-            <label class="block text-xs font-semibold text-muted">Tilt in both hands ({{ form.twoAngle ?? form.angle }})
-              <input :value="form.twoAngle ?? form.angle" type="range" min="-180" max="180" step="5" class="mt-3 block w-full" @input="form.twoAngle = +($event.target as HTMLInputElement).value" />
-              <span class="mt-1 block font-normal">0 upright, 90 level (a rifle). <button v-if="form.twoAngle !== null" type="button" class="underline" @click="form.twoAngle = null">Same as one hand</button></span>
-            </label>
-            <label class="block text-xs font-semibold text-muted">Where does the second hand go? (x,y on the prop)
-              <input v-model="form.grip2" spellcheck="false" placeholder="0,30" :class="[field, 'font-mono']" :aria-invalid="!!grip2.err" />
-              <span v-if="grip2.err" class="mt-1 block text-red-ink" role="alert">{{ grip2.err }}</span>
-              <span class="mt-1 block font-normal">Empty: 30 below the main grip. Use the numbers of your shapes, e.g. the barrel of a rifle.</span>
-            </label>
-            <label class="block text-xs font-semibold text-muted">Exact position of the main hand (x,y)
-              <input v-model="form.twoAt" spellcheck="false" :class="[field, 'font-mono']" :aria-invalid="!!twoAt.err" />
-              <span v-if="twoAt.err" class="mt-1 block text-red-ink" role="alert">{{ twoAt.err }}</span>
             </label>
           </div>
         </fieldset>
@@ -292,13 +257,8 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
       </div>
 
       <aside class="order-1 space-y-3 lg:sticky lg:top-6 lg:order-2">
-        <PropPreview :kind="draft.id" :custom="previewList" :hand="hand" :edit="true" :label="`Preview: stickman holding ${form.name || 'the prop'}`" class="h-96"
-          @main="(x, y) => (form.twoAt = `${x},${y}`)" @second="(x, y) => (form.grip2 = `${x},${y}`)"
-          @elbow="(side, x, y) => (side === 'l' ? (form.elbowL = `${x},${y}`) : (form.elbowR = `${x},${y}`))" />
-        <p v-if="hand === 'both'" class="text-center text-xs text-muted">
-          Drag the big dots to place the hands and the small dots to bend the elbows. The arms stretch to reach.
-          <button v-if="form.elbowL || form.elbowR" type="button" class="underline" @click="form.elbowL = form.elbowR = ''">Reset elbows</button>
-        </p>
+        <PropPreview :kind="draft.id" :custom="previewList" :hand="hand" :label="`Preview: stickman holding ${form.name || 'the prop'}`" class="h-96" />
+        <p v-if="hand === 'both'" class="text-center text-xs text-muted">In both hands the app poses it by itself: held in front, the second hand toward its far end.</p>
         <div class="flex justify-center gap-2" role="group" aria-label="Preview hand">
           <button v-for="h in ALL_HANDS" :key="h" type="button" class="btn" :class="hand === h ? 'btn-primary' : 'btn-secondary'" :aria-pressed="hand === h" @click="hand = h">{{ h === 'both' ? 'both hands' : `${h} hand` }}</button>
         </div>

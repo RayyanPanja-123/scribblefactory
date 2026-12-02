@@ -290,7 +290,7 @@ def save_prop(library, prop: CustomProp) -> list[str]:
     """add or replace a custom prop. A changed drawing changes the look of everyone holding it, so their cast
     approvals are cleared (like cast-edit). Returns "<slug>/<cast id>" for each approval cleared."""
     old = _put(library, "props.json", load_props(library), "props", prop)
-    look = lambda p: (p.shapes, p.angle, p.grip, p.two_hands)  # noqa: E731 - what a holder is drawn with (name and use_for are not)
+    look = lambda p: (p.shapes, p.angle, p.grip)  # noqa: E731 - what a holder is drawn with (name and use_for are not)
     return _clear_approvals(prop_holders(library, prop.id)) if old and look(old) != look(prop) else []
 
 
