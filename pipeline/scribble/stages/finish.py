@@ -6,6 +6,8 @@ they animate: \\t restarts with every event, so it can't carry an animation acro
 Rendered by ffmpeg's subtitles filter (libass) with the vendored font only.
 End screen (every part): story.json's end_card text ("Follow for more") and the handles from library/settings.json on
 black, drawn by Pillow and overlaid from its start frame (just after the last word) to the end. Nothing is spoken there.
+Like & subscribe CTA (series style.cta, rides the captions file): about once every 10 s (the first at 6-8 s) a small ghostly "LIKE & SUBSCRIBE"
+pops in at a random edge spot (seeded), pulses, wiggles and flickers, then fades; clear of the captions and the Shorts UI.
 QA also records the runtime (seconds, words) and warns when it is over MAX_RUNTIME_S; that never fails the stage.
 QA failure fails the stage but keeps final.mp4 for inspection.
 """
@@ -63,6 +65,16 @@ FX_PUNCH_RED_FRAMES = 4                                   # red this long, then 
 FX_STAMP = (150, 125, 92, 104, 100)                       # each word as it is said: slams down from big, settles
 EMPHASIS = {"collapsed", "chased", "furious", "banned", "poison", "rat", "nap", "cramps", "dogs", "lift", "fake",
             "joke", "gold"}
+
+# --- like & subscribe CTA (per video frame, seeded from story.json) ---
+CTA_SIZE = {1920: 58, 1080: 46}                           # px by frame height
+CTA_EVERY_S, CTA_FIRST_S, CTA_JITTER_S = 10, (6.0, 8.0), 1.0  # one appearance per CTA_EVERY_S of story (10 s = 1, 20 s = 2, ...), the first in CTA_FIRST_S, the rest evenly spread
+CTA_HOLD_S, CTA_END_S = 1.9, 0.6                        # seconds shown; none starts later than CTA_END_S before the story ends
+CTA_SPOTS = [(x, y) for y in (0.13, 0.38) for x in (0.2, 0.68)]  # centre, of frame w / h: clear of the captions and the right UI
+CTA_POP = (60, 85, 110, 125, 118, 108, 100)               # scale % per frame: springs in
+CTA_ALPHA = 0x30                                          # a little see-through: ghostly, not blocking
+CTA_FADE_F, CTA_FLICKER_F = 12, 9                         # frames fading out; frames at the start that may drop out
+CTA_SHINE = (WHITE, YELLOW, RED)                          # "SUBSCRIBE" cycles through these
 
 # --- QA ---
 QA_FREEZE_S = 1.0
@@ -283,7 +295,7 @@ def _animated_frames(c: dict, fx: dict) -> set[int]:
     return out
 
 
-def ass(phrases: PhrasesModel, story: StoryModel, overrides: list[str | None] | None = None) -> str:
+def ass(phrases: PhrasesModel, story: StoryModel, overrides: list[str | None] | None = None, cta: bool = False) -> str:
     """the libass script: per chunk, one event per word (words appear as they are said, the newest yellow), split
     into one event per video frame while an effect animates"""
     W, H = story.width, story.height
@@ -344,7 +356,38 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             text = fit + (f"{{{tags}}}" if tags else "") \
                 + (" ".join(parts) if br is None else " ".join(parts[:br]) + "\\N" + " ".join(parts[br:]))
             events.append(f"Dialogue: 0,{_ts(a)},{_ts(b)},Caption,,0,0,0,,{text}")
+    if cta:
+        events += cta_events(story)
     return head + "\n".join(events) + "\n"
+
+
+def cta_events(story: StoryModel) -> list[str]:
+    """the CTA's ASS events: per appearance one event per video frame (pop-in, heartbeat pulse, bell wiggle, entry
+    shake, flicker, fade, travelling colour shine on SUBSCRIBE). One per CTA_EVERY_S of story, the first at 6-8 s, the rest evenly spread (small jitter)."""
+    H, W, R = story.height, story.width, random.Random(f"{story.seed}:cta")
+    secs, hold = story.duration_frames / FPS, round(CTA_HOLD_S * FPS)
+    n, out = int(secs // CTA_EVERY_S), []
+    first, last = R.uniform(*CTA_FIRST_S), secs - CTA_END_S - CTA_HOLD_S  # last possible start
+    for k in range(n):
+        t0 = first + (last - first) * k / (n - 1) if n > 1 else first
+        f0 = _frame(max(CTA_FIRST_S[0], min(last, t0 + (R.uniform(-CTA_JITTER_S, CTA_JITTER_S) if k else 0))))
+        x, y = R.choice(CTA_SPOTS)
+        x, y, flip = round(x * W), round(y * H), R.choice((-1, 1))
+        for i in range(hold):
+            t, left = i / FPS, hold - i
+            scale = CTA_POP[i] if i < len(CTA_POP) else round(100 + 8 * abs(math.sin(math.pi * 1.2 * t)))
+            rot = round(flip * 4 * math.sin(2 * math.pi * 2.5 * t) * max(0.3, 1 - t / CTA_HOLD_S), 1)
+            dx, dy = (round(R.uniform(-8, 8) * (1 - i / 4)), round(R.uniform(-8, 8) * (1 - i / 4))) if i < 4 else (0, -i // 3)
+            alpha = CTA_ALPHA + (0xFF - CTA_ALPHA) * (1 - left / CTA_FADE_F) if left < CTA_FADE_F else CTA_ALPHA
+            if i < CTA_FLICKER_F and R.random() < 0.4:  # ghostly dropout
+                alpha = 0xC0
+            shine = CTA_SHINE[int(t * 4) % len(CTA_SHINE)]
+            text = (f"{{\\an5\\pos({x + dx},{y + dy})\\frz{rot:g}\\fscx{scale}\\fscy{scale}\\alpha&H{round(alpha):02X}&"
+                    f"\\bord5\\blur2\\3c{RED}&\\fs{CTA_SIZE[H]}}}LIKE &\\N{{\\1c{shine}&}}SUBSCRIBE")
+            a, b = (f0 + i) / FPS, (f0 + i + 1) / FPS
+            if _cs(b) > _cs(a):
+                out.append(f"Dialogue: 1,{_ts(a)},{_ts(b)},Caption,,0,0,0,,{text}")
+    return out
 
 
 # ---------------- end card ----------------
@@ -547,7 +590,8 @@ def extra_inputs(part_dir: Path) -> dict:
     """the only series.json field finish uses (hashed instead of the whole file: approvals, new parts don't count), and
     the end screen's handles (library/settings.json: a changed handle re-runs finish, nothing else)"""
     d = part_dir.parent
-    return {"captions": load_series(d / "series.json").style.captions if series_exists(d) else None,
+    style = load_series(d / "series.json").style if series_exists(d) else None
+    return {"captions": style and style.captions, "cta": style and style.cta,
             "socials": settings.load(library_of(part_dir))["socials"]}
 
 
@@ -555,7 +599,8 @@ def run(part_dir: Path) -> None:
     check_gate(part_dir)
     story = load_model(part_dir / "story.json", StoryModel)
     phrases = load_model(part_dir / "phrases.json", PhrasesModel)
-    captions_on = load_series(part_dir.parent / "series.json").style.captions
+    style = load_series(part_dir.parent / "series.json").style
+    captions_on = style.captions
     md = part_dir / "story.md"
     overrides = fx_overrides(md.read_text(encoding="utf-8"), len(phrases.words)) if md.exists() else None
     check_frames(part_dir / "frames", 0, story.duration_frames)
@@ -566,7 +611,7 @@ def run(part_dir: Path) -> None:
     if captions_on:
         if not has_libass():
             raise StageError("this ffmpeg has no libass (subtitles filter): install a build with --enable-libass")
-        atomic_write_text(captions, ass(phrases, story, overrides))
+        atomic_write_text(captions, ass(phrases, story, overrides, style.cta))
     else:
         captions.unlink(missing_ok=True)  # stale from when captions were on
     print(f"captions: {'on' if captions_on else 'off'}")

@@ -66,6 +66,7 @@ class Style(Strict):
     preset: str
     locked: bool = False
     captions: bool = True  # burned-in captions in final.mp4
+    cta: bool = True  # the spooky like & subscribe flicker in final.mp4 (rides the captions file: needs captions on)
     aspect: Literal["9:16", "16:9"] = "9:16"  # every part's frame: 9:16 = 1080x1920 (Shorts), 16:9 = 1920x1080
 
 

@@ -682,6 +682,14 @@ def cmd_set_captions(args) -> int:
     return 0
 
 
+def cmd_set_cta(args) -> int:
+    f, series = load_existing_series(args)
+    series.style.cta = args.state == "on"
+    save_series(f, series)
+    print(f"{args.slug} like & subscribe CTA: {args.state} (re-run finish to apply)")
+    return 0
+
+
 def cmd_set_aspect(args) -> int:
     f, series = load_existing_series(args)
     series.style.aspect = args.aspect
@@ -961,6 +969,11 @@ def build_parser() -> Parser:
     c.add_argument("slug")
     c.add_argument("state", choices=["on", "off"])
     c.set_defaults(func=cmd_set_captions)
+
+    c = sub.add_parser("set-cta", parents=[common], help="spooky like & subscribe flicker on or off for a series (needs captions on)")
+    c.add_argument("slug")
+    c.add_argument("state", choices=["on", "off"])
+    c.set_defaults(func=cmd_set_cta)
 
     c = sub.add_parser("set-aspect", parents=[common], help="frame shape for a series: 9:16 (Shorts) or 16:9")
     c.add_argument("slug")

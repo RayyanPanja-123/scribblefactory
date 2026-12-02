@@ -412,3 +412,17 @@ def test_fx_shake_syncs_with_story_shakes():
     assert [s["start"] for p in synced for s in p["shakes"]] == [f]
     old = finish.plan_fx(phrases(), plain_story(), ov)
     assert [s["start"] for p in old for s in p["shakes"]] == [f]
+
+
+# ---------------- like & subscribe CTA ----------------
+
+def test_cta_events():
+    s = story(duration_frames=50 * finish.FPS)
+    ev = finish.cta_events(s)
+    assert ev == finish.cta_events(s) and ev  # seeded: same every run
+    starts = sorted({e.split(",")[1] for e in ev})
+    assert len(ev) // 57 == 5 and "0:00:06" <= starts[0] < "0:00:09"  # 50 s -> 5 appearances, the first at 6-8 s
+    assert starts[-1] < "0:00:49.40"  # clear of the last CTA_END_S
+    assert all("SUBSCRIBE" in e and "\\an5\\pos(" in e for e in ev)
+    assert finish.cta_events(story(duration_frames=9 * finish.FPS)) == []  # under 10 s: none
+    assert "Dialogue: 1," in finish.ass(phrases(), s, None, True) and "Dialogue: 1," not in finish.ass(phrases(), s)

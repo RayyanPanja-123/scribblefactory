@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Like & subscribe nudge: 2-3 times per video a small ghostly "LIKE & SUBSCRIBE" pops in at a random edge spot (pop, heartbeat pulse, bell wiggle, flicker, colour shine), clear of the captions and the Shorts buttons. On by default; `set-cta <slug> on|off` (rides the captions file, so needs captions on).
 - Write with Gemini: the YouTube title is now phrased as a question, and the description's first sentence uses every word of that title.
 - Builder guides for Wardrobe, Creatures and Actions (*Copy Wardrobe / Creature / Action Builder guide*), same flow as Sets, Props and World Items: paste once at the start of an AI chat, then it asks what to build and keeps building. The guides teach every wardrobe slot, every creature rig (plus humanoid builds) and the action keyframe rules; their dialogs are JSON-only (*Paste from AI*) too.
 - Sets, Props and World Items: the AI dialog is now JSON-only (*Paste from AI*): no description step, since the Builder guides run the conversation. A story check's "make <id>" link still opens it and shows the id to ask for. Creatures, Wardrobe and Actions keep the describe-then-copy flow.
