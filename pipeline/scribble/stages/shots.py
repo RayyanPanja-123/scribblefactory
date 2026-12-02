@@ -26,6 +26,8 @@ from ..validate import (CROWD_Z, DOG_RUN_SPEED, MAX_SHOT_FRAMES, MOODS, OUTDOOR_
 from .prep import (ITEM_MOVES, item_state_ok, parse_item, parse_cam, parse_at, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, speakers,
                    parse_chase, chase, parse_herd, herd, HERD_ACTIONS, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride, RIDE_ACTIONS)
 from .. import background_music
+from ..autodirect import autodirect
+from ..schemas import ACTIONS as BUILTIN_ACTIONS
 from .runner import StageError
 from .validate import load_model
 
@@ -1061,6 +1063,8 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
     if not series.cast:
         raise StageError("series.json has no cast: add some with cast-add")
     ids = [c.id for c in series.cast]
+    md = autodirect(md, {token(c.name): c.id for c in series.cast} | {token(c.id): c.id for c in series.cast},
+                    {*BUILTIN_ACTIONS, *actions})
     handless = {c.id: f"a {bodies[c.body][0]}" for c in series.cast
                 if c.body in bodies and bodies[c.body][0] not in HAND_RIGS}
     by_id = {c.id: c for c in series.cast}
