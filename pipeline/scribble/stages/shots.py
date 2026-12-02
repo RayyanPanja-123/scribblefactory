@@ -732,7 +732,9 @@ def _actors(cast, pos, subject, words, seconds, travel_dir=0, zs=None, mood=None
     mood: the line's mood (line_moods), else the shot's own words decide. halves: cast id -> half width (_free).
     dirs: (story.md line, cast id) -> walk direction, kept: a walk over several shots of one line never turns back.
     action: the subject's action as the planner settled it (else the first action word, else talk)."""
-    action = action or next((ACTIONS[w] for w in words if w in ACTIONS), "talk")
+    # "twenty thousand emus were eating": a plural group's verb is not the subject's (unless "we / they were")
+    own = lambda i: not (i >= 2 and words[i - 1] == "were" and words[i - 2] not in ("we", "they", "you"))  # noqa: E731
+    action = action or next((ACTIONS[w] for i, w in enumerate(words) if w in ACTIONS and own(i)), "talk")
     expression = mood or next((EXPRESSIONS[w] for w in words if w in EXPRESSIONS), "neutral")
     if travel_dir:
         facing = "left" if travel_dir < 0 else "right"
