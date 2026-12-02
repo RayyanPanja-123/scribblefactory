@@ -187,6 +187,35 @@ class Extra(Strict):
         return omit_defaults(handler(self), type(self), ("body",))
 
 
+Transition = Literal["dissolve", "glitch", "flash", "smear", "whip"]
+StageFx = Literal["hit", "fire", "smoke", "sparks", "explode"]
+
+
+class ShotTransition(Strict):
+    """@transition: how the cut INTO this shot looks, centred on its first frame (frames/2 either side)"""
+    kind: Transition
+    frames: int = Field(ge=4, le=24)
+
+
+class StageEffect(Strict):
+    """@fx hit | fire | smoke | sparks | explode [on <cast | item tag>] [at x z] [for s]: a particle effect or an impact
+    from the first word of the line after the directive, lasting `frames`"""
+    kind: StageFx
+    frame: int = Field(ge=0)
+    frames: int = Field(ge=1, le=300)
+    on: str | None = Field(default=None, description="a cast id or @item tag it sits on (follows it); none: `at`, or "
+                                                      "for a hit the shot's subject")
+    at: Pos | None = Field(default=None, description="[x, z] on the ground when it has no `on`")
+
+    @model_serializer(mode="wrap")
+    def _omit(self, handler):
+        d = handler(self)
+        for k in ("on", "at"):
+            if d.get(k) is None:
+                d.pop(k, None)
+        return d
+
+
 class Shot(Strict):
     id: str = Field(pattern=r"^s[0-9]{2,}$")
     start_frame: int = Field(ge=0)
@@ -205,10 +234,12 @@ class Shot(Strict):
                                                           "there are none, so older plans keep their bytes)")
     mood: Mood | None = Field(default=None, description="@mood: scene lighting, fog and colour tone (left out of "
                                                         "story.json when there is none); none: neutral")
+    transition: ShotTransition | None = Field(default=None, description="@transition: the look of the cut into this "
+                                               "shot (left out when there is none: the set-change wipe, else a hard cut)")
 
     @model_serializer(mode="wrap")
     def _omit_items(self, handler):
-        return omit_defaults(handler(self), type(self), ("items", "mood"))
+        return omit_defaults(handler(self), type(self), ("items", "mood", "transition"))
 
 
 class Cue(Strict):
@@ -247,6 +278,8 @@ class StoryModel(Strict):
     shots: list[Shot]
     cues: list[Cue] = []
     lightning: list[Strike] = Field(default=[], max_length=3, description="@fx lightning strikes, by frame")
+    effects: list[StageEffect] = Field(default=[], description="@fx hit / fire / smoke / sparks / explode, by frame "
+                                                               "(left out of story.json when there are none)")
     shakes: list[int] = Field(default=[], description="@fx shake: frames the camera (engine) and the captions (finish) "
                                                       "shake on; older story.json files have none")
     end_card: EndCard | None = Field(default=None, description="every part's closing screen (older story.json files "
@@ -258,6 +291,8 @@ class StoryModel(Strict):
     @model_serializer(mode="wrap")
     def _no_null_speech(self, handler):
         d = handler(self)
+        if not d.get("effects"):
+            d.pop("effects", None)  # story.json as before
         if d.get("speech") is None:
             d.pop("speech", None)  # story.json as before
         return d

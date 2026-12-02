@@ -180,6 +180,20 @@
     ],
     "free": "at x y z look x y z [fov N], or path <point> -> <point> [-> <point> ...] (2 to 4 points, Catmull-Rom)"
   },
+  "transitions": {
+    "dissolve": 10,
+    "glitch": 10,
+    "flash": 8,
+    "smear": 14,
+    "whip": 8
+  },
+  "stage_fx": {
+    "hit": 12,
+    "fire": 90,
+    "smoke": 90,
+    "sparks": 24,
+    "explode": 45
+  },
   "expressions": [
     "neutral",
     "happy",

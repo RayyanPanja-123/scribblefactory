@@ -20,10 +20,10 @@ from ..io import (LIBRARY_FILES, atomic_write_json, library_of, load_part, load_
                   unknown_cast_props, world_object_kinds)
 from ..schemas import (Speech, ITEM_ACTIONS, ITEM_ASPECT, FRAME_SIZE, BUILTIN_CREATURES, BUILTIN_SETS, BUILTIN_WARDROBE, HAND_RIGS, Prop, Top, Headwear, Legwear,
                        actions_with, Actor, FaceChange, Animal, Camera, Cue, EndCard, Extra, PhrasesModel, SeriesModel,
-                       ItemSwitch, Shot, ShotItem, StoryModel, Strike, Travel)
+                       ItemSwitch, Shot, ShotItem, ShotTransition, StageEffect, StoryModel, Strike, Travel)
 from ..validate import (CROWD_Z, DOG_RUN_SPEED, MAX_SHOT_FRAMES, MOODS, OUTDOOR_SETS, RUN_SPEED, SPEEDS,
                         custom_speeds, end_frame, validate)
-from .prep import (ITEM_MOVES, item_state_ok, parse_item, parse_cam, parse_at, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, speakers,
+from .prep import (FX_STAGE, parse_stage_fx, parse_transition, ITEM_MOVES, item_state_ok, parse_item, parse_cam, parse_at, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, speakers,
                    parse_chase, chase, parse_herd, herd, HERD_ACTIONS, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride, RIDE_ACTIONS)
 from .. import background_music
 from ..autodirect import autodirect
@@ -202,6 +202,8 @@ class Tag(NamedTuple):
     line: int = 0  # the story.md line the word is on
     chases: dict = {}  # @chase: {creature cast id: its target cast ids}, kept across @set changes until "@chase <c>: none"
     herds: dict = {}  # @herd: {creature body id: {n, action}}, per set (a set change clears them)
+    transition: "tuple | None" = None  # @transition: (story.md line, {kind, frames}) for the words of the line after it
+    fxs: tuple = ()  # @fx hit / fire / smoke / sparks / explode: ((story.md line, parsed), ...) on the first word of the line after
 
 
 def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), looks_of=None, actions=(),
@@ -224,6 +226,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
     crowd, crowd_wardrobe, runners, looks, strike, face = {}, {}, 0, {}, None, None
     holds, rides, shake_next, cam, items, at, to = {}, {}, False, None, {}, None, None
     chases, mood, herds = {}, None, {}
+    transition, fx_now = None, ()
     weather_of = weather_of or {}
     weather = weather_of.get(set_)
     looks_of = looks_of if looks_of is not None else {c: [] for c in cast_ids}
@@ -237,8 +240,8 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                             crowd_wardrobe={k: dict(v) for k, v in crowd_wardrobe.items()}, runners=runners,
                             looks=dict(looks), holds={k: dict(v) for k, v in holds.items()}, weather=weather, strike=strike, face=face, bg_music=bg_music,
                             rides=dict(rides), shake=shake_next, cam=cam, at=at, to=to, items=dict(items), mood=mood, chases=dict(chases),
-                            herds={k: dict(v) for k, v in herds.items()}))
-            twist_next, strike, shake_next = False, None, False
+                            herds={k: dict(v) for k, v in herds.items()}, transition=transition, fxs=fx_now))
+            twist_next, strike, shake_next, fx_now = False, None, False, ()
         elif m[1] == "!":
             twist_next = True
         elif m[1].startswith("L"):  # the end of a text line: its words get its story.md line
@@ -248,7 +251,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                     break
                 tags[k] = tags[k]._replace(line=no)
         elif m[1] == "/":
-            do = face = cam = at = to = None  # the @do / @face / @cam / @at / @to line is over
+            do = face = cam = at = to = transition = None  # the @do / @face / @cam / @at / @to / @transition line is over
         else:
             line, d = directives[int(m[1])]
             name, _, arg = d.strip().partition(" ")
@@ -282,6 +285,10 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                 shake_next = arg == "shake"  # caption effect (finish); a shake also shakes the camera (engine)
             elif name == "fx" and arg.split()[:1] == [FX_LIGHTNING]:
                 strike = (line, parse_lightning(arg, line, cast_ids, props))
+            elif name == "fx" and arg.split()[:1] and arg.split()[0] in FX_STAGE:
+                fx_now = (*fx_now, (line, parse_stage_fx(arg, line, cast_ids)))
+            elif name == "transition":
+                transition = (line, parse_transition(arg, line))
             elif name == "do":
                 new = tuple(parse_do(arg, line, cast_ids, props, actions))
                 for c in new:
@@ -356,7 +363,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                 herds = herd(herds, *parse_herd(arg, line, bodies))
             else:
                 raise StageError(f"story.md line {line}: bad directive @{d.strip()} (use @set <name>, @cast a, b, "
-                                 f"@dogs 0-{MAX_DOGS}, @fx {' | '.join(FX_MODES)} | lightning [target], "
+                                 f"@dogs 0-{MAX_DOGS}, @fx {' | '.join(FX_MODES)} | lightning [target] | {' | '.join(FX_STAGE)} [on <id>] [at x z] [for s], @transition <kind> [frames], "
                                  f"@weather <type> [intensity], @mood <tense|dark|flashback|bright|off>, "
                                  f"@do <cast>: <action>, @cam <angle> [move] [fast] [shake] [dutch <deg>], @look <cast>: <look>, @hold <cast>: <prop> [hand], @ride <cast>: <creature>, @chase <creature>: <cast>[, <cast>] | none, @herd <creature> <N> [idle|wander|graze|run|chase] | off, @face <cast>: <expression>, @at <cast>: <x> <z> [left|right|camera|away], @to <cast>: <x> <z>, @sfx <id>, "
                                  f"@crowd <mood> [N] | <group> <mood> [N] | off, @crowd-look <group>: <wardrobe ids>, "
@@ -1129,7 +1136,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
             featured |= {w for c in t.do[1] for w in c.who + ((c.target,) if c.target else ()) if w in key[1]}
 
     shots, cues = [], [Cue(frame=0, kind="music_start")]
-    prev_angle = prev_set = subject = cam_used = prev_move = None
+    prev_angle = prev_set = subject = cam_used = prev_move = trans_used = None
     prev_items: dict = {}  # tag -> (object, state) at the previous shot: a change is a reveal the camera cuts to
     said, prev_sp, prev_group, prev_line = speakers(md), None, False, None  # cast lines ("kai: line"): their speaker talks, a narrator line nobody
     back_pos: dict[str, float] = {}  # back row of the current scene (a scene's first shot places it)
@@ -1224,6 +1231,11 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
             is_twist = twist and k == 0
             # @cam: the line's first shot only, drawn after the planner's own choices (same randomness either way)
             cam_here = tags[p.word_start].cam if k == 0 else None
+            trans_here = tags[p.word_start].transition if k == 0 else None
+            if trans_here and trans_here[0] == trans_used:
+                trans_here = None  # a later phrase of the same line
+            if trans_here and not shots:
+                raise StageError(f"story.md line {trans_here[0]}: @transition: there is no shot before the first one to cut from")
             if cam_here and cam_here[0] == cam_used:
                 cam_here = None  # a later phrase of the same line
             if is_twist:
@@ -1234,8 +1246,8 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                 prev_sp not in (None, sp) or (prev_group and prev_line == tags[p.word_start].line))
             if group:  # a back-and-forth between the cast: one held wide shot (it frames everyone), no cut per voice
                 angle, move = "wide", "hold"
-            if prev_set is not None and set_ != prev_set:
-                cues.append(Cue(frame=s0, kind="whoosh"))
+            if prev_set is not None and set_ != prev_set or (trans_here and trans_here[1]["kind"] == "whip"):
+                cues.append(Cue(frame=s0, kind="whoosh"))  # a set change's wipe, or a whip pan
             sid, tdir, zs = f"s{len(shots) + 1:02d}", 0, None
             # "@do <item>: drive left" with riders inside, outdoors: a travel shot, the item keeps pace with the camera
             driven = next((m for m in moves if m.action == "drive" and m.who[0] in inside.values()), None) if set_ in outdoor else None
@@ -1427,7 +1439,9 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                               phrase_range=(i, i), camera=Camera(angle=angle, move=move, speed=speed, roll_deg=roll, **cam_extra),
                               actors=actors, animals=animals, extras=extras, twist=is_twist,
                               travel=Travel(speed=tspeed) if travel else None, weather=weather, mood=t.mood,
-                              items=shot_items))
+                              items=shot_items, transition=ShotTransition(**trans_here[1]) if trans_here else None))
+            if trans_here:
+                trans_used = trans_here[0]
             prev_angle, prev_set, prev_move, prev_items = angle, set_, move, {tag: (op.object, op.state) for tag, op in t.items.items()}
         prev_sp, prev_line = (sp if sp in cast else None), tags[p.word_start].line
         prev_group = said and group
@@ -1452,8 +1466,18 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
         from ..sfx import line_words  # sfx imports the stages package
         speech = [Speech(word_start=a, word_end=b, cast_id=said[no]) for no, (a, b) in sorted(line_words(md).items())
                   if said.get(no) in by_id]
+    effects = []
+    for w, t in enumerate(tags):  # @fx hit / fire / smoke / sparks / explode: from the first word of the line after it
+        for line, fx in t.fxs:
+            frame = min(round(phrases.words[w].start * FPS), total - 1)
+            shot = next(s for s in shots if s.start_frame <= frame < s.end_frame)
+            want = fx["on"]
+            if want and not (any(a.cast_id == want for a in shot.actors) or any(i.id == want for i in shot.items)):
+                raise StageError(f"story.md line {line}: @fx {fx['kind']} on {want}: not on stage on the next line (a cast "
+                                 f"member or an @item tag in {shot.id})")
+            effects.append(StageEffect(kind=fx["kind"], frame=frame, frames=fx["frames"], on=want, at=fx["at"]))
     return StoryModel(width=width, height=height, duration_frames=total, seed=seed, shots=shots, cues=cues, end_card=end_card, lightning=lightning,
-                      shakes=shakes, speech=speech or None)
+                      effects=effects, shakes=shakes, speech=speech or None)
 
 
 class ItemStage:

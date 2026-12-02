@@ -17,6 +17,7 @@ import { SETS, VARIANTS, buildSet, loopExcess, parallaxOf, scrollSet, setInk, se
 import { BOIL_FRAMES, RIDER_ORDER, animAt, cardHalf, itemCard, itemStats, phaseOf, stateAt, updateCard } from "./items.js";
 import { fadePlan, fogAlpha, fogCanvas, layersAt, paint, paintBack, strikeAt } from "./weather.js";
 import { INK, STYLE, usePreset } from "./style.js";
+import { ANCHOR_Y, emit, tailOf } from "./fx3d.js";
 import { FG_KINDS, foregroundCanvas } from "./foreground.js";
 
 const FPS = 30;
@@ -223,6 +224,49 @@ function drawDust(t, layers) {
   });
   pos.needsUpdate = true;
   scene.add(dust);
+}
+
+// particle effects (fx3d.js): per frame two soft-point clouds, additive (fire, sparks) and ordinary (smoke), sized in
+// world units so they scale with the camera; over the cards (renderOrder 1.5), never depth-tested
+const fxMat = (additive) => new THREE.ShaderMaterial({
+  uniforms: { map: { value: SHADOW_TEX }, k: { value: 1 } }, transparent: true, depthWrite: false, depthTest: false,
+  blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+  vertexShader: "attribute float size; attribute vec4 col; varying vec4 vc; uniform float k; void main(){ vc = col; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = size * k / -mv.z; gl_Position = projectionMatrix * mv; }",
+  fragmentShader: "uniform sampler2D map; varying vec4 vc; void main(){ float a = texture2D(map, gl_PointCoord).a * vc.a; gl_FragColor = vec4(vc.rgb * (a > 0.0 ? 1.0 : 0.0), a); }",
+});
+const fxClouds = [true, false].map((add) => Object.assign(new THREE.Points(new THREE.BufferGeometry(), fxMat(add)), { renderOrder: 1.5, frustumCulled: false }));
+/** the shot's @fx effects alive at frame n: where each sits comes from its cast member / item / spot at the moment a
+ *  particle is born, so a trail stays behind what moves */
+function drawFx(shot, n, place2) {
+  const list = data.story.effects || [], parts = [[], []];
+  const span = shot.end_frame - shot.start_frame;
+  const uOf = (f) => Math.min(1, Math.max(0, (f - shot.start_frame) / span));
+  list.forEach((e, ei) => {
+    const dur = e.frames / FPS, t = (n - e.frame) / FPS;
+    if (t < 0 || t > dur + tailOf(e.kind)) return;
+    const ay = ANCHOR_Y[e.kind];
+    let origin = () => [e.at[0], ay, e.at[1]];
+    const actor = e.on && shot.actors.find((a) => a.cast_id === e.on), item = e.on && (shot.items || []).find((i) => i.id === e.on);
+    if (actor) origin = (tb) => { const [x, z] = place2(actor, uOf(e.frame + tb * FPS)); return [x, ay, z]; };
+    else if (item) origin = (tb) => { const [x, z] = itemPlace(item, uOf(e.frame + tb * FPS), 0); return [x, item.y + ay, z]; };
+    else if (!e.at) return;
+    for (const q of emit(e.kind, [data.story.seed, "fx", ei], t, { dur, origin })) parts[q.add ? 0 : 1].push(q);
+  });
+  const tan = Math.tan(camera.fov * Math.PI / 360);
+  parts.forEach((ps, i) => {
+    const cloud = fxClouds[i];
+    if (!ps.length) return;
+    const pos = new Float32Array(ps.length * 3), col = new Float32Array(ps.length * 4), size = new Float32Array(ps.length);
+    ps.forEach((q, j) => { pos.set([q.x, q.y, q.z], j * 3); col.set([...q.c, q.a], j * 4); size[j] = q.size; });
+    cloud.geometry.dispose();
+    cloud.geometry = new THREE.BufferGeometry();
+    cloud.geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    cloud.geometry.setAttribute("col", new THREE.BufferAttribute(col, 4));
+    cloud.geometry.setAttribute("size", new THREE.BufferAttribute(size, 1));
+    cloud.material.uniforms.k.value = H / (2 * tan);
+    scene.add(cloud);
+  });
+  return parts[0].length + parts[1].length;
 }
 
 /** canvas texture from a 2D draw function (size x size) */
@@ -692,14 +736,62 @@ function hiddenFor(shot, subject, span, group) {
   return hidden;
 }
 
-/** set-change wipe covering frame n of shot i, or null: { from, to, p } with p in (0, 1], 1 = new set fully shown */
+/** the cut into shot `to`: an @transition (kind, frames), else the marker wipe where the set changes, else null (a hard cut).
+ *  half: how many frames the blend reaches into each shot */
+function cutInto(to, from) {
+  if (to.transition) return { kind: to.transition.kind, half: Math.ceil(to.transition.frames / 2) };
+  return from && from.set !== to.set ? { kind: "wipe", half: WIPE.half } : null;
+}
+
+/** transition covering frame n of shot i, or null: { from, to, p, kind } with p in (0, 1], 1 = the new shot fully shown */
 function wipeAt(i, n) {
   const sh = data.story.shots, s = sh[i];
-  let from, to;
-  if (sh[i + 1] && sh[i + 1].set !== s.set && s.end_frame - n <= WIPE.half) [from, to] = [s, sh[i + 1]];
-  else if (sh[i - 1] && sh[i - 1].set !== s.set && n - s.start_frame < WIPE.half) [from, to] = [sh[i - 1], s];
+  let from, to, cut;
+  if (sh[i + 1] && (cut = cutInto(sh[i + 1], s)) && s.end_frame - n <= cut.half) [from, to] = [s, sh[i + 1]];
+  else if (sh[i - 1] && (cut = cutInto(s, sh[i - 1])) && n - s.start_frame < cut.half) [from, to] = [sh[i - 1], s];
   else return null;
-  return { from, to, p: (n - (to.start_frame - WIPE.half) + 1) / (2 * WIPE.half) };
+  return { from, to, kind: cut.kind, p: (n - (to.start_frame - cut.half) + 1) / (2 * cut.half) };
+}
+
+let fromCv = null;
+/** @transition looks, a pure function of (shot pair, frame): the old shot is copied aside, the new one is in the WebGL canvas */
+function blend(w, n) {
+  fromCv ??= Object.assign(document.createElement("canvas"), { width: W, height: H });
+  const fg = fromCv.getContext("2d");
+  drawShot(w.from, n);
+  fg.clearRect(0, 0, W, H); fg.drawImage(canvas, 0, 0);
+  const info = drawShot(w.to, n);
+  const e = glide(w.p), mid = Math.sin(Math.PI * e), R = rng(data.story.seed, "trans", w.to.id, n);
+  cg.save();
+  cg.clearRect(0, 0, W, H);
+  switch (w.kind) {
+    case "dissolve": case "smear": // smear: the cross-fade through a blur (a time jump)
+      if (w.kind === "smear") cg.filter = `blur(${(28 * mid).toFixed(1)}px)`;
+      cg.drawImage(fromCv, 0, 0); cg.globalAlpha = e; cg.drawImage(canvas, 0, 0);
+      break;
+    case "flash": // through white: the old shot to a peak, the new one from it
+      cg.drawImage(e < 0.5 ? fromCv : canvas, 0, 0);
+      cg.globalAlpha = Math.min(1, 1.25 * (1 - Math.abs(2 * e - 1))); cg.fillStyle = "#fff"; cg.fillRect(0, 0, W, H);
+      break;
+    case "whip": // both shots slide left, blurred at the middle
+      cg.filter = `blur(${(36 * mid).toFixed(1)}px)`;
+      cg.drawImage(fromCv, -e * W, 0); cg.drawImage(canvas, (1 - e) * W, 0);
+      break;
+    case "glitch": { // bands switch to the new shot one by one, torn sideways, with colour bars
+      const band = Math.round(H / 48);
+      for (let y = 0; y < H; y += band) {
+        const src = e > 0.08 + 0.84 * R() ? canvas : fromCv, dx = (R() - 0.5) * 2 * 90 * mid;
+        cg.drawImage(src, 0, y, W, band, dx, y, W, band);
+      }
+      for (let k = 0; k < 7; k++) {
+        cg.globalAlpha = 0.35 * mid; cg.fillStyle = k % 2 ? "#ff2a6d" : "#00e5ff";
+        cg.fillRect(R() * W * 0.5, R() * H, W * (0.2 + 0.6 * R()), 4 + 14 * R());
+      }
+      break;
+    }
+  }
+  cg.restore();
+  return info;
 }
 
 /** marker stroke edge: x per y sample for this wipe, ragged but the same shape on every frame of it */
@@ -715,6 +807,7 @@ function strokeEdge(w) {
 
 /** both sets: old shot in the WebGL canvas -> composite, then the new shot revealed left of the stroke */
 function composite(w, n) {
+  if (w.kind !== "wipe") return blend(w, n);
   drawShot(w.from, n);
   cg.drawImage(canvas, 0, 0);
   const info = drawShot(w.to, n);
@@ -739,7 +832,7 @@ window.renderFrame = (n) => {
     return png();
   }
   const info = composite(w, n);
-  window.lastInfo = { ...info, wipe: `${w.from.set}->${w.to.set} ${Math.round(w.p * 100)}%` };
+  window.lastInfo = { ...info, wipe: `${w.kind === "wipe" ? "" : w.kind + " "}${w.from.set}->${w.to.set} ${Math.round(w.p * 100)}%` };
   return comp.toDataURL("image/png");
 };
 
@@ -842,6 +935,7 @@ function drawShot(shot, n) {
   const extras = drawExtras(shot, n, kf, u, extraShift);
   const items = drawItems(shot, n, u, shift, sky);
   drawForeground(shot, fg);
+  const fxCount = drawFx(shot, n, placeAt2);
   const layers = layersAt(shot, fadeByShot.get(shot.id), n);
   drawFog(layers, t, shift);
   drawDust(t, layers);
@@ -859,7 +953,7 @@ function drawShot(shot, n) {
   grade(moodLook(data.story.shots, shotIdx.get(shot.id), kf));
   const travel = shot.travel ? { travel: `${shot.travel.speed} u/s ${dir < 0 ? "left" : "right"}, shift ${shift.toFixed(2)}`
     + `, loop excess ${(({ excess, row }) => `${excess.toFixed(3)} (row z ${row})`)(loopExcess(group, shift))}` } : {};
-  return { ...(clamp ? { camClamp: clamp } : {}), life: lives, angle: shot.camera.angle, trauma: +shake.toFixed(4), fov: +camera.fov.toFixed(3), fg: fg?.kind ?? null, hidden: hidden.size, gestures, dogs: animals.length, ...extras, ...items, ...travel, ...weather,
+  return { ...(clamp ? { camClamp: clamp } : {}), life: lives, angle: shot.camera.angle, trauma: +shake.toFixed(4), fov: +camera.fov.toFixed(3), fg: fg?.kind ?? null, hidden: hidden.size, gestures, dogs: animals.length, ...(fxCount ? { fx: fxCount } : {}), ...extras, ...items, ...travel, ...weather,
     ...measure(shot.actors.map(place)) };
 }
 

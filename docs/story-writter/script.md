@@ -205,6 +205,8 @@ fit the story's period or design.
     ending in `?` is `confused` (a `!` or `?` mid-line does nothing). Use `@face <cast>: neutral` to keep a plain face.
 - `@at <cast>: <x> <z> [left|right|camera|away]`: pins where cast stand on the next line (x -2..2, z -0.9..3; `away` = seen from behind). `@cam ... at <x y z> look <x y z> [fov N]` is a free camera.
 - `@to <cast>: <x> <z>`: walk or run to that spot, steadily over the whole next line (pace 0.6-4.0 units/s).
+- `@transition <dissolve|glitch|flash|smear|whip> [frames 4-24]`: how the next line's first shot is cut into from the shot before it (dissolve: cross-fade, glitch: torn bands with colour bars, flash: through white, smear: blurred cross-fade for a time jump, whip: both shots slide left). Default frames per kind: dissolve 10, glitch 10, flash 8, smear 14, whip 8. Not on the first shot. A set change already wipes without it.
+- `@fx <hit|fire|smoke|sparks|explode> [on <cast|@item tag>] [at x z] [for seconds]`: particles on the next line, from its first word. `fire`, `smoke`, `sparks`, `explode` need `on` (a cast member or an `@item` tag in that shot) or `at` (a spot on the floor, x z); `hit` is an impact burst on a cast member (`on`, else the speaker). `for` is how long it emits (defaults: hit 0.4 s, fire/smoke 3 s, sparks 0.8 s, explode 1.5 s); the particles then fade out by themselves.
 - `@cam [angle] [move] [fast] [shake] [dutch <deg>]`: picks the camera for the next line's first shot; the planner
     chooses everything you leave out (and every other shot). angle: `wide`, `medium`, `close`, `low`, `high`,
     `over_shoulder` (needs two on stage); move: `push_in`, `pull_out`, `truck_left`, `truck_right`, `crane_up`,

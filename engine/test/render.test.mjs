@@ -24,6 +24,10 @@ const wiped = makePart((s) => { s.shots[2].set = "street"; return s; });
 // the wiped story at 16:9: rendered between portrait jobs in the one batch page, so the size switches both ways
 const wide = makePart((s) => { s.shots[2].set = "street"; return Object.assign(s, { width: 1920, height: 1080 }); });
 const street = makePart((s) => { for (const sh of s.shots) sh.set = "street"; return s; });
+// @transition: the cut into s03 (frame 120) as a glitch of 10 frames: frames 115..124 blend, the rest is untouched
+// @fx fire on the floor and an explosion from frame 116 (s03): frames before 116 are untouched
+const fxed = makePart((s) => { s.effects = [{ kind: "fire", frame: 116, frames: 90, on: "bob" }, { kind: "explode", frame: 116, frames: 45, on: "bob" }]; return s; });
+const glitched = makePart((s) => { s.shots[2].transition = { kind: "glitch", frames: 10 }; return s; });
 // set variant: same story, only the shot ids differ -> a different variant of dirt_road -> a different picture
 const IDS = Array.from({ length: 40 }, (_, i) => `s${String(i + 1).padStart(2, "0")}`);
 const otherId = IDS.find((id) => setVariant("dirt_road", id, 3) !== setVariant("dirt_road", "s01", 3));
@@ -87,6 +91,8 @@ const JOBS = {
   stills: ["--part", stills, "--stills"],
   wipe114: frames(wiped, "114-114", "a"), wipe117: frames(wiped, "117-117", "a"), wipe117b: frames(wiped, "117-117", "b"),
   wide117: frames(wide, "117-117", "a"),
+  fx114: frames(fxed, "114-114", "a"), fx124: frames(fxed, "124-124", "a"), fx124b: frames(fxed, "124-124", "b"), office124: frames(base, "124-124", "o"),
+  glitch114: frames(glitched, "114-114", "a"), glitch117: frames(glitched, "117-117", "a"), glitch117b: frames(glitched, "117-117", "b"),
   office: frames(base, "114-114", "o"), office117: frames(base, "117-117", "o"), street117: frames(street, "117-117", "a"),
   variant0: frames(variants[0], "10-10", "a"), variant1: frames(variants[1], "10-10", "a"),
   travel54: frames(travel, "54-54", "a"), travel57: frames(travel, "57-57", "a"), travel54b: frames(travel, "54-54", "b"),
@@ -215,4 +221,20 @@ test("render.mjs without a job prints usage and exits 1", async () => {
   const r = await render();
   assert.equal(r.status, 1);
   assert.match(r.stderr, /usage:/);
+});
+
+test("@fx: particles draw only while alive, deterministic", () => {
+  for (const n of ["fx114", "fx124", "fx124b", "office124"]) ok(n);
+  assert.ok(png(path.join(fxed, "a"), 124).equals(png(path.join(fxed, "b"), 124)), "fx frame not deterministic");
+  assert.ok(png(path.join(fxed, "a"), 114).equals(png(path.join(base, "o"), 114)), "frame before the effect changed");
+  assert.ok(!png(path.join(fxed, "a"), 124).equals(png(path.join(base, "o"), 124)), "no particles on frame 124");
+});
+
+test("@transition: a glitch blends two shots of one set, deterministic, only inside its frames", () => {
+  for (const n of ["glitch114", "glitch117", "glitch117b"]) ok(n);
+  assert.match(R.glitch117.out, /frame 117: .*\[wipe glitch office->office 30%\]/);
+  assert.doesNotMatch(R.glitch114.out, /glitch/);
+  assert.ok(png(path.join(glitched, "a"), 117).equals(png(path.join(glitched, "b"), 117)), "transition frame not deterministic");
+  assert.ok(png(path.join(glitched, "a"), 114).equals(png(path.join(base, "o"), 114)), "frame outside the transition changed");
+  assert.ok(!png(path.join(glitched, "a"), 117).equals(png(path.join(base, "o"), 117)), "no blend on the transition frame");
 });

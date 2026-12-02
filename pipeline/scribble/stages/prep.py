@@ -634,6 +634,63 @@ def parse_lightning(arg: str, line: int, cast_ids=None, props=()) -> str | None:
     return target
 
 
+TRANSITIONS = {"dissolve": 10, "glitch": 10, "flash": 8, "smear": 14, "whip": 8}  # @transition <kind> [frames]: default frames
+FX_STAGE = {"hit": 12, "fire": 90, "smoke": 90, "sparks": 24, "explode": 45}        # @fx <kind>: default frames lasted
+TRANSITION_FRAMES = (4, 24)
+
+
+def parse_transition(arg: str, line: int) -> dict:
+    """@transition <dissolve|glitch|flash|smear|whip> [frames 4-24] -> {kind, frames}"""
+    words = arg.split()
+    usage = f'expected "@transition <{" | ".join(TRANSITIONS)}> [frames {TRANSITION_FRAMES[0]}-{TRANSITION_FRAMES[1]}]"'
+    if not words or len(words) > 2 or words[0] not in TRANSITIONS:
+        raise StageError(f"story.md line {line}: @transition: {usage}")
+    frames = TRANSITIONS[words[0]]
+    if len(words) == 2:
+        try:
+            frames = int(words[1])
+        except ValueError:
+            raise StageError(f"story.md line {line}: @transition: frames must be a whole number ({usage})") from None
+        if not TRANSITION_FRAMES[0] <= frames <= TRANSITION_FRAMES[1]:
+            raise StageError(f"story.md line {line}: @transition: {frames} frames is outside {TRANSITION_FRAMES[0]}..{TRANSITION_FRAMES[1]}")
+    return {"kind": words[0], "frames": frames}
+
+
+def parse_stage_fx(arg: str, line: int, cast_ids=None) -> dict:
+    """@fx <hit|fire|smoke|sparks|explode> [on <cast | item tag>] [at <x> <z>] [for <seconds>] -> {kind, on, at, frames}.
+    A hit needs no place (it lands on the shot's subject); the others need `on` or `at`."""
+    toks, out = arg.split(), {"kind": arg.split()[0], "on": None, "at": None, "frames": FX_STAGE[arg.split()[0]]}
+    usage = f'expected "@fx {out["kind"]} [on <cast | item>] [at <x> <z>] [for <seconds>]"'
+    i = 1
+    while i < len(toks):
+        t = toks[i]
+        try:
+            if t == "on" and out["on"] is None:
+                out["on"] = toks[i + 1]
+                i += 2
+            elif t == "at" and out["at"] is None:
+                out["at"] = (float(toks[i + 1]), float(toks[i + 2]))
+                i += 3
+            elif t == "for":
+                out["frames"] = round(float(toks[i + 1]) * 30)
+                i += 2
+            else:
+                raise ValueError
+        except (ValueError, IndexError):
+            raise StageError(f"story.md line {line}: @fx {out['kind']}: {usage}") from None
+    if not 1 <= out["frames"] <= 300:
+        raise StageError(f"story.md line {line}: @fx {out['kind']}: for 0.04..10 seconds")
+    if out["on"] and out["at"]:
+        raise StageError(f"story.md line {line}: @fx {out['kind']}: give on or at, not both")
+    if out["kind"] != "hit" and not (out["on"] or out["at"]):
+        raise StageError(f"story.md line {line}: @fx {out['kind']}: say where: on <cast | item tag> or at <x> <z>")
+    if out["at"] and (abs(out["at"][0]) > 40 or abs(out["at"][1]) > 40):
+        raise StageError(f"story.md line {line}: @fx {out['kind']}: at stays within -40..40")
+    if out["on"] and cast_ids is not None and out["kind"] == "hit" and out["on"] not in cast_ids:
+        raise StageError(f"story.md line {line}: @fx hit: {out['on']!r} is not a cast id ({', '.join(cast_ids)})")
+    return out
+
+
 def _is_directive(line: str) -> bool:
     return line.lstrip().startswith("@")
 
@@ -655,7 +712,9 @@ def mark_directives(md: str) -> tuple[str, list[tuple[int, str]]]:
         if _is_directive(line):
             out.append(MARKER.format(len(found)))
             found.append((no, line.strip()[1:]))
-            close = close or line.strip()[1:].split(None, 1)[:1] in (["do"], ["face"], ["cam"], ["at"], ["to"])
+            head = line.strip()[1:].split(None, 2)[:2]
+            close = close or head[:1] in (["do"], ["face"], ["cam"], ["at"], ["to"], ["transition"]) or (
+                head[:1] == ["fx"] and head[1:2] and head[1] in FX_STAGE)
         else:
             twist = TWIST_PREFIX.match(line)
             line = spoken(line)

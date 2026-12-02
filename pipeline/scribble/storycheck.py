@@ -23,7 +23,7 @@ from .io import (CREATURE_HINT, all_parts, library_of, part_id_of, storage_root,
 from .autodirect import parse_beat
 from .schemas import ACTIONS, HAND_RIGS, ITEM_ACTIONS, actions_with
 from .stages.finish import MAX_RUNTIME_S, MIN_RUNTIME_S
-from .stages.prep import (ITEM_MOVES, item_state_ok, parse_item, FX_LIGHTNING, FX_MODES, MAX_LIGHTNING, TWIST_PREFIX, clean_markdown, parse_do, spoken,
+from .stages.prep import (FX_STAGE, parse_stage_fx, parse_transition, ITEM_MOVES, item_state_ok, parse_item, FX_LIGHTNING, FX_MODES, MAX_LIGHTNING, TWIST_PREFIX, clean_markdown, parse_do, spoken,
                           parse_at, parse_cam, parse_chase, chase, parse_herd, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride,
                           parse_pace, parse_pause, respell, speakers, strip_directives, RIDE_ACTIONS)
 from .stages.runner import StageError
@@ -31,7 +31,7 @@ from .stages.shots import (ACTION_FACE, DEFAULT_CAST_SIZE, EXPRESSIONS, MAX_CAST
                            MAX_RUNNERS, parse_crowd, parse_crowd_look, parse_crowd_weapon, plan_part, token)
 from .validate import END_SCREEN_S, TAIL_S
 
-DIRECTIVES = ("set", "cast", "dogs", "car", "fx", "do", "look", "hold", "ride", "chase", "herd", "crowd", "crowd-look", "crowd-weapon", "runners", "weather", "mood", "sfx", "face", "at", "to", "cam", "background-music", "item", "pause", "pace", "beat")
+DIRECTIVES = ("set", "cast", "dogs", "car", "fx", "do", "look", "hold", "ride", "chase", "herd", "crowd", "crowd-look", "crowd-weapon", "runners", "weather", "mood", "sfx", "face", "at", "to", "cam", "transition", "background-music", "item", "pause", "pace", "beat")
 LINE_PREFIX = re.compile(r"^story\.md line [0-9]+: ")
 FALLBACK_WPS = 2.6  # words per second before any part has been finished
 # a first line that opens on a date or backstory instead of the hook
@@ -248,8 +248,12 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                         bad(pending_strike[0], f"@fx lightning is replaced by the one on line {no} before any text "
                                                "line uses it")
                     pending_strike = (no, target)
+                elif name == "fx" and arg.split()[:1] and arg.split()[0] in FX_STAGE:
+                    parse_stage_fx(arg, no, ids)
                 elif name == "fx" and arg not in FX_MODES:
-                    bad(no, f"@fx takes {' | '.join(FX_MODES)} | lightning [target], got {arg!r}")
+                    bad(no, f"@fx takes {' | '.join(FX_MODES)} | lightning [target] | {' | '.join(FX_STAGE)}, got {arg!r}")
+                elif name == "transition":
+                    parse_transition(arg, no)
                 elif name == "weather":
                     parse_weather(arg, no)
                 elif name == "mood":

@@ -1060,3 +1060,35 @@ def test_planner_moves_are_visible_and_never_repeat_a_family():
     fam = [shots.MOVE_FAMILY.get(s.camera.move) for s in story.shots if s.camera.move != "hold" and not s.twist]
     assert all(a != b for a, b in zip(fam, fam[1:]))
     assert all(s.camera.speed >= shots.SPEED[0] for s in story.shots if s.camera.move != "hold")
+
+
+def test_transition_and_stage_fx_parse():
+    from pipeline.scribble.stages.prep import parse_stage_fx, parse_transition
+    assert parse_transition("glitch 12", 3) == {"kind": "glitch", "frames": 12}
+    assert parse_transition("flash", 3) == {"kind": "flash", "frames": 8}
+    for bad, msg in [("", "expected"), ("spin", "expected"), ("glitch x", "whole number"), ("glitch 30", "outside 4..24"), ("glitch 4 5", "expected")]:
+        with pytest.raises(StageError, match=re.escape(msg)):
+            parse_transition(bad, 3)
+    assert parse_stage_fx("explode at 1 -2 for 2", 3) == {"kind": "explode", "on": None, "at": (1.0, -2.0), "frames": 60}
+    assert parse_stage_fx("hit", 3, ["bob"])["on"] is None and parse_stage_fx("fire on torch", 3)["on"] == "torch"
+    for bad, msg in [("fire", "say where"), ("fire on a at 1 2", "not both"), ("hit on zed", "not a cast id"), ("sparks at 1", "expected"),
+                     ("smoke at 90 0", "within -40..40"), ("fire on a for 99", "0.04..10")]:
+        with pytest.raises(StageError, match=re.escape(msg)):
+            parse_stage_fx(bad, 3, ["bob"])
+
+
+def test_transition_and_effects_reach_the_plan():
+    base = "# T\n\n@cast bob, amy\nBob walked in.\nAmy sat down.\nBob talked about the weather and the news.\n"
+    story, _ = plan(base.replace("Amy sat", "@transition glitch 10\nAmy sat"))
+    assert story.shots[1].transition.kind == "glitch" and story.shots[1].transition.frames == 10
+    assert story.shots[0].transition is None and "transition" not in story.shots[2].model_dump()
+    assert not validate(story, plan(base)[1], {"bob", "amy"})
+    with pytest.raises(StageError, match="no shot before"):
+        plan(base.replace("Bob walked", "@transition dissolve\nBob walked"))
+    story, ph = plan(base.replace("Amy sat", "@fx hit on bob\n@fx sparks at 0.5 0\nAmy sat"))
+    kinds = [(e.kind, e.on, e.at) for e in story.effects]
+    assert kinds == [("hit", "bob", None), ("sparks", None, (0.5, 0.0))]
+    assert story.effects[0].frame == story.shots[1].start_frame
+    assert "effects" not in plan(base)[0].model_dump(mode="json")
+    with pytest.raises(StageError, match="not on stage"):
+        plan(base.replace("Amy sat", "@fx fire on torch\nAmy sat"))

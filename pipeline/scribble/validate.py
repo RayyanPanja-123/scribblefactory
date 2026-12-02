@@ -141,6 +141,19 @@ def validate(story: StoryModel, phrases: PhrasesModel, cast_ids: set[str], outdo
     for c in story.cues:
         if not 0 <= c.frame <= story.duration_frames:
             err(None, "cue_frame", f"{c.kind} cue at frame {c.frame} outside 0..{story.duration_frames}")
+    for i, s in enumerate(story.shots):  # @transition: the blend reaches half its frames into both shots
+        if s.transition and i == 0:
+            err(s.id, "transition", "the first shot has no shot before it to cut from")
+        elif s.transition:
+            half = (s.transition.frames + 1) // 2
+            if half > min(s.end_frame - s.start_frame, story.shots[i - 1].end_frame - story.shots[i - 1].start_frame):
+                err(s.id, "transition", f"{s.transition.kind} of {s.transition.frames} frames is longer than a shot beside it (2 x the shorter one at most)")
+    for e in story.effects:
+        shot = next((s for s in story.shots if s.start_frame <= e.frame < s.end_frame), None)
+        if shot is None:
+            err(None, "effect", f"{e.kind} at frame {e.frame} outside every shot")
+        elif e.on and e.on not in {a.cast_id for a in shot.actors} | {it.id for it in shot.items}:
+            err(shot.id, "effect", f"{e.kind} at frame {e.frame} is on {e.on}, who is not in {shot.id}")
     for k in story.lightning:
         shot = next((s for s in story.shots if s.start_frame <= k.frame < s.end_frame), None)
         if shot is None:

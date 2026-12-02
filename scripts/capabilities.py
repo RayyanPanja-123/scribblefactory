@@ -18,7 +18,7 @@ from pipeline.scribble.schemas import ACTIONS, BUILTIN_CREATURES, BUILTIN_SETS, 
 from pipeline.scribble.schemas.library import ITEM_ACTIONS, WeatherKind  # noqa: E402
 from pipeline.scribble.schemas.series import Expression  # noqa: E402
 from pipeline.scribble.schemas.story import CamAngle, CamMove  # noqa: E402
-from pipeline.scribble.stages.prep import FX_MODES, MAX_LIGHTNING  # noqa: E402
+from pipeline.scribble.stages.prep import FX_MODES, FX_STAGE, MAX_LIGHTNING, TRANSITIONS  # noqa: E402
 from pipeline.scribble.stages.shots import MAX_ON_STAGE  # noqa: E402
 
 # Known limits, plainly: what a story must not ask for (or must ask for another way). One line each, newest last.
@@ -55,6 +55,8 @@ def manifest() -> dict:
                    "targets": ["<cast id>", "<@item tag>", "herd", "crowd"],  # @cam on <target>: frame that instead of the speaker
                    "lens": ["zoom <fov>", "vertigo (with push_in / pull_out)", "fov via a free camera"],
                    "free": "at x y z look x y z [fov N], or path <point> -> <point> [-> <point> ...] (2 to 4 points, Catmull-Rom)"},
+        "transitions": TRANSITIONS,  # @transition <kind> [frames]: the cut into the next line's shot (kind: default frames)
+        "stage_fx": FX_STAGE,  # @fx <kind> [on <id>] [at x z] [for s]: particles / impact on the next line (kind: default frames)
         "expressions": list(get_args(Expression)),
         "weather": ["clear", *get_args(WeatherKind)],
         "moods": ["tense", "dark", "flashback", "bright", "off"],
