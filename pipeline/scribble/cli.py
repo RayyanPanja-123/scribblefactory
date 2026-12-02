@@ -520,9 +520,22 @@ def cmd_check_story(args) -> int:
     return 0 if result["ok"] else 1
 
 
+def replan(pdir: Path, args) -> None:
+    """A render starts from a fresh story.json: the shots and validate stages run again (the planner may have changed
+    since the last plan; approvals are not touched). --keep-plan renders the story.json as it is (hand edits)."""
+    if getattr(args, "keep_plan", False):
+        return
+    for name in ("shots", "validate"):
+        stage = STAGES[name]
+        if run_stage(pdir, name, stage.run, force=True, inputs=stage.INPUTS, outputs=stage.OUTPUTS,
+                     extra=getattr(stage, "extra_inputs", None)) == "failed":
+            raise UserError(f"{name} failed: fix story.md (or render with --keep-plan to use the current story.json)")
+
+
 def cmd_render(args) -> int:
     pdir = part_dir(args)
     gate(pdir, ("stills",))
+    replan(pdir, args)
     fn = functools.partial(render_stage.run, workers=args.workers, swiftshader=args.swiftshader, force=args.force)
     result = run_stage(pdir, "render", fn, force=args.force, inputs=render_stage.INPUTS, outputs=render_stage.OUTPUTS)
     return 1 if result == "failed" else 0
@@ -576,6 +589,7 @@ def cmd_cast_sheet(args) -> int:
 
 def cmd_render_stills(args) -> int:
     pdir = part_dir(args)
+    replan(pdir, args)
     if not (pdir / "story.json").exists():
         raise UserError(f"{pdir / 'story.json'} not found: run --stage shots first")
     story = StoryModel.model_validate_json((pdir / "story.json").read_bytes())
@@ -910,6 +924,7 @@ def build_parser() -> Parser:
                    help="parallel browser processes (default: library/settings.json, auto: recommended for this PC)")
     c.add_argument("--force", action="store_true", help="delete all frames and render again")
     c.add_argument("--swiftshader", action="store_true", help="software WebGL instead of the GPU")
+    c.add_argument("--keep-plan", action="store_true", help="render the current story.json without planning it again")
     c.set_defaults(func=cmd_render)
 
     c = sub.add_parser("cast-sheet", parents=[common],
@@ -921,6 +936,7 @@ def build_parser() -> Parser:
     c = sub.add_parser("render-stills", parents=[common], help="render one still per shot -> part-NN/stills-sheet.png")
     c.add_argument("slug")
     c.add_argument("part")
+    c.add_argument("--keep-plan", action="store_true", help="render the current story.json without planning it again")
     c.set_defaults(func=cmd_render_stills)
 
     c = sub.add_parser("approve", parents=[common], help="approve a part's stills or final")

@@ -107,7 +107,7 @@ def part(tmp_path, monkeypatch):
 
 
 def cli_render(*extra):
-    return main(["render", "office-nap", "part-01", *extra])
+    return main(["render", "office-nap", "part-01", "--keep-plan", *extra])
 
 
 def test_full_render_writes_chunks_frames_and_preview(part, capsys):

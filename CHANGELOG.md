@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- `render-stills` and `render` (and so the web buttons) now plan again first: the shots and validate stages run before the engine, so a planner fix reaches the stills and the video without a separate step. Approvals are untouched. `--keep-plan` renders the current story.json as it is (for hand edits).
 - Set lighting: set surfaces take a soft key-light ramp (curved forms shade smoothly), contact darkening toward the floor, a sky rim and a toon highlight on `shiny` pieces (windows). `@mood dawn | dusk | night` now also colour and aim the key light. Fire, explosions and sparks light the set around them (up to 4 point lights a frame) and carry a soft glow halo. Tunable in style.js `shade` (soft, ao, aoH, rim, shine, lamp).
 - Crowds at scale: `@mob <mood> <N up to 400> [width]` draws a massed crowd instanced from a pose atlas (one draw call), seeded and deterministic (engine/page/crowd.js).
 - Depth and light: `@mood dawn | dusk | night` (time-of-day grades; dawn and dusk also stretch the cast shadows away from the low sun), and swaying grass tufts on green outdoor floors (style.js `ground.tufts`, off at count 0), which give orbits and pushes parallax.
