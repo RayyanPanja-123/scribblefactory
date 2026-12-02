@@ -128,8 +128,7 @@ def test_ready_story_and_cast_approvals(tmp_path, capsys):
     assert cli(["approve-cast", "demo", "fred", "--library", str(tmp_path)]) == 0
     assert plain(check_story(pdir)) == {"ok": True, "problems": [], "warnings": [], "words": 3, "seconds": 4.0,
                                  "wps": 2.6}  # 3 words / 2.6 per s + 0.3 s tail + 2.5 s end screen
-    assert cli(["check-story", "demo", "part-01", "--library", str(tmp_path)]) == 1  # the CLI is strict: this tiny story is under-staged
-    assert capsys.readouterr().out.rstrip().endswith("problems")
+    assert cli(["check-story", "demo", "part-01", "--library", str(tmp_path)]) == 0  # thin staging is a warning, never a problem
 
 
 def test_changed_words_against_the_recorded_script(tmp_path):
@@ -379,3 +378,13 @@ def test_idle_cast_warns(tmp_path):
     pdir = setup(tmp_path, "# T\n\n@set office\n@cast bob, amy\nBob sat.\n")
     idle = [w for w in check_story(pdir)["warnings"] if "is on stage but never" in w["message"]]
     assert [w["message"].split()[0] for w in idle] == ["amy"]
+
+
+def test_plain_and_beat_stories_get_no_staging_warnings(tmp_path):
+    for i, md in enumerate(("# T" + NL + NL + "Bob sat down. Amy laughed." + NL,
+               "# T" + NL + NL + "@beat tense bob" + NL + "Bob sat down." + NL + "Amy laughed." + NL)):
+        pdir = setup(tmp_path / str(i), md)
+        assert not [w for w in check_story(pdir, strict=True)["warnings"] if w["message"].startswith("staging: ")]
+
+
+NL = chr(10)

@@ -6,7 +6,8 @@
 - **Before writing anything, ask the user one question and wait for the answer: single narration (one narrator reads everything) or cast voice acting (a narrator plus the characters speaking their own lines, each in their own voice)?** Unless the user already said which in this conversation. Recommend cast voice acting for comedy, banter and character-driven stories, single narration for history explainers. Use the answer for every part.
 - For the title phase, write TTS scripts in that voice mode for exactly the agreed number of parts. The story may be real history or invented fantasy: follow the title and the user's notes.
 - After the TTS scripts, stop. Do not suggest or create props, expressions, creatures, wardrobe, sets, actions or sounds until the user explicitly asks for library planning.
-- In library planning, give items one at a time in this order: props, expressions, creatures, wardrobe, sets, actions, sounds. Stop after each item and wait for `next` or an equivalent explicit request.
+- Once the TTS scripts are approved, ask one question and wait: **plain staging** (recommended: the app casts, sets and stages the story itself from your words; you add only a few `@beat` tags) or **full directive scripts** (every shot hand-staged, with library planning first). Unless the user already said which. Plain staging skips library planning and uses only what the library already has; the full path below is for stories that need new props, sets or actions.
+- In library planning (full directive scripts only), give items one at a time in this order: props, expressions, creatures, wardrobe, sets, actions, sounds. Stop after each item and wait for `next` or an equivalent explicit request.
 - After the library items are concluded, stop again. Only when the user explicitly asks for directive scripts may you convert the approved TTS scripts into `story.md` scripts with directives and a Story Package.
 
 ## Never
@@ -18,7 +19,7 @@
 - Digits, symbols or markdown in narration; narration on a directive line.
 - Scripts before the user has picked single narration or cast voice acting.
 - Cast lines (`id: words`) in a single-narration series; in cast voice acting, a speaker id that is not a cast id.
-- Under-staged scripts: every part needs actions (`@do` at least every third line), faces on the emotional beats, 3-4 `@cam` beats, 2-3 `@mood` changes, 2-4 `@sfx` and 10+ directives; the Check rejects less. Also 2+ reaction actions (`shock-jump`, `double-take`...) with a `@face`, at least one `@hold` or `@item`, a revealed place or object on its own line, and 3+ on stage staggered in depth: the Check warns without them. The planner cuts at least every 1.5 s, so give every line a new thing to show. Use crowds, props, looks and items from the library.
+- (Full directive scripts only; plain staging has no such minimums) Under-staged scripts: every part needs actions (`@do` at least every third line), faces on the emotional beats, 3-4 `@cam` beats, 2-3 `@mood` changes, 2-4 `@sfx` and 10+ directives; the Check rejects less. Also 2+ reaction actions (`shock-jump`, `double-take`...) with a `@face`, at least one `@hold` or `@item`, a revealed place or object on its own line, and 3+ on stage staggered in depth: the Check warns without them. The planner cuts at least every 1.5 s, so give every line a new thing to show. Use crowds, props, looks and items from the library.
 - Flat scripts (one `@set`, few directives) and lines where a character only talks or stands while the narration names an act: follow the Direction playbook in the script doc.
 - Characters by role ("the commander") from line 4 on: use their cast `name`. Lines 1 to 3 never name anyone.
 
@@ -38,7 +39,13 @@
    - Props are exhaustive: every tool or object possessed, held, carried, eaten, given or used by any cast member in the TTS scripts is a prop, from a single coin to a bazooka. Do not omit an object because it is small, ordinary or used only once.
    - Capture every emotional beat as an expression requirement, then continue through the remaining categories only when asked.
    - Wardrobe covers every item a character puts on during the story (a crown, a cape, a hat): the `@do <id>: don <item>` action needs it in the library as a `headwear` or `back` item.
-6. Stop after the library categories are concluded. Only after the user explicitly asks for directive scripts, write the staged `story.md` scripts and assemble the Story Package:
+5b. **Plain staging:** when the user chose it, skip step 5 and, once the TTS scripts are approved, write the Story Package directly (format below) with these differences:
+   - SCRIPT = the approved TTS script (cast voice acting: keep each `<cast id>: ` prefix), plus at most one `@beat <tags>` line before the sentences that need it, about one every 3 lines, and no other directive (no `@set`, `@cast`, `@do`, `@cam`, `@mood`, `@weather`...). The app picks the set from the words (a library set id or its words, e.g. "office", "wheat farm") and casts whoever the text names.
+   - Name every character by their cast `name` in the sentences where they are on stage; a character who is only in a `@beat` still appears.
+   - `@beat` tags (space separated): a weather (`rain`, `snow`, `fog`, `wind`, `storm`), a mood (`tense`, `dark`, `flashback`, `bright`), a reaction action id from the library list (`shock-jump`, `double-take`, `facepalm`, `sigh-slump`, `smug-nod`...; never one that needs a held prop), and a cast id for who does it. Example: `@beat tense karen shock-jump`.
+   - Asset sections stay `[]` unless the user asked for new items; CAST is required as always. VOICE is unchanged.
+   - Do not apologise for or pad the lack of directives: the Check does not ask for them here.
+6. Full directive scripts only: stop after the library categories are concluded. Only after the user explicitly asks for directive scripts, write the staged `story.md` scripts and assemble the Story Package:
 
 ```text
 <<<SCRIBBLE_PACKAGE v1>>>

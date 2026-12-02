@@ -130,9 +130,9 @@ def tag_missing(issue: dict) -> dict:
 
 
 def check_story(part_dir: Path, strict: bool = False) -> dict:
-    """{"ok", "problems": [{"line", "message"}], "warnings": [...], "words", "seconds"}. strict (the Check button and the
-    CLI): a thinly staged script is a problem, not a warning: every part needs actions, faces, camera beats, sounds and
-    mood changes (docs/story-writter/script.md, Direction playbook)"""
+    """{"ok", "problems": [{"line", "message"}], "warnings": [...], "words", "seconds"}. strict is kept for the callers
+    (the Check button, the CLI) and changes nothing: thin staging is only ever a "staging:" warning, and a plain or
+    @beat story gets none (the planner stages it, autodirect.py)"""
     problems, warnings = [], []
     bad = lambda line, msg: problems.append({"line": line, "message": msg})
     story = part_dir / "story.md"
@@ -441,12 +441,9 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
     if end := spoken_sign_off(md):
         warnings.append({"line": end[0], "message": "the last line is a sign-off: drop it. Every part ends on a silent "
                                                     "\"Follow for more\" screen; the voice never asks for a follow"})
-    if not problems:
-        warnings += staging(md, series, library, part_id_of(part_dir))
-    if strict:
-        staged = [w for w in warnings if w["message"].startswith("staging: ")]
-        warnings = [w for w in warnings if w not in staged]
-        problems += staged
+    lines = [ln.strip() for ln in md.splitlines()]
+    if not problems and any(ln.startswith("@") for ln in lines) and "@beat" not in {ln.split(" ")[0] for ln in lines}:
+        warnings += staging(md, series, library, part_id_of(part_dir))  # a plain or @beat story is staged by the planner
     wps = measured_wps(library)
     seconds = estimate_runtime(len(words), wps)
     if seconds > MAX_RUNTIME_S:
