@@ -75,8 +75,8 @@ async function remove(o: { id: string; name: string }) {
         the cast approval of everyone holding it.
       </HintBanner>
     <EmptyState v-if="!items.length" :icon="SearchX" title="No match" :text="`No prop matches “${search}”.`" />
-    <ul v-else class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      <LibraryCard v-for="o in shown" :key="o.id" tall cta :name="o.name" :code="o.id" tag="prop"
+    <ul v-else class="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+      <LibraryCard v-for="o in shown" :key="o.id" :name="o.name" :code="o.id" tag="prop"
         :note="o.use_for ?? undefined" :users="holders[o.id] ?? []" used-by="held by"
         unused="nobody holds one yet" :icon="Backpack" :edit-to="`/props/${o.id}`"
         :deletable="!holders[o.id]?.length" @delete="remove(o)">

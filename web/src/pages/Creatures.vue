@@ -38,9 +38,8 @@ const users = computed(() => {
         detail: c.headless || Object.values(c.looks ?? {}).some((l) => l.headless) ? 'headless' : undefined })
   return by
 })
-const byRig = computed(() => RIG_LIST.map((rig) => ({ rig, items: creatures.value.filter((c) => c.rig === rig && hit(c.name, c.id, rig)) }))
-  .filter((g) => g.items.length || !search.value.trim()))
-const tagOf = (id: string) => (isBuiltinCreature(id) ? 'built in' : 'custom')
+const shown = computed(() => creatures.value.filter((c) => hit(c.name, c.id, c.rig)))
+const tagOf = (id: string) => `${creatures.value.find((c) => c.id === id)?.rig} · ${isBuiltinCreature(id) ? 'built in' : 'custom'}`
 
 // the open model sheet (one at a time, under its rig's group); closing hands focus back to the card's drawing
 const open = ref<string | null>(null)
@@ -87,9 +86,8 @@ async function remove(o: { id: string; name: string }) {
         and a mouth only; <code>"headless": true</code> swaps its head for a stump, and bipeds have hands. Changing a
         creature clears the cast approval of everyone using it.
       </HintBanner>
-    <div class="space-y-12"><LibrarySection v-for="g in byRig" :id="g.rig" :key="g.rig" :title="g.rig[0].toUpperCase() + g.rig.slice(1)" :count="g.items.length" :items="g.items" :note="RIG_NOTES[g.rig]"
-      :empty="`No ${g.rig} bodies yet.`">
-      <template #default="{ items }"><LibraryCard v-for="c in items" :key="c.id" tall :name="c.name" :code="c.id" :tag="tagOf(c.id)"
+    <LibrarySection id="all" title="All creatures" :count="shown.length" :items="shown" empty="No creatures match.">
+      <template #default="{ items }"><LibraryCard v-for="c in items" :key="c.id" :name="c.name" :code="c.id" :tag="tagOf(c.id)"
         :class="{ 'border-ink!': open === c.id }"
         :users="users[c.id] ?? []" unused="no cast member yet" :icon="PawPrint" :json="c"
         :edit-to="isBuiltinCreature(c.id) ? undefined : `/creatures/${c.id}`"
@@ -104,9 +102,9 @@ async function remove(o: { id: string; name: string }) {
         </template>
       </LibraryCard></template>
       <template #after>
-        <CreatureSheet v-if="sheet?.rig === g.rig" :key="sheet.id" :creature="sheet" :color="users[sheet.id]?.[0]?.color" :tag="tagOf(sheet.id)" @close="close" />
+        <CreatureSheet v-if="sheet" :key="sheet.id" :creature="sheet" :color="users[sheet.id]?.[0]?.color" :tag="tagOf(sheet.id)" @close="close" />
       </template>
-    </LibrarySection></div>
+    </LibrarySection>
   </div>
   <AiGenerateModal :open="aiOpen" title="Generate a creature" description-hint="A grumpy goose with a long neck" choice-label="Body rig" :choice-options="RIG_LIST.map((r) => ({ value: r, label: r }))" v-model:choice="aiRig" :prompt-builder="aiPrompt" :parser="aiParse" :save="aiSave" @close="aiOpen = false" @done="aiOpen = false" />
 </template>

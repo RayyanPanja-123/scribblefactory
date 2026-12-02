@@ -51,8 +51,8 @@ async function remove(c: { id: string; name: string }) {
     </PageHero>
     <EmptyState v-if="!data!.characters.custom.length" :icon="UserRound" title="No characters yet" text="Create one here, then add it to any series." />
     <EmptyState v-else-if="!items.length" :icon="SearchX" title="No match" :text="`No character matches “${search}”.`" />
-    <ul v-else class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      <LibraryCard v-for="c in shown" :key="c.id" tall cta :name="c.name" :code="c.id" tag="character" :icon="UserRound"
+    <ul v-else class="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+      <LibraryCard v-for="c in shown" :key="c.id" :name="c.name" :code="c.id" tag="character" :icon="UserRound"
         :edit-to="`/characters/${c.id}`" deletable :json="c" @delete="remove(c)">
         <template #preview>
           <WardrobePreview v-if="build(c.body)?.rig === 'humanoid'" :wear="c as unknown as Record<string, unknown>" :library="library" :build="build(c.body)?.build"

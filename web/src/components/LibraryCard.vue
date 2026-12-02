@@ -1,32 +1,42 @@
 <script setup lang="ts">
-// One library item as every library page lists it: the engine's own drawing, name, id (as a story or cast writes
-// it), who uses it. Edit / JSON / Delete for custom items appear on hover or focus (always on touch screens).
-import { Braces, Copy, CopyPlus, Pencil, Trash2 } from 'lucide-vue-next'
-import type { Component } from 'vue'
+// One library item as every library page lists it (six to a row): the engine's own drawing fills the card, a ⋮ button
+// in its top-right corner opens the actions (Edit / Copy id / JSON / Delete), and name, id and users sit underneath.
+import { Braces, Copy, Ellipsis, Pencil, Trash2 } from 'lucide-vue-next'
+import { ref, type Component } from 'vue'
 import { copyJson, toast } from '../composables/feedback'
 
-// tall: the drawing sits on top, full width and large (galleries where the drawing is the point)
 const props = defineProps<{
-  name: string; code: string; tag: string; note?: string; tall?: boolean
+  name: string; code: string; tag: string; note?: string
   users?: { slug: string; name: string; detail?: string }[]; usedBy?: string; unused?: string; icon?: Component
   editTo?: string; editLabel?: string; deletable?: boolean; readonly?: string
   json?: unknown // the item as stored: shows Copy JSON
-  cta?: boolean // actions always visible, with icons and labels, and a Copy id button for every card
-  duplicateTo?: string // a Duplicate button to this route; such a card has no Copy id / JSON buttons, and clicking its drawing copies the id
 }>()
+const menu = ref<HTMLDetailsElement>()
+const close = () => { if (menu.value) menu.value.open = false }
 async function copyId() {
+  close()
   try { await navigator.clipboard.writeText(props.code); toast(`Copied ${props.code}`, 'ok') } catch { toast('Could not copy to the clipboard', 'error') }
 }
 defineEmits<{ delete: [] }>()
 </script>
 
 <template>
-  <li class="inset group flex gap-4 rounded-md p-4" :class="{ 'flex-col': tall }">
-    <div class="shrink-0" :class="[tall ? 'h-56 w-full' : 'h-32 w-20', duplicateTo && 'cursor-copy']" :title="duplicateTo ? `Click to copy the id ${code}` : undefined"
-      @click="duplicateTo && copyId()"><slot name="preview" /></div>
-    <div class="flex min-w-0 flex-1 flex-col gap-1">
-      <p class="font-semibold">{{ name }}</p>
-      <p class="text-xs text-muted"><code>{{ code }}</code> · {{ tag }}</p>
+  <li class="inset group flex min-w-0 flex-col gap-2 rounded-md p-2">
+    <div class="relative aspect-[3/4] w-full">
+      <div class="h-full w-full"><slot name="preview" /></div>
+      <details ref="menu" class="absolute right-1 top-1 z-10" @focusout="(e) => { if (!menu?.contains(e.relatedTarget as Node)) close() }">
+        <summary class="round-btn cursor-pointer list-none" :aria-label="`Actions for ${name}`"><Ellipsis :size="18" aria-hidden="true" /></summary>
+        <div class="raised absolute right-0 z-20 mt-1 flex w-40 flex-col p-1 text-sm">
+          <RouterLink v-if="editTo" :to="editTo" class="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-well"><Pencil :size="16" aria-hidden="true" /> {{ editLabel ?? 'Edit' }}</RouterLink>
+          <button type="button" class="flex items-center gap-2 rounded-md px-3 py-2 text-left hover:bg-well" :title="`Copy the id ${code} to use in a story`" @click="copyId"><Copy :size="16" aria-hidden="true" /> Copy id</button>
+          <button v-if="json" type="button" class="flex items-center gap-2 rounded-md px-3 py-2 text-left hover:bg-well" @click="close(); copyJson(json, name)"><Braces :size="16" aria-hidden="true" /> Copy JSON</button>
+          <button v-if="deletable" type="button" class="flex items-center gap-2 rounded-md px-3 py-2 text-left text-red-ink hover:bg-well" @click="close(); $emit('delete')"><Trash2 :size="16" aria-hidden="true" /> Delete</button>
+        </div>
+      </details>
+    </div>
+    <div class="flex min-w-0 flex-col gap-0.5 px-1 pb-1">
+      <p class="truncate font-semibold" :title="name">{{ name }}</p>
+      <p class="truncate text-xs text-muted" :title="code"><code>{{ code }}</code> · {{ tag }}</p>
       <p v-if="note" class="text-xs text-muted">{{ note }}</p>
       <template v-if="users">
         <p v-if="users.length" class="text-xs">
@@ -37,21 +47,6 @@ defineEmits<{ delete: [] }>()
         <p v-else class="flex items-center gap-1 text-xs text-muted"><component :is="icon" v-if="icon" :size="12" aria-hidden="true" /> {{ unused ?? 'nobody uses it' }}</p>
       </template>
       <p v-if="!editTo && !deletable && readonly" class="text-xs text-muted">{{ readonly }}</p>
-      <div v-if="cta" class="mt-auto flex flex-wrap gap-2 pt-3">
-        <RouterLink v-if="editTo" :to="editTo" class="btn btn-primary"><Pencil :size="16" aria-hidden="true" /> {{ editLabel ?? 'Edit' }}</RouterLink>
-        <RouterLink v-if="duplicateTo" :to="duplicateTo" class="btn btn-secondary"><CopyPlus :size="16" aria-hidden="true" /> Duplicate</RouterLink>
-        <template v-else>
-          <button type="button" class="btn btn-secondary" :title="`Copy the id ${code} to use in a story`" @click="copyId"><Copy :size="16" aria-hidden="true" /> Copy id</button>
-          <button v-if="json" type="button" class="btn btn-secondary" :aria-label="`Copy ${name} JSON`" @click="copyJson(json, name)"><Braces :size="16" aria-hidden="true" /> JSON</button>
-        </template>
-        <button v-if="deletable" type="button" class="btn btn-secondary text-red-ink" :aria-label="`Delete ${name}`" @click="$emit('delete')"><Trash2 :size="16" aria-hidden="true" /> Delete</button>
-      </div>
-      <div v-else-if="editTo || deletable || json"
-        class="mt-auto flex flex-wrap gap-2 pt-2 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
-        <RouterLink v-if="editTo" :to="editTo" class="btn btn-secondary">{{ editLabel ?? 'Edit' }}</RouterLink>
-        <button v-if="json" type="button" class="btn btn-secondary" :aria-label="`Copy ${name} JSON`" title="Copy JSON" @click="copyJson(json, name)"><Braces :size="16" aria-hidden="true" /> JSON</button>
-        <button v-if="deletable" type="button" class="btn btn-secondary text-red-ink" :aria-label="`Delete ${name}`" @click="$emit('delete')"><Trash2 :size="16" aria-hidden="true" /></button>
-      </div>
     </div>
   </li>
 </template>
