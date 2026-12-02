@@ -183,6 +183,22 @@ export function trauma(t, triggers, decay) {
 /** shake triggers of a story.json: [{ t0 s, strength, kind }]. twist: its low_hit cue (finish shakes the captions
  *  there too); impact: every other low_hit cue (a loud hit lands: the camera only); collapse: the moment the body lands; lightning: each strike; fx: story.shakes (@fx shake); cam: a
  *  shot's camera.shake (@cam shake: the camera only, captions stay still). */
+/** @fx hit: the frames motion freezes for (hit-pause), the camera's fov punch (degrees in, s to settle) and the impact ring's life (s) */
+export const HIT = { freeze: 4, fov: 4, punch: 0.25, ring: 0.3 };
+const hits = (story) => (story.effects || []).filter((e) => e.kind === "hit");
+/** frame n with every hit of the shot paused HIT.freeze frames: the shot's motion reads this, never the raw frame (boil, breath and the mouth keep n) */
+export function heldFrame(story, shot, n) {
+  let k = n;
+  for (const e of hits(story)) if (e.frame >= shot.start_frame && e.frame < shot.end_frame) k -= Math.min(Math.max(n - e.frame, 0), HIT.freeze);
+  return k;
+}
+/** fov degrees the hits punch in at frame n (negative: zooms in, eases back) */
+export function hitFov(story, n) {
+  let s = 0;
+  for (const e of hits(story)) { const d = (n - e.frame) / 30; if (d >= 0 && d < HIT.punch) s -= HIT.fov * (1 - d / HIT.punch) ** 2; }
+  return s;
+}
+
 export function shakeTriggers(story) {
   const S = STYLE.camera.life.shake.strength, out = [], at = (frame, kind) => out.push({ t0: frame / 30, strength: S[kind], kind });
   for (const sh of story.shots || []) {
@@ -195,6 +211,7 @@ export function shakeTriggers(story) {
   for (const c of story.cues || []) if (c.kind === "low_hit" && !inTwist(c.frame)) at(c.frame, "impact");
   for (const l of story.lightning || []) at(l.frame, "lightning");
   for (const f of story.shakes || []) at(f, "fx");
+  for (const e of story.effects || []) if (e.kind === "hit" || e.kind === "explode") at(e.frame, "impact");
   return out;
 }
 

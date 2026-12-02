@@ -330,3 +330,14 @@ test("camera direction: a low angle on a big target stays above the ground", asy
   assert.ok(t.pos[1] >= 0.25 && t.pos[1] < 0.7, "below the look point, never under the floor");
   assert.ok(Math.abs(t.pos[2] - 3.4 * 3.5) < 1e-9, "distance scales with the target");
 });
+
+test("@fx hit: motion pauses 4 frames, the fov punches in and settles, the shake triggers", async () => {
+  const { HIT, heldFrame, hitFov, shakeTriggers } = await import("../page/motion.js");
+  const story = { effects: [{ kind: "hit", frame: 50 }, { kind: "fire", frame: 10 }] }, shot = { start_frame: 30, end_frame: 90 };
+  assert.deepEqual([49, 50, 52, 54, 55, 70].map((n) => heldFrame(story, shot, n)), [49, 50, 50, 50, 51, 66]);
+  assert.equal(heldFrame(story, { start_frame: 60, end_frame: 90 }, 70), 70, "a hit in another shot pauses nothing");
+  assert.equal(hitFov(story, 49), 0);
+  assert.equal(hitFov(story, 50), -HIT.fov);
+  assert.equal(hitFov(story, 50 + HIT.punch * 30), 0);
+  assert.deepEqual(shakeTriggers({ shots: [], effects: story.effects }).map((x) => [x.kind, x.t0]), [["impact", 50 / 30]]);
+});

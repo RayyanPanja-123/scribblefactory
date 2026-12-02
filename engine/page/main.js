@@ -7,7 +7,7 @@ import { CRW, RIDE, creature, creatureAnchors, drawCreature, measure as creature
 import { find, lookup, setLibrary } from "./library.js";
 import { BUILTIN_WARDROBE } from "./wardrobe.js";
 import { DH, DOG_FEET, DW, barkAmount, drawDog, gallopPhase } from "./dog.js";
-import { onTarget, pathAt, vertigoFov, sliceFraming, attentionAt, flightU, isFlight, cameraProgress, isReactionClose, dofBlur, fovPunch, moodLook, noise1, popAt, shakeTriggers, speechEnv, trauma, gestureAmount, idleLife, lookTarget, gesturePlan, mouthCurve, mouthCycles, pointAmount, stressBob, waveAmount } from "./motion.js";
+import { onTarget, pathAt, vertigoFov, sliceFraming, attentionAt, flightU, isFlight, cameraProgress, isReactionClose, dofBlur, fovPunch, HIT, heldFrame, hitFov, moodLook, noise1, popAt, shakeTriggers, speechEnv, trauma, gestureAmount, idleLife, lookTarget, gesturePlan, mouthCurve, mouthCycles, pointAmount, stressBob, waveAmount } from "./motion.js";
 import { BUILTIN_ACTIONS, CARRIED_LIFT, GIVE, donDef, heightAt, wearOn, HELD_Z, HOLD_GAP, ITEM_REACH, LIE, REST, SIT, SIT_LAND, STAND_UP, actU, passBehind, poseMix, collapseAt, customPose, eatAt, gaitPhase, giveAt, handOf, heldPlace, itemSide,
   propsByShot, sideToward, staggerAt, withProp, zzzAt } from "./actions.js";
 import { HEAD_GROW, MOOD_EXPRESSION, extraLook, fitCrowd, moodAt, placeExtras } from "./extras.js";
@@ -235,6 +235,19 @@ const fxMat = (additive) => new THREE.ShaderMaterial({
   fragmentShader: "uniform sampler2D map; varying vec4 vc; void main(){ float a = texture2D(map, gl_PointCoord).a * vc.a; gl_FragColor = vec4(vc.rgb * (a > 0.0 ? 1.0 : 0.0), a); }",
 });
 const fxClouds = [true, false].map((add) => Object.assign(new THREE.Points(new THREE.BufferGeometry(), fxMat(add)), { renderOrder: 1.5, frustumCulled: false }));
+// the impact ring of @fx hit: a billboard of three arcs that grows and fades over HIT.ring seconds
+let ringTex; // built on first use (canvasTex is defined further down)
+const ringTexture = () => (ringTex ??= canvasTex(256, (g, s) => {
+  g.strokeStyle = "#ff4f8b"; g.lineWidth = 14; g.lineCap = "round";
+  for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(s / 2, s / 2, s * 0.4, i * 2.094 + 0.25, i * 2.094 + 1.6); g.stroke(); }
+}));
+function drawRing(at, t) {
+  const k = t / HIT.ring, mat = new THREE.MeshBasicMaterial({ map: ringTexture(), transparent: true, opacity: 1 - k, depthTest: false, depthWrite: false, fog: false });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+  m.position.set(...at); m.quaternion.copy(camera.quaternion); m.scale.setScalar(0.5 + 1.3 * (1 - (1 - k) ** 2)); m.renderOrder = 1.6;
+  scene.add(m);
+}
+
 /** the shot's @fx effects alive at frame n: where each sits comes from its cast member / item / spot at the moment a
  *  particle is born, so a trail stays behind what moves */
 function drawFx(shot, n, place2) {
@@ -250,6 +263,7 @@ function drawFx(shot, n, place2) {
     if (actor) origin = (tb) => { const [x, z] = place2(actor, uOf(e.frame + tb * FPS)); return [x, ay, z]; };
     else if (item) origin = (tb) => { const [x, z] = itemPlace(item, uOf(e.frame + tb * FPS), 0); return [x, item.y + ay, z]; };
     else if (!e.at) return;
+    if (e.kind === "hit" && t < HIT.ring) drawRing(origin(0), t);
     for (const q of emit(e.kind, [data.story.seed, "fx", ei], t, { dur, origin })) parts[q.add ? 0 : 1].push(q);
   });
   const tan = Math.tan(camera.fov * Math.PI / 360);
@@ -839,7 +853,7 @@ window.renderFrame = (n) => {
 /** render shot at frame n into the WebGL canvas. n may sit up to WIPE.half frames outside the shot (wipe): shot
  *  motion (actors, camera) holds at the shot's edge, while boil, blink and breath keep running on n. */
 function drawShot(shot, n) {
-  const kf = Math.min(Math.max(n, shot.start_frame), shot.end_frame - 1); // held frame for shot motion
+  const kf = Math.min(Math.max(heldFrame(data.story, shot, n), shot.start_frame), shot.end_frame - 1); // held frame for shot motion (paused on a hit)
   const u = (kf - shot.start_frame) / (shot.end_frame - shot.start_frame), t = n / FPS;
   const group = useSet(shot);
   const outdoor = setKind(shot.set) === "outdoor";
@@ -885,7 +899,7 @@ function drawShot(shot, n) {
   const extraShift = extrasFor(shot, camAt, placeAt2);
   const fg = foregroundFor(shot, subject, camAt, placeAt2);
   // the frame's camera: framing, fov punch, then drift and shake (the probes above use the framing alone)
-  shotCamera(shot, subject ? focusX(place) : 0, span, u, drop(kf) - rise(u), fovPunch(shot, (kf - shot.start_frame) / FPS), targetAt);
+  shotCamera(shot, subject ? focusX(place) : 0, span, u, drop(kf) - rise(u), fovPunch(shot, (kf - shot.start_frame) / FPS) + hitFov(data.story, n), targetAt);
   const shake = cameraLife(shot, n);
   if (sky) for (const c of group.userData.sky || []) c.root.position.y += sky(c.root.position.z); // anims set y afresh
   const lives = [];
@@ -1002,7 +1016,7 @@ function perchedAt(shot, u, n, shift) {
 /** per-frame context of a shot at frame n (shot motion held at its edges, like drawShot): what every actor's pose
  *  reads. Pure: no drawing, no camera. */
 function shotFrame(shot, n) {
-  const kf = Math.min(Math.max(n, shot.start_frame), shot.end_frame - 1);
+  const kf = Math.min(Math.max(heldFrame(data.story, shot, n), shot.start_frame), shot.end_frame - 1);
   const u = (kf - shot.start_frame) / (shot.end_frame - shot.start_frame);
   const perched = shot.items?.length ? perchedAt(shot, u, n, travelOf(shot, kf).shift) : new Map();
   const perch = (a) => (p => p && [p.x, p.z])(perched.get(a.cast_id));
