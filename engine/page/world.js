@@ -18,16 +18,25 @@ const H_PX = 1920; // frame height: the outline width is set in screen px of the
 
 // shared uniforms of every set material and outline (one program each, updated per frame by setInk)
 const D = STYLE.depth;
+const LAMPS = 4; // point lights a frame can carry (fire, explosions)
 const U = {
   inkPx: { value: STYLE.ink.width }, inkLump: { value: STYLE.ink.lump }, inkBoil: { value: 0 }, inkH: { value: H_PX },
   shadeTop: { value: new THREE.Color() }, shadeSide: { value: new THREE.Color() }, shadeUnder: { value: new THREE.Color() },
   shadeKey: { value: new THREE.Vector3(...STYLE.shade.keyDir).normalize() }, shadeKeyMin: { value: STYLE.shade.keyMin },
   hazeColor: { value: new THREE.Color(0xffffff) }, haze: { value: new THREE.Vector3(D.near, D.far, D.max) },
+  shadeLook: { value: new THREE.Vector4(STYLE.shade.soft, STYLE.shade.ao, STYLE.shade.aoH, STYLE.shade.rim) },
+  shadeShine: { value: STYLE.shade.shine }, keyTint: { value: new THREE.Color(1, 1, 1) }, rimCol: { value: new THREE.Color(1, 1, 1) },
+  lampPos: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4()) }, lampCol: { value: Array.from({ length: LAMPS }, () => new THREE.Color()) },
 };
 /** per frame: the boil step (main.js: frame / BOIL_FRAMES; outlines re-wobble with the characters' lines) and the
  *  colour far scenery hazes toward (the set's background) */
-export function setInk(boil, hazeColor, outdoor = false) {
+export function setInk(boil, hazeColor, outdoor = false, mood = null) {
   U.inkBoil.value = boil;
+  const M = mood && STYLE.mood[mood];
+  U.keyTint.value.set(M?.key ?? 0xffffff).lerp(new THREE.Color(1, 1, 1), 0.55); // a dusk sun warms every lit face, night cools them
+  U.rimCol.value.set(M?.key ?? "#cfe0ff").lerp(new THREE.Color(1, 1, 1), 0.35);
+  U.shadeKey.value.set(...(M?.keyDir ?? STYLE.shade.keyDir)).normalize();
+  setLamps([]);
   if (hazeColor) U.hazeColor.value.copy(hazeColor);
   const [top, side, under] = toneColors(outdoor);
   U.shadeTop.value.copy(top); U.shadeSide.value.copy(side); U.shadeUnder.value.copy(under);
@@ -38,6 +47,10 @@ export function toneColors(outdoor) {
   const S = STYLE.shade, L = STYLE.light, warm = outdoor && L.outdoor;
   const tint = (k, col, share) => new THREE.Color(k, k, k).multiply(warm ? new THREE.Color(1, 1, 1).lerp(new THREE.Color(col), share) : new THREE.Color(1, 1, 1));
   return [tint(S.top, L.key, 1), tint(S.side, L.key, L.sideWarm), tint(S.under, L.cool, 1)];
+}
+/** point lights of this frame (up to LAMPS): [{ x, y, z, r (reach, world units), c: [r, g, b] (colour x intensity) }], from a fire or a blast */
+export function setLamps(list) {
+  U.lampPos.value.forEach((v, i) => { const l = list[i]; v.set(l ? l.x : 0, l ? l.y : 0, l ? l.z : 0, l ? l.r : 0); if (l) U.lampCol.value[i].setRGB(...l.c); else U.lampCol.value[i].setRGB(0, 0, 0); });
 }
 setInk(0);
 
@@ -73,12 +86,31 @@ function shadeShader(sh) {
   Object.assign(sh.uniforms, U);
   sh.vertexShader = "varying vec3 vInkN;\n" + HAZE_V[0] + sh.vertexShader.replace("#include <begin_vertex>",
     HAZE_V[1] + "\n  vInkN = normalize(mat3(modelMatrix) * normal);");
-  sh.fragmentShader = "varying vec3 vInkN;\nuniform float shadeKeyMin;\nuniform vec3 shadeKey, shadeTop, shadeSide, shadeUnder;\n"
-    + HAZE_F[0] + sh.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
-  #if !defined(INK_FLAT) && !defined(INK_SKY)
-    vec3 n = normalize(vInkN);
-    vec3 tone = n.y > 0.55 ? shadeTop : n.y < -0.4 || dot(n, shadeKey) < shadeKeyMin ? shadeUnder : shadeSide;
-    diffuseColor.rgb *= tone;
+  sh.fragmentShader = `varying vec3 vInkN;
+uniform float shadeKeyMin, shadeShine; uniform vec4 shadeLook, lampPos[${LAMPS}]; uniform vec3 shadeKey, shadeTop, shadeSide, shadeUnder, keyTint, rimCol, lampCol[${LAMPS}];
+` + HAZE_F[0] + sh.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+  #if !defined(INK_SKY)
+    vec3 n = normalize(vInkN), V = normalize(cameraPosition - vInkW);
+    #ifndef INK_FLAT
+      // soft two-tone: the key side blends into shade over shadeLook.x of cosine, tops fade in over the upward normals
+      vec3 flank = mix(shadeUnder, shadeSide, smoothstep(shadeKeyMin - shadeLook.x, shadeKeyMin + shadeLook.x, dot(n, shadeKey)));
+      vec3 tone = mix(flank, shadeTop, smoothstep(0.35, 0.7, n.y));
+      tone = mix(tone, shadeUnder, smoothstep(-0.2, -0.5, n.y));
+      // contact darkening: walls and props sit darker toward the floor
+      tone *= 1.0 - shadeLook.y * (1.0 - smoothstep(0.0, shadeLook.z, vInkW.y)) * (1.0 - smoothstep(0.4, 0.8, n.y));
+      diffuseColor.rgb *= tone * keyTint;
+      // sky-coloured rim on the edge of a curved form
+      diffuseColor.rgb += rimCol * shadeLook.w * pow(1.0 - max(dot(n, V), 0.0), 3.0) * smoothstep(-0.2, 0.5, n.y) * 0.5;
+      #ifdef INK_SHINY
+        float spec = pow(max(dot(n, normalize(shadeKey + V)), 0.0), 28.0);
+        diffuseColor.rgb += shadeShine * smoothstep(0.35, 0.55, spec) * keyTint;
+      #endif
+    #endif
+    // fire / blast light: warm, falling off with distance, strongest on faces turned toward it
+    for (int i = 0; i < ${LAMPS}; i++) {
+      vec3 d = lampPos[i].xyz - vInkW; float r = lampPos[i].w;
+      if (r > 0.0) { float k = clamp(1.0 - length(d) / r, 0.0, 1.0); diffuseColor.rgb += lampCol[i] * k * k * (0.55 + 0.45 * max(dot(n, normalize(d)), 0.0)); }
+    }
   #endif
   #ifndef INK_SKY${HAZE_F[1]}
   #endif`);
@@ -89,6 +121,7 @@ function setMaterial(map, kind = null) {
   m.onBeforeCompile = shadeShader;
   if (kind === "flat") m.defines = { INK_FLAT: "" };
   if (kind === "sky") m.defines = { INK_SKY: "" };
+  if (kind === "shiny") m.defines = { INK_SHINY: "" }; // glossy: glass, metal, a waxed floor (a toon highlight on the key side)
   return m;
 }
 
@@ -288,7 +321,7 @@ class Builder {
     return m;
   }
   box(w, h, d, color, pos, opts = {}) {
-    const kind = opts.floor ? "flat" : opts.sky ? "sky" : null;
+    const kind = opts.floor ? "flat" : opts.sky ? "sky" : opts.shiny ? "shiny" : null;
     return this.add(new THREE.BoxGeometry(w, h, d), opts.mat || this.mat(color, opts.pattern, opts.repeat, kind), pos, opts);
   }
   cyl(r0, r1, h, color, pos, opts = {}) { return this.add(new THREE.CylinderGeometry(r0, r1, h, 20), opts.mat || this.mat(color, opts.pattern), pos, opts); }
@@ -411,7 +444,7 @@ function farmhouse(b, x, z) {
   b.box(3.2, 2.2, 2.4, "#f4efe4", [x, 1.1, z], { backdrop: true });
   for (const sg of [-1, 1]) b.box(3.6, 0.14, 1.75, "#c0392b", [x, 2.55, z + sg * 0.62], { backdrop: true, rot: [sg * 0.62, 0, 0] });
   b.box(0.5, 0.9, 0.05, "#7a4b2a", [x - 0.6, 0.45, z + 1.22], { backdrop: true });
-  b.box(0.6, 0.5, 0.05, "#9fd3f5", [x + 0.7, 1.3, z + 1.22], { backdrop: true });
+  b.box(0.6, 0.5, 0.05, "#9fd3f5", [x + 0.7, 1.3, z + 1.22], { shiny: true, backdrop: true });
 }
 
 function countryside(b, R, v) {
@@ -505,7 +538,7 @@ function room(b) {
   });
   // window, picture (backdrop), lamp
   b.box(1.4, 1.2, 0.08, "#ffffff", [1.6, 2.2, -2.55], { backdrop: true });
-  b.box(1.2, 1.0, 0.04, "#9fd3f5", [1.6, 2.2, -2.5], { outline: false, backdrop: true });
+  b.box(1.2, 1.0, 0.04, "#9fd3f5", [1.6, 2.2, -2.5], { shiny: true, outline: false, backdrop: true });
   b.box(0.8, 0.6, 0.05, "#e8a33d", [-1.4, 2.3, -2.55], { backdrop: true });
   b.piece(() => {
     b.cyl(0.04, 0.04, 1.6, "#333333", [2.7, 0.8, -1.7]);
@@ -518,7 +551,7 @@ function office(b) {
   b.box(14, 0.1, 12, "#4fa39b", [0, -0.05, 2.5], { outline: false, floor: true, pattern: lines("h", 8, "#3f8a83", 3), repeat: [5, 4] });
   b.box(14, 6, 0.2, "#f2bd85", [0, 3, -2.7], { outline: false, backdrop: true, pattern: lines("h", 4, "#e3a66a", 10), repeat: [4, 2] });
   roomFinish(b, "#f2bd85");
-  b.box(2.4, 1.0, 0.06, "#9fd3f5", [0, 2.4, -2.58], { backdrop: true, pattern: lines("h", 10, "#6fa8d0", 5) }); // blinds
+  b.box(2.4, 1.0, 0.06, "#9fd3f5", [0, 2.4, -2.58], { shiny: true, backdrop: true, pattern: lines("h", 10, "#6fa8d0", 5) }); // blinds
   b.box(0.7, 0.95, 0.04, "#e76f51", [-2.0, 2.3, -2.58], { backdrop: true, pattern: poster("#e9c46a") });
   b.box(0.7, 0.95, 0.04, "#2a9d8f", [2.0, 2.3, -2.58], { backdrop: true, pattern: poster("#f4a261") });
   const chairs = ["#e63946", "#457b9d"], mugs = ["#ffb703", "#8338ec"];

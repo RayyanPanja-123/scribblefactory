@@ -20,7 +20,11 @@ export const STYLE = {
   // segment = world units per outline subdivision (shorter: wobblier long edges, more vertices)
   ink: { width: 4.5, lump: 0.6, segment: 0.35 },
   // set two-tone ramp: colour multipliers for tops (normal up), sides facing keyDir (cosine >= keyMin), the rest and undersides
-  shade: { top: 1.12, side: 0.95, under: 0.76, keyDir: [0.6, 0.35, 1], keyMin: 0.35 },
+  shade: { top: 1.12, side: 0.95, under: 0.76, keyDir: [0.6, 0.35, 1], keyMin: 0.35,
+    // soft: how wide the lit / shade edge blends on a curved surface (cosine); ao: how much walls and props darken at the
+    // floor (0 none) over `aoH` world units; rim: sky-coloured edge light; shine: glossy highlight strength (materials
+    // the set marks shiny); lamp: how far a fire / lamp light reaches per unit of its size
+    soft: 0.22, ao: 0.28, aoH: 0.7, rim: 0.22, shine: 0.45, lamp: 3.2 },
   // atmospheric perspective: set surfaces and outlines blend toward the set's background colour with depth behind the
   // stage (-z world units): none at near, max share at far. sky: the sky band's gradient (overhead colour = sky x top;
   // mid / low: where it reaches the sky colour and the horizon colour, 0 = top .. 1 = bottom of the band)
@@ -151,9 +155,9 @@ export const STYLE = {
     bright: { contrast: 1.04, saturation: 1.18, warmth: 0.08, lift: 0.04, exposure: 1.1, vignette: 0.08, haze: 0.05, tint: "#fff3d0" },
     // time of day. sun: the cast's contact shadows lie along the ground away from the low sun (dx: screen side, -1 left ..
     // 1 right, as a share of the shadow's width; len: how many times longer than at noon)
-    dawn: { contrast: 1.02, saturation: 1.1, warmth: 0.1, lift: 0.05, exposure: 1.0, vignette: 0.16, haze: 0.14, tint: "#ffb7a0", sun: { dx: -0.45, len: 2.2 } },
-    dusk: { contrast: 1.08, saturation: 1.05, warmth: 0.18, exposure: 0.86, vignette: 0.28, haze: 0.16, tint: "#ff8a4c", sun: { dx: 0.45, len: 2.4 } },
-    night: { contrast: 1.08, saturation: 0.8, warmth: -0.12, exposure: 0.6, vignette: 0.4, haze: 0.2, tint: "#1b2a5c", sun: { dx: 0.15, len: 1.3 } },
+    dawn: { key: "#ffc79a", keyDir: [-0.8, 0.3, 0.6], contrast: 1.02, saturation: 1.1, warmth: 0.1, lift: 0.05, exposure: 1.0, vignette: 0.16, haze: 0.14, tint: "#ffb7a0", sun: { dx: -0.45, len: 2.2 } },
+    dusk: { key: "#ff9a55", keyDir: [0.8, 0.22, 0.6], contrast: 1.08, saturation: 1.05, warmth: 0.18, exposure: 0.86, vignette: 0.28, haze: 0.16, tint: "#ff8a4c", sun: { dx: 0.45, len: 2.4 } },
+    night: { key: "#8497e0", keyDir: [0.3, 0.8, 0.5], contrast: 1.08, saturation: 0.8, warmth: -0.12, exposure: 0.6, vignette: 0.4, haze: 0.2, tint: "#1b2a5c", sun: { dx: 0.15, len: 1.3 } },
   },
   // painted creatures (creatures.js, not humanoids): inside every filled shape at least minSize card px wide or tall,
   // a soft lit spot toward the key light (screen right; x / y its centre as a share of the shape's box from the middle /

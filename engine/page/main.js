@@ -13,7 +13,7 @@ import { BUILTIN_ACTIONS, CARRIED_LIFT, GIVE, donDef, heightAt, wearOn, HELD_Z, 
 import { HEAD_GROW, MOOD, MOOD_EXPRESSION, extraLook, fitCrowd, moodAt, placeExtras } from "./extras.js";
 const growRect = (r, k) => { const mx = (r[2] - r[0]) * k, my = (r[3] - r[1]) * k; return [r[0] - mx, r[1] - my, r[2] + mx, r[3] + my]; };
 import { rng, setVariant } from "./rng.js";
-import { SETS, VARIANTS, buildSet, loopExcess, parallaxOf, scrollSet, setInk, setKind } from "./world.js";
+import { SETS, VARIANTS, buildSet, loopExcess, parallaxOf, scrollSet, setInk, setKind, setLamps } from "./world.js";
 import { BOIL_FRAMES, RIDER_ORDER, animAt, cardHalf, itemCard, itemStats, phaseOf, stateAt, updateCard } from "./items.js";
 import { fadePlan, fogAlpha, fogCanvas, layersAt, paint, paintBack, strikeAt } from "./weather.js";
 import { INK, STYLE, usePreset } from "./style.js";
@@ -251,8 +251,19 @@ function drawRing(at, t) {
 
 /** the shot's @fx effects alive at frame n: where each sits comes from its cast member / item / spot at the moment a
  *  particle is born, so a trail stays behind what moves */
+/** a light and its soft glow halo for a fire or a blast at world point `at`: fire flickers, a blast flares and dies */
+const GLOW = { fire: { c: [1, 0.55, 0.18], r: 2.6, size: 1.3, a: 0.1 }, explode: { c: [1, 0.7, 0.3], r: 6, size: 4, a: 0.25 }, sparks: { c: [1, 0.7, 0.3], r: 1.6, size: 0.8, a: 0.08 } };
+function glowOf(kind, seed, t, at, scale, parts, lamps) {
+  const G = GLOW[kind];
+  if (!G) return;
+  const flare = kind === "explode" ? Math.max(0, 1 - t / 0.9) : 1, fl = kind === "fire" ? 0.82 + 0.18 * Math.sin(t * 17 + seed) * Math.sin(t * 7.3 + seed * 2) : 1;
+  if (flare <= 0.01) return;
+  const k = flare * fl;
+  parts[0].push({ x: at[0], y: at[1] + 0.25 * scale, z: at[2] + 0.05, size: G.size * scale * (0.9 + 0.2 * k), a: G.a * k, c: G.c, add: true });
+  if (lamps.length < 4) lamps.push({ x: at[0], y: at[1] + 0.3, z: at[2] + 0.4, r: G.r * scale * STYLE.shade.lamp / 3.2, c: G.c.map((v) => v * 0.55 * k) });
+}
 function drawFx(shot, n, place2) {
-  const list = data.story.effects || [], parts = [[], []];
+  const list = data.story.effects || [], parts = [[], []], lamps = [];
   const span = shot.end_frame - shot.start_frame, FX_WARM = 4; // a continuous emitter is already running when the shot starts
   for (const it of shot.items || []) { // World Item emitters (fire, smoke, sparks, trail), in the states they name
     const def = lookup("objects", it.object);
@@ -265,6 +276,7 @@ function drawFx(shot, n, place2) {
         return [x + sgn * ex, it.y + ey, z + 0.02];
       };
       for (const q of emit(em.kind, [data.story.seed, "item", it.id, ei], n / FPS + FX_WARM, { dur: Infinity, origin: at, scale: em.scale ?? 1 })) parts[q.add ? 0 : 1].push(q);
+      if (em.kind === "fire") glowOf("fire", ei + it.id.length, n / FPS, at(n / FPS + FX_WARM), em.scale ?? 1, parts, lamps);
     });
   }
   const uOf = (f) => Math.min(1, Math.max(0, (f - shot.start_frame) / span));
@@ -279,7 +291,9 @@ function drawFx(shot, n, place2) {
     else if (!e.at) return;
     if (e.kind === "hit" && t < HIT.ring) drawRing(origin(0), t);
     for (const q of emit(e.kind, [data.story.seed, "fx", ei], t, { dur, origin })) parts[q.add ? 0 : 1].push(q);
+    if (GLOW[e.kind] && t <= dur) glowOf(e.kind, ei, t, origin(Math.max(0, t)), 1, parts, lamps);
   });
+  setLamps(lamps);
   const tan = Math.tan(camera.fov * Math.PI / 360);
   parts.forEach((ps, i) => {
     const cloud = fxClouds[i];
@@ -872,7 +886,7 @@ function drawShot(shot, n) {
   const u = (kf - shot.start_frame) / (shot.end_frame - shot.start_frame), t = n / FPS;
   const group = useSet(shot);
   const outdoor = setKind(shot.set) === "outdoor";
-  setInk(Math.floor(n / BOIL_FRAMES), group.userData.background, outdoor); // set outlines boil with the cast's lines
+  setInk(Math.floor(n / BOIL_FRAMES), group.userData.background, outdoor, shot.mood); // set outlines boil with the cast's lines
   // standing in water (a water set), or on wet ground (outdoors in rain or a storm): ripples under the cast
   const water = !!group.userData.water;
   const wet = outdoor && ["rain", "storm"].includes(shot.weather?.kind);
