@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ArrowLeft } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api/client'
@@ -35,9 +34,7 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
 
 <template>
   <div class="space-y-6">
-    <RouterLink to="/series" class="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"><ArrowLeft :size="16" aria-hidden="true" /> All series</RouterLink>
-
-    <PageHero title="New series" label="Title, folder and frame">
+    <PageHero title="New series" :back="{ to: '/series', label: 'All series' }" label="Title, folder and frame">
       <template #actions>
         <button class="btn btn-primary" form="new-series" :disabled="!ready || saving">{{ saving ? 'Creating…' : 'Create series' }}</button>
       </template>

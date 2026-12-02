@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Trash2 } from 'lucide-vue-next'
+import { Trash2 } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api/client'
@@ -82,8 +82,7 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
     <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading creature" />
     <ErrorCard v-else-if="missing" :message="`No custom creature “${id}”.`" @retry="reload" />
     <form v-else @submit.prevent="save">
-      <PageHero :title="isNew ? 'New creature' : form.name || id" label="Creature">
-        <RouterLink to="/creatures" class="inline-flex items-center gap-1 underline"><ArrowLeft :size="14" aria-hidden="true" /> All creatures</RouterLink>
+      <PageHero :title="isNew ? 'New creature' : form.name || id" label="Creature" :back="{ to: '/creatures', label: 'All creatures' }">
         <template #actions>
           <button class="btn btn-primary" :disabled="!valid || saving">{{ saving ? 'Saving…' : isNew ? 'Create creature' : 'Save creature' }}</button>
         </template>

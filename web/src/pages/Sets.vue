@@ -56,8 +56,7 @@ async function remove(s: { id: string; name: string }) {
   <ErrorCard v-if="error" :message="error" @retry="reload" />
   <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading sets" />
   <div v-else>
-    <PageHero :title="kind ? (groups[0]?.title ?? 'Sets') + ' sets' : 'Sets'" label="Library">
-      <RouterLink v-if="kind" to="/sets" class="underline">← All types</RouterLink>
+    <PageHero :title="kind ? (groups[0]?.title ?? 'Sets') + ' sets' : 'Sets'" label="Library" :back="kind ? { to: '/sets', label: 'All types' } : undefined">
       <template v-if="kind"> · {{ groups[0]?.items.length ?? 0 }} sets</template>
       <template v-else>{{ all.length }} places a story can happen · {{ custom.length }} custom</template>
       <template #actions>

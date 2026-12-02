@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Plus, Trash2 } from 'lucide-vue-next'
+import { Plus, Trash2 } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api/client'
@@ -62,14 +62,13 @@ const num = 'inset mt-1 block h-9 w-full rounded-md px-2 text-sm text-ink outlin
     <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading World Item" />
     <ErrorCard v-else-if="missing" :message="`No World Item “${id}”.`" @retry="reload" />
     <form v-else @submit.prevent="save">
-      <PageHero :title="isNew ? `New ${isCard ? 'drawn' : 'built'} item` : form.name || id" label="World Item">
-        <RouterLink to="/objects" class="inline-flex items-center gap-1 underline"><ArrowLeft :size="14" aria-hidden="true" /> All World Items</RouterLink>
+      <PageHero :title="isNew ? `New ${isCard ? 'drawn' : 'built'} item` : form.name || id" label="World Item" :back="{ to: '/objects', label: 'All World Items' }">
         <template #actions>
           <button v-if="!isNew" type="button" class="btn btn-secondary text-red-ink" @click="remove"><Trash2 :size="16" aria-hidden="true" /> Delete</button>
           <button class="btn btn-primary" :disabled="!valid || saving">{{ saving ? 'Saving…' : isNew ? 'Create item' : 'Save item' }}</button>
         </template>
       </PageHero>
-      <div class="max-w-3xl space-y-5">
+      <div class="max-w-5xl space-y-5">
     <div class="grid gap-3 sm:grid-cols-2"><label class="text-xs font-semibold text-muted">Name<input v-model="form.name" :class="field" maxlength="40" required /></label><label class="text-xs font-semibold text-muted">Id<input v-model="form.id" :readonly="!isNew" @input="form.idEdited = true" :class="field" pattern="[a-z0-9]+(-[a-z0-9]+)*" required /></label></div>
     <div class="grid gap-3 sm:grid-cols-2">
       <label class="text-xs font-semibold text-muted">Look<select :value="form.look ?? 'pieces'" :class="field" @change="setLook(($event.target as HTMLSelectElement).value as 'pieces' | 'card')"><option value="pieces">built (3D pieces)</option><option value="card">drawn (ink card)</option></select></label>

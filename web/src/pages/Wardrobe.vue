@@ -47,8 +47,7 @@ async function remove(o: { id: string; name: string }) {
   <ErrorCard v-if="error" :message="error" @retry="reload" />
   <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading wardrobe" />
   <div v-else>
-    <PageHero :title="slot ? SLOT_LABEL[slot as Slot] ?? 'Wardrobe' : 'Wardrobe'" label="Library">
-      <RouterLink v-if="slot" to="/wardrobe" class="underline">← All types</RouterLink>
+    <PageHero :title="slot ? SLOT_LABEL[slot as Slot] ?? 'Wardrobe' : 'Wardrobe'" label="Library" :back="slot ? { to: '/wardrobe', label: 'All types' } : undefined">
       <template v-if="slot"> · {{ bySlot[0]?.items.length ?? 0 }} items</template>
       <template v-else>{{ wardrobeOptions(data?.catalog).length }} items in {{ SLOTS.length }} slots · {{ custom.length }} custom</template>
       <template v-if="slot" #actions>

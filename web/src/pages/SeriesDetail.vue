@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Series page: loads the series and lays it out. The cast workflow lives in CastPanel, each part in PartCard,
 // and what to do next is lib/seriesNext (pure, tested).
-import { ArrowLeft, ArrowRight, CircleCheck, FileQuestion, Images, Plus, Save, Sparkles, Trash2 } from 'lucide-vue-next'
+import { ArrowRight, CircleCheck, FileQuestion, Images, Plus, Save, Sparkles, Trash2 } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, type TtsVoice, type TtsVoices } from '../api/client'
@@ -100,10 +100,8 @@ async function moveToGallery() {
   </div>
 
   <div v-else-if="data && series" class="space-y-8">
-    <RouterLink to="/series" class="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"><ArrowLeft :size="16" aria-hidden="true" /> All series</RouterLink>
-
     <!-- who this series is, and the one thing to do next -->
-    <PageHero :title="series.title" :label="`${series.status} · ${series.slug}`">
+    <PageHero :title="series.title" :label="`${series.status} · ${series.slug}`" :back="{ to: '/series', label: 'All series' }">
       <span v-if="next" role="status" aria-live="polite" class="inline-flex items-start gap-2">
         <CircleCheck v-if="next.kind === 'done'" :size="18" class="mt-0.5 shrink-0 text-green-ink" aria-hidden="true" />
         <span v-else class="mt-1.5 size-2.5 shrink-0 rounded-full" :class="next.kind === 'wait' ? 'pulse bg-blue' : 'bg-amber'" aria-hidden="true" />

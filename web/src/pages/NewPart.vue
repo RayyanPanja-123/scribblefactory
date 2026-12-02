@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Sparkles } from 'lucide-vue-next'
+import { Sparkles } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api/client'
@@ -53,9 +53,7 @@ async function create() {
   <ErrorCard v-if="error" :message="error" @retry="reload" />
 
   <div v-else class="space-y-6">
-    <RouterLink :to="`/series/${slug}`" class="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"><ArrowLeft :size="16" aria-hidden="true" /> {{ data?.series.title ?? slug }}</RouterLink>
-
-    <PageHero title="New part" :label="`Part ${number}${data ? ` of ${data.series.title}` : ''}`">
+    <PageHero title="New part" :back="{ to: `/series/${slug}`, label: data?.series.title ?? slug }" :label="`Part ${number}${data ? ` of ${data.series.title}` : ''}`">
       <template #actions>
         <button class="btn btn-primary" form="new-part" :disabled="saving || !data">{{ saving ? 'Creating…' : 'Create part' }}</button>
       </template>

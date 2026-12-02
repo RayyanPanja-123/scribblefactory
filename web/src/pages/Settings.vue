@@ -78,7 +78,7 @@ const field = 'inset mt-1 block h-10 w-28 rounded-md px-4 text-sm text-ink outli
 </script>
 
 <template>
-  <div class="mx-auto max-w-3xl space-y-10">
+  <div class="mx-auto max-w-5xl space-y-10">
     <PageHero title="Settings" label="This PC">
       <template #actions>
         <button v-if="view" form="render-settings" class="btn btn-primary" :disabled="!dirty || !valid"><Save :size="16" aria-hidden="true" /> Save</button>

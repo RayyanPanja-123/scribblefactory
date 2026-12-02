@@ -399,7 +399,7 @@ watch(() => props.part, () => { chosen.value = null })
   <!-- one screen, one task: header (title, steps, tools), the page of the current step, one action bar. The page itself never scrolls. -->
   <div v-else-if="d && p && series" class="flex flex-col gap-3 overflow-hidden" style="height: calc(100dvh - 6rem)" @click="onAnchor">
     <header ref="header" class="flex flex-wrap items-center gap-x-4 gap-y-2 origin-top-left">
-      <RouterLink :to="`/series/${slug}`" class="btn btn-secondary size-9 shrink-0 justify-center p-0" :aria-label="`Back to ${series.title}`" :title="series.title"><ArrowLeft :size="16" aria-hidden="true" /></RouterLink>
+      <RouterLink :to="`/series/${slug}`" class="btn btn-secondary shrink-0 !rounded-full pr-4 pl-3 font-semibold" :aria-label="`Back to ${series.title}`" :title="series.title"><ArrowLeft :size="16" aria-hidden="true" /> Series</RouterLink>
       <div class="min-w-0 flex-1 basis-48">
         <h1 class="font-display truncate text-2xl leading-tight font-normal tracking-tight">{{ p.title || `Part ${p.number}` }}</h1>
         <p class="colhead">Part {{ String(p.number).padStart(2, '0') }} · {{ series.title }}</p>

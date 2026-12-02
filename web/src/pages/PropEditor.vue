@@ -132,8 +132,7 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
     <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading prop" />
     <ErrorCard v-else-if="missing" :message="`No custom prop “${id}”.`" @retry="reload" />
     <form v-else @submit.prevent="save">
-      <PageHero :title="isNew ? 'New prop' : form.name || id" label="Prop">
-        <RouterLink to="/props" class="inline-flex items-center gap-1 underline"><ArrowLeft :size="14" aria-hidden="true" /> All props</RouterLink>
+      <PageHero :title="isNew ? 'New prop' : form.name || id" label="Prop" :back="{ to: '/props', label: 'All props' }">
         <template #actions>
           <button class="btn btn-primary" :disabled="!valid || saving">{{ saving ? 'Saving…' : isNew ? 'Create prop' : 'Save prop' }}</button>
         </template>

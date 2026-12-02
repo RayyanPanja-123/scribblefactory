@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Plus, Trash2 } from 'lucide-vue-next'
+import { Plus, Trash2 } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
 import { api, type CustomAction } from '../api/client'
 import ActionPreview from '../components/ActionPreview.vue'
@@ -77,8 +77,7 @@ const ARM_SLIDERS = [[0, 0, 'Left arm'], [0, 1, 'Left bend'], [1, 0, 'Right arm'
     <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading action" />
     <ErrorCard v-else-if="missing" :message="`No custom action “${id}”.`" @retry="reload" />
     <form v-else @submit.prevent="save">
-      <PageHero :title="isNew ? 'New action' : form.name || id" label="Action">
-        <RouterLink to="/actions" class="inline-flex items-center gap-1 underline"><ArrowLeft :size="14" aria-hidden="true" /> All actions</RouterLink>
+      <PageHero :title="isNew ? 'New action' : form.name || id" label="Action" :back="{ to: '/actions', label: 'All actions' }">
         <template #actions>
           <button class="btn btn-primary" :disabled="!valid || saving">{{ saving ? 'Saving…' : isNew ? 'Create action' : 'Save action' }}</button>
         </template>

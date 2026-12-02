@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowLeft, ArrowUp, Plus, Trash2 } from 'lucide-vue-next'
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api/client'
@@ -102,8 +102,7 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
     <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading wardrobe item" />
     <ErrorCard v-else-if="missing" :message="`No custom wardrobe item “${id}”.`" @retry="reload" />
     <form v-else @submit.prevent="save">
-      <PageHero :title="isNew ? 'New wardrobe item' : form.name || id" label="Wardrobe">
-        <RouterLink to="/wardrobe" class="inline-flex items-center gap-1 underline"><ArrowLeft :size="14" aria-hidden="true" /> Wardrobe</RouterLink>
+      <PageHero :title="isNew ? 'New wardrobe item' : form.name || id" label="Wardrobe" :back="{ to: '/wardrobe', label: 'Wardrobe' }">
         <template #actions>
           <button class="btn btn-primary" :disabled="!valid || saving">{{ saving ? 'Saving…' : isNew ? 'Create item' : 'Save item' }}</button>
         </template>

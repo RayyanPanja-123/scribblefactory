@@ -4,7 +4,7 @@
 // <name>); a look is saved as only what differs from the base (pipeline CastMember.with_look merges it back), so later
 // base changes still reach every field a look leaves alone. Saving a new look clears the approval and makes the
 // member's render stale; "Save and render" queues its re-render (only this member). The server checks every field.
-import { ArrowLeft, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-vue-next'
+import { Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-vue-next'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type CastMember, type TtsVoice, type TtsVoices } from '../api/client'
@@ -247,8 +247,7 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
     <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading cast member" />
     <ErrorCard v-else-if="!member" :message="`No ${slug ? 'cast member' : 'character'} “${id}”${slug ? ` in ${slug}` : ''}.`" @retry="reload" />
     <form v-else-if="base && draft" @submit.prevent="save(true)">
-      <PageHero :title="base.name || (isNew ? 'New character' : id)" :label="slug ? 'Cast member' : 'Character'">
-        <RouterLink :to="back" class="inline-flex items-center gap-1 underline"><ArrowLeft :size="14" aria-hidden="true" /> Back</RouterLink>
+      <PageHero :title="base.name || (isNew ? 'New character' : id)" :label="slug ? 'Cast member' : 'Character'" :back="{ to: back, label: slug ? 'Back' : 'All characters' }">
         <template #actions>
           <button type="button" class="btn btn-secondary" :disabled="saving || busy || !base.name.trim()" @click="save(false)">{{ slug ? 'Save only' : 'Save character' }}</button>
           <button v-if="slug" class="btn btn-primary" :disabled="saving || busy || !base.name.trim()"
