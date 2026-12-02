@@ -131,6 +131,15 @@ ACTIONS = {
     **dict.fromkeys(["fainted", "faints"], "collapse"),
     **dict.fromkeys(["eat", "eats", "ate", "eating"], "eat"),
 }
+
+
+def action_word(words: list[str]) -> str | None:
+    """the action the first action word of a shot's words names, or None. A plural group's verb is not the subject's:
+    "twenty thousand emus were eating" has nobody eating unless it is "we / they / you were"."""
+    for i, w in enumerate(words):
+        if w in ACTIONS and not (i >= 2 and words[i - 1] == "were" and words[i - 2] not in ("we", "they", "you")):
+            return ACTIONS[w]
+    return None
 EXPRESSIONS = {
     **dict.fromkeys(["happy", "glad", "smiled", "smiles", "laughed", "laughs", "laughing", "grinned", "joy",
                      "cheerfully", "comfortably", "giggled", "giggles", "cheered", "proudly", "delighted"], "happy"),
@@ -732,9 +741,7 @@ def _actors(cast, pos, subject, words, seconds, travel_dir=0, zs=None, mood=None
     mood: the line's mood (line_moods), else the shot's own words decide. halves: cast id -> half width (_free).
     dirs: (story.md line, cast id) -> walk direction, kept: a walk over several shots of one line never turns back.
     action: the subject's action as the planner settled it (else the first action word, else talk)."""
-    # "twenty thousand emus were eating": a plural group's verb is not the subject's (unless "we / they were")
-    own = lambda i: not (i >= 2 and words[i - 1] == "were" and words[i - 2] not in ("we", "they", "you"))  # noqa: E731
-    action = action or next((ACTIONS[w] for i, w in enumerate(words) if w in ACTIONS and own(i)), "talk")
+    action = action or action_word(words) or "talk"
     expression = mood or next((EXPRESSIONS[w] for w in words if w in EXPRESSIONS), "neutral")
     if travel_dir:
         facing = "left" if travel_dir < 0 else "right"
@@ -1199,7 +1206,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
         pw = [token(w) for w in heard[p.word_start:p.word_end + 1]]
         mentioned = next((names[w] for w in pw if names.get(w) in cast), None)
         subject = mentioned or (subject if subject in cast else cast[0])
-        action = next((ACTIONS[w] for w in pw if w in ACTIONS), None)
+        action = action_word(pw)
         if action and (subject in stage.sitting or subject in inside):
             action = None  # seated on or inside an item: a walk word in the line moves nobody
         if tags[p.word_start].to:

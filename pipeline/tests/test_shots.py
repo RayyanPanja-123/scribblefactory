@@ -1107,3 +1107,11 @@ def test_mob_parse_and_plan():
     assert "mob" not in plan(base)[0].shots[0].model_dump(mode="json")
     story, _ = plan(base.replace("Amy sat", "@mob cheer 200\n@mob off\nAmy sat"))
     assert all(s.mob is None for s in story.shots)
+
+
+def test_plural_group_verb_is_not_the_speakers():
+    from pipeline.scribble.stages.shots import action_word
+    assert action_word("twenty thousand emus were eating the wheat".split()) is None
+    assert action_word("they were running".split()) == "run" and action_word("bob was eating".split()) == "eat"
+    story, _ = plan("# T\n\n@cast bob\nTwenty thousand emus were eating the wheat.\n")
+    assert all(a.action != "eat" for s in story.shots for a in s.actors)
