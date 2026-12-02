@@ -2091,6 +2091,70 @@
         "title": "ItemAnim",
         "type": "object"
       },
+      "ItemEmitter": {
+        "additionalProperties": false,
+        "description": "particles a card item gives off all the time (engine/page/fx3d.js): a fire, smoke, sparks, a trail behind it",
+        "properties": {
+          "at": {
+            "default": [
+              0,
+              0.3
+            ],
+            "description": "where it comes from: world units from the card's base point, x toward its front, y up",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "At",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "fire",
+              "smoke",
+              "sparks",
+              "trail"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "scale": {
+            "default": 1,
+            "description": "size of the particles and their spread",
+            "maximum": 5.0,
+            "minimum": 0.2,
+            "title": "Scale",
+            "type": "number"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "only in these states; none: always",
+            "title": "When"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "ItemEmitter",
+        "type": "object"
+      },
       "ItemShape": {
         "additionalProperties": false,
         "description": "one ink shape of a card World Item (canvas px, y down, the base point at 0, 0)",
@@ -3903,7 +3967,9 @@
                   "tiles",
                   "marble",
                   "stone",
-                  "strata", "wood", "straw"
+                  "strata",
+                  "wood",
+                  "straw"
                 ],
                 "type": "string"
               },
@@ -4022,6 +4088,23 @@
             "default": false,
             "title": "Force Software Gl",
             "type": "boolean"
+          },
+          "post_times": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {
+              "fri": "18:00",
+              "mon": "12:00",
+              "sat": "18:00",
+              "sun": "18:00",
+              "thu": "12:00",
+              "tue": "12:00",
+              "wed": "18:00"
+            },
+            "description": "recommended upload time per weekday (sun..sat, 24h 'HH:MM', empty: none)",
+            "title": "Post Times",
+            "type": "object"
           },
           "render_workers": {
             "anyOf": [
@@ -5659,6 +5742,15 @@
             ],
             "description": "card: a built-in drawing; none: its shapes",
             "title": "Draw"
+          },
+          "emitters": {
+            "description": "particles it gives off (fire, smoke, sparks, trail)",
+            "items": {
+              "$ref": "#/components/schemas/ItemEmitter"
+            },
+            "maxItems": 4,
+            "title": "Emitters",
+            "type": "array"
           },
           "id": {
             "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",

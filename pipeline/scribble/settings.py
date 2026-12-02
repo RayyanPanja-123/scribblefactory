@@ -7,6 +7,7 @@ socials: {youtube, instagram, facebook} handles shown on every part's closing "F
 caption_model: the free Gemini model captions try first (FREE_GEMINI).
 export_directory: folder where approved final videos are copied by the Export button.
 audio_directory: root folder where a folder is created for each new series' audio files.
+post_times: {sun..sat: "HH:MM"} recommended upload time per weekday, shown on the Overview; "" leaves a day without one.
 gemini_key: the Gemini API key for captions; read only by gemini_key(), never by load(), so it never reaches the browser.
 tts_url: the Kokoro TTS server (e.g. http://192.168.1.6:8765); empty: TTS off.
 tts_voice: the default narrator voice (a series' voice.tts overrides it).
@@ -29,9 +30,12 @@ SOCIALS = ("youtube", "instagram", "facebook")
 # (503), out of quota (429) or gone (404) the captions fall through the rest in this order.
 FREE_GEMINI = ("gemini-flash-latest", "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash",
                "gemini-3-flash-preview", "gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
+DAYS = ("sun", "mon", "tue", "wed", "thu", "fri", "sat")  # Date.getDay() order
+# best upload time per weekday (24h "HH:MM", the creator's clock; "" = no recommendation), from the channel's YouTube analytics
+POST_TIMES = {"sun": "18:00", "mon": "12:00", "tue": "12:00", "wed": "18:00", "thu": "12:00", "fri": "18:00", "sat": "18:00"}
 DEFAULTS = {"render_workers": "auto", "force_software_gl": False, "socials": dict.fromkeys(SOCIALS, ""),
             "caption_model": FREE_GEMINI[0], "export_directory": r"D:\personal\short-animations\reels",
-            "audio_directory": r"D:\personal\short-animations\audios",
+            "audio_directory": r"D:\personal\short-animations\audios", "post_times": POST_TIMES,
             # until the server is first reached: its 4 voices of 2026-11-24 (it lists 50 now, GET /v1/voices)
             "tts_url": "", "tts_voice": "am_michael", "tts_voices": ["am_adam", "am_fenrir", "am_michael", "am_puck"],
             "tts_line_gap": 0.3, "tts_model_tag": "kokoro-onnx", "tts_server_fp": ""}
@@ -47,6 +51,8 @@ def load(library: Path) -> dict:
     out = {k: s.get(k, v) for k, v in DEFAULTS.items()}
     so = out["socials"] if isinstance(out["socials"], dict) else {}
     out["socials"] = {k: str(so.get(k) or "").strip() for k in SOCIALS}
+    pt = out["post_times"] if isinstance(out["post_times"], dict) else {}
+    out["post_times"] = {d: str(pt.get(d, POST_TIMES[d]) or "").strip() for d in DAYS}
     out["export_directory"] = str(out["export_directory"] or DEFAULTS["export_directory"]).strip()
     out["audio_directory"] = str(out["audio_directory"] or DEFAULTS["audio_directory"]).strip()
     if out["caption_model"] not in FREE_GEMINI:

@@ -1,5 +1,6 @@
 """Settings (the setting table, pipeline/scribble/db.py): machine-level options (render workers, socials, folders, caption model)."""
 
+import re
 from typing import Literal
 
 from fastapi import HTTPException, APIRouter
@@ -38,6 +39,8 @@ class Settings(BaseModel):
                                                                   "screen (empty: left off)")
     caption_model: Literal[settings.FREE_GEMINI] = Field(settings.FREE_GEMINI[0], description=(
         "free Gemini model captions try first; busy or out of quota, the next free one answers"))
+    post_times: dict[str, str] = Field(settings.POST_TIMES, description="recommended upload time per weekday "
+                                       "(sun..sat, 24h 'HH:MM', empty: none)")
     export_directory: str = Field(settings.DEFAULTS["export_directory"], min_length=1, max_length=500,
                                   description="folder where the Export button copies approved final videos")
     audio_directory: str = Field(settings.DEFAULTS["audio_directory"], min_length=1, max_length=500,
@@ -90,5 +93,8 @@ def put_settings(body: Settings):
     w = body.render_workers
     if w != "auto" and not 1 <= w <= settings.MAX_WORKERS:
         raise HTTPException(422, f"render_workers must be 'auto' or 1 to {settings.MAX_WORKERS}")
+    pt = body.post_times
+    if set(pt) != set(settings.DAYS) or not all(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d|", t) for t in pt.values()):
+        raise HTTPException(422, "post_times needs sun..sat, each 'HH:MM' (24h) or empty")
     db.put_settings(lib(), body.model_dump())  # keys we don't know stay
     return settings_view()

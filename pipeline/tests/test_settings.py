@@ -21,7 +21,7 @@ def test_load_defaults_and_workers(tmp_path):
     (tmp_path / "settings.json").write_text(json.dumps({"render_workers": 6, "force_software_gl": True, "x": 1}))
     assert s.load(tmp_path) == {"render_workers": 6, "force_software_gl": True,  # unknown keys ignored
                                 "socials": {"youtube": "", "instagram": "", "facebook": ""}, "caption_model": "gemini-flash-latest",
-                                "export_directory": r"D:\personal\short-animations\reels", "audio_directory": r"D:\personal\short-animations\audios",
+                                "export_directory": r"D:\personal\short-animations\reels", "audio_directory": r"D:\personal\short-animations\audios", "post_times": s.POST_TIMES,
                                 "tts_url": "", "tts_voice": "am_michael", "tts_voices": ["am_adam", "am_fenrir", "am_michael", "am_puck"],
                                 "tts_line_gap": 0.3, "tts_model_tag": "kokoro-onnx", "tts_server_fp": ""}
     assert s.render_workers(tmp_path) == 6 and s.software_gl(tmp_path)

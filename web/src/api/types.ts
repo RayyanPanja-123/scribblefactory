@@ -1919,6 +1919,40 @@ export interface components {
             when?: string[] | null;
         };
         /**
+         * ItemEmitter
+         * @description particles a card item gives off all the time (engine/page/fx3d.js): a fire, smoke, sparks, a trail behind it
+         */
+        ItemEmitter: {
+            /**
+             * At
+             * @description where it comes from: world units from the card's base point, x toward its front, y up
+             * @default [
+             *       0,
+             *       0.3
+             *     ]
+             */
+            at: [
+                number,
+                number
+            ];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "fire" | "smoke" | "sparks" | "trail";
+            /**
+             * Scale
+             * @description size of the particles and their spread
+             * @default 1
+             */
+            scale: number;
+            /**
+             * When
+             * @description only in these states; none: always
+             */
+            when?: string[] | null;
+        };
+        /**
          * ItemShape
          * @description one ink shape of a card World Item (canvas px, y down, the base point at 0, 0)
          */
@@ -2708,6 +2742,22 @@ export interface components {
              */
             force_software_gl: boolean;
             /**
+             * Post Times
+             * @description recommended upload time per weekday (sun..sat, 24h 'HH:MM', empty: none)
+             * @default {
+             *       "fri": "18:00",
+             *       "mon": "12:00",
+             *       "sat": "18:00",
+             *       "sun": "18:00",
+             *       "thu": "12:00",
+             *       "tue": "12:00",
+             *       "wed": "18:00"
+             *     }
+             */
+            post_times: {
+                [key: string]: string;
+            };
+            /**
              * Render Workers
              * @description 'auto' or 1..16 parallel browsers per render
              * @default auto
@@ -3420,6 +3470,11 @@ export interface components {
              * @description card: a built-in drawing; none: its shapes
              */
             draw?: ("planet" | "saucer" | "pod" | "bench" | "crystal" | "sun" | "plant") | null;
+            /**
+             * Emitters
+             * @description particles it gives off (fire, smoke, sparks, trail)
+             */
+            emitters?: components["schemas"]["ItemEmitter"][];
             /** Id */
             id: string;
             /**

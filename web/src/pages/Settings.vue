@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Cpu, FolderOpen, KeyRound, Megaphone, Save, Trash2 } from 'lucide-vue-next'
+import { CalendarClock, Cpu, FolderOpen, KeyRound, Megaphone, Save, Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { api, type Settings, type SettingsView } from '../api/client'
 import PageHero from '../components/PageHero.vue'
@@ -15,6 +15,9 @@ const softwareGl = ref(false)
 // handles on every part's closing "Follow for more" screen (finish); empty ones are left off it
 const SOCIALS = [['youtube', 'YouTube', '@yourchannel'], ['instagram', 'Instagram', '@yourname'], ['facebook', 'Facebook', 'yourpage']] as const
 const socials = ref({ youtube: '', instagram: '', facebook: '' })
+// best upload time per weekday (24h "HH:MM", empty: none), shown on the Overview
+const DAYS = [['sun', 'Sunday'], ['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday']] as const
+const postTimes = ref<Record<string, string>>({})
 const captionModel = ref('') // free Gemini model tried first; the API falls through the other free ones
 const exportDirectory = ref('')
 const audioDirectory = ref('')
@@ -35,6 +38,7 @@ function fill(v: SettingsView) {
   workers.value = typeof w === 'number' ? w : v.machine.recommended_workers
   softwareGl.value = !!v.settings.force_software_gl
   socials.value = { ...socials.value, ...v.settings.socials }
+  postTimes.value = { ...v.settings.post_times }
   captionModel.value = v.settings.caption_model ?? v.caption_models[0]
   exportDirectory.value = v.settings.export_directory ?? ''
   audioDirectory.value = v.settings.audio_directory ?? ''
@@ -52,12 +56,13 @@ const dirty = computed(() => !!view.value && (chosen.value !== view.value.settin
   || softwareGl.value !== !!view.value.settings.force_software_gl
   || exportDirectory.value.trim() !== (view.value.settings.export_directory ?? '')
   || audioDirectory.value.trim() !== (view.value.settings.audio_directory ?? '')
+  || DAYS.some(([k]) => (postTimes.value[k] ?? '') !== (view.value!.settings.post_times?.[k] ?? ''))
   || SOCIALS.some(([k]) => socials.value[k].trim() !== (view.value!.settings.socials?.[k] ?? ''))))
 const valid = computed(() => auto.value || (Number.isInteger(workers.value) && workers.value >= 1 && workers.value <= MAX))
 async function save() {
   const v = await act(() => api.saveSettings({ render_workers: chosen.value, force_software_gl: softwareGl.value,
     socials: { youtube: socials.value.youtube.trim(), instagram: socials.value.instagram.trim(), facebook: socials.value.facebook.trim() },
-    caption_model: captionModel.value as Settings['caption_model'],
+    caption_model: captionModel.value as Settings['caption_model'], post_times: postTimes.value,
     export_directory: exportDirectory.value.trim(), audio_directory: audioDirectory.value.trim() }), 'Settings saved')
   if (v) fill(v)
 }
@@ -138,6 +143,16 @@ const field = 'inset mt-1 block h-10 w-28 rounded-md px-4 text-sm text-ink outli
           <label v-for="[k, name, hint] in SOCIALS" :key="k" class="text-xs font-semibold text-muted">{{ name }}
             <input v-model="socials[k]" type="text" maxlength="60" :placeholder="hint" autocomplete="off"
               class="inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink outline-none focus:border-blue" />
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend class="flex items-center gap-2 font-display text-xl font-semibold"><CalendarClock :size="18" aria-hidden="true" /> Posting times</legend>
+        <p class="mt-1 text-xs text-muted">The best time to upload each weekday (from your YouTube analytics). The Overview shows today's, 10 minutes earlier (so it is live at the peak). Clear a day to show none.</p>
+        <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <label v-for="[k, name] in DAYS" :key="k" class="text-xs font-semibold text-muted">{{ name }}
+            <input v-model="postTimes[k]" type="time" class="inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink outline-none focus:border-blue" />
           </label>
         </div>
       </fieldset>

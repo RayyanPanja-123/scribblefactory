@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, Folder, FolderOpen, Plus, X } from 'lucide-vue-next'
+import { ArrowRight, CalendarClock, Folder, FolderOpen, Plus, X } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api, type Overview } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
@@ -9,7 +9,7 @@ import { search } from '../composables/ui'
 import { needsYou } from '../lib/partSteps'
 
 // The studio: what waits on the creator, what runs, what ships next.
-const { data, error, loading, reload, refresh } = useApi(() => Promise.all([api.overview(), api.series()]))
+const { data, error, loading, reload, refresh } = useApi(() => Promise.all([api.overview(), api.series(), api.settings()]))
 refetchOn(() => null, () => null, refresh)
 
 // ---- the sheet data (unposted parts, one cell per step) feeds the tiles and the Up next list ----
@@ -61,6 +61,15 @@ const clock = computed(() => {
   const ps = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' }).formatToParts(now.value)
   return { hm: ps.filter((x) => x.type === 'hour' || x.type === 'minute' || x.type === 'literal').map((x) => x.value).join('').trim(), period: ps.find((x) => x.type === 'dayPeriod')?.value ?? '' }
 })
+// today's recommended upload time (Settings > Posting times); "" or missing: no recommendation
+const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
+const postTime = computed(() => {
+  const t = data.value?.[2].settings.post_times?.[DAY_KEYS[now.value.getDay()]]
+  if (!t) return null
+  const [h, m] = t.split(':').map(Number)
+  const at = new Date(now.value); at.setHours(h, m - 10, 0, 0) // 10 min before the analytics peak, so the video is live when viewers arrive
+  return { label: at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), passed: at < now.value }
+})
 const day = computed(() => now.value.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))
 const leftOpen = ref(false)
 const parts = computed(() => data.value?.[0].sheet.length ?? 0)
@@ -83,6 +92,10 @@ const parts = computed(() => data.value?.[0].sheet.length ?? 0)
           <time :datetime="now.toISOString()">{{ clock.hm }}<span v-if="clock.period" class="ml-2 align-baseline text-3xl font-light text-muted sm:text-4xl">{{ clock.period }}</span></time>
         </h1>
         <p class="mt-3 text-lg text-muted">{{ day }}</p>
+        <p v-if="postTime" class="mt-2 inline-flex items-center gap-2 text-sm" :class="postTime.passed ? 'text-muted' : 'text-ink'">
+          <CalendarClock :size="16" aria-hidden="true" /> Best time to post today: <span class="num font-semibold">{{ postTime.label }}</span>
+          <span v-if="postTime.passed" class="text-muted">(passed)</span>
+        </p>
         <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
           <button type="button" class="btn btn-secondary" aria-controls="drawer-folders" :aria-expanded="leftOpen" @click="leftOpen = !leftOpen"><Folder :size="16" aria-hidden="true" /> Folders</button>
           <RouterLink to="/new-series" class="btn btn-secondary"><Plus :size="16" aria-hidden="true" /> New series</RouterLink>
