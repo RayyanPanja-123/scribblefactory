@@ -271,6 +271,9 @@
     "dark",
     "flashback",
     "bright",
+    "dawn",
+    "dusk",
+    "night",
     "off"
   ],
   "caption_fx": [

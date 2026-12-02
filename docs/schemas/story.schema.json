@@ -1201,7 +1201,10 @@
                 "tense",
                 "dark",
                 "flashback",
-                "bright"
+                "bright",
+                "dawn",
+                "dusk",
+                "night"
               ],
               "type": "string"
             },

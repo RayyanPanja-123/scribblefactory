@@ -5,7 +5,7 @@
 
 ## Directives
 - `@set <id>`: new place/time jump; required before line 1. Resets crowds, positions. Then `@weather clear|rain|snow|fog|wind|storm [light|medium|heavy]` (storm = war/gods/villain, rain = loss, fog = mystery, snow/wind = journey).
-- `@mood tense|dark|flashback|bright|off`: scene lighting, haze and colour until the next `@mood` or `@set` (a new set is neutral). `tense` before a strike or threat, `dark` night/grief, `flashback` memory, `bright` relief/triumph. 2-3 per part, required.
+- `@mood tense|dark|flashback|bright|dawn|dusk|night|off`: scene lighting, haze and colour until the next `@mood` or `@set` (a new set is neutral). `tense` before a strike or threat, `dark` night/grief, `flashback` memory, `bright` relief/triumph. 2-3 per part, required.
 - `@cast a, b`: on stage (max 12, 6 in front). Sudden entrance = new `@cast` right above the entrance line.
 - `@look <cast>: <look>`: only looks listed on that cast member; `default` = own outfit. Lasts until changed.
 - `@hold <cast>: <prop> [left|right]` / `none`: keeps a prop in hand.

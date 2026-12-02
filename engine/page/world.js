@@ -170,6 +170,35 @@ const poster = (ink) => (g, s, R) => {
   g.fillRect(s * 0.2, s * 0.8, s * 0.6, s * 0.06);
 };
 
+/** ground cover: tufts of three blades scattered over the rows behind the cast, one mesh, swaying in a vertex shader that
+ *  is a pure function of the frame's time (b.anim sets uT). The colours are the floor's own, darker at the root and
+ *  lighter at the tip; farther tufts grow taller (`far` per unit of depth) so the field reads in the distance. */
+function tufts(b, floor) {
+  const T = STYLE.ground?.tufts;
+  if (!T?.count) return;
+  const R = rng(b.seed, "tufts"), c = new THREE.Color(floor), hsl = c.getHSL({}), out = [], col = [];
+  const shade = (l) => { const k = new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s * 1.1), Math.min(0.9, Math.max(0.05, hsl.l * l))).convertLinearToSRGB(); return [k.r, k.g, k.b]; };
+  const root = shade(0.62), tip = shade(1.05);
+  for (let i = 0; i < T.count; i++) {
+    const x = (R() * 2 - 1) * T.spread, z = T.rows[0] + (T.rows[1] - T.rows[0]) * R(), h0 = (T.height[0] + (T.height[1] - T.height[0]) * R()) * (1 + -z * T.far);
+    for (let k = 0; k < 3; k++) {
+      const bx = x + (k - 1) * 0.07 + (R() - 0.5) * 0.04, w = 0.035 + 0.03 * R(), h = h0 * (0.6 + 0.5 * R()), lean = (R() - 0.5) * 0.12;
+      out.push(bx - w, 0, z, bx + w, 0, z, bx + lean, h, z);
+      col.push(...root, ...root, ...tip);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(out), 3));
+  geo.setAttribute("col", new THREE.BufferAttribute(new Float32Array(col), 3));
+  const mat = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, sway: { value: T.sway }, hz: { value: T.hz } }, side: THREE.DoubleSide,
+    vertexShader: "attribute vec3 col; varying vec3 vc; uniform float uT, sway, hz; void main(){ vc = col; vec3 p = position; p.x += sin(uT * hz * 3.14159 + p.x * 0.9 + p.z * 0.4) * sway * p.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }",
+    fragmentShader: "varying vec3 vc; void main(){ gl_FragColor = vec4(vc, 1.0); }" });
+  const m = new THREE.Mesh(geo, mat);
+  m.frustumCulled = false;
+  b.place(m, [0, 0, 0], { outline: false, floor: true, travelHide: true, name: "tufts" });
+  b.anim((t) => { mat.uniforms.uT.value = t; });
+}
+
 /** dry-grass / leaf ticks scattered over the base */
 const grass = (col, n = 160, len = 14) => (g, s, R) => {
   g.strokeStyle = col; g.lineWidth = 3; g.lineCap = "round";
@@ -388,6 +417,7 @@ function farmhouse(b, x, z) {
 function countryside(b, R, v) {
   const side = [1, -1, 1][v];
   b.box(140, 0.1, 100, "#8cc152", [0, -0.07, -38], { outline: false, floor: true, pattern: grass("#6fa53c"), repeat: [40, 30] });
+  tufts(b, "#8cc152");
   sky(b, "#9fd3f5", "#e8f4f0");
   const greens = ["#7db648", "#9cc95a", "#6aa83f", "#b5c96a"];
   for (let i = 0; i < 7; i++) { // rolling fields, some striped like crops
@@ -875,6 +905,8 @@ function custom(b, spec, wide = false) {
   } else {
     b.box(140, 0.1, cut ? 60 : 100, spec.floor, [0, -0.07, cut ? -29.5 : -38], { outline: false, floor: true, repeat: [28, cut ? 12 : 20], pattern: water ? waves : null });
     sky(b, spec.back, "#f7f1e1");
+    const hs = new THREE.Color(spec.floor).getHSL({});
+    if (!water && !cut && hs.s > 0.2 && hs.h * 360 > 30 && hs.h * 360 < 170) tufts(b, spec.floor); // greens, yellows, dry scrub: not snow, sea or tarmac
     if (cut) b.box(140, cut + EARTH_EXTRA, 60, null, [0, -0.12 - (cut + EARTH_EXTRA) / 2, -29.5], { outline: false, floor: true, pattern: TEXTURES.strata(), repeat: [28, Math.ceil((cut + EARTH_EXTRA) / 4)] });
   }
   for (const p of spec.pieces || []) {

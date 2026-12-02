@@ -17,7 +17,7 @@ Pos = tuple[float, float]  # [x, z] on the ground plane
 
 CamAngle = Literal["wide", "medium", "close", "low", "high", "over_shoulder", "macro"]
 CamMove = Literal["push_in", "pull_out", "truck_left", "truck_right", "crane_up", "crane_down", "orbit_left", "orbit_right"]
-Mood = Literal["tense", "dark", "flashback", "bright"]  # @mood: the engine shifts light, fog and colour tone (style.js mood)
+Mood = Literal["tense", "dark", "flashback", "bright", "dawn", "dusk", "night"]  # @mood: the engine shifts light, fog and colour tone (style.js mood)
 
 
 class CamPoint(Strict):

@@ -135,6 +135,9 @@ export const STYLE = {
   // ambient atmosphere (main.js): dust motes drifting in the stage volume (count, size = world units at 1 unit away,
   // alpha, rise = world units/s, sway = world units; skipped in rain and storm), and a soft edge vignette under every
   // grade (the grade's own vignette wins when it is stronger). Seeded, a pure function of the frame.
+  // ground cover on outdoor floors (world.js tufts): blades of grass in the rows behind the cast, swaying in the wind, so
+  // the ground has depth and orbits and pushes show parallax. count 0 = none. rows: world z range, spread: x half-width
+  ground: { tufts: { count: 900, rows: [-16, -1.5], spread: 14, height: [0.16, 0.42], far: 0.05, sway: 0.07, hz: 1.7 } },
   ambient: { dust: { count: 70, size: 0.04, alpha: 0.38, color: "#fff4dc", rise: 0.04, sway: 0.18 }, vignette: 0.14, soft: 0.5 },
   // @mood (shot.mood): a look shifted over the grade. contrast / saturation / exposure multiply, warmth / lift add,
   // vignette takes the larger; haze is the share of `tint` mixed in, thickest at the frame edges (a fog that leaves
@@ -145,6 +148,11 @@ export const STYLE = {
     dark: { contrast: 1.1, saturation: 0.7, warmth: -0.12, exposure: 0.62, vignette: 0.45, haze: 0.14, tint: "#0e1830" },
     flashback: { contrast: 0.9, saturation: 0.22, warmth: 0.2, lift: 0.06, exposure: 1.04, vignette: 0.4, haze: 0.18, tint: "#eadcbc" },
     bright: { contrast: 1.04, saturation: 1.18, warmth: 0.08, lift: 0.04, exposure: 1.1, vignette: 0.08, haze: 0.05, tint: "#fff3d0" },
+    // time of day. sun: the cast's contact shadows lie along the ground away from the low sun (dx: screen side, -1 left ..
+    // 1 right, as a share of the shadow's width; len: how many times longer than at noon)
+    dawn: { contrast: 1.02, saturation: 1.1, warmth: 0.1, lift: 0.05, exposure: 1.0, vignette: 0.16, haze: 0.14, tint: "#ffb7a0", sun: { dx: -0.45, len: 2.2 } },
+    dusk: { contrast: 1.08, saturation: 1.05, warmth: 0.18, exposure: 0.86, vignette: 0.28, haze: 0.16, tint: "#ff8a4c", sun: { dx: 0.45, len: 2.4 } },
+    night: { contrast: 1.08, saturation: 0.8, warmth: -0.12, exposure: 0.6, vignette: 0.4, haze: 0.2, tint: "#1b2a5c", sun: { dx: 0.15, len: 1.3 } },
   },
   // painted creatures (creatures.js, not humanoids): inside every filled shape at least minSize card px wide or tall,
   // a soft lit spot toward the key light (screen right; x / y its centre as a share of the shape's box from the middle /

@@ -952,8 +952,9 @@ function drawShot(shot, n) {
     // contact shadow: follows the feet, a little wider when the stride lowers the body; under a lying body it
     // stretches along it
     const { shadow } = cards[a.cast_id], k = 1 + SHADOW.bounce * Math.abs(Math.sin(2 * Math.PI * phase));
-    shadow.position.set(x, SHADOW.y + up, z);
-    shadow.scale.set(SHADOW.w * k * (1 + 1.3 * roll.k) * (a.action === "carried" ? 0.7 : 1), 1, SHADOW.d * k);
+    const sw = SHADOW.w * k * (1 + 1.3 * roll.k) * (a.action === "carried" ? 0.7 : 1), sun = STYLE.mood[shot.mood]?.sun; // a low sun (dawn, dusk) stretches it away from the light
+    shadow.position.set(x + (sun ? sun.dx * sw : 0), SHADOW.y + up, z);
+    shadow.scale.set(sw * (sun ? sun.len : 1), 1, SHADOW.d * k);
     scene.add(mesh);
     if (perch?.mode !== "ride") scene.add(shadow); // inside: the item's own shadow
     if ((water || wet) && !roll.k && a.action !== "carried" && !perch) drawWater(cards[a.cast_id], x, z, yaw, t, key, water);

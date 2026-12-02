@@ -8,7 +8,7 @@ story.md directives (one per line) are stripped from the script:
   @fx lightning [id] one lightning strike at the next line (near cast id, or whoever holds prop id)
   @weather rain heavy  weather until the next @weather or @set: clear | rain | snow | fog | wind | storm
                      [light | medium | heavy, default medium]; @set starts the set's default_weather (else clear)
-  @mood tense        scene tone until the next @mood or @set: tense | dark | flashback | bright | off (see parse_mood)
+  @mood tense        scene tone until the next @mood or @set: tense | dark | flashback | bright | dawn | dusk | night | off (see parse_mood)
   @do fred: collapse actions for the next line's shots, overriding keyword guessing (see parse_do)
   @look mike: headless  a cast member's named look from the next line on (default: its own; see parse_look)
   @hold mike: trident  a prop in a cast member's hand from the next line on, over its look's (see parse_hold)
@@ -614,7 +614,7 @@ def parse_weather(arg: str, line: int) -> Weather | None:
 
 
 def parse_mood(arg: str, line: int) -> str | None:
-    """@mood <tense|dark|flashback|bright|off> -> the mood, or None for neutral (off). Errors name the story.md line."""
+    """@mood <tense|dark|flashback|bright|dawn|dusk|night|off> -> the mood, or None for neutral (off). Errors name the story.md line."""
     word = arg.strip()
     if word not in (*MOODS, "off"):
         raise StageError(f"story.md line {line}: bad directive @mood {word} (use @mood {' | '.join(MOODS)} | off)")

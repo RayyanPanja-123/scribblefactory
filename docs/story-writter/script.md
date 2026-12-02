@@ -50,7 +50,7 @@ given those automatically. Skip everything below unless the user asks for the fu
 - `@weather clear | rain | snow | fog | wind | storm [light | medium | heavy]`: persistent weather until another
     `@weather` or `@set`. Intensity defaults to medium. Use storm for war, gods, or villains; rain for loss; fog for mystery;
     snow or wind for a journey. A new set starts with its configured default weather, or clear.
-- `@mood tense | dark | flashback | bright | off`: persistent scene tone until another `@mood` or `@set` (a new set
+- `@mood tense | dark | flashback | bright | dawn | dusk | night | off`: persistent scene tone until another `@mood` or `@set` (a new set
     starts neutral). It shifts the lighting, fog haze and colour of the whole frame and eases in over a third of a second.
     `tense` (a threat closing in: harder contrast, drained colour, a red edge), `dark` (night, a cellar, grief: dim and
     cool), `flashback` (memory: washed-out sepia haze), `bright` (relief, triumph, a sunny morning: warm and lifted).
