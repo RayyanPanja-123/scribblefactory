@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Lip-sync: the mouth opens by the vowel of the syllable group (a / o wide, e / u half, i / y thin) and changes shape inside a cycle.
 - World Items can give off particles: `emitters` (fire, smoke, sparks, trail; position, states, scale) on a card item.
 - Transitions and particles: `@transition <dissolve|glitch|flash|smear|whip> [frames]` blends into the next line's shot, and `@fx <hit|fire|smoke|sparks|explode> [on <id>] [at x z] [for s]` adds deterministic particle effects (new engine/page/fx3d.js). `@fx hit` also pauses the shot's motion for 4 frames, punches the camera in and shakes it, and draws an impact ring. Both are in the capability manifest and the story schema.
 - Camera direction: the planner's moves are now visible (speed 0.3-0.6, was a 0.15-0.35 creep), never the same kind of move

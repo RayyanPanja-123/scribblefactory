@@ -341,3 +341,13 @@ test("@fx hit: motion pauses 4 frames, the fov punches in and settles, the shake
   assert.equal(hitFov(story, 50 + HIT.punch * 30), 0);
   assert.deepEqual(shakeTriggers({ shots: [], effects: story.effects }).map((x) => [x.kind, x.t0]), [["impact", 50 / 30]]);
 });
+
+test("mouth: the opening follows the vowels (a wide, e half, i thin) and changes inside a cycle", async () => {
+  const { visemesOf } = await import("../page/motion.js");
+  assert.deepEqual(visemesOf("map"), [1, 1]);
+  assert.deepEqual(visemesOf("beets"), [0.75, 0.75]);
+  assert.deepEqual(visemesOf("tiny"), [0.55, 0.55]);
+  assert.deepEqual(visemesOf("emu war"), [0.75, 1]);
+  const curve = mouthCurve([{ start: 0, open: 6, len: 10, v: [1, 0.55] }], 12);
+  assert.deepEqual([...curve].slice(0, 7).map((x) => +x.toFixed(3)), [0.5, 1, 1, 0.55, 0.55, 0.275, 0]);
+});

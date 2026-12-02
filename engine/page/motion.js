@@ -54,6 +54,12 @@ const MOUTH_LONG_F = 15; // a drawn-out syllable group gets one more cycle per ~
 const MOUTH_MIN_PERIOD_F = Math.max(Math.ceil(MOUTH_FPS / MOUTH_MAX_HZ), MOUTH_MIN_OPEN_F + MOUTH_MIN_CLOSED_F);
 
 const letters = (w) => w.text.replace(/[^A-Za-z]/g, "");
+// mouth shapes (visemes): how far the mouth opens for a vowel (a / o wide, e / u half, i / y spread thin), so the
+// shape changes inside a cycle from its first vowel to its last
+const VOWEL_OPEN = (v) => (/[ao]/.test(v) ? 1 : /[eu]/.test(v) ? 0.75 : 0.55);
+const vowelsOf = (s) => s.toLowerCase().match(/[aeiouy]+/g) || [];
+/** [first, last] mouth opening of a group's text */
+export const visemesOf = (text) => { const v = vowelsOf(text); return v.length ? [VOWEL_OPEN(v[0]), VOWEL_OPEN(v.at(-1))] : [0.7, 0.7]; };
 const syllables = (s) => Math.max(1, (s.toLowerCase().replace(/e$/, "").match(/[aeiouy]+/g) || []).length);
 
 /** open-close cycles [{ start, open, len }] (frames) from phrases.json words/phrases. Cycles never overlap, never
@@ -68,9 +74,9 @@ export function mouthCycles(words, phrases) {
     let pend = null; // short words before the phrase's first long word wait for it
     for (const w of ws) {
       const L = letters(w), short = L.length <= SHORT_WORD;
-      if (short && groups.length) groups.at(-1).end = w.end;
-      else if (short) pend = { start: pend ? pend.start : w.start, end: w.end, syl: 1 };
-      else { groups.push({ start: pend ? pend.start : w.start, end: w.end, syl: syllables(L) }); pend = null; }
+      if (short && groups.length) { groups.at(-1).end = w.end; groups.at(-1).text += ` ${L}`; }
+      else if (short) pend = { start: pend ? pend.start : w.start, end: w.end, syl: 1, text: `${pend ? `${pend.text} ` : ""}${L}` };
+      else { groups.push({ start: pend ? pend.start : w.start, end: w.end, syl: syllables(L), text: `${pend ? `${pend.text} ` : ""}${L}` }); pend = null; }
     }
     if (pend) groups.push(pend); // a phrase of only short words: one cycle
     const pEnd = Math.round(ws.at(-1).end * MOUTH_FPS);
@@ -81,7 +87,7 @@ export function mouthCycles(words, phrases) {
         const len = Math.max(MOUTH_MIN_PERIOD_F, Math.round(step));
         const open = Math.min(Math.max(Math.round(len / 2), MOUTH_MIN_OPEN_F), len - MOUTH_MIN_CLOSED_F);
         if (start + open > pEnd) break; // no room left in this phrase
-        cycles.push({ start, open, len });
+        cycles.push({ start, open, len, v: visemesOf(g.text) });
         free = start + len;
       }
     }
@@ -94,7 +100,11 @@ export function mouthCycles(words, phrases) {
 export function mouthCurve(cycles, total) {
   const out = new Float32Array(total);
   for (const c of cycles) {
-    for (let k = 0; k < c.open && c.start + k < total; k++) out[c.start + k] = k === 0 || k === c.open - 1 ? 0.5 : 1;
+    const [a, b] = c.v || [1, 1];
+    for (let k = 0; k < c.open && c.start + k < total; k++) { // eased edges, the first vowel's opening then the last one's
+      const amp = k < c.open / 2 ? a : b;
+      out[c.start + k] = k === 0 || k === c.open - 1 ? 0.5 * amp : amp;
+    }
   }
   return out;
 }
