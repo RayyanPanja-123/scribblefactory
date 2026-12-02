@@ -201,7 +201,8 @@ class Tag(NamedTuple):
 
 
 def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), looks_of=None, actions=(),
-              weather_of=None, wardrobe=None, creatures=None, handless=None, objects=None, bodies=None):
+              weather_of=None, wardrobe=None, creatures=None, handless=None, objects=None, bodies=None,
+              cast_names=None, set_ids=()):
     """Return (words, [Tag]) from
     story.md, words as prep's script has them. do: (story.md line, @do clauses) for the words of the line after an
     @do, else None. crowd: (mood, N) or None. A set change resets crowd and runners. looks: {cast id: look name} set
@@ -211,7 +212,8 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
     face: {cast id: expression} for the words of the line after an @face, else None. holds: @hold, kept like looks.
     handless: cast id -> "a <rig>" for creatures without hands (they cannot @hold). items: @item, reset by a set
     change; objects: World Item id -> WorldObject (io.world_object_kinds; None: not checked). bodies: creature body
-    id -> (rig, ...), for @herd (None: its syntax only)."""
+    id -> (rig, ...), for @herd (None: its syntax only). cast_names: name/id token -> cast id and set_ids: set ids,
+    for the guesses a story without @cast / @set gets (auto_cast, auto_sets)."""
     text, directives = mark_directives(md)
     set_, cast, twist_next, dogs, do = DEFAULT_SET, tuple(default_cast), False, 0, None
     bg_music = None
@@ -356,7 +358,47 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                                  f"@do <cast>: <action>, @cam <angle> [move] [fast] [shake] [dutch <deg>], @look <cast>: <look>, @hold <cast>: <prop> [hand], @ride <cast>: <creature>, @chase <creature>: <cast>[, <cast>] | none, @herd <creature> <N> [idle|wander|graze|run|chase] | off, @face <cast>: <expression>, @at <cast>: <x> <z> [left|right|camera|away], @to <cast>: <x> <z>, @sfx <id>, "
                                  f"@crowd <mood> [N] | <group> <mood> [N] | off, @crowd-look <group>: <wardrobe ids>, "
                                  f"@crowd-weapon <group>: <prop>, @item <tag>: <item> | state <s> | remove, or @runners 0-{MAX_RUNNERS})")
+    kinds = {d.strip().partition(" ")[0] for _, d in directives}
+    kinds = {d.strip().partition(" ")[0] for _, d in directives}
+    auto_cast_on, auto_set_on = "cast" not in kinds and bool(cast_names), "set" not in kinds and bool(set_ids)
+    if (auto_cast_on or auto_set_on) and tags:
+        tags = auto_stage(words, tags, cast_names if auto_cast_on else None, set_ids if auto_set_on else (), weather_of)
     return words, tags
+
+
+def auto_stage(words: list[str], tags: list, cast_names, set_ids, weather_of) -> list:
+    """A story with no @cast and / or no @set is staged from its text, sentence by sentence. Cast: whoever the
+    sentence or the two before it name (first mention first, at most MAX_ON_STAGE); a sentence naming nobody keeps
+    the previous cast, and the sentences before the first name use the first one. Set: the one whose id words
+    (a whole id first, else any word of 4+ letters: "wheat" for wheat-farm) the sentence mentions, else the previous
+    sentence's. Nothing mentioned at all: the planner's defaults stay."""
+    spans, start = [], 0
+    for end, w in enumerate(words):
+        if end + 1 == len(words) or re.search(r"[.!?][\"')\]*_”’]*$", w):
+            spans.append((start, end + 1))
+            start = end + 1
+    joined = [" " + " ".join(map(token, words[a:b])) + " " for a, b in spans]
+    named = [list(dict.fromkeys(cast_names[t] for t in map(token, words[a:b]) if t in cast_names)) if cast_names else []
+             for a, b in spans]
+    cast = [tuple(dict.fromkeys(sum(named[max(0, i - 2):i + 1], [])))[:MAX_ON_STAGE] for i in range(len(spans))]
+    lead = next((c for c in cast if c), None)
+    sets = {i: [i.replace("_", " ").replace("-", " ")] + [w for w in re.split(r"[-_]", i) if len(w) >= 4] for i in set_ids}
+    def hit(text):
+        has = lambda w: f" {w} " in text  # noqa: E731
+        return next((i for i, ws in sets.items() if has(ws[0])), None) \
+            or next((i for i, ws in sets.items() if any(map(has, ws[1:]))), None)
+    hits = [hit(t) for t in joined]
+    out, cur_cast, cur_set = [], lead, next((h for h in hits if h), None)
+    for (a, b), h, c in zip(spans, hits, cast):
+        cur_cast = c or cur_cast
+        cur_set = h or cur_set
+        for t in tags[a:b]:
+            if cur_cast:
+                t = t._replace(cast=cur_cast)
+            if cur_set:
+                t = t._replace(set=cur_set, weather=t.weather or (weather_of or {}).get(cur_set))
+            out.append(t)
+    return out
 
 
 def parse_crowd(arg: str, line: int):
@@ -1010,7 +1052,7 @@ def beat_cuts(a: int, b: int, beats: list[int]) -> list[int]:
 
 def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, props=(),
          outdoor=OUTDOOR_SETS, bodies=BUILTIN_CREATURES, actions=(), weather_of=None, wardrobe=None,
-         widths=None, objects=None, notes=None, trails=None) -> StoryModel:
+         widths=None, objects=None, notes=None, trails=None, set_ids=tuple(BUILTIN_SETS)) -> StoryModel:
     """bodies: creature id -> (rig, has a stump), io.creature_bodies (built-ins + library/creatures.json).
     actions: the library's custom actions (io.custom_actions), which @do may ask for. weather_of: custom set id ->
     its default_weather (io.set_weather). widths: creature id -> half width in world units (io.creature_halves; none:
@@ -1022,9 +1064,11 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
     handless = {c.id: f"a {bodies[c.body][0]}" for c in series.cast
                 if c.body in bodies and bodies[c.body][0] not in HAND_RIGS}
     by_id = {c.id: c for c in series.cast}
+    cast_names = {token(c.name): c.id for c in series.cast} | {token(c.id): c.id for c in series.cast}
     halves = {c.id: max(HUMAN_HALF, (widths or {}).get(c.body, 0.0)) for c in series.cast}
     words, tags = tag_words(md, ids, ids[:DEFAULT_CAST_SIZE], props, {c.id: list(c.looks) for c in series.cast}, actions,
-                            weather_of, wardrobe, creature_wardrobe(series.cast, bodies), handless, objects, bodies)
+                            weather_of, wardrobe, creature_wardrobe(series.cast, bodies), handless, objects, bodies,
+                            cast_names, set_ids)
     heard = [w.text for w in phrases.words]
     moods = line_moods(md, words)
     puncts = punct_faces(md, words, tags)
@@ -1688,7 +1732,7 @@ def plan_part(part_dir: Path, notes=None):
     story = plan(story_md.read_text(encoding="utf-8"), phrases, series, load_part(part_dir / "part.json").number,
                  prop_kinds(library), outdoor_sets(library), creature_bodies(library), custom_actions(library),
                  set_weather(library), wardrobe_slots(library), creature_halves(library), world_object_kinds(library),
-                 notes, set_trails(library))
+                 notes, set_trails(library), tuple(set_kinds(library)))
     return story, phrases, series, library
 
 

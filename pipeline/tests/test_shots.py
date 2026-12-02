@@ -22,6 +22,7 @@ SERIES = SeriesModel.model_validate({
 })
 
 SHORT = "# Short\n\nBob sat down. Amy smiled.\n"
+NOBODY = "# Nobody\n\nSomeone sat down. Nobody smiled.\n"  # names no cast member and no set
 LONG = "# Long\n\nBob kept on talking about his very long day.\n"
 DIRECTED = """# Directed
 
@@ -78,7 +79,7 @@ def test_output_passes_validator(md, word_s):
 
 
 def test_defaults_room_and_first_two_cast():
-    story, _ = plan(SHORT)
+    story, _ = plan(NOBODY)
     assert {s.set for s in story.shots} == {"room"}
     assert all([a.cast_id for a in s.actors] == ["bob", "amy"] for s in story.shots)
     assert [c.kind for c in story.cues] == ["music_start"]
@@ -1004,3 +1005,9 @@ def test_at_away_shows_the_back():
     dumped = json.dumps(story.model_dump(mode="json"))
     assert dumped.count('"back": true') >= 1 and '"back": false' not in dumped  # only written when set
     assert not validate(story, ph, {c.id for c in SERIES.cast})
+
+
+def test_plain_story_casts_named_people_and_picks_sets():
+    story, _ = plan("# Plain\n\nBob walked into the office. Karen was furious!\n\nLater he ran down the street.\n")
+    assert {a.cast_id for s in story.shots for a in s.actors} == {"bob", "karen"}
+    assert [s.set for s in story.shots][0] == "office" and story.shots[-1].set == "street"
