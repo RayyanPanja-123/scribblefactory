@@ -3903,7 +3903,7 @@
                   "tiles",
                   "marble",
                   "stone",
-                  "strata"
+                  "strata", "wood", "straw"
                 ],
                 "type": "string"
               },

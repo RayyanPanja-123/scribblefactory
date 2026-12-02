@@ -104,7 +104,7 @@ Point3 = tuple[float, float, float]
 
 
 # surface patterns a piece can carry (engine/page/world.js TEXTURES); each is drawn in the piece's colour
-PieceTexture = Literal["bricks", "planks", "tiles", "marble", "stone", "strata"]
+PieceTexture = Literal["bricks", "planks", "tiles", "marble", "stone", "strata", "wood", "straw"]
 
 
 class PieceLabel(Strict):

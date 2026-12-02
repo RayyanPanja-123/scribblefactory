@@ -2640,7 +2640,7 @@ export interface components {
              * Texture
              * @description a surface pattern in the piece's colour (bricks, planks, tiles, marble, stone, strata: soil layers in fixed earth colours); none: a flat marker fill
              */
-            texture?: ("bricks" | "planks" | "tiles" | "marble" | "stone" | "strata") | null;
+            texture?: ("bricks" | "planks" | "tiles" | "marble" | "stone" | "strata" | "wood" | "straw") | null;
         };
         /**
          * SetShaft

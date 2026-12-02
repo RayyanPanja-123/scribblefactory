@@ -74,7 +74,7 @@ function outlineShader(sh) {
     float unitsPerPx = 2.0 * clip.w / (projectionMatrix[1][1] * inkH);
     mvPosition.xyz += normalize(normalMatrix * inkNormal) * inkPx * unitsPerPx * max(0.2, lump);
     gl_Position = projectionMatrix * mvPosition;`);
-  sh.fragmentShader = HAZE_F[0] + sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>" + HAZE_F[1]);
+  // no distance haze here: an outline stays solid ink however far the piece is, so far fences and sheds keep their line
 }
 const HULL = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
 HULL.onBeforeCompile = outlineShader;
@@ -809,6 +809,21 @@ const TEXTURES = {
       while (y < s) { y += 20 + R() * 30; x += (R() - 0.5) * 50; g.lineTo(x, y); }
       g.stroke();
     }
+    g.globalAlpha = 1;
+  },
+  wood: (c) => (g, s, R) => { // weathered timber: long grain lines along the length, a few knots, dark board seams
+    g.lineCap = "round";
+    for (let i = 0; i < 22; i++) { const y = R() * s; g.strokeStyle = shade(c, i % 3 ? 0.8 : 1.12); g.lineWidth = 1.5 + R() * 2; g.globalAlpha = 0.7;
+      g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(s * 0.3, y + (R() - 0.5) * 14, s * 0.7, y + (R() - 0.5) * 14, s, y + (R() - 0.5) * 8); g.stroke(); }
+    g.globalAlpha = 1; g.strokeStyle = shade(c, 0.62);
+    for (let i = 0; i < 3; i++) { const x = R() * s, y = R() * s; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, 9 + R() * 6, 5 + R() * 3, 0, 0, Math.PI * 2); g.stroke(); g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 4, 2.5, 0, 0, Math.PI * 2); g.stroke(); }
+    g.lineWidth = 5; for (const y of [0, s / 2]) { g.beginPath(); g.moveTo(0, y); g.lineTo(s, y); g.stroke(); }
+  },
+  straw: (c) => (g, s, R) => { // a heap of dry stalks: many short strokes in light and dark, running off at an angle
+    g.lineCap = "round";
+    for (let i = 0; i < 160; i++) { const x = R() * s, y = R() * s, a = -1.1 + (R() - 0.5) * 0.7, l = 22 + R() * 30;
+      g.strokeStyle = shade(c, 0.7 + R() * 0.55); g.lineWidth = 2 + R() * 2.5; g.globalAlpha = 0.8;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
     g.globalAlpha = 1;
   },
   strata: () => (g, s, R) => { // cutaway ground: four soil layers in fixed earth colours (the piece colour is ignored), wavy
