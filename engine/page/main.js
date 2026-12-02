@@ -39,7 +39,7 @@ const lerp = (a, b, u) => a + (b - a) * u;
 const WIDE = { margin: 0.8, maxFill: 0.30, camY: 2.1, lookY: 0.75 };
 const HAT_PAD = 0.2; // world units a wide hat's brim reaches past the body, both sides together
 const SUBJECT_MARGIN = 0.05; // props must clear the subject's on-screen card bounds grown by 5% per side
-const SHADOW = { w: 0.75, d: 0.3, opacity: 0.32, bounce: 0.08, y: 0.025 }; // y clears the room rug
+const SHADOW = { w: 0.75, d: 0.3, opacity: 0.32, bounce: 0.08, y: 0.025, pitch: 1.6 }; // y clears the room rug
 const DOG_CARD_W = 1.3, DOG_CARD_H = DOG_CARD_W * (DH / DW), DOG_SHADOW = { w: 0.9, d: 0.26 };
 // set change: a marker stroke sweeps left to right over the last HALF frames of the old shot and the first HALF of
 // the new one, revealing the new set. band = stroke width px, tilt = how far the bottom trails the top px.
@@ -436,6 +436,7 @@ function drawCard(id, o, rim = false) {
   const c = ridden ? card(`${id}:ridden`, RIDDEN_GEO, CRW, CH + RIDE.room) : d ? card(id, CREATURE_GEO, CRW, CH) : card(id);
   if (ridden) card(id, CREATURE_GEO, CRW, CH); // its shadow lives on the plain card
   if (d) drawCreature(c.cv, d, { ...figure(id, o), room: ridden ? RIDE.room : 0 }); else drawStickman(c.cv, figure(id, o));
+  if (rim && STYLE.light.form) rimLight(c.cv, o.px || 1, STYLE.light.form, -1); // the shaded side: a figure reads as a rounded body, not a cut-out
   if (rim && STYLE.light.rim) rimLight(c.cv, o.px || 1); // off by default (the "painted" preset turns it on)
   c.tex.needsUpdate = true;
   return c.mesh;
@@ -444,12 +445,12 @@ function drawCard(id, o, rim = false) {
 const rimCv = document.createElement("canvas"), rg = rimCv.getContext("2d");
 /** warm key-light rim (style.js light.rim) on the right of a drawn card: the band of the silhouette lying between
  *  `inset` and `inset + width` (screen px) of its right edge, so the ink outline itself stays ink */
-function rimLight(cv, px) {
-  const R = STYLE.light.rim, inner = R.inset, outer = inner + R.width / px;
+function rimLight(cv, px, R = STYLE.light.rim, side = 1) { // side -1: the same band on the left edge
+  const inner = R.inset, outer = inner + R.width / px;
   rimCv.width = cv.width; rimCv.height = cv.height; // also clears it
   rg.drawImage(cv, 0, 0);
-  rg.globalCompositeOperation = "destination-out"; rg.drawImage(cv, -outer, 0); // within `outer` of the right edge
-  rg.globalCompositeOperation = "destination-in"; rg.drawImage(cv, -inner, 0);  // ... but past the outline
+  rg.globalCompositeOperation = "destination-out"; rg.drawImage(cv, -outer * side, 0); // within `outer` of the edge
+  rg.globalCompositeOperation = "destination-in"; rg.drawImage(cv, -inner * side, 0);  // ... but past the outline
   rg.globalCompositeOperation = "source-in"; rg.fillStyle = R.color; rg.fillRect(0, 0, rimCv.width, rimCv.height);
   rg.globalCompositeOperation = "source-over";
   const g = cv.getContext("2d");
@@ -919,6 +920,7 @@ function drawShot(shot, n) {
   const lives = [];
   const gestures = [];
   const ridden = new Map(); // @ride: mount cast id -> its rider's drawStickman options, drawn on the mount's card
+  const camPitch = Math.asin(-camera.getWorldDirection(new THREE.Vector3()).y); // how far down the camera looks
   for (const a of [...shot.actors].sort((p, q) => F.onMount(q) - F.onMount(p))) { // riders first: their mounts carry them
     const [x, z] = place(a), key = charSeed(a.cast_id);
     camera.updateMatrixWorld();
@@ -955,7 +957,7 @@ function drawShot(shot, n) {
     const { shadow } = cards[a.cast_id], k = 1 + SHADOW.bounce * Math.abs(Math.sin(2 * Math.PI * phase));
     const sw = SHADOW.w * k * (1 + 1.3 * roll.k) * (a.action === "carried" ? 0.7 : 1), sun = STYLE.mood[shot.mood]?.sun; // a low sun (dawn, dusk) stretches it away from the light
     shadow.position.set(x + (sun ? sun.dx * sw : 0), SHADOW.y + up, z);
-    shadow.scale.set(sw * (sun ? sun.len : 1), 1, SHADOW.d * k);
+    shadow.scale.set(sw * (sun ? sun.len : 1), 1, SHADOW.d * k * (1 + SHADOW.pitch * Math.max(0, Math.sin(camPitch)))); // seen from above the ground shadow opens up
     scene.add(mesh);
     if (perch?.mode !== "ride") scene.add(shadow); // inside: the item's own shadow
     if ((water || wet) && !roll.k && a.action !== "carried" && !perch) drawWater(cards[a.cast_id], x, z, yaw, t, key, water);

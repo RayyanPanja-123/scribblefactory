@@ -42,6 +42,7 @@ export const STYLE = {
   // card px in from the silhouette (past the ink outline). shadow: contact shadows' colour (never pure black).
   light: {
     outdoor: true, key: "#ffe8c6", sideWarm: 0.35, cool: "#b4c3e8",
+    form: { color: "#27304d", alpha: 0.22, width: 16, inset: 15 }, // the shaded side of a card (null: flat)
     rim: null, // off by default: the flat look (the "painted" preset turns it on)
     shadow: "#27304d",
   },
