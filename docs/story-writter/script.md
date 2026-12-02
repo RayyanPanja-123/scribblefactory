@@ -24,6 +24,19 @@ Write like a human storyteller, not a viral-content template. The story must fee
 - Preserve the required script format and staging rules below. Story quality never permits breaking directives, cast IDs, line limits, or output structure.
   The hook should come from an unusual but meaningful situation or character choice, not clickbait wording. Make the audience care about the people before asking them to care about the reveal.
 
+## Light staging: `@beat` (the easy way; use it when the user wants a plain story staged for them)
+
+Write the narration (and `cast-id: words` lines in cast voice acting) with no other directives, and put at most one
+`@beat <tags>` line before the sentences that need one. The app casts whoever the text names, picks the set from the
+words ("office", "street", a set id), and turns each beat into the directives itself. Tags (space separated, any order):
+- a weather: `rain`, `snow`, `fog`, `wind`, `storm`
+- a mood: `tense`, `dark`, `flashback`, `bright` (lasts two lines)
+- a reaction action id from the library (`shock-jump`, `double-take`, `facepalm`, `sigh-slump`, `smug-nod`...)
+- the cast id it happens to (default: the cast member the line names)
+Example: `@beat tense karen shock-jump` before `Karen saw the vault door open.` About one beat every 3 lines; name every
+character by their cast name so they are put on stage. A script that uses `@weather`, `@mood` or `@do` itself is not
+given those automatically. Skip everything below unless the user asks for the full directive script.
+
 ## Directives
 
 - Directives are silent and must occupy their own line. They are never sent to TTS.

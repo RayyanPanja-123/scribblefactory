@@ -20,7 +20,8 @@ from . import sfx as sfx_lib
 from . import background_music, settings
 from .io import (CREATURE_HINT, all_parts, library_of, part_id_of, storage_root, cast_body_problems, creature_bodies, creature_wardrobe, custom_actions, load_part, load_series,
                  part_exists, prop_kinds, set_kinds, unknown_cast_props, wardrobe_slots, world_object_kinds)
-from .schemas import HAND_RIGS, ITEM_ACTIONS, actions_with
+from .autodirect import parse_beat
+from .schemas import ACTIONS, HAND_RIGS, ITEM_ACTIONS, actions_with
 from .stages.finish import MAX_RUNTIME_S, MIN_RUNTIME_S
 from .stages.prep import (ITEM_MOVES, item_state_ok, parse_item, FX_LIGHTNING, FX_MODES, MAX_LIGHTNING, TWIST_PREFIX, clean_markdown, parse_do, spoken,
                           parse_at, parse_cam, parse_chase, chase, parse_herd, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride,
@@ -30,7 +31,7 @@ from .stages.shots import (ACTION_FACE, DEFAULT_CAST_SIZE, EXPRESSIONS, MAX_CAST
                            MAX_RUNNERS, parse_crowd, parse_crowd_look, parse_crowd_weapon, plan_part, token)
 from .validate import END_SCREEN_S, TAIL_S
 
-DIRECTIVES = ("set", "cast", "dogs", "car", "fx", "do", "look", "hold", "ride", "chase", "herd", "crowd", "crowd-look", "crowd-weapon", "runners", "weather", "mood", "sfx", "face", "at", "to", "cam", "background-music", "item", "pause", "pace")
+DIRECTIVES = ("set", "cast", "dogs", "car", "fx", "do", "look", "hold", "ride", "chase", "herd", "crowd", "crowd-look", "crowd-weapon", "runners", "weather", "mood", "sfx", "face", "at", "to", "cam", "background-music", "item", "pause", "pace", "beat")
 LINE_PREFIX = re.compile(r"^story\.md line [0-9]+: ")
 FALLBACK_WPS = 2.6  # words per second before any part has been finished
 # a first line that opens on a date or backstory instead of the hook
@@ -277,6 +278,12 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                         warnings.append({"line": no, "message": f"@sfx {sid}: {sounds[sid].file} is missing from "
                                                                  "library/sfx/ (left out of the mix)"})
                     pending_sfx.append(no)
+                elif name == "beat":
+                    _, junk = parse_beat(arg, {token(c.name): c.id for c in series.cast} | {token(i): i for i in ids},
+                                         {*ACTIONS, *(k for k, v in actions.items() if not v.requires_prop)})
+                    if junk:
+                        warnings.append({"line": no, "message": f"@beat: {', '.join(junk)} mean nothing here (use a "
+                                                                 "weather, a mood, an action id or a cast id)"})
                 elif name in ("pause", "pace"):
                     (parse_pause if name == "pause" else parse_pace)(arg, no)
                     if not tts_part:

@@ -382,6 +382,8 @@ def auto_stage(words: list[str], tags: list, cast_names, set_ids, weather_of) ->
     joined = [" " + " ".join(map(token, words[a:b])) + " " for a, b in spans]
     named = [list(dict.fromkeys(cast_names[t] for t in map(token, words[a:b]) if t in cast_names)) if cast_names else []
              for a, b in spans]
+    for n, (a, b) in zip(named, spans):  # whoever a sentence's @do (a @beat's reaction) involves is on stage too
+        n += [w for t in tags[a:b] if t.do for c in t.do[1] for w in (*c.who, c.target) if w in (cast_names or {}).values()]
     cast = [tuple(dict.fromkeys(sum(named[max(0, i - 2):i + 1], [])))[:MAX_ON_STAGE] for i in range(len(spans))]
     lead = next((c for c in cast if c), None)
     sets = {i: [i.replace("_", " ").replace("-", " ")] + [w for w in re.split(r"[-_]", i) if len(w) >= 4] for i in set_ids}
@@ -1064,7 +1066,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
         raise StageError("series.json has no cast: add some with cast-add")
     ids = [c.id for c in series.cast]
     md = autodirect(md, {token(c.name): c.id for c in series.cast} | {token(c.id): c.id for c in series.cast},
-                    {*BUILTIN_ACTIONS, *actions})
+                    {*BUILTIN_ACTIONS, *(k for k, v in (actions or {}).items() if not v.requires_prop)})
     handless = {c.id: f"a {bodies[c.body][0]}" for c in series.cast
                 if c.body in bodies and bodies[c.body][0] not in HAND_RIGS}
     by_id = {c.id: c for c in series.cast}

@@ -1020,3 +1020,21 @@ def test_plain_story_gets_weather_mood_and_reaction():
     assert "@weather rain" in out and "@mood tense" in out and "@do karen: shock-jump" in out
     assert out.index("@mood tense") < out.index("Suddenly") and "@mood off" in out
     assert autodirect("# T\n\n@weather fog\nIt rained.\n", {}, set()).count("@weather") == 1  # the story's own wins
+
+
+def test_beat_tags_become_directives_and_vanish():
+    from pipeline.scribble.autodirect import autodirect
+    names = {"bob": "bob", "karen": "karen"}
+    out = autodirect("# T\n\nA quiet night.\n@beat rain tense karen shock-jump\nShe saw the door.\n", names, {"shock-jump"})
+    assert "@beat" not in out and out.index("@weather rain") < out.index("@mood tense") < out.index("@do karen: shock-jump") < out.index("She saw")
+    story, _ = plan("# T\n\nA quiet night.\n@beat rain tense bob shock-jump\nBob saw the door.\n")
+    assert any(s.weather and s.weather.kind == "rain" for s in story.shots)
+
+
+def test_check_accepts_beat_and_flags_nonsense(tmp_path):
+    from pipeline.scribble.storycheck import check_story
+    d = new_part(tmp_path)
+    (d / "story.md").write_text("# T\n\n@beat rain bob zorp\nBob came in.\n", encoding="utf-8")
+    r = check_story(d)
+    assert not any("beat" in p["message"] and "unknown directive" in p["message"] for p in r["problems"])
+    assert any("zorp" in w["message"] for w in r["warnings"])
