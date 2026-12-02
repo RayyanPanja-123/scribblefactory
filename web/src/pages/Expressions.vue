@@ -24,7 +24,7 @@ const shown = computed(() => expressionOptions.filter((e) => hit(e.name, e.id)))
         <code>"default_expression": "worried"</code> in cast JSON or as <code>"when": ["worried"]</code> on a wardrobe layer.
       </HintBanner>
     <EmptyState v-if="!shown.length" :icon="SearchX" title="No match" :text="`No expression matches “${search}”.`" />
-    <LibrarySection v-else id="builtin" title="Built in" :count="shown.length" :items="shown">
+    <LibrarySection v-else id="all" title="All expressions" :count="shown.length" :items="shown">
       <template #default="{ items }"><LibraryCard v-for="expression in items" :key="expression.id" :name="expression.name"
         :code="expression.id" tag="built in" :note="expressionNote[expression.id]" :icon="Smile"
         readonly="engine face drawing: read only">

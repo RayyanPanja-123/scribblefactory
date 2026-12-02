@@ -26,8 +26,10 @@ refetchOn(() => null, () => null, refresh)
 const title = (id: string) => id[0].toUpperCase() + id.slice(1).replaceAll('_', ' ')
 const custom = computed(() => data.value?.custom ?? [])
 // what the search box leaves of each group
-const builtin = computed(() => (data.value?.do ?? []).filter((a) => hit(a, title(a))))
-const customShown = computed(() => custom.value.filter((a) => hit(a.name, a.id)))
+const all = computed(() => [
+  ...(data.value?.do ?? []).filter((a) => hit(a, title(a))).map((id) => ({ id, custom: undefined })),
+  ...custom.value.filter((a) => hit(a.name, a.id)).map((c) => ({ id: c.id, custom: c })),
+])
 // ?ai=<id> (the story check's "Make <id> with AI"): open the generator for the id the story already uses
 const aiQuery = useRoute().query.ai
 const aiId = ref(typeof aiQuery === 'string' ? aiQuery : '')
@@ -63,17 +65,17 @@ async function remove(a: { id: string; name: string }) {
         <RouterLink to="/help#do" class="underline">Help</RouterLink>). Custom actions are in-place moves made of keyframes:
         humanoids (every human) play them; other creatures stand idle through them.
       </HintBanner>
-    <div class="space-y-12"><LibrarySection v-if="builtin.length || !search.trim()" id="builtin" title="Built in" :count="builtin.length" :items="builtin">
-      <template #default="{ items }"><LibraryCard v-for="a in items" :key="a" :name="title(a)" :code="`@do <cast>: ${a}`" tag="built in" readonly="engine code: read only">
-        <template #preview><WardrobePreview :pose="a" :label="`Stickman: ${a}`" class="h-full w-full" /></template>
-      </LibraryCard></template>
+    <LibrarySection id="all" title="All actions" :count="all.length" :items="all" empty="No actions match.">
+      <template #default="{ items }"><template v-for="a in items" :key="a.id">
+        <LibraryCard v-if="a.custom" :name="a.custom.name" :code="`@do <cast>: ${a.id}`" tag="custom"
+          :note="`${a.custom.duration} s · ${a.custom.loop ? 'loops' : 'plays once'} · ${a.custom.keys.length} keys${a.custom.requires_prop?.length ? ' · only holding ' + a.custom.requires_prop.join(' / ') : ''}`" :edit-to="`/actions/${a.id}`" deletable :json="a.custom" @delete="remove(a.custom)">
+          <template #preview><ActionPreview :action="a.custom" :label="`Stickman playing ${a.custom.name}`" class="h-full w-full" /></template>
+        </LibraryCard>
+        <LibraryCard v-else :name="title(a.id)" :code="`@do <cast>: ${a.id}`" tag="built in" readonly="engine code: read only">
+          <template #preview><WardrobePreview :pose="a.id" :label="`Stickman: ${a.id}`" class="h-full w-full" /></template>
+        </LibraryCard>
+      </template></template>
     </LibrarySection>
-    <LibrarySection v-if="customShown.length || !search.trim()" id="custom" title="Custom" :count="customShown.length" :items="customShown" empty="No custom actions yet: use Generate with AI to make a salute, a bow or a dance.">
-      <template #default="{ items }"><LibraryCard v-for="a in items" :key="a.id" :name="a.name" :code="`@do <cast>: ${a.id}`" tag="custom"
-        :note="`${a.duration} s · ${a.loop ? 'loops' : 'plays once'} · ${a.keys.length} keys${a.requires_prop?.length ? ' · only holding ' + a.requires_prop.join(' / ') : ''}`" :edit-to="`/actions/${a.id}`" deletable :json="a" @delete="remove(a)">
-        <template #preview><ActionPreview :action="a" :label="`Stickman playing ${a.name}`" class="h-full w-full" /></template>
-      </LibraryCard></template>
-    </LibrarySection></div>
   </div>
   <AiGenerateModal :open="aiOpen" title="Generate an action" description-hint="A slow, proud bow with one arm across the chest" :prompt-builder="aiPrompt" :parser="aiParse" :save="aiSave" :initial="aiId.replaceAll('-', ' ')" @close="aiOpen = false; aiId = ''" @done="aiOpen = false; aiId = ''" />
 </template>
