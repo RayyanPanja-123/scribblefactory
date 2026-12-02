@@ -246,8 +246,13 @@ PropAngle = Annotated[float, Field(ge=-180, le=180, description="degrees the hel
 
 class Prop(Strict):
     kind: PropKind
-    hand: Literal["left", "right", "both"] = "right"
+    hand: Literal["left", "right"] = "right"
     angle: PropAngle | None = Field(default=None, description="this character's own angle; null: the prop's")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _legacy_both(cls, v):  # two-hand holds are gone: a prop saved in "both" hands is held in the right
+        return {**v, "hand": "right"} if isinstance(v, dict) and v.get("hand") == "both" else v
 
     @model_serializer(mode="wrap")
     def _no_null_angle(self, handler):
@@ -259,8 +264,8 @@ class Prop(Strict):
 
 
 def _one_hand_each(v):
-    if v is not None and (len({p.hand for p in v}) != len(v) or (len(v) > 1 and any(p.hand == "both" for p in v))):
-        raise ValueError("props: one per hand (a prop held in both hands is the only one)")
+    if v is not None and len({p.hand for p in v}) != len(v):
+        raise ValueError("props: one per hand")
     return v
 
 

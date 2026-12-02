@@ -293,25 +293,7 @@ export function skeleton(o) {
     arms[i] = [arms[i][0], elbow, at(elbow, ua + ub, ARM * 0.48)];
     if (i) { aR = ua; bendR = ub; } else { aL = ua; bendL = ub; }
   }
-  // a prop held in both hands (hand "both"): one automatic pose, no per-prop tuning. It sits in front of the body at its
-  // own angle, the right hand on its grip and the left hand halfway toward its far end (barrel, blade, staff tip)
-  let hold2 = null;
-  const two = (o.props || []).find((p) => p.hand === "both");
-  if (two) {
-    const def = lookup("props", two.kind), [gx, gy] = def.grip || [0, 0];
-    const top = Math.min(gy, ...(def.shapes || []).flatMap((s) => s.pts.map((p) => p[1] - (s.r || 0)))), reach = gy - top;
-    const [x2, y2] = [gx, reach > 60 ? gy - Math.min(reach / 2, 90) : gy + 30];
-    const ang = two.angle ?? def.angle ?? 0, th = (ang + (two.turn || 0)) * Math.PI / 180, c = Math.cos(th), s2 = Math.sin(th);
-    const [sx, sy] = two.shift || [0, 0], A = [CW / 2 + 26 + sx, sh + 60 + sy], B = [A[0] + (x2 - gx) * c - (y2 - gy) * s2, A[1] + (x2 - gx) * s2 + (y2 - gy) * c];
-    [[1, A], [0, B]].forEach(([i, target]) => {
-      const shp = arms[i][0], side = i ? 1 : -1, [up, bend] = reachFor(shp, target, side, ARM), elbow = at(shp, up, ARM * 0.52);
-      // out of reach: the arm stretches so the hand still lands on the grip (a stick figure may)
-      arms[i] = [shp, elbow, Math.hypot(target[0] - shp[0], target[1] - shp[1]) > ARM - 1 ? target : at(elbow, up + bend, ARM * 0.48)];
-      if (i) { aR = up; bendR = bend; } else { aL = up; bendL = bend; }
-    });
-    hold2 = { at: A, angle: ang };
-  }
-  return { lean, hinge, legs, knees, hipY, cy, ry, top, arms, fore: [aL + bendL, aR + bendR], head, late, hold2, size: S };
+  return { lean, hinge, legs, knees, hipY, cy, ry, top, arms, fore: [aL + bendL, aR + bendR], head, late, size: S };
 }
 
 /** two-joint reach: upper arm angle and forearm bend (radians, from straight down, + toward +x) that put the hand of
@@ -440,10 +422,8 @@ export function drawStickman(canvas, o) {
   if (W.length) wear((slot, L) => !L.behind && head(L) && slot === "headwear");
   g.restore();
   for (const [pr, hand, i] of held) {
-    if (pr.hand === "both" && k.hold2) drawProp(p, cos, { ...pr, angle: k.hold2.angle }, k.hold2.at, 0, 1); // in front of the body
-    else drawProp(p, cos, pr, hand, k.fore[i], i ? 1 : -1);
+    drawProp(p, cos, pr, hand, k.fore[i], i ? 1 : -1);
     p.dot(hand[0], hand[1], 15);
-    if (pr.hand === "both") p.dot(k.arms[0][2][0], k.arms[0][2][1], 15); // the other hand, over the prop
   }
   for (const i of k.late) drawArm(k.arms[i], i); // eating / gasping: the hands come up in front of the face
   if (o.zzz != null) zzz(p, g, boil, o, hx, hy);

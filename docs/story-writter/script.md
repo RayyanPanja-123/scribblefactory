@@ -72,7 +72,7 @@ given those automatically. Skip everything below unless the user asks for the fu
   @look ethan: default
   He took it off.                  <- back to his own outfit
  `
-- `@hold <cast>: <prop> [left | right | both]`: puts a prop in a hand (right by default; `both` holds it with two hands, replacing whatever was held) from the next line for the rest of
+- `@hold <cast>: <prop> [left | right]`: puts a prop in a hand (right by default; one-handed props only) from the next line for the rest of
     the part, on top of the current look (it replaces only that hand, and stays through later `@look` changes).
     `@hold <cast>: none [left | right]` empties a hand; `none` without a hand empties both. Use it for any object a
     character keeps holding; `@do give` / `eat` only use a prop for one line. Creatures without hands cannot hold.

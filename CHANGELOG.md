@@ -1,9 +1,9 @@
 # Changelog
 
 ## Unreleased
-- Props in both hands: one automatic pose (in front of the body at the prop's own angle, second hand halfway toward its far
-  end). Removed the hand-tuned `two_hands` setting, its editor fields and the draggable hand/elbow handles; props saved
-  with `two_hands` still load, it is ignored.
+- Removed two-handed holds: props are one-handed only (one per hand). `@hold ... both`, the "both hands" choices in the
+  cast, prop and action editors and the `two_hands` prop setting are gone; a prop saved in `both` hands loads in the right
+  hand.
 - Plain stories: a story with no `@cast` / `@set` is cast from the names in its text (per scene) and set from set-id words;
   `autodirect` adds `@weather`, `@mood` and reaction `@do` from keywords and from `@beat <tags>` lines (weather, mood,
   reaction action id, cast id) that the AI adds. The story guide offers plain staging, and the Check no longer rejects thin

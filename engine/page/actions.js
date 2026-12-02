@@ -228,7 +228,7 @@ export function propsByShot(shots, castProps, lookProps = null, itemProp = null)
 }
 
 /** a prop list with `kind` in `hand` (whatever that hand held is put away; a prop held in both hands uses both) */
-export const withProp = (props, kind, hand) => [...(props || []).filter((p) => p.hand !== hand && p.kind !== kind && p.hand !== "both" && hand !== "both"), { kind, hand }];
+export const withProp = (props, kind, hand) => [...(props || []).filter((p) => p.hand !== hand && p.kind !== kind), { kind, hand }];
 
 /** carried / supported: [x, z] at shot fraction u = its start spot moved like its holders (their mean), a little
  *  behind them. placeAt(actor, u) -> [x, z]; null when nobody holds it (draw it where it stands). */

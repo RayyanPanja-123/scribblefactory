@@ -345,8 +345,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
             elif name == "hold":
                 who, hand, kind = parse_hold(arg, line, cast_ids, props, handless)
                 for w in who:
-                    cur = {h: k for h, k in holds.get(w, {}).items() if h != "both"}  # one prop in both hands is replaced by any hold
-                    holds[w] = {"left": None, "right": None, "both": kind} if hand == "both" and kind else {**cur, **dict.fromkeys(["left", "right"] if hand == "both" else [hand], kind)}
+                    holds[w] = {**holds.get(w, {}), **dict.fromkeys(["left", "right"] if hand == "both" else [hand], kind)}  # "both": @hold none empties both hands
             elif name == "ride":  # lasts until "none" or the part's end; a @set keeps it (the horse goes along)
                 rides = ride(rides, *parse_ride(arg, line, cast_ids, creatures), line)
             elif name == "chase":  # lasts until "none" or the part's end; a @set keeps it
@@ -1336,7 +1335,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                         del donned[ac.cast_id]
                 ac.look = looks.get(ac.cast_id)
                 if held := holds.get(ac.cast_id):  # @hold: the look's props, with each held hand replaced
-                    ac.props = [p for p in by_id[ac.cast_id].with_look(ac.look).props if p.hand not in held and p.hand != "both"] + [
+                    ac.props = [p for p in by_id[ac.cast_id].with_look(ac.look).props if p.hand not in held] + [
                         Prop(kind=k, hand=h) for h, k in held.items() if k]
                 if face and ac.cast_id in face:  # @face: this face for the whole line, nothing else
                     ac.expression, ac.faces = face[ac.cast_id], []

@@ -715,18 +715,9 @@ def test_hold_keeps_a_prop_over_the_look_until_changed():
     assert story.lightning[0].target == "bob"  # whoever holds the apple on the struck line
 
 
-def test_hold_both_hands_is_one_prop_replaced_by_any_hold():
-    md = ("# H\n\n@cast bob, mike\nBob stood.\n@hold bob: medal both\nBob won.\n@hold bob: apple left\nBob ate.\n")
-    story, _ = plan(md, series=LOOKS)
-    held = [next(a.props for a in s.actors if a.cast_id == "bob") for s in story.shots]
-    kinds = [None if h is None else sorted((x.hand, x.kind) for x in h) for h in held]
-    runs = [k for i, k in enumerate(kinds) if i == 0 or k != kinds[i - 1]]
-    assert runs == [None, [("both", "medal")], [("left", "apple")]]
-
-
 def test_hold_errors_name_the_line():
     for line, msg in [("@hold mike: medal", "mike is a bird"), ("@hold zed: medal", "unknown cast id 'zed'"),
-                      ("@hold bob: trident", "unknown prop 'trident'"), ("@hold bob: medal up", "expected"),
+                      ("@hold bob: trident", "unknown prop 'trident'"), ("@hold bob: medal up", "expected"), ("@hold bob: medal both", "expected"),
                       ("@hold bob", "expected")]:
         with pytest.raises(StageError, match=f"line 4: @hold: {msg}"):
             plan(f"# L\n\n@cast bob, mike\n{line}\nHi.\n", series=LOOKS)

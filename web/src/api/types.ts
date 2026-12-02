@@ -2442,7 +2442,7 @@ export interface components {
              * @default right
              * @enum {string}
              */
-            hand: "left" | "right" | "both";
+            hand: "left" | "right";
             /** Kind */
             kind: string;
         };

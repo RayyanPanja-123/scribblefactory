@@ -17,7 +17,7 @@ import { setLibrary } from '../../../engine/page/library.js'
 import type { CustomAction } from '../api/client'
 import type { CustomProp, Hand } from '../lib/props'
 
-// holding: a library prop in a hand (or both), so a turned prop (ActionKey.prop_turn) shows
+// holding: a library prop in a hand, so a turned prop (ActionKey.prop_turn) shows
 const p = defineProps<{ action: CustomAction | string; at?: number; color?: string; label: string; holding?: { kind: string; hand: Hand; custom: CustomProp[] } }>()
 const cv = ref<HTMLCanvasElement>()
 const error = ref('')

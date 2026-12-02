@@ -233,7 +233,6 @@ const ARM_SLIDERS = [[0, 0, 'Left arm'], [0, 1, 'Left bend'], [1, 0, 'Right arm'
             <select v-model="holdHand" :class="field" :disabled="!holdKind">
               <option value="right">Right hand</option>
               <option value="left">Left hand</option>
-              <option value="both">Both hands</option>
             </select>
           </label>
         </div>

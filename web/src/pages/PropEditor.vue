@@ -8,7 +8,7 @@ import PageHero from '../components/PageHero.vue'
 import PropPreview from '../components/PropPreview.vue'
 import { useLibraryEditor } from '../composables/libraryEditor'
 import { useApi } from '../composables/useApi'
-import { ALL_HANDS, type CustomProp, type Hand, type PropShape } from '../lib/props'
+import { HANDS, type CustomProp, type Hand, type PropShape } from '../lib/props'
 
 // Create (/props/new) or edit one custom prop: a list of shapes in hand space, previewed live in a stickman's hand
 // by the engine's own drawing code. The server (schema PropShape) has the final say on every field.
@@ -258,9 +258,8 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
 
       <aside class="order-1 space-y-3 lg:sticky lg:top-6 lg:order-2">
         <PropPreview :kind="draft.id" :custom="previewList" :hand="hand" :label="`Preview: stickman holding ${form.name || 'the prop'}`" class="h-96" />
-        <p v-if="hand === 'both'" class="text-center text-xs text-muted">In both hands the app poses it by itself: held in front, the second hand toward its far end.</p>
         <div class="flex justify-center gap-2" role="group" aria-label="Preview hand">
-          <button v-for="h in ALL_HANDS" :key="h" type="button" class="btn" :class="hand === h ? 'btn-primary' : 'btn-secondary'" :aria-pressed="hand === h" @click="hand = h">{{ h === 'both' ? 'both hands' : `${h} hand` }}</button>
+          <button v-for="h in HANDS" :key="h" type="button" class="btn" :class="hand === h ? 'btn-primary' : 'btn-secondary'" :aria-pressed="hand === h" @click="hand = h">{{ h }} hand</button>
         </div>
       </aside>
       </div>

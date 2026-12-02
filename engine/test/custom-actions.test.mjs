@@ -92,21 +92,11 @@ test("customPose spring: a big change dips first and overshoots after, scaled by
   try { assert.equal(arm(up(), 20), 150, "knobs at 0: off"); } finally { Object.assign(P, off); }
 });
 
-test("prop_turn eases between keys (a spin), and a prop in both hands is placed in front of the body with a hand on each grip", () => {
+test("prop_turn eases between keys (a spin) and prop_move shifts the prop", () => {
   const SPIN = { id: "spin", name: "Spin", duration: 1, loop: true, keys: [{ t: 0 }, { t: 0.5, prop_turn: 180, ease: "linear" }, { t: 1, prop_turn: 360, ease: "linear" }] };
   assert.equal(customPose(SALUTE, 0).turn, 0);
   assert.ok(Math.abs(customPose(SPIN, 0.25).turn - 90) < 1e-6 && Math.abs(customPose(SPIN, 0.75).turn - 270) < 1e-6);
-  setLibrary({ props: [{ id: "pole", name: "Pole", shapes: [{ shape: "line", pts: [[0, 40], [0, -160]] }], angle: 0 }] });
-  const two = skeleton({ seed: "t", action: "idle", facing: "camera", t: 0, props: [{ kind: "pole", hand: "both" }] });
-  const [l, r] = [two.arms[0][2], two.arms[1][2]];
-  assert.ok(Math.abs(l[0] - r[0]) < 1.5 && l[1] < r[1], "an upright pole: the second hand is straight above the first, toward the far end");
-  assert.ok(Math.hypot(r[0] - l[0], r[1] - l[1]) > 60, "the hands are apart along the pole");
-  assert.deepEqual(two.hold2.at.map(Math.round), [512 + 26, Math.round(two.arms[0][0][1] + 60)], "placed in front of the chest");
   const LUNGE = { id: "lunge", name: "Lunge", duration: 1, loop: false, keys: [{ t: 0 }, { t: 1, prop_move: [40, -20], ease: "linear" }] };
   assert.deepEqual(customPose(LUNGE, 0.5).shift, [20, -10]);
-  setLibrary({ props: [{ id: "pole", name: "Pole", shapes: [] }] });
-  const base = skeleton({ seed: "t", action: "idle", facing: "camera", t: 0, props: [{ kind: "pole", hand: "both" }] });
-  const moved = skeleton({ seed: "t", action: "idle", facing: "camera", t: 0, props: [{ kind: "pole", hand: "both", shift: [40, -20] }] });
-  assert.deepEqual(moved.hold2.at, [base.hold2.at[0] + 40, base.hold2.at[1] - 20], "prop_move shifts where both hands hold it");
   setLibrary({});
 });
