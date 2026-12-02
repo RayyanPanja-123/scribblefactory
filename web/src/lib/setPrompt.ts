@@ -71,7 +71,7 @@ export function setSpec(taken: string[], idLine = 'Choose a lowercase id (a-z, 0
 ## Space (world units, about 1 unit = 1 metre)
 - Floor at y = 0. Actors stand on z = 0, x between -2 and 2; they are about 1.6 tall. The camera looks from +z.
 - The video is VERTICAL (9:16): the screen is narrow. In most shots you see only about x -2.5..2.5 at z -2.5, and a close shot even less. Put the pieces that matter within |x| < 3.5 at z -2..-6, and spread the rest outward and backward for width.
-- STAGE CLEARANCE (hard rule, the renderer refuses otherwise): anything that reaches into |x| < 2.2 must sit entirely behind z -1.0 (its front face, z + depth/2, below -1.0). Nothing may come forward of z 0.6 anywhere.
+- STAGE CLEARANCE (hard rule, the renderer refuses otherwise): anything that reaches into |x| < 2.2 must sit entirely behind z -1.0 (its front face, z + depth/2, must be STRICTLY below -1.0: aim for -1.1 or less, exactly -1.0 is refused). This includes wide pieces CENTRED off-stage whose width spans the actors (a 34-wide pier deck or long wall reaches |x| < 2.2 too), so size them so z + depth/2 <= -1.1. Nothing may come forward of z 0.6 anywhere.
 - Indoor: the back wall is at z -2.6, so furniture sits between z -2.5 and -1.0; wall pictures and windows at z about -2.55 with "backdrop": true.
 - Outdoor, three depth bands (this is what makes it look 3D): NEAR z -1.5..-4 a few chunky framing pieces (a fence, a haystack, a bush, a barrel) mostly beside the actors, never a wall right behind their heads; MID z -5..-16 repeated across x -14..14 (the world scrolls and wraps that band): trees, sheds, rows, poles; FAR z -20..-60 big calm shapes with "backdrop": true (mounds, hills, a village, a mountain), lighter and bluer the farther away.
 - Every number within -80..80; sizes 0..80.
@@ -100,7 +100,7 @@ ${aiCheck([
   'Build each object from stacked, touching pieces (a table top resting on its legs, a ball crown sitting on a trunk), never floating or sunk.',
   'Vary heights and sizes; repeat a few motifs (posts, trees, stacks) at different scales rather than many different things.',
 ], [
-  'Stage clearance: every piece that reaches |x| < 2.2 has z + depth/2 below -1.0, and nothing comes forward of z 0.6.',
+  'Stage clearance: every piece that reaches |x| < 2.2 (wide pieces too, by their full width) has z + depth/2 <= -1.1 (exactly -1.0 is refused), and nothing comes forward of z 0.6.',
   'Pieces on the floor have y = height / 2 (a cyl uses its height, a ball its radius), so nothing sinks or floats; roofs and caps sit ON the body (y = body top + their own half height).',
   'size has the right count: box and cyl 3 values, ball 1, mound 2; colours are 6-digit hex; texture is one of the names above; label only on boxes.',
   'It has use_for, 20+ pieces (outdoor 25+), at least 3 textured pieces, thick outlines kept (outline false only on flat decals).',
