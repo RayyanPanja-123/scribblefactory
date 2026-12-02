@@ -16,6 +16,11 @@ describe('upload.md captions', () => {
     expect(p).toContain('Follow @sf for Part 2.')
     expect(p).not.toContain('@cast')
   })
+  it('asks for a question title and a description using all its words', () => {
+    const p = buildCaptionPrompt({ series: 'S', number: 1, parts: 2, title: 't', story: 'Hello.' })
+    expect(p).toContain('phrased as a question')
+    expect(p).toContain('every word of youtube_title')
+  })
   it('gives the story so far and the cast', () => {
     const p = buildCaptionPrompt({ series: 'S', number: 2, parts: 3, title: 't', story: 'Now.',
       before: [{ number: 1, title: 'One', story: '# One\n@set x\nA receipt.' }], cast: [{ name: 'Cat', body: 'cat' }, { name: 'Ethan', body: 'human' }] })

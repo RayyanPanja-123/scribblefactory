@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Write with Gemini: the YouTube title is now phrased as a question, and the description's first sentence uses every word of that title.
 - Builder guides for Wardrobe, Creatures and Actions (*Copy Wardrobe / Creature / Action Builder guide*), same flow as Sets, Props and World Items: paste once at the start of an AI chat, then it asks what to build and keeps building. The guides teach every wardrobe slot, every creature rig (plus humanoid builds) and the action keyframe rules; their dialogs are JSON-only (*Paste from AI*) too.
 - Sets, Props and World Items: the AI dialog is now JSON-only (*Paste from AI*): no description step, since the Builder guides run the conversation. A story check's "make <id>" link still opens it and shows the id to ask for. Creatures, Wardrobe and Actions keep the describe-then-copy flow.
 - Builder chats: *Copy Set / Prop / World Item Builder guide* (on the Sets, Props and World Items pages) copies a guide to paste ONCE at the start of a chat with any AI; that chat then asks what you want to build, builds it, revises it and builds more, without pasting a prompt each time. The guides and the one-shot *Generate with AI* prompts now share one much fuller spec: set textures (wood, straw...), labels, lights, shafts, water, weather, depth bands and recipes; prop shading, grip and angle; World Item cards (shapes, states, animations, particle emitters, seats, anchors) alongside built pieces. Importers keep every new field.

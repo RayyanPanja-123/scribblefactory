@@ -31,9 +31,9 @@ Its narration (what the video says):
 ${narration(c.story)}
 ${c.next ? `\nThe next part, "${c.next.title}", opens with: ${narration(c.next.story).split('\n')[0]}\n` : ''}
 Fields:
-- youtube_title: at most 70 characters, a curiosity hook from the most surprising claim, not the series name. One emoji at most.
+- youtube_title: phrased as a question (it ends with "?"), at most 70 characters, a curiosity hook from the story's most surprising claim, not the series name. One emoji at most.
 - youtube_description: three blocks separated by blank lines, no emoji:
-  1. One plain sentence stating the story's premise as a fact, its most surprising claim in concrete detail.
+  1. One plain sentence stating the story's premise as a fact, its most surprising claim in concrete detail. It must use every word of youtube_title (the same words, any order, as a statement answering the question rather than a question), so search for the title finds the description.
   2. "Part ${c.number} of ${c.parts}."${last ? '' : ' then "Follow for the next part."'}
   3. 4 hashtags: #shorts #AnimatedStory #Reels and one genre tag (#fiction, or #history for true history).
   Example of the shape (copy its structure, never its words):
