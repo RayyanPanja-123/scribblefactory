@@ -52,7 +52,7 @@ window.addEventListener('keydown', onKey, true)
 <template>
   <!-- toasts -->
   <!-- toasts move left of the job drawer while it is open, so they never cover its log -->
-  <div class="pointer-events-none fixed right-2 bottom-24 z-50 flex w-[calc(100%-16px)] max-w-96 flex-col items-end gap-3 sm:bottom-28" :class="drawerOpen ? 'sm:right-[480px]' : 'sm:right-8'"
+  <div class="pointer-events-none fixed right-2 bottom-24 z-50 flex w-[calc(100%-16px)] max-w-96 flex-col items-end gap-3 sm:right-8 sm:bottom-28"
     aria-live="polite">
     <AnimatePresence>
       <motion.div v-for="t in toasts" :key="t.id" layout

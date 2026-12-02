@@ -113,6 +113,14 @@ const clearFilters = () => { search.value = ''; filterOption.value = 'all' }
       <span v-if="unreadNotifications" class="absolute top-0.5 right-0.5 size-3 rounded-full border-2 border-panel bg-red" aria-hidden="true" />
     </button>
 
+    <!-- current job: bottom right, opens the Jobs modal in the centre -->
+    <button type="button" class="glass fixed right-5 bottom-5 z-20 grid size-12 place-items-center rounded-full text-ink sm:right-8 sm:bottom-8"
+      :aria-label="reelLabel" :title="online ? reelLabel : 'Live updates offline: reconnecting'" @click="drawerOpen = true">
+      <Film :size="20" :class="{ reel: runningJob }" aria-hidden="true" />
+      <span v-if="runningJob" class="absolute top-1 right-1 size-2.5 rounded-full bg-[#3dbb7a]" aria-hidden="true" />
+      <span v-if="queuedCount" class="num absolute -top-1 -left-1 grid size-5 place-items-center rounded-full bg-amber text-[11px] text-[#1b2531]">{{ queuedCount }}</span>
+    </button>
+
     <!-- search: filters for the Series list, next to the menu button -->
     <template v-if="filterCfg">
       <button type="button" class="glass fixed top-5 right-[4.75rem] z-30 grid size-12 place-items-center rounded-full text-ink sm:right-[5.5rem]"

@@ -1,21 +1,17 @@
 <script setup lang="ts">
 import { Check, CircleDashed, Copy, Film, LoaderCircle, Square, X } from 'lucide-vue-next'
-import { AnimatePresence, LayoutGroup, motion } from 'motion-v'
+import { AnimatePresence, motion } from 'motion-v'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { api, type Job } from '../api/client'
 import { act, confirm, confirmState, toast, zoomed } from '../composables/feedback'
 import { drawerOpen, jobs, runningJob, stepStart } from '../composables/live'
-import { reducedMotion, SPRING } from '../composables/ui'
+import { SPRING } from '../composables/ui'
 import { shortPaths } from '../lib/paths'
 import { jobFraction, parseProgress } from '../lib/progress'
 import asleepReel from '../assets/asleep-reel.svg'
 
-// A sheet sliding in from the right over a scrim.
-const tab = ref<'now' | 'history'>('now')
-const expanded = ref<number | null>(null)
-const still = reducedMotion() // MotionConfig stills transforms; the clip-path reveal needs its own opt-out
+// The current job in a centred modal over a scrim: the running job, then the queue.
 const queued = computed(() => jobs.value.filter((j) => j.status === 'queued'))
-const history = computed(() => jobs.value.filter((j) => !['queued', 'running'].includes(j.status)).reverse())
 const run = computed(() => runningJob.value)
 
 // content rows enter 30 ms apart
@@ -37,7 +33,7 @@ const clock = (ms: number) => {
 const elapsed = computed(() => (run.value?.started_at ? clock(now.value - Date.parse(run.value.started_at)) : '0:00'))
 
 const log = ref<HTMLElement>()
-watch(() => [run.value?.id, run.value?.output.length, drawerOpen.value, tab.value], async () => {
+watch(() => [run.value?.id, run.value?.output.length, drawerOpen.value], async () => {
   await nextTick()
   if (log.value) log.value.scrollTop = log.value.scrollHeight
 })
@@ -60,23 +56,7 @@ async function cancel(j: Job) {
   })
   if (ok) await act(() => api.cancelJob(j.id), queuedOnly ? `${j.tag} removed` : `${j.tag} cancelled`)
 }
-async function retry(j: Job) {
-  await act(() => api.submitJob(j.slug, j.part, j.steps), `${j.tag} queued again`)
-}
-
-// ---- history ----
-const duration = (j: Job) =>
-  j.started_at ? clock((j.finished_at ? Date.parse(j.finished_at) : now.value) - Date.parse(j.started_at)) : '-'
-const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
-function ago(iso: string | null) {
-  if (!iso) return ''
-  const s = (Date.parse(iso) - now.value) / 1000
-  for (const [unit, size] of [['day', 86400], ['hour', 3600], ['minute', 60]] as const)
-    if (Math.abs(s) >= size) return rtf.format(Math.round(s / size), unit)
-  return 'just now'
-}
 const summary = (j: Job) => (j.steps.length === 1 ? j.steps[0] : `${j.steps[0]} + ${j.steps.length - 1} more`)
-const DOT: Record<string, string> = { done: 'bg-green', failed: 'bg-red', cancelled: 'bg-faint' }
 
 function onKey(e: KeyboardEvent) {
   // a dialog or zoom on top takes the first Esc (Overlays.vue also stops that event); the next one closes the drawer
@@ -91,9 +71,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <motion.div v-if="drawerOpen" key="scrim" class="fixed inset-0 z-30 bg-[var(--scrim)]"
       :initial="{ opacity: 0 }" :animate="{ opacity: 1 }" :exit="{ opacity: 0 }" @click="drawerOpen = false" />
     <motion.aside v-if="drawerOpen" key="drawer" role="dialog" aria-label="Jobs"
-      class="raised fixed top-2 right-2 bottom-2 z-40 flex w-[calc(100%-16px)] max-w-[440px] flex-col p-4 shadow-[var(--shadow-pop)]! sm:top-3 sm:right-3 sm:bottom-3 sm:p-5"
-      :initial="{ opacity: 0, x: 40, scale: 0.98 }" :animate="{ opacity: 1, x: 0, scale: 1 }"
-      :exit="{ opacity: 0, x: 40, scale: 0.98 }" :transition="SPRING">
+      class="raised fixed inset-0 z-40 m-auto flex size-[min(36rem,calc(100vw-24px),calc(100vh-24px))] flex-col p-4 shadow-[var(--shadow-pop)]! sm:p-5"
+      :initial="{ opacity: 0, y: 16, scale: 0.97 }" :animate="{ opacity: 1, y: 0, scale: 1 }"
+      :exit="{ opacity: 0, y: 16, scale: 0.97 }" :transition="SPRING">
       <header class="flex items-center gap-3">
         <span class="round-btn shrink-0 text-ink">
           <Film :size="18" :class="{ reel: run }" aria-hidden="true" />
@@ -104,17 +84,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <button class="round-btn ml-auto size-10!" aria-label="Close jobs" @click="drawerOpen = false"><X :size="18" /></button>
       </header>
 
-      <div class="inset relative mt-4 flex p-1" role="tablist" aria-label="Jobs view">
-        <button v-for="t in (['now', 'history'] as const)" :key="t" role="tab" :aria-selected="tab === t"
-          class="relative flex-1 rounded-sm py-1.5 text-sm font-semibold" @click="tab = t">
-          <motion.span v-if="tab === t" layout-id="drawer-tab" class="absolute inset-0 rounded-sm bg-panel shadow-[var(--shadow-sheet)]"
-            :transition="SPRING" />
-          <span class="relative">{{ t === 'now' ? 'Now' : `History${history.length ? ` (${history.length})` : ''}` }}</span>
-        </button>
-      </div>
-
       <!-- NOW -->
-      <div v-if="tab === 'now'" class="scroll scrolling -mx-1 mt-4 min-h-0 flex-1 overflow-y-auto px-1 pb-1">
+      <div class="scroll scrolling -mx-1 mt-4 min-h-0 flex-1 overflow-y-auto px-1 pb-1">
         <template v-if="run">
           <motion.section class="console rounded-lg p-4 text-[#e9eef3]" v-bind="row(0)" aria-label="Running job">
             <div class="flex items-center gap-2">
@@ -173,46 +144,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
         <motion.div v-if="!run && !queued.length" class="flex h-full flex-col items-center justify-center px-6 text-center" v-bind="row(0)">
           <!-- a stickman asleep against a film reel (marker style, like the brand mark) -->
-          <img :src="asleepReel" alt="" class="w-44 dark:invert dark:hue-rotate-180" aria-hidden="true" />
+          <img :src="asleepReel" alt="" class="w-44 invert hue-rotate-180" aria-hidden="true" />
           <p class="mt-4 font-display text-lg font-semibold">Nothing running.</p>
           <p class="mt-1 max-w-60 text-sm text-muted">Start a job from a part's Run panel.</p>
         </motion.div>
-      </div>
-
-      <!-- HISTORY -->
-      <div v-else class="scroll scrolling -mx-1 mt-4 min-h-0 flex-1 overflow-y-auto px-1 pb-1">
-        <p v-if="!history.length" class="mt-10 text-center text-sm text-muted">No finished jobs yet.</p>
-        <LayoutGroup>
-          <!-- rows slide by transform (layout="position"); an opened log is revealed with clip-path -->
-          <motion.div v-for="(j, i) in history" :key="j.id" layout="position" v-bind="row(i)" :transition="SPRING"
-            class="raised mb-2 overflow-hidden shadow-none!">
-            <button class="flex w-full items-center gap-3 px-4 py-3 text-left" :aria-expanded="expanded === j.id"
-              @click="expanded = expanded === j.id ? null : j.id">
-              <span class="size-2.5 shrink-0 rounded-full" :class="DOT[j.status] ?? 'bg-faint'" aria-hidden="true" />
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-sm font-semibold">{{ j.slug }}{{ j.part ? ` · ${j.part}` : ' · cast' }}<span class="sr-only">: {{ j.status }}</span></span>
-                <span class="block truncate font-mono text-xs text-muted">{{ j.tag }} · {{ summary(j) }}</span>
-              </span>
-              <span class="shrink-0 text-right text-xs text-muted">
-                <span class="num block text-sm text-ink">{{ duration(j) }}</span>{{ ago(j.finished_at) }}
-              </span>
-            </button>
-              <motion.div v-if="expanded === j.id" class="px-3 pb-3"
-              :initial="still ? { opacity: 0 } : { clipPath: 'inset(0 0 100% 0)', opacity: 0 }"
-              :animate="still ? { opacity: 1 } : { clipPath: 'inset(0 0 0% 0)', opacity: 1 }" :transition="SPRING">
-              <div class="relative">
-                <pre class="terminal scroll scrolling max-h-52 overflow-auto rounded-md p-3 pt-6 font-mono text-[12px] leading-5 whitespace-pre-wrap text-[#dfe6ed]"
-                  tabindex="0" :aria-label="`Log of ${j.tag}`">{{ j.output.map(shortPaths).join('\n') || '(no output)' }}</pre>
-                <button class="absolute top-2 right-2 grid size-7 place-items-center rounded-sm bg-[#1e2730] text-[#dfe6ed] hover:bg-[#2a3541]"
-                  :aria-label="`Copy log of ${j.tag}`" @click="copyLog(j)"><Copy :size="13" /></button>
-              </div>
-              <div class="mt-2 flex flex-wrap gap-2">
-                <RouterLink :to="`/series/${j.slug}${j.part ? `/${j.part}` : ''}`" class="btn btn-secondary text-xs" @click="drawerOpen = false">{{ j.part ? 'Open part' : 'Open series' }}</RouterLink>
-                <button v-if="j.status === 'failed'" class="btn btn-primary text-xs" @click="retry(j)">Run again</button>
-              </div>
-            </motion.div>
-          </motion.div>
-        </LayoutGroup>
       </div>
     </motion.aside>
   </AnimatePresence>

@@ -1,6 +1,6 @@
 /* Scribble Factory design tokens: blue and gold glass.
    Tailwind utilities read these variables (`text-ink` -> var(--color-ink)), so each theme only swaps values.
-   Light = a pale blue sky with a gold horizon, navy ink. Dark = dusk: deep navy to royal blue, gold glow.
+   Light = dusk: deep navy to royal blue sky, gold glow, white ink. Dark = near-black navy, flat, gold accents.
    Surfaces (.raised, .inset, .tile, .btn-secondary) are translucent glass over the sky; the colour tokens stay opaque so text contrast is predictable.
    Glass, radii and motion follow the portfolio: 24 / 14 / 10 px steps, pill buttons, 20px blur at 150% saturation, layered soft shadows. */
 
@@ -8,29 +8,29 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Shantell Sans", "Inter", ui-sans-serif, sans-serif; /* marker hand: headings + pencil notes */
 
-  --color-page: #dce8fb;     /* the sky, flat fallback */
-  --color-surface: #dce8fb;
-  --color-panel: #f7faff;    /* the sheet */
-  --color-well: #e8f0fc;     /* ruled cells, inputs */
-  --color-rule: #c3d4ee;     /* pale blue ruled lines */
-  --color-rule-strong: #8da6cc;
-  --color-ink: #0f2247;
-  --color-muted: #3b4f78;    /* secondary text: >= 7:1 on the sheet */
-  --color-faint: #7a90b4;    /* icons and rules only, never text */
+  --color-page: #081a45;     /* the sky, flat fallback */
+  --color-surface: #081a45;
+  --color-panel: #10285c;    /* the sheet */
+  --color-well: #153370;     /* ruled cells, inputs */
+  --color-rule: #2b4a8c;     /* pale blue ruled lines */
+  --color-rule-strong: #5278be;
+  --color-ink: #f4f8ff;
+  --color-muted: #bccae6;    /* secondary text: >= 7:1 on the sheet */
+  --color-faint: #7f98c6;    /* icons and rules only, never text */
 
   /* status. *-ink is the text colour on a tinted chip or on the sheet (all >= 5:1) */
-  --color-green: #0f2247;    /* done is written in ink, not green */
-  --color-red: #d23b2f;
-  --color-amber: #d99a0b;    /* gold: "needs you" */
-  --color-blue: #1f5fbf;     /* running, links, focus */
-  --color-green-ink: #0f2247;
-  --color-red-ink: #a52a20;
-  --color-amber-ink: #7a4f00;
-  --color-blue-ink: #17438a;
-  --color-grey-ink: #3b4f78;
+  --color-green: #f4f8ff;    /* done is written in ink, not green */
+  --color-red: #ff6a5c;
+  --color-amber: #f2c94c;    /* gold: "needs you" */
+  --color-blue: #6aa6ec;     /* running, links, focus */
+  --color-green-ink: #f4f8ff;
+  --color-red-ink: #ffaaa0;
+  --color-amber-ink: #ffd96a;
+  --color-blue-ink: #bcd7ff;
+  --color-grey-ink: #bccae6;
 
-  --color-youtube: #e5482f;
-  --color-instagram: #a43fd6;
+  --color-youtube: #ff6b4f;
+  --color-instagram: #c97bf0;
 
   --radius-sm: 10px;
   --radius-md: 14px;
@@ -40,15 +40,15 @@
 
 :root {
   color-scheme: light;
-  --on-ink: #f7faff; /* text on an ink fill (selected tab, segmented toggle) */
+  --on-ink: #10224a; /* text on an ink fill (selected tab, segmented toggle) */
   --gold: #f2c94c;   /* primary buttons */
   --gold-hover: #f7d768;
   --on-gold: #10224a;
-  --sky: radial-gradient(34rem 26rem at 12% 22%, rgb(47 111 201 / 0.55), transparent 70%), radial-gradient(30rem 24rem at 88% 40%, rgb(242 201 76 / 0.6), transparent 70%), radial-gradient(40rem 22rem at 45% 105%, rgb(242 201 76 / 0.7), transparent 70%), linear-gradient(180deg, #a9c8f7 0%, #cfe0fb 55%, #f6e4a0 100%);
-  --glass: 50%;      /* how much of a surface colour shows: the rest is the sky */
-  --shadow-sheet: 0 1px 2px rgb(15 34 71 / 0.06), 0 8px 24px rgb(15 34 71 / 0.08), 0 24px 64px -8px rgb(15 34 71 / 0.12);
-  --shadow-pop: 0 2px 6px rgb(15 34 71 / 0.1), 0 18px 40px -12px rgb(15 34 71 / 0.3);
-  --scrim: rgb(15 34 71 / 0.32);
+  --sky: radial-gradient(60rem 26rem at 50% 108%, rgb(242 201 76 / 0.5), transparent 70%), radial-gradient(40rem 30rem at 8% 35%, rgb(60 130 255 / 0.35), transparent 70%), linear-gradient(180deg, #081a45 0%, #0f3a8a 45%, #2f6fc9 75%, #c9a64a 100%);
+  --glass: 42%;      /* how much of a surface colour shows: the rest is the sky */
+  --shadow-sheet: 0 1px 2px rgb(4 14 45 / 0.25), 0 8px 24px rgb(4 14 45 / 0.25), 0 24px 64px rgb(4 14 45 / 0.35);
+  --shadow-pop: 0 2px 6px rgb(4 14 45 / 0.3), 0 20px 44px -12px rgb(4 14 45 / 0.6);
+  --scrim: rgb(2 8 28 / 0.55);
   --rail-w: 232px;
 }
 
@@ -57,32 +57,32 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --color-page: #081a45;
-    --color-surface: #081a45;
-    --color-panel: #10285c;
-    --color-well: #153370;
-    --color-rule: #2b4a8c;
-    --color-rule-strong: #5278be;
-    --color-ink: #f4f8ff;
-    --color-muted: #bccae6;
-    --color-faint: #7f98c6;
-    --color-green: #f4f8ff;
+    --color-page: #060b16;
+    --color-surface: #060b16;
+    --color-panel: #0a1628;
+    --color-well: #101d33;
+    --color-rule: #1d2b45;
+    --color-rule-strong: #3a4d70;
+    --color-ink: #eef3fb;
+    --color-muted: #aab6cc;
+    --color-faint: #6a7a96;
+    --color-green: #eef3fb;
     --color-red: #ff6a5c;
     --color-amber: #f2c94c;
     --color-blue: #6aa6ec;
-    --color-green-ink: #f4f8ff;
+    --color-green-ink: #eef3fb;
     --color-red-ink: #ffaaa0;
     --color-amber-ink: #ffd96a;
     --color-blue-ink: #bcd7ff;
     --color-grey-ink: #bccae6;
     --color-youtube: #ff6b4f;
     --color-instagram: #c97bf0;
-    --on-ink: #10224a;
-    --sky: radial-gradient(60rem 26rem at 50% 108%, rgb(242 201 76 / 0.5), transparent 70%), radial-gradient(40rem 30rem at 8% 35%, rgb(60 130 255 / 0.35), transparent 70%), linear-gradient(180deg, #081a45 0%, #0f3a8a 45%, #2f6fc9 75%, #c9a64a 100%);
-    --glass: 42%;
-    --shadow-sheet: 0 1px 2px rgb(4 14 45 / 0.25), 0 8px 24px rgb(4 14 45 / 0.25), 0 24px 64px rgb(4 14 45 / 0.35);
-    --shadow-pop: 0 2px 6px rgb(4 14 45 / 0.3), 0 20px 44px -12px rgb(4 14 45 / 0.6);
-    --scrim: rgb(2 8 28 / 0.55);
+    --on-ink: #0a1628;
+    --sky: radial-gradient(60rem 24rem at 50% 110%, rgb(242 201 76 / 0.1), transparent 70%), linear-gradient(180deg, #050912 0%, #0a1428 60%, #0e1c36 100%);
+    --glass: 72%;
+    --shadow-sheet: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35), 0 24px 64px rgb(0 0 0 / 0.5);
+    --shadow-pop: 0 2px 6px rgb(0 0 0 / 0.45), 0 20px 44px -12px rgb(0 0 0 / 0.8);
+    --scrim: rgb(0 0 0 / 0.6);
   }
 }
 :root[data-theme="dark"] {
@@ -299,3 +299,6 @@ select, input[type="date"] { background-color: var(--color-well); color: var(--c
   :root { --glass: 100%; }
   .raised, .tile, .btn-secondary, .round-btn { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* every modal dialog: an opaque sheet in the theme's panel colour (dark navy in dark) */
+[role="dialog"].raised, [role="alertdialog"].raised { background: var(--color-panel); }
