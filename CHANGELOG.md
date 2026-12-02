@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- World Items can give off particles: `emitters` (fire, smoke, sparks, trail; position, states, scale) on a card item.
 - Transitions and particles: `@transition <dissolve|glitch|flash|smear|whip> [frames]` blends into the next line's shot, and `@fx <hit|fire|smoke|sparks|explode> [on <id>] [at x z] [for s]` adds deterministic particle effects (new engine/page/fx3d.js). `@fx hit` also pauses the shot's motion for 4 frames, punches the camera in and shakes it, and draws an impact ring. Both are in the capability manifest and the story schema.
 - Camera direction: the planner's moves are now visible (speed 0.3-0.6, was a 0.15-0.35 creep), never the same kind of move
   twice in a row, and it cuts away from the speaker by itself: to a World Item that appears or changes, to the herd, to

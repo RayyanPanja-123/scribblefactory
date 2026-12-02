@@ -527,3 +527,14 @@ def test_item_at_x_exact_spot():
     md = "# T\n\n@set street\n@cast bob\n@item a: saucer back at 1.5\n@item b: saucer back at 7\nBob looked up at the sky.\n"
     xs = {i.id: i.start_pos[0] for i in plan(md).shots[0].items}
     assert xs == {"a": 1.5, "b": shots.ITEM_PLACE["back"]["far"]}  # b clamps to the back layer's edge
+
+
+def test_item_emitters():
+    card = dict(id="torch", name="Torch", look="card", draw="crystal", states=["lit", "out"])
+    o = WorldObject(**card, emitters=[{"kind": "fire", "at": [0, 0.8], "when": ["lit"]}])
+    assert o.model_dump(mode="json")["emitters"][0]["when"] == ["lit"]
+    assert "emitters" not in WorldObject(**card).model_dump(mode="json")
+    with pytest.raises(ValueError, match="unknown state"):
+        WorldObject(**card, emitters=[{"kind": "smoke", "when": ["broken"]}])
+    with pytest.raises(ValueError, match="emitters are for a card"):
+        WorldObject(id="rock", name="Rock", emitters=[{"kind": "fire"}])

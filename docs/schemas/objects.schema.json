@@ -57,6 +57,71 @@
       "title": "ItemAnim",
       "type": "object"
     },
+    "ItemEmitter": {
+      "additionalProperties": false,
+      "description": "particles a card item gives off all the time (engine/page/fx3d.js): a fire, smoke, sparks, a trail behind it",
+      "properties": {
+        "at": {
+          "default": [
+            0,
+            0.3
+          ],
+          "description": "where it comes from: world units from the card's base point, x toward its front, y up",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "At",
+          "type": "array"
+        },
+        "kind": {
+          "enum": [
+            "fire",
+            "smoke",
+            "sparks",
+            "trail"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "scale": {
+          "default": 1,
+          "description": "size of the particles and their spread",
+          "maximum": 5,
+          "minimum": 0.2,
+          "title": "Scale",
+          "type": "number"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "items": {
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "only in these states; none: always",
+          "title": "When"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "ItemEmitter",
+      "type": "object"
+    },
     "ItemShape": {
       "additionalProperties": false,
       "description": "one ink shape of a card World Item (canvas px, y down, the base point at 0, 0)",
@@ -459,6 +524,15 @@
           "default": null,
           "description": "card: a built-in drawing; none: its shapes",
           "title": "Draw"
+        },
+        "emitters": {
+          "description": "particles it gives off (fire, smoke, sparks, trail)",
+          "items": {
+            "$ref": "#/$defs/ItemEmitter"
+          },
+          "maxItems": 4,
+          "title": "Emitters",
+          "type": "array"
         },
         "id": {
           "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",

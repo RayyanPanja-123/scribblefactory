@@ -40,7 +40,7 @@ test("isWater: the set's water flag wins over the blue-floor guess", () => {
 // set with the saucer flying across it, s02 (frames 60-119) on the plain office
 const SAUCER = { id: "saucer", name: "Saucer", category: "scifi", capabilities: [], carry_mode: "none", pieces: [],
   look: "card", draw: "saucer", size: 1.6, layer: "back", states: ["flying", "landed"],
-  anims: [{ kind: "bob", amp: 0.15, hz: 0.6, when: ["flying"] }] };
+  anims: [{ kind: "bob", amp: 0.15, hz: 0.6, when: ["flying"] }], emitters: [{ kind: "trail", at: [-0.8, 0.2], when: ["flying"] }] };
 const PLANET = { id: "ringed-planet", name: "Ringed planet", category: "sky", capabilities: [], carry_mode: "none", pieces: [],
   look: "card", draw: "planet", size: 12, layer: "sky", anims: [{ kind: "flow", hz: 0.02 }, { kind: "drift", amp: 0.4, hz: 0.03 }] };
 const ALIEN = { id: "alien-plains", name: "Alien plains", kind: "outdoor", floor: "#7a4fa3", back: "#2fb3a0", water: false,

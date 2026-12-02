@@ -183,6 +183,14 @@ def omit_defaults(d: dict, model, names) -> dict:
     return d
 
 
+class ItemEmitter(Strict):
+    """particles a card item gives off all the time (engine/page/fx3d.js): a fire, smoke, sparks, a trail behind it"""
+    kind: Literal["fire", "smoke", "sparks", "trail"]
+    at: Point = Field(default=(0, 0.3), description="where it comes from: world units from the card's base point, x toward its front, y up")
+    when: list[Slug] | None = Field(default=None, description="only in these states; none: always")
+    scale: float = Field(default=1, ge=0.2, le=5, description="size of the particles and their spread")
+
+
 class ItemAnim(Strict):
     """one looping animation of a card item, a pure function of time (any frame renders alone)"""
     kind: Literal["rotate", "sway", "bob", "drift", "pulse", "blink", "flow"] = Field(
@@ -224,6 +232,7 @@ class WorldObject(Strict):
     layer: ItemLayer = "mid"
     states: list[Slug] = Field(default_factory=list, max_length=8, description="the first is the default state")
     anims: list[ItemAnim] = Field(default_factory=list, max_length=6)
+    emitters: list[ItemEmitter] = Field(default_factory=list, max_length=4, description="particles it gives off (fire, smoke, sparks, trail)")
     # interactions (Phase B): points in world units from the card's base point, x toward its front (mirrored when
     # it faces left), y up
     anchors: dict[ItemAnchor, Point] = Field(default_factory=dict, description="handle: what open / close / push "
@@ -242,7 +251,7 @@ class WorldObject(Strict):
     @model_serializer(mode="wrap")
     def _omit_item_defaults(self, handler):
         return omit_defaults(handler(self), type(self), ("look", "draw", "shapes", "size", "layer", "states", "anims",
-                                                         "anchors", "seats", "clip_y", "prop", "params"))
+                                                         "emitters", "anchors", "seats", "clip_y", "prop", "params"))
 
     @model_validator(mode="after")
     def _capabilities(self):
@@ -261,8 +270,8 @@ class WorldObject(Strict):
             raise ValueError(f"{', '.join(bad)} is reserved (@item <tag>: remove / state <s>), not a state name")
         if len(set(self.states)) != len(self.states):
             raise ValueError("states must be unique")
-        if self.look == "pieces" and (self.draw or self.shapes or self.anims):
-            raise ValueError("draw, shapes and anims are for a card (look: card)")
+        if self.look == "pieces" and (self.draw or self.shapes or self.anims or self.emitters):
+            raise ValueError("draw, shapes, anims and emitters are for a card (look: card)")
         if self.look == "card" and not (self.draw or self.shapes):
             raise ValueError("a card needs a built-in drawing (draw) or shapes")
         if self.look == "card" and self.pieces:
@@ -270,6 +279,9 @@ class WorldObject(Strict):
         for a in self.anims:
             if bad := sorted(set(a.when or []) - set(self.states)):
                 raise ValueError(f"anim {a.kind}: unknown state {', '.join(bad)}")
+        for e in self.emitters:
+            if bad := sorted(set(e.when or []) - set(self.states)):
+                raise ValueError(f"emitter {e.kind}: unknown state {', '.join(bad)}")
         for s in self.shapes:
             if bad := sorted(set(s.when or []) - set(self.states)):
                 raise ValueError(f"shape: unknown state {', '.join(bad)}")

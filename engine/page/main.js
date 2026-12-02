@@ -252,7 +252,20 @@ function drawRing(at, t) {
  *  particle is born, so a trail stays behind what moves */
 function drawFx(shot, n, place2) {
   const list = data.story.effects || [], parts = [[], []];
-  const span = shot.end_frame - shot.start_frame;
+  const span = shot.end_frame - shot.start_frame, FX_WARM = 4; // a continuous emitter is already running when the shot starts
+  for (const it of shot.items || []) { // World Item emitters (fire, smoke, sparks, trail), in the states they name
+    const def = lookup("objects", it.object);
+    if (!def.emitters?.length) continue;
+    const state = stateAt(it, n).state ?? def.states?.[0] ?? null, sgn = it.facing === "left" ? -1 : 1;
+    def.emitters.forEach((em, ei) => {
+      if (em.when && !em.when.includes(state)) return;
+      const [ex, ey] = em.at ?? [0, 0.3], at = (tb) => { // tb: seconds since the emitter's t = 0 (FX_WARM before the frame n - ...)
+        const f = n - (n / FPS + FX_WARM - tb) * FPS, [x, z] = itemPlace(it, Math.min(1, Math.max(0, (f - shot.start_frame) / span)), 0);
+        return [x + sgn * ex, it.y + ey, z + 0.02];
+      };
+      for (const q of emit(em.kind, [data.story.seed, "item", it.id, ei], n / FPS + FX_WARM, { dur: Infinity, origin: at, scale: em.scale ?? 1 })) parts[q.add ? 0 : 1].push(q);
+    });
+  }
   const uOf = (f) => Math.min(1, Math.max(0, (f - shot.start_frame) / span));
   list.forEach((e, ei) => {
     const dur = e.frames / FPS, t = (n - e.frame) / FPS;
