@@ -11,7 +11,7 @@ import { LIST_SLOTS, PREVIEW_POSES, type Build, type Slot, type WardrobeItem } f
 
 const p = defineProps<{
   id?: string; slot?: Slot; custom?: WardrobeItem[]; color?: string; accent?: string; build?: Build | null; pose?: string;
-  expression?: string; facing?: 'camera' | 'left' | 'right'; label: string
+  expression?: string; face?: boolean; facing?: 'camera' | 'left' | 'right'; label: string
   wear?: Record<string, unknown>; library?: Record<string, unknown[]>; seed?: string
 }>()
 const cv = ref<HTMLCanvasElement>()
@@ -42,17 +42,21 @@ function draw() {
   } catch (e) {
     error.value = (e as Error).message
   }
-  const top = figurePx(p.build ?? undefined) + 60, w = CW, h = Math.min(1024, top + 2 * PAD)
+  const top = figurePx(p.build ?? undefined) + 60
+  // face: crop to the head only (a square window on it) instead of the whole figure
+  const head = 2 * 150 * 0.97 * (p.build?.head ?? 1) + 110
+  const w = p.face ? head + 2 * PAD : CW, h = p.face ? head + 2 * PAD : Math.min(1024, top + 2 * PAD)
+  const sx = (CW - w) / 2, sy = FEET - top - PAD + (p.face ? 45 : 0)
   const s = Math.min(out.width / w, out.height / h)
-  g.drawImage(card, 0, FEET - top - PAD, w, h, (out.width - w * s) / 2, (out.height - h * s) / 2, w * s, h * s)
+  g.drawImage(card, sx, sy, w, h, (out.width - w * s) / 2, (out.height - h * s) / 2, w * s, h * s)
 }
 onMounted(draw)
-watch(() => [p.id, p.slot, p.custom, p.color, p.accent, p.build, p.pose, p.expression, p.facing, p.wear, p.library], draw, { deep: true })
+watch(() => [p.id, p.slot, p.custom, p.color, p.accent, p.build, p.pose, p.expression, p.face, p.facing, p.wear, p.library], draw, { deep: true })
 </script>
 
 <template>
   <div class="drawing relative grid place-items-center overflow-hidden rounded-md">
-    <canvas ref="cv" width="240" height="420" role="img" :aria-label="label" class="h-full w-auto max-w-full" />
+    <canvas ref="cv" :width="face ? 300 : 240" :height="face ? 300 : 420" role="img" :aria-label="label" class="h-full w-auto max-w-full object-contain" />
     <p v-if="error" class="absolute inset-x-2 bottom-2 text-xs text-red-ink" role="alert">{{ error }}</p>
   </div>
 </template>

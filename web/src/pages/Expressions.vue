@@ -29,7 +29,7 @@ const shown = computed(() => expressionOptions.filter((e) => hit(e.name, e.id)))
         :code="expression.id" tag="built in" :note="expressionNote[expression.id]" :icon="Smile"
         readonly="engine face drawing: read only">
         <template #preview>
-          <WardrobePreview :expression="expression.id" :label="`Stickman with ${expression.name} expression`" class="h-full w-full" />
+          <WardrobePreview face :expression="expression.id" :label="`Stickman with ${expression.name} expression`" class="h-full w-full" />
         </template>
       </LibraryCard></template>
     </LibrarySection>

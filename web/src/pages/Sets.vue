@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import HintBanner from '../components/HintBanner.vue'
 import { shortName } from '../lib/aiName'
-import { Ellipsis, Eye, Sparkles, X } from 'lucide-vue-next'
+import { Eye, Sparkles, X } from 'lucide-vue-next'
 import { computed, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api/client'
@@ -62,12 +62,7 @@ async function remove(s: { id: string; name: string }) {
       <template v-if="kind"> · {{ groups[0]?.items.length ?? 0 }} sets</template>
       <template v-else>{{ all.length }} places a story can happen · {{ custom.length }} custom</template>
       <template v-if="kind" #actions>
-        <details class="relative">
-          <summary class="round-btn cursor-pointer list-none" aria-label="More ways to add"><Ellipsis :size="18" aria-hidden="true" /></summary>
-          <div class="raised absolute right-0 z-10 mt-2 w-52 p-1">
-            <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-well" @click="aiOpen = true; ($event.currentTarget as HTMLElement).closest('details')!.open = false"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
-          </div>
-        </details>
+        <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
       </template>
     </PageHero>
     <HintBanner v-if="!kind" title="How sets work">

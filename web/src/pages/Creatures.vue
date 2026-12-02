@@ -2,7 +2,7 @@
 import HintBanner from '../components/HintBanner.vue'
 import { shortName } from '../lib/aiName'
 import { DEFAULT_TOP_COLOR } from '../lib/wardrobe'
-import { Ellipsis, Maximize2, PawPrint, Sparkles } from 'lucide-vue-next'
+import { Maximize2, PawPrint, Sparkles } from 'lucide-vue-next'
 import { computed, nextTick, ref } from 'vue'
 import { api } from '../api/client'
 import CreaturePreview from '../components/CreaturePreview.vue'
@@ -71,12 +71,7 @@ async function remove(o: { id: string; name: string }) {
     <PageHero title="Creatures" label="Library">
       {{ creatures.length }} bodies for cast members · {{ custom }} custom
       <template #actions>
-        <details class="relative">
-          <summary class="round-btn cursor-pointer list-none" aria-label="More ways to add"><Ellipsis :size="18" aria-hidden="true" /></summary>
-          <div class="raised absolute right-0 z-10 mt-2 w-52 p-1">
-            <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-well" @click="aiOpen = true; ($event.currentTarget as HTMLElement).closest('details')!.open = false"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
-          </div>
-        </details>
+        <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
       </template>
     </PageHero>
     <HintBanner title="How bodies work">

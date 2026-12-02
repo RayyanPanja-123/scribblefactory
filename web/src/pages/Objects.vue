@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { shortName } from '../lib/aiName'
 import LibraryCard from '../components/LibraryCard.vue'
-import { Box, Ellipsis, Package, Pencil, SearchX, Sparkles, Truck } from 'lucide-vue-next'
+import { Box, Package, Pencil, SearchX, Sparkles, Truck } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { api } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
@@ -32,12 +32,7 @@ const aiSave = async (value: unknown) => { const result = await api.saveObject(v
       <PageHero title="World Items" label="Library">
         {{ data?.objects.length ?? 0 }} reusable scene items
         <template #actions>
-          <details class="relative">
-            <summary class="round-btn cursor-pointer list-none" aria-label="More ways to add"><Ellipsis :size="18" aria-hidden="true" /></summary>
-            <div class="raised absolute right-0 z-10 mt-2 w-52 p-1">
-              <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-well" @click="aiOpen = true; ($event.currentTarget as HTMLElement).closest('details')!.open = false"><Sparkles :size="16" aria-hidden="true" /> Build with AI</button>
-            </div>
-          </details>
+          <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Build with AI</button>
         </template>
       </PageHero>
       <HintBanner title="How World Items work">
