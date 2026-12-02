@@ -304,3 +304,29 @@ test("render: @mood + a library reaction action render deterministically, the mo
   assert.ok(!bytes("plain", "a").equals(bytes("dark", "a")), "@mood dark changes the frame");
   assert.ok(!bytes("plain", "a").equals(bytes("jump", "a")), "the reaction action changes the frame");
 });
+
+test("camera direction: path, vertigo and target framing", async () => {
+  const { pathAt, vertigoFov, onTarget } = await import("../page/motion.js");
+  const pts = [{ pos: [0, 1, 6], look: [0, 1, 0], fov: 50 }, { pos: [4, 2, 4], look: [1, 1, 0] }, { pos: [8, 3, 2], look: [2, 1, 0], fov: 30 }];
+  const a = pathAt(pts, 0), m = pathAt(pts, 1), z = pathAt(pts, 2), h = pathAt(pts, 0.5);
+  assert.deepEqual(a.pos, [0, 1, 6]); assert.equal(a.fov, 50);
+  assert.deepEqual(m.pos, [4, 2, 4]); assert.equal(m.fov, 50);          // a waypoint without a fov keeps the one before
+  assert.deepEqual(z.pos, [8, 3, 2]); assert.equal(z.fov, 30);
+  assert.ok(h.pos[0] > 0 && h.pos[0] < 4 && h.fov === 50);
+  assert.deepEqual(pathAt(pts, 9).pos, [8, 3, 2]);                      // held past the end
+  assert.equal(pathAt([{ pos: [0, 0, 5], look: [0, 0, 0] }, { pos: [0, 0, 1], look: [0, 0, 0] }], 0.5).fov, null);
+  // vertigo: halving the distance needs the subject to keep its size => narrower lens; same distance => same lens
+  assert.ok(Math.abs(vertigoFov(50, 6, 6) - 50) < 1e-9);
+  assert.ok(vertigoFov(50, 6, 3) > 50 && vertigoFov(50, 6, 12) < 50);
+  const t = onTarget({ pos: [0.25, 1.2, 1.1], look: [0, 1.15, 0] }, { x: 3, y: 0.4, z: -1, k: 2 });
+  assert.deepEqual(t.look, [3, 0.4, -1]);
+  assert.ok(Math.abs(t.pos[0] - 3.5) < 1e-9 && Math.abs(t.pos[1] - 0.465) < 1e-9 && Math.abs(t.pos[2] - 1.2) < 1e-9);
+});
+
+test("camera direction: a low angle on a big target stays above the ground", async () => {
+  const { onTarget } = await import("../page/motion.js");
+  const low = { pos: [0, 0.3, 3.4], look: [0, 1.0, 0] };
+  const t = onTarget(low, { x: 0, y: 0.7, z: 0, k: 3.5 });
+  assert.ok(t.pos[1] >= 0.25 && t.pos[1] < 0.7, "below the look point, never under the floor");
+  assert.ok(Math.abs(t.pos[2] - 3.4 * 3.5) < 1e-9, "distance scales with the target");
+});

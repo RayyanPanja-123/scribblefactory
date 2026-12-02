@@ -133,7 +133,10 @@ test("stills: one image per shot plus a manifest", () => {
   ok("stills");
   const dir = path.join(stills, "frames", "stills");
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8"));
-  assert.deepEqual(manifest.frames.map((m) => m.file), ["s01.png", "s02.png", "s03.png"]);
+  // every shot has its mid frame; a shot whose camera moves also has its first (-a) and last (-c) frame
+  const files = manifest.frames.map((m) => m.file);
+  for (const id of ["s01", "s02", "s03"]) assert.ok(files.includes(`${id}.png`), id);
+  assert.deepEqual(files.filter((f) => /-[ac]\.png$/.test(f)).length % 2, 0, "start and end come as a pair");
   assert.equal(manifest.renderer.renderer, "swiftshader");
   assert.match(manifest.renderer.gpu_name, /SwiftShader/);
   assert.ok(manifest.renderer.playwright && manifest.renderer.chromium);

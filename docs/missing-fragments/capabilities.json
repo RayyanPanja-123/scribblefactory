@@ -148,7 +148,8 @@
       "close",
       "low",
       "high",
-      "over_shoulder"
+      "over_shoulder",
+      "macro"
     ],
     "moves": [
       "push_in",
@@ -161,7 +162,23 @@
       "orbit_right",
       "hold"
     ],
-    "orbit_max_degrees": 45
+    "orbit_max_degrees": 45,
+    "amounts": {
+      "big": 2,
+      "epic": 3
+    },
+    "targets": [
+      "<cast id>",
+      "<@item tag>",
+      "herd",
+      "crowd"
+    ],
+    "lens": [
+      "zoom <fov>",
+      "vertigo (with push_in / pull_out)",
+      "fov via a free camera"
+    ],
+    "free": "at x y z look x y z [fov N], or path <point> -> <point> [-> <point> ...] (2 to 4 points, Catmull-Rom)"
   },
   "expressions": [
     "neutral",

@@ -300,3 +300,37 @@ export function sliceFraming(spec, fovDeg, aspect) {
   return { cx: (lo + hi) / 2, cy: (top - spec.cutaway) / 2,
     d: Math.max((hi - lo + 2 * C.margin) / (2 * tan * aspect), (tall * (1 + C.margin / 10)) / (2 * tan)) };
 }
+
+// --- Camera direction beyond the angle presets (@cam on / path / zoom / vertigo / big / epic). Pure, tested in motion.test.mjs.
+
+/** Catmull-Rom through the waypoints [{ pos, look, fov? }] at s in 0..n-1 (the ends are held): { pos, look, fov } (fov null
+ *  while no waypoint gives one). A waypoint without a fov keeps the one before it. */
+export function pathAt(points, s) {
+  const n = points.length, c = Math.min(n - 1, Math.max(0, s)), i = Math.min(n - 2, Math.floor(c)), f = c - i;
+  const P = (k) => points[Math.min(n - 1, Math.max(0, k))];
+  const cr = (a, b, c2, d, t) => 0.5 * ((2 * b) + (-a + c2) * t + (2 * a - 5 * b + 4 * c2 - d) * t * t + (-a + 3 * b - 3 * c2 + d) * t * t * t);
+  const v3 = (key) => [0, 1, 2].map((j) => cr(P(i - 1)[key][j], P(i)[key][j], P(i + 1)[key][j], P(i + 2)[key][j], f));
+  let last = null;
+  const fovs = points.map((p) => (last = p.fov ?? last)); // carry forward
+  const first = fovs.find((v) => v != null) ?? null;
+  const fv = (k) => fovs[k] ?? first;
+  const fov = first == null ? null : fv(i) + (fv(i + 1) - fv(i)) * f;
+  return { pos: v3("pos"), look: v3("look"), fov };
+}
+
+/** the field of view that keeps a subject the same size while the camera-to-subject distance goes d0 -> d1 (a dolly
+ *  zoom: the subject holds still on screen and the world behind stretches or squeezes), clamped to a usable lens */
+export function vertigoFov(fov0, d0, d1) {
+  const t = Math.tan((fov0 * Math.PI) / 360) * (d0 / Math.max(d1, 1e-6));
+  return Math.min(100, Math.max(12, (2 * Math.atan(t) * 180) / Math.PI));
+}
+
+/** the angle's framing A ({ pos, look } relative to the subject at the origin) moved onto target T = { x, y, z, k }:
+ *  the look point is the target (y: the target's own centre height, else the angle's), the camera keeps the angle's
+ *  offset from it, scaled by T.k (the target's size: a barrel is close, a herd is far; the height scales at most 1.3x so a
+ *  low angle on a big target stays above the ground) */
+export function onTarget(A, T) {
+  const look = [T.x + A.look[0], T.y ?? A.look[1], T.z + A.look[2]];
+  const off = (i) => (A.pos[i] - A.look[i]) * (i === 1 ? Math.min(T.k, 1.3) : T.k); // height grows little with distance
+  return { look, pos: [look[0] + off(0), Math.max(0.25, look[1] + off(1)), look[2] + off(2)] }; // never under the ground
+}

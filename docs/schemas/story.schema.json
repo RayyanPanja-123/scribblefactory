@@ -396,9 +396,77 @@
       "title": "Animal",
       "type": "object"
     },
+    "CamPoint": {
+      "additionalProperties": false,
+      "description": "one waypoint of a camera path: where the camera is, what it looks at, optionally its field of view",
+      "properties": {
+        "fov": {
+          "anyOf": [
+            {
+              "maximum": 90,
+              "minimum": 20,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fov"
+        },
+        "look": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Look",
+          "type": "array"
+        },
+        "pos": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Pos",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pos",
+        "look"
+      ],
+      "title": "CamPoint",
+      "type": "object"
+    },
     "Camera": {
       "additionalProperties": false,
       "properties": {
+        "amount": {
+          "default": 1.0,
+          "description": "@cam big (2) / epic (3): how far the move goes (1 = the planner's usual creep)",
+          "maximum": 4,
+          "minimum": 0.5,
+          "title": "Amount",
+          "type": "number"
+        },
         "angle": {
           "enum": [
             "wide",
@@ -406,7 +474,8 @@
             "close",
             "low",
             "high",
-            "over_shoulder"
+            "over_shoulder",
+            "macro"
           ],
           "title": "Angle",
           "type": "string"
@@ -440,6 +509,21 @@
           "description": "@cam fov N: a free camera's field of view",
           "title": "Fov"
         },
+        "fov_to": {
+          "anyOf": [
+            {
+              "maximum": 90,
+              "minimum": 20,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "@cam zoom N: the field of view eases to N over the shot",
+          "title": "Fov To"
+        },
         "move": {
           "anyOf": [
             {
@@ -462,6 +546,37 @@
           ],
           "description": "hold: no move (only from @cam; the planner always creeps)",
           "title": "Move"
+        },
+        "on": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "@cam on <cast | item tag | herd | crowd>: frame that instead of the speaker (the object of attention)",
+          "title": "On"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/CamPoint"
+              },
+              "maxItems": 4,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "@cam path a -> b -> c: the camera glides through these waypoints (replaces the angle's framing and move)",
+          "title": "Path"
         },
         "pos": {
           "anyOf": [
@@ -531,6 +646,12 @@
           "default": null,
           "description": "@cam look x y z: the point a free camera looks at",
           "title": "Target"
+        },
+        "vertigo": {
+          "default": false,
+          "description": "@cam vertigo: with push_in / pull_out the field of view counter-moves so the subject keeps its size and the world stretches",
+          "title": "Vertigo",
+          "type": "boolean"
         }
       },
       "required": [

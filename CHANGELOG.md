@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- Camera direction: the planner's moves are now visible (speed 0.3-0.6, was a 0.15-0.35 creep), never the same kind of move
+  twice in a row, and it cuts away from the speaker by itself: to a World Item that appears or changes, to the herd, to
+  the listener. New `@cam` words: `big` / `epic` (the move goes 2x / 3x as far, orbit up to 90 degrees), `on <cast | @item tag
+  | herd | crowd>` (frame that instead of the speaker), angle `macro` (tight insert), `zoom <fov>`, `vertigo` (dolly zoom
+  with push_in / pull_out) and `path <x y z look x y z [fov N]> -> ...` (2-4 waypoints, Catmull-Rom). A herd or crowd
+  the camera is on is no longer dropped for overlapping a cast member's head. Stills now render a shot's first and last
+  frame (`sNN-a`, `sNN-c`) next to the middle one when its camera moves. New `tools/camera_metrics.py` measures camera motion
+  from a video or frames (optical flow). Plan: docs/plans/reference-parity.md.
 - Removed two-handed holds: props are one-handed only (one per hand). `@hold ... both`, the "both hands" choices in the
   cast, prop and action editors and the `two_hands` prop setting are gone; a prop saved in `both` hands loads in the right
   hand.

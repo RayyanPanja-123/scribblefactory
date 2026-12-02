@@ -42,9 +42,11 @@ ANGLES = ["wide", "medium", "close", "low", "high", "over_shoulder"]
 ESTABLISHING = "wide"      # first shot of the part and after each set change; if the previous shot was already
                            # wide, the first other angle in ANGLES (no-repeat wins)
 MOVES = ["push_in", "pull_out", "truck_left", "truck_right", "crane_up", "crane_down"]
+MOVE_FAMILY = {"push_in": "dolly", "pull_out": "dolly", "truck_left": "side", "truck_right": "side", "orbit_left": "side",
+               "orbit_right": "side", "crane_up": "crane", "crane_down": "crane"}  # two shots in a row never share one
 ORBIT_ANGLES = ("medium", "close", "low")  # framed on the subject: the planner turns their truck moves into orbits
 WALK_MIN, WALK_MAX = SPEEDS["walk"]; RUN_MAX = SPEEDS["run"][1]  # @do climb: the walk / run speed the validator allows
-SPEED = (0.15, 0.35)
+SPEED = (0.3, 0.6)         # a move covers this share of its full size (style.js camera.move): visible, not a creep
 TWIST_ROLL = (6.0, 10.0)   # degrees, sign seeded
 FAST_SPEED = 0.8           # @cam fast: over the engine's fast push (style.js camera.life.punch.fastSpeed, 0.7)
 STAGE_X = 1.0              # starting cast spread across -STAGE_X..STAGE_X, z = 0
@@ -1127,7 +1129,8 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
             featured |= {w for c in t.do[1] for w in c.who + ((c.target,) if c.target else ()) if w in key[1]}
 
     shots, cues = [], [Cue(frame=0, kind="music_start")]
-    prev_angle = prev_set = subject = cam_used = None
+    prev_angle = prev_set = subject = cam_used = prev_move = None
+    prev_items: dict = {}  # tag -> (object, state) at the previous shot: a change is a reveal the camera cuts to
     said, prev_sp, prev_group, prev_line = speakers(md), None, False, None  # cast lines ("kai: line"): their speaker talks, a narrator line nobody
     back_pos: dict[str, float] = {}  # back row of the current scene (a scene's first shot places it)
     scene_key = None
@@ -1214,6 +1217,10 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                 move = move.replace("truck", "orbit")  # (no extra randomness: same plan otherwise; @cam below still wins)
             if move.startswith("crane") and angle in ("close", "low") and sitters:  # a crane on a seated subject slides down off them to the empty seat
                 move = "push_in"
+            if MOVE_FAMILY.get(move) == MOVE_FAMILY.get(prev_move) and prev_move:  # never the same kind of move twice running
+                move = next(m for m in MOVES if MOVE_FAMILY[m] != MOVE_FAMILY[prev_move])
+                if move.startswith("truck") and angle in ORBIT_ANGLES:
+                    move = move.replace("truck", "orbit")
             is_twist = twist and k == 0
             # @cam: the line's first shot only, drawn after the planner's own choices (same randomness either way)
             cam_here = tags[p.word_start].cam if k == 0 else None
@@ -1354,6 +1361,17 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                 cam_extra.update(shake=bool(c.get("shake")), forced=True)
                 if "at" in c:  # a free camera: its own position, look-at and field of view
                     cam_extra.update(pos=c["at"], target=c["look"], fov=c.get("fov"))
+                if "amount" in c:
+                    cam_extra["amount"] = c["amount"]
+                if "zoom" in c:
+                    cam_extra["fov_to"] = c["zoom"]
+                if c.get("vertigo"):
+                    if move not in ("push_in", "pull_out"):
+                        raise StageError(f"story.md line {cam_here[0]}: @cam vertigo needs push_in or pull_out (this shot's move is {move})")
+                    cam_extra["vertigo"] = True
+                if "path" in c:
+                    move = "hold"
+                    cam_extra["path"] = c["path"]
             line_no = tags[p.word_start].line
             for ac in actors:  # a prop-exclusive action (CustomAction.requires_prop) needs one of its props in hand
                 need = getattr((actions or {}).get(ac.action), "requires_prop", None)
@@ -1382,12 +1400,35 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                     _walk_to(ac, tg[0], tp, to_from, to_span[tg[0]], s0, s1, do, pos)
             if said:  # the engine frames the first actor that is not idle, else the first: on a narrator line
                 actors = sorted(actors, key=lambda ac: ac.cast_id != subject)  # (nobody talks) that is the subject
+            shot_items = stage.shot(t.items, actors, subject, moves, t.do, do_span, s0, s1, pos, driven.who[0] if driven else None)
+            here = {it.id: it for it in shot_items}
+            if not (cam_here or group or is_twist) and k == 0 and subject:  # object of attention: the planner cuts away from the speaker
+                changed = [tag for tag, op in t.items.items() if prev_items.get(tag) != (op.object, op.state)
+                           and tag in here and here[tag].layer in ("stage", "mid") and not here[tag].end_pos]
+                listener = next((ac.cast_id for ac in actors if ac.cast_id != subject), None) if len(actors) > 1 else None
+                aim = None
+                if changed:  # a new or changed World Item: its reveal
+                    aim = (changed[0], ("macro", "medium"))
+                elif herd_set and not travel and len(shots) % 3 == 1:  # the herd is the story: look up at it
+                    aim = ("herd", ("low", "medium"))
+                elif listener and angle != "wide" and len(shots) % 3 == 2:  # cut to the one being spoken to
+                    aim = (listener, ("medium", "close"))
+                if aim:
+                    on_, cands = aim
+                    angle = next(a for a in (*cands, "close", "high") if a != prev_angle)
+                    cam_extra["on"] = on_
+            if cam_here and "on" in cam_here[1]:
+                want = cam_here[1]["on"]
+                if not (want in here or (want == "herd" and herd_set) or (want == "crowd" and any(e.kind == "crowd" for e in extras))
+                        or any(ac.cast_id == want for ac in actors)):
+                    raise StageError(f"story.md line {cam_here[0]}: @cam on {want}: not on stage in this shot (a cast member, an @item tag, herd or crowd)")
+                cam_extra["on"] = want
             shots.append(Shot(id=sid, start_frame=s0, end_frame=s1, set=set_,
                               phrase_range=(i, i), camera=Camera(angle=angle, move=move, speed=speed, roll_deg=roll, **cam_extra),
                               actors=actors, animals=animals, extras=extras, twist=is_twist,
                               travel=Travel(speed=tspeed) if travel else None, weather=weather, mood=t.mood,
-                              items=stage.shot(t.items, actors, subject, moves, t.do, do_span, s0, s1, pos, driven.who[0] if driven else None)))
-            prev_angle, prev_set = angle, set_
+                              items=shot_items))
+            prev_angle, prev_set, prev_move, prev_items = angle, set_, move, {tag: (op.object, op.state) for tag, op in t.items.items()}
         prev_sp, prev_line = (sp if sp in cast else None), tags[p.word_start].line
         prev_group = said and group
     lightning = [strike(shots, line, target, min(round(phrases.words[w].start * FPS), total - 1), series)

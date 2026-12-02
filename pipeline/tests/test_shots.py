@@ -106,7 +106,7 @@ def test_shot_frames_follow_phrases():
     assert [s.start_frame for s in story.shots[1:]] == [round(p.start * 30) for p in ph.phrases[1:]]
     assert story.shots[-1].end_frame == story.duration_frames
     for s in story.shots:
-        assert 0.15 <= s.camera.speed <= 0.35
+        assert shots.SPEED[0] <= s.camera.speed <= shots.SPEED[1]
     assert all(a.camera.angle != b.camera.angle for a, b in zip(story.shots, story.shots[1:]))
 
 
@@ -808,7 +808,7 @@ def test_parse_cam_forms_and_errors():
     assert parse_cam("close push_in dutch 12", 3) == {"angle": "close", "move": "push_in", "dutch": 12.0}
     assert parse_cam("dutch -15 low", 3) == {"dutch": -15.0, "angle": "low"}
     assert parse_cam("hold", 3) == {"move": "hold"}
-    for bad, msg in [("", "expected"), ("zoom", "unknown 'zoom'"), ("close wide", "angle given twice"),
+    for bad, msg in [("", "expected"), ("spin", "unknown 'spin'"), ("close wide", "angle given twice"),
                      ("push_in hold", "move given twice"), ("fast fast", "fast given twice"), ("dutch", "dutch needs degrees"),
                      ("dutch x", "dutch needs degrees"), ("dutch 26", "outside -25..25"), ("dutch -30", "outside -25..25")]:
         with pytest.raises(StageError, match=f"line 3: @cam: .*{re.escape(msg)}"):
@@ -1029,3 +1029,34 @@ def test_check_accepts_beat_and_flags_nonsense(tmp_path):
     r = check_story(d)
     assert not any("beat" in p["message"] and "unknown directive" in p["message"] for p in r["problems"])
     assert any("zorp" in w["message"] for w in r["warnings"])
+
+
+def test_parse_cam_new_forms():
+    from pipeline.scribble.stages.prep import parse_cam
+    assert parse_cam("macro push_in epic on barrel zoom 28", 3) == {"angle": "macro", "move": "push_in", "amount": 3.0, "on": "barrel", "zoom": 28.0}
+    assert parse_cam("big", 3) == {"amount": 2.0} and parse_cam("close vertigo pull_out", 3)["vertigo"]
+    p = parse_cam("path 0 1.5 6 look 0 1 0 fov 50 -> 3 2 3 look 0 1 0", 3)["path"]
+    assert p == [{"pos": (0, 1.5, 6), "look": (0, 1, 0), "fov": 50}, {"pos": (3, 2, 3), "look": (0, 1, 0), "fov": None}]
+    for bad, msg in [("on", "on needs a target"), ("zoom 10", "outside 20..90"), ("close orbit_left vertigo", "vertigo goes with"),
+                     ("path 0 1 2 look 0 0 0", "2 to 4 points"), ("path 0 1 2 -> 1 1 1 look 0 0 0", "a path point"),
+                     ("path 0 1 2 look 0 0 0 -> 1 1 1 look 0 0 0 close", "a path point"),
+                     ("push_in path 0 1 2 look 0 0 0 -> 1 1 1 look 0 0 0", "the whole move")]:
+        with pytest.raises(StageError, match=re.escape(msg)):
+            parse_cam(bad, 3)
+
+
+def test_cam_new_keys_reach_the_shot_and_bad_targets_fail():
+    base = "# T\n\n@cast bob, amy\nBob walked in.\nAmy sat down.\nBob talked about the weather and the news.\n"
+    _, c = _cams(base.replace("Amy sat", "@cam macro push_in epic on amy zoom 30\nAmy sat"))
+    assert (c[1].angle, c[1].move, c[1].amount, c[1].on, c[1].fov_to) == ("macro", "push_in", 3.0, "amy", 30.0)
+    _, c = _cams(base.replace("Amy sat", "@cam path 0 1.5 6 look 0 1 0 -> 2 1.5 3 look 0 1 0\nAmy sat"))
+    assert c[1].move == "hold" and len(c[1].path) == 2 and c[1].path[1].pos == (2, 1.5, 3)
+    with pytest.raises(StageError, match="@cam on ghost"):
+        plan(base.replace("Amy sat", "@cam on ghost\nAmy sat"))
+
+
+def test_planner_moves_are_visible_and_never_repeat_a_family():
+    story, _ = plan(DIRECTED)
+    fam = [shots.MOVE_FAMILY.get(s.camera.move) for s in story.shots if s.camera.move != "hold" and not s.twist]
+    assert all(a != b for a, b in zip(fam, fam[1:]))
+    assert all(s.camera.speed >= shots.SPEED[0] for s in story.shots if s.camera.move != "hold")

@@ -15,9 +15,23 @@ from .series import Expression, FRAME_SIZE, Headwear, Legwear, Prop, PropKind, T
 Pos = tuple[float, float]  # [x, z] on the ground plane
 
 
-CamAngle = Literal["wide", "medium", "close", "low", "high", "over_shoulder"]
+CamAngle = Literal["wide", "medium", "close", "low", "high", "over_shoulder", "macro"]
 CamMove = Literal["push_in", "pull_out", "truck_left", "truck_right", "crane_up", "crane_down", "orbit_left", "orbit_right"]
 Mood = Literal["tense", "dark", "flashback", "bright"]  # @mood: the engine shifts light, fog and colour tone (style.js mood)
+
+
+class CamPoint(Strict):
+    """one waypoint of a camera path: where the camera is, what it looks at, optionally its field of view"""
+    pos: tuple[float, float, float]
+    look: tuple[float, float, float]
+    fov: float | None = Field(default=None, ge=20, le=90)
+
+    @model_serializer(mode="wrap")
+    def _omit_fov(self, handler):
+        d = handler(self)
+        if d.get("fov") is None:
+            d.pop("fov", None)
+        return d
 
 
 class Camera(Strict):
@@ -36,11 +50,22 @@ class Camera(Strict):
     target: tuple[float, float, float] | None = Field(default=None, description="@cam look x y z: the point a free "
                                                       "camera looks at")
     fov: float | None = Field(default=None, ge=20, le=90, description="@cam fov N: a free camera's field of view")
+    amount: float = Field(default=1.0, ge=0.5, le=4, description="@cam big (2) / epic (3): how far the move goes "
+                                                                 "(1 = the planner's usual creep)")
+    on: str | None = Field(default=None, description="@cam on <cast | item tag | herd | crowd>: frame that instead of "
+                                                      "the speaker (the object of attention)")
+    path: list[CamPoint] | None = Field(default=None, min_length=2, max_length=4, description="@cam path a -> b -> c: "
+                                        "the camera glides through these waypoints (replaces the angle's framing and move)")
+    fov_to: float | None = Field(default=None, ge=20, le=90, description="@cam zoom N: the field of view eases to N "
+                                                                         "over the shot")
+    vertigo: bool = Field(default=False, description="@cam vertigo: with push_in / pull_out the field of view counter-"
+                                                      "moves so the subject keeps its size and the world stretches")
 
     @model_serializer(mode="wrap")
     def _omit_cam_defaults(self, handler):
         d = handler(self)
-        for k, v in (("dutch_deg", 0), ("shake", False), ("forced", False), ("pos", None), ("target", None), ("fov", None)):
+        for k, v in (("dutch_deg", 0), ("shake", False), ("forced", False), ("pos", None), ("target", None), ("fov", None),
+                     ("amount", 1.0), ("on", None), ("path", None), ("fov_to", None), ("vertigo", False)):
             if d.get(k) == v:
                 d.pop(k, None)
         return d

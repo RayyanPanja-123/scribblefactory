@@ -134,7 +134,7 @@ const rad = (d) => (d * Math.PI) / 180;
  *  usual speed: 0.25, or 0.8 for fast) */
 function moved(view, cam, u) {
   if (!cam?.move || cam.move === "hold") return view;
-  const M = STYLE.camera.move, k = (cam.fast ? 0.8 : 0.25) * (u * u * (3 - 2 * u));
+  const M = STYLE.camera.move, k = (cam.fast ? 0.8 : 0.25) * (cam.amount ?? 1) * (u * u * (3 - 2 * u));
   let pos = [...view.pos], look = [...view.target];
   switch (cam.move) {
     case "push_in": ({ pos, look } = dolly(pos, look, 1 - M.push * k)); break;

@@ -175,8 +175,16 @@ function frameJobs(a) {
     series: loadSeries(path.join(part, "..")), ...loadLibrary(libraryOf(path.join(part, ".."))) };
   if (a.stills) {
     const dir = path.join(part, "frames", "stills");
-    return { data, manifestDir: dir, jobs: data.story.shots.map((s) => ({ label: s.id, file: path.join(dir, `${s.id}.png`),
-      call: ["renderFrame", Math.floor((s.start_frame + s.end_frame) / 2)] })) };
+    // one mid frame per shot (sNN.png); a shot whose camera moves also gets its first and last frame (sNN-a / sNN-c) so a
+    // contact sheet shows the move, not just one framing of it
+    const jobs = data.story.shots.flatMap((s) => {
+      const moving = (s.camera.move !== "hold" || s.camera.path) && s.end_frame - s.start_frame >= 6;
+      const one = (label, suffix, frame) => ({ label, file: path.join(dir, `${s.id}${suffix}.png`), call: ["renderFrame", frame] });
+      return [...(moving ? [one(`${s.id} start`, "-a", s.start_frame)] : []),
+        one(s.id, "", Math.floor((s.start_frame + s.end_frame) / 2)),
+        ...(moving ? [one(`${s.id} end`, "-c", s.end_frame - 1)] : [])];
+    });
+    return { data, manifestDir: dir, jobs };
   }
   if (a.frames && a["out-dir"]) {
     const m = /^(\d+)-(\d+)$/.exec(a.frames);

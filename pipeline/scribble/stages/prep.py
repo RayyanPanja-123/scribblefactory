@@ -387,19 +387,43 @@ CAM_ANGLES, CAM_MOVES = get_args(CamAngle), (*get_args(CamMove), "hold")
 CAM_DUTCH = 25  # @cam dutch: at most this many degrees either way
 
 
+CAM_AMOUNTS = {"big": 2.0, "epic": 3.0}  # @cam big / epic: how many times further the move goes
+CAM_WORDS = ("fast", "shake", "dutch", "at", "look", "fov", "on", "zoom", "vertigo", "path", *CAM_AMOUNTS)
+
+
+def _cam_point(toks: list[str], line: int, usage: str) -> dict:
+    """one waypoint: x y z look x y z [fov N] -> {pos, look, fov}"""
+    try:
+        ok = len(toks) in (7, 9) and toks[3] == "look" and (len(toks) == 7 or toks[7] == "fov")
+        nums = [float(x) for x in (toks[:3] + toks[4:7] + toks[8:9])] if ok else []
+    except ValueError:
+        ok, nums = False, []
+    if not ok:
+        raise StageError(f"story.md line {line}: @cam: a path point is <x y z> look <x y z> [fov <20..90>] ({usage})")
+    fov = nums[6] if len(nums) == 7 else None
+    if fov is not None and not 20 <= fov <= 90:
+        raise StageError(f"story.md line {line}: @cam: fov {fov:g} is outside 20..90")
+    if any(abs(v) > 100 for v in nums[:6]):
+        raise StageError(f"story.md line {line}: @cam: path coordinates stay within -100..100")
+    return {"pos": tuple(nums[:3]), "look": tuple(nums[3:6]), "fov": fov}
+
+
 def parse_cam(arg: str, line: int) -> dict:
-    """@cam [angle] [move | hold] [fast] [shake] [dutch <deg>], in any order, at least one -> only the parts given:
-    {angle, move, fast: True, shake: True, dutch: degrees}. The shot planner applies them to the next line's first
-    shot and keeps its own choice for the rest."""
+    """@cam [angle] [move | hold] [big | epic] [fast] [shake] [dutch <deg>] [on <target>] [zoom <fov>] [vertigo]
+    [at <x y z> look <x y z> [fov N] | path <point> -> <point> [-> <point>...]], in any order (path last), at least
+    one -> only the parts given: {angle, move, fast: True, shake: True, dutch: degrees, amount, on, zoom, vertigo, path}.
+    The shot planner applies them to the next line's first shot and keeps its own choice for the rest."""
     toks, out = arg.split(), {}
-    usage = (f'expected "@cam [{" | ".join(CAM_ANGLES)}] [{" | ".join(CAM_MOVES)}] [fast] [shake] '
-             f'[dutch <-{CAM_DUTCH}..{CAM_DUTCH}>] [at <x> <y> <z> look <x> <y> <z> [fov <20..90>]]", e.g. "@cam close push_in fast"')
+    usage = (f'expected "@cam [{" | ".join(CAM_ANGLES)}] [{" | ".join(CAM_MOVES)}] [big | epic] [fast] [shake] '
+             f'[dutch <-{CAM_DUTCH}..{CAM_DUTCH}>] [on <cast | item | herd | crowd>] [zoom <20..90>] [vertigo] '
+             f'[at <x> <y> <z> look <x> <y> <z> [fov <20..90>] | path <x y z look x y z> -> <x y z look x y z>]", '
+             f'e.g. "@cam close push_in fast"')
     if not toks:
         raise StageError(f"story.md line {line}: @cam: {usage}")
     i = 0
     while i < len(toks):
         t = toks[i]
-        key = "angle" if t in CAM_ANGLES else "move" if t in CAM_MOVES else t if t in ("fast", "shake", "dutch", "at", "look", "fov") else None
+        key = "angle" if t in CAM_ANGLES else "move" if t in CAM_MOVES else "amount" if t in CAM_AMOUNTS else t if t in CAM_WORDS else None
         if key is None:
             raise StageError(f"story.md line {line}: @cam: unknown {t!r} ({usage})")
         if key in out:
@@ -416,6 +440,30 @@ def parse_cam(arg: str, line: int) -> dict:
                 raise StageError(f"story.md line {line}: @cam: dutch {deg} is outside -{CAM_DUTCH}..{CAM_DUTCH}")
             i += 2
             continue
+        if key == "on":
+            if i + 1 >= len(toks) or toks[i + 1] in CAM_WORDS:
+                raise StageError(f"story.md line {line}: @cam: on needs a target: a cast id, an item tag, herd or crowd")
+            out["on"] = toks[i + 1]
+            i += 2
+            continue
+        if key == "zoom":
+            try:
+                out["zoom"] = float(toks[i + 1])
+            except (ValueError, IndexError):
+                raise StageError(f"story.md line {line}: @cam: zoom needs a field of view, e.g. \"zoom 30\" (20..90)") from None
+            if not 20 <= out["zoom"] <= 90:
+                raise StageError(f"story.md line {line}: @cam: zoom {out['zoom']:g} is outside 20..90")
+            i += 2
+            continue
+        if key == "path":
+            pts = [[]]
+            for x in toks[i + 1:]:
+                pts.append([]) if x == "->" else pts[-1].append(x)
+            if not 2 <= len(pts) <= 4:
+                raise StageError(f"story.md line {line}: @cam: a path has 2 to 4 points joined by -> ({usage})")
+            out["path"] = [_cam_point(p, line, usage) for p in pts]
+            i = len(toks)
+            continue
         if key in ("at", "look", "fov"):  # a free camera: numbers follow
             n = 1 if key == "fov" else 3
             try:
@@ -429,12 +477,17 @@ def parse_cam(arg: str, line: int) -> dict:
             out[key] = nums[0] if key == "fov" else tuple(nums)
             i += 1 + n
             continue
-        out[key] = t if key in ("angle", "move") else True
+        out[key] = (t if key in ("angle", "move") else CAM_AMOUNTS[t] if key == "amount" else True)
         i += 1
     if ("at" in out) != ("look" in out):
         raise StageError(f"story.md line {line}: @cam: at <x y z> and look <x y z> go together ({usage})")
     if "fov" in out and "at" not in out:
         raise StageError(f"story.md line {line}: @cam: fov only goes with a free camera (at ... look ...)")
+    if "path" in out and ({"at", "look", "on"} & out.keys() or out.get("move", "hold") != "hold"):
+        raise StageError(f"story.md line {line}: @cam: a path is the whole move: leave out at / look / on and the move "
+                         f"(or say hold)")
+    if "vertigo" in out and out.get("move") not in (None, "push_in", "pull_out"):
+        raise StageError(f"story.md line {line}: @cam: vertigo goes with push_in or pull_out, not {out['move']}")
     return out
 
 

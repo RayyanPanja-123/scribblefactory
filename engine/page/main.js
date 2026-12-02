@@ -7,7 +7,7 @@ import { CRW, RIDE, creature, creatureAnchors, drawCreature, measure as creature
 import { find, lookup, setLibrary } from "./library.js";
 import { BUILTIN_WARDROBE } from "./wardrobe.js";
 import { DH, DOG_FEET, DW, barkAmount, drawDog, gallopPhase } from "./dog.js";
-import { sliceFraming, attentionAt, flightU, isFlight, cameraProgress, isReactionClose, dofBlur, fovPunch, moodLook, noise1, popAt, shakeTriggers, speechEnv, trauma, gestureAmount, idleLife, lookTarget, gesturePlan, mouthCurve, mouthCycles, pointAmount, stressBob, waveAmount } from "./motion.js";
+import { onTarget, pathAt, vertigoFov, sliceFraming, attentionAt, flightU, isFlight, cameraProgress, isReactionClose, dofBlur, fovPunch, moodLook, noise1, popAt, shakeTriggers, speechEnv, trauma, gestureAmount, idleLife, lookTarget, gesturePlan, mouthCurve, mouthCycles, pointAmount, stressBob, waveAmount } from "./motion.js";
 import { BUILTIN_ACTIONS, CARRIED_LIFT, GIVE, donDef, heightAt, wearOn, HELD_Z, HOLD_GAP, ITEM_REACH, LIE, REST, SIT, SIT_LAND, STAND_UP, actU, passBehind, poseMix, collapseAt, customPose, eatAt, gaitPhase, giveAt, handOf, heldPlace, itemSide,
   propsByShot, sideToward, staggerAt, withProp, zzzAt } from "./actions.js";
 import { HEAD_GROW, MOOD_EXPRESSION, extraLook, fitCrowd, moodAt, placeExtras } from "./extras.js";
@@ -52,6 +52,8 @@ const ANGLES = {
   low: { pos: [0, 0.3, 3.4], look: [0, 1.0, 0], fov: 48, follow: 1 },
   high: { pos: [0, 4.0, 4.4], look: [0, 0.55, 0], fov: 46, follow: 0.8 },
   over_shoulder: { pos: [-0.9, 1.45, 2.8], look: [0.2, 1.0, 0], fov: 42, follow: 1 },
+  // an insert on an object or a face: level with the target (the look height is the target's own), a little off axis, tight
+  macro: { pos: [0.25, 1.2, 1.1], look: [0, 1.15, 0], fov: 32, follow: 1 },
 };
 
 const canvas = document.getElementById("c");
@@ -382,15 +384,36 @@ function rimLight(cv, px) {
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = R.alpha; g.drawImage(rimCv, 0, 0); g.restore();
 }
 
+/** where @cam on <id> looks at shot fraction u: { x, y (null: the angle's own height), z, k (the angle's distance scale) }, or
+ *  null when the id isn't in the shot (the usual framing then): a cast member, an @item tag, or the herd / crowd extras */
+function targetOf(shot, on, u, placeAt2) {
+  const a = shot.actors.find((b) => b.cast_id === on);
+  if (a) { const [x, z] = placeAt2(a, u); return { x, y: null, z, k: 1 }; }
+  const it = (shot.items || []).find((i) => i.id === on);
+  if (it) {
+    const size = lookup("objects", it.object)?.size || 1, [x, z] = itemPlace(it, u, 0);
+    return { x, y: it.y + 0.45 * size, z, k: Math.min(3, Math.max(0.5, size)) };
+  }
+  const group = (shot.extras || []).filter((e) => e.kind === on);
+  if (!group.length) return null;
+  const xs = group.map((e) => lerp(e.start_pos[0], (e.end_pos || e.start_pos)[0], u)), zs = group.map((e) => lerp(e.start_pos[1], (e.end_pos || e.start_pos)[1], u));
+  const mid = (v) => (Math.min(...v) + Math.max(...v)) / 2;
+  return { x: Math.max(-2.4, Math.min(2.4, mid(xs))), y: on === "herd" ? 0.7 : 1.1, z: mid(zs), // a herd running in from off stage: look at the stage's edge, never at empty field
+     k: Math.min(3.5, Math.max(1.4, (Math.max(...xs) - Math.min(...xs)) / 3)) };
+}
+
 /** xs: x of every actor at the start and end of the shot. Wide centres on all of them and backs off until the
  *  whole cast fits for the entire shot, including where the move ends (push-in reach, truck shift). */
-function shotCamera(shot, sx, xs, u, drop = 0, punch = 0) {
+function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null) {
   const A = ANGLES[shot.camera.angle] || ANGLES.medium;
   let pos, look;
+  const T = tgt && !shot.camera.path ? tgt(u) : null; // @cam on: the object of attention, where it is at u
   // chase (travel shot with dogs): every angle fits actors + pack like wide, at the angle's own camera height
   const wide = shot.camera.angle === "wide", chase = !!(shot.travel && shot.animals?.length);
   const C = STYLE.camera, M = C.move; // move sizes at speed 1 (style.js camera.move)
-  if ((wide || chase) && xs.length) {
+  if (T) {
+    ({ pos, look } = onTarget(A, T)); // the angle's framing, on the target instead of the speaker
+  } else if ((wide || chase) && xs.length) {
     // outdoor wides (style.js camera.wide): lower and closer, the cast filling the middle third; indoor as before
     const Wd = setKind(shot.set) === "outdoor" ? C.wide : WIDE;
     const lo = Math.min(...xs), hi = Math.max(...xs), cx = (lo + hi) / 2;
@@ -413,25 +436,29 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0) {
   // @cam at x y z look x y z: a free camera replaces the angle's framing (the move, dutch and shake still apply)
   if (shot.camera.pos) { pos = [...shot.camera.pos]; look = [...(shot.camera.target || [pos[0], pos[1], 0])]; }
   // a lying subject: the framing comes down with it (drop: world units, 0 standing)
-  if (drop && !shot.camera.pos) { pos[1] = Math.max(0.3, pos[1] - drop); look[1] -= drop; }
+  if (drop && !shot.camera.pos && !T) { pos[1] = Math.max(0.3, pos[1] - drop); look[1] -= drop; }
   // the camera creeps for the whole shot (speed >= 0.05), eased in and out; a reaction close-up holds first (motion.js);
   // an @cam hold doesn't move at all
-  const k = shot.camera.speed * cameraProgress(shot, u);
+  const prog = cameraProgress(shot, u), amt = shot.camera.amount ?? 1; // @cam big / epic: the move goes amt times as far
+  const k = shot.camera.speed * prog * amt, d0 = Math.hypot(pos[0] - look[0], pos[1] - look[1], pos[2] - look[2]);
+  const pts = shot.camera.path; // @cam path: the camera glides through the waypoints (no preset move)
+  const along = pts && pathAt(pts, prog * (pts.length - 1));
+  if (along) { pos = along.pos; look = along.look; }
   // a cutaway set: pull_out / crane_down is the reveal, from the framing to the whole slice (street, soil, tunnel, rooms)
   const cut = find("sets", shot.set)?.cutaway && (shot.camera.move === "pull_out" || shot.camera.move === "crane_down");
   if (cut) {
     const S = sliceFraming(find("sets", shot.set), A.fov, W / H), t = cameraProgress(shot, u);
     pos = pos.map((v, i) => lerp(v, [S.cx, S.cy, 0.5 + S.d][i], t)); look = look.map((v, i) => lerp(v, [S.cx, S.cy, 0.5][i], t));
   }
-  else switch (shot.camera.move) {
-    case "push_in": ({ pos, look } = dolly(pos, look, 1 - M.push * k)); break;
+  else if (!along) switch (shot.camera.move) {
+    case "push_in": ({ pos, look } = dolly(pos, look, Math.max(0.15, 1 - M.push * k))); break;
     case "pull_out": ({ pos, look } = dolly(pos, look, 1 + M.pull * k)); break;
     case "truck_left": pos[0] -= M.truck * k; look[0] -= M.truck * k; break;
     case "truck_right": pos[0] += M.truck * k; look[0] += M.truck * k; break;
     case "crane_up": pos[1] += M.crane * k; look[1] += 0.31 * M.crane * k; break;
     case "crane_down": pos[1] = Math.max(0.2, pos[1] - M.crane * k); look[1] -= 0.25 * M.crane * k; break;
     case "orbit_left": case "orbit_right": { // arc around the framed point (look), keeping distance and height; left = the camera drifts to screen left
-      const a = rad(Math.min(M.orbitMax, M.orbit * k)) * (shot.camera.move === "orbit_left" ? 1 : -1);
+      const a = rad(Math.min(M.orbitMax * Math.max(1, amt), M.orbit * k)) * (shot.camera.move === "orbit_left" ? 1 : -1);
       const dx = pos[0] - look[0], dz = pos[2] - look[2];
       pos[0] = look[0] + dx * Math.cos(a) - dz * Math.sin(a); pos[2] = look[2] + dx * Math.sin(a) + dz * Math.cos(a);
       break;
@@ -447,7 +474,9 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0) {
   const tilt = Math.min(2, C.tilt) * (2 * rng(data.story.seed, shot.id, "tilt")() - 1), dutch = shot.camera.dutch_deg;
   camera.rotateZ(rad(shot.camera.roll_deg ? shot.camera.roll_deg * glide(u / 0.4)
     : dutch ? dutch * (shot.twist ? glide(u / 0.4) : 1) : tilt));
-  const fov0 = shot.camera.fov ?? A.fov; // a free camera's own field of view
+  let fov0 = along?.fov ?? shot.camera.fov ?? A.fov; // a free camera's (or a path's) own field of view
+  if (shot.camera.fov_to) fov0 = lerp(fov0, shot.camera.fov_to, prog); // @cam zoom: the lens eases to it
+  if (shot.camera.vertigo) fov0 = vertigoFov(fov0, d0, Math.hypot(pos[0] - look[0], pos[1] - look[1], pos[2] - look[2])); // dolly zoom
   setFov(lerp(fov0, att?.fov ?? fov0, att?.w ?? 0) + punch);
 }
 
@@ -753,8 +782,9 @@ function drawShot(shot, n) {
   const drop = (kk) => (subject ? (lift ? -lift : Math.max(LIE.drop * lying(subject, kk, shot), wide ? 0 : creatureDrop(subject.cast_id))) : 0);
   const rise = (uu) => (subject ? heightAt(subject, uu) : 0); // the framing climbs with a climbing subject
   const camAt = (uu) => shotCamera(shot, subject ? focusX((a) => placeAt2(a, uu)) : 0, span, uu,
-    drop(shot.start_frame + uu * (shot.end_frame - shot.start_frame - 1)) - rise(uu));
+    drop(shot.start_frame + uu * (shot.end_frame - shot.start_frame - 1)) - rise(uu), 0, targetAt);
   const placeAt2 = (a, uu) => heldPlace(a, shot.actors, placeAt, uu) || placeAt(a, uu);
+  const targetAt = shot.camera.on ? (uu) => targetOf(shot, shot.camera.on, uu, placeAt2) : null;
   const clamp = fastClamp(shot, (s) => { shot = s; }, camAt, () => shot.actors.map((a) => placeAt2(a, 1)));
   const sky = group.userData.sky?.length || shot.items?.some((it) => it.layer === "sky") ? skyLift(camAt) : null;
   const hidden = shot.travel ? travelHidden : hiddenFor(shot, subject, span, group);
@@ -762,7 +792,7 @@ function drawShot(shot, n) {
   const extraShift = extrasFor(shot, camAt, placeAt2);
   const fg = foregroundFor(shot, subject, camAt, placeAt2);
   // the frame's camera: framing, fov punch, then drift and shake (the probes above use the framing alone)
-  shotCamera(shot, subject ? focusX(place) : 0, span, u, drop(kf) - rise(u), fovPunch(shot, (kf - shot.start_frame) / FPS));
+  shotCamera(shot, subject ? focusX(place) : 0, span, u, drop(kf) - rise(u), fovPunch(shot, (kf - shot.start_frame) / FPS), targetAt);
   const shake = cameraLife(shot, n);
   if (sky) for (const c of group.userData.sky || []) c.root.position.y += sky(c.root.position.z); // anims set y afresh
   const lives = [];
@@ -1174,17 +1204,22 @@ function extrasFor(shot, camAt, placeAt2) {
   const list = shot.extras || [], heads = shot.actors.filter((a) => a.action !== "lie" && a.action !== "collapse");
   const castRects = (uu) => heads.map((a) => { const [x, z] = placeAt2(a, uu); return headRect(x, z, a.action === "carried" ? CARRIED_LIFT : 0); });
   const castAt = new Map([0, 0.5, 1].map((uu) => { camAt(uu); return [uu, castRects(uu).map((r) => growRect(r, HEAD_GROW))]; }));
-  const free = (x, z) => [0, 0.5, 1].every((uu) => { camAt(uu); const r = headRect(x, z); return !castAt.get(uu).some((c) => overlap(r, c)); });
+  // @cam on herd / crowd: that kind is what the shot is about, so it stands where planned instead of being dropped for
+  // overlapping a cast member's head (it is behind the cast in depth anyway)
+  const aim = shot.camera.on === "herd" || shot.camera.on === "crowd" ? shot.camera.on : null;
+  const free = (x, z) => aim === "crowd" || [0, 0.5, 1].every((uu) => { camAt(uu); const r = headRect(x, z); return !castAt.get(uu).some((c) => overlap(r, c)); });
   const fit = fitCrowd(list.filter((e) => e.kind === "crowd"), (z) => visibleRange(z, camAt),
     { zBack: setKind(shot.set) === "indoor" ? INDOOR_BACK : -2.8, free });
   const laid = list.filter((e) => e.kind !== "crowd" || fit.get(e.id))
     .map((e) => (e.kind === "crowd" ? { ...e, start_pos: fit.get(e.id).pos } : e));
-  const res = placeExtras(laid, {
+  const place = (items, rects) => placeExtras(items, {
     setCamera: camAt,
-    castRects,
+    castRects: rects,
     headRect: (e, dx, uu) => { const [x, z] = placeAt(e, uu); return headRect(x + dx, z); },
     bounds: (e) => (e.kind === "crowd" ? fit.get(e.id).bounds : null),
   });
+  const res = aim ? new Map([...place(laid.filter((e) => e.kind !== aim), castRects), ...place(laid.filter((e) => e.kind === aim), () => [])])
+    : place(laid, castRects);
   const out = new Map();
   for (const e of list) {
     const l = laid.find((x) => x.id === e.id), dx = l ? res.get(e.id) : null;

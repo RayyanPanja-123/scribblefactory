@@ -331,7 +331,7 @@ Bob walked in.
 Bob sat down.
 @cam medium hold fast
 Bob stood up.
-@cam zoom
+@cam spin
 Bob left.
 @cam dutch 40
 Bob came back.
@@ -349,7 +349,7 @@ Bob gasped.
 """
     r = check_story(setup(tmp_path, story))
     problems = {(p["line"], p["message"].split(" (")[0]) for p in r["problems"]}
-    assert (11, "@cam: unknown 'zoom'") in problems
+    assert (11, "@cam: unknown 'spin'") in problems
     assert (13, "@cam: dutch 40 is outside -25..25") in problems
     assert (15, "@cam is replaced by the @cam on line 16 before any text line uses it") in problems
     assert (25, "@cam has no narration line after it") in problems
