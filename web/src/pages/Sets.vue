@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import HintBanner from '../components/HintBanner.vue'
-import { shortName } from '../lib/aiName'
 import { Eye, Sparkles, X } from 'lucide-vue-next'
 import { computed, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -17,7 +16,7 @@ import { hit } from '../composables/paged'
 import { refetchOn } from '../composables/live'
 import { useApi } from '../composables/useApi'
 import { builtinNote } from '../lib/sets'
-import { buildSetPrompt, importSet } from '../lib/setPrompt'
+import { importSet } from '../lib/setPrompt'
 
 // Every place a story can happen (@set <name>): the engine's built-in sets and the library's custom ones, shared by
 // every series.
@@ -43,7 +42,6 @@ const groups = computed(() => [
 const aiQuery = useRoute().query.ai
 const aiId = ref(typeof aiQuery === 'string' ? aiQuery : '')
 const aiOpen = ref(!!aiId.value)
-const aiPrompt = (description: string) => buildSetPrompt(shortName(description) || 'new-set', all.value.map((x) => x.id), description, aiId.value)
 const aiParse = (text: string) => { const r = importSet(text); return { data: r.set, error: r.error } }
 const aiSave = async (data: unknown) => { await api.saveSet(data as Parameters<typeof api.saveSet>[0]); refresh() }
 
@@ -64,7 +62,7 @@ async function remove(s: { id: string; name: string }) {
       <template v-else>{{ all.length }} places a story can happen · {{ custom.length }} custom</template>
       <template #actions>
         <BuilderGuideButton kind="set" :taken="all.map((x) => x.id)" />
-        <button v-if="kind" type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
+        <button v-if="kind" type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Paste from AI</button>
       </template>
     </PageHero>
     <HintBanner v-if="!kind" title="How sets work">
@@ -109,5 +107,5 @@ async function remove(s: { id: string; name: string }) {
       </section>
     </div>
   </Teleport>
-  <AiGenerateModal :open="aiOpen" title="Generate a set" description-hint="A rainy bus stop at night with a flickering lamp" :prompt-builder="aiPrompt" :parser="aiParse" :save="aiSave" :initial="aiId.replaceAll('-', ' ')" @close="aiOpen = false; aiId = ''" @done="aiOpen = false; aiId = ''" />
+  <AiGenerateModal :open="aiOpen" title="Add a set from AI" builder-hint="Not made one yet? Use Copy Set Builder guide on the Sets page, paste it into a new AI chat and describe the set there." :parser="aiParse" :save="aiSave" :want-id="aiId" @close="aiOpen = false; aiId = ''" @done="aiOpen = false; aiId = ''" />
 </template>

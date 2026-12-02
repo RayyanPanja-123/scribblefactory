@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import HintBanner from '../components/HintBanner.vue'
-import { shortName } from '../lib/aiName'
 import { Backpack, SearchX, Sparkles } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -18,7 +17,7 @@ import { search } from '../composables/ui'
 import { hit, usePaged } from '../composables/paged'
 import Pager from '../components/Pager.vue'
 import { useApi } from '../composables/useApi'
-import { buildPrompt, importProp } from '../lib/propPrompt'
+import { importProp } from '../lib/propPrompt'
 
 // Every prop a cast member can hold (one per hand): the built-ins and the library's custom ones, shared by every
 // series, with who holds each.
@@ -36,7 +35,6 @@ const { page, pages, shown, size } = usePaged(() => items.value)
 const aiQuery = useRoute().query.ai
 const aiId = ref(typeof aiQuery === 'string' ? aiQuery : '')
 const aiOpen = ref(!!aiId.value)
-const aiPrompt = (description: string) => buildPrompt(shortName(description) || 'new-prop', custom.value.map((c) => c.id), description, aiId.value)
 const aiParse = (text: string) => { const r = importProp(text); return { data: r.prop, error: r.error } }
 const aiSave = async (data: unknown) => { await api.saveProp(data as Parameters<typeof api.saveProp>[0]); refresh() }
 const holders = computed(() => {
@@ -62,7 +60,7 @@ async function remove(o: { id: string; name: string }) {
       {{ custom.length }} things a cast member can hold, one per hand
       <template #actions>
         <BuilderGuideButton kind="prop" :taken="custom.map((c) => c.id)" />
-        <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
+        <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Paste from AI</button>
       </template>
     </PageHero>
     <HintBanner title="How props work">
@@ -82,5 +80,5 @@ async function remove(o: { id: string; name: string }) {
     </ul>
     <Pager v-model="page" :pages="pages" :total="items.length" :size="size" />
   </div>
-  <AiGenerateModal :open="aiOpen" title="Generate a prop" description-hint="A red umbrella with a curved wooden handle" :prompt-builder="aiPrompt" :parser="aiParse" :save="aiSave" :initial="aiId.replaceAll('-', ' ')" @close="aiOpen = false; aiId = ''" @done="aiOpen = false; aiId = ''" />
+  <AiGenerateModal :open="aiOpen" title="Add a prop from AI" builder-hint="Not made one yet? Use Copy Prop Builder guide on the Props page, paste it into a new AI chat and describe the prop there." :parser="aiParse" :save="aiSave" :want-id="aiId" @close="aiOpen = false; aiId = ''" @done="aiOpen = false; aiId = ''" />
 </template>

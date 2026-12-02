@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { shortName } from '../lib/aiName'
 import LibraryCard from '../components/LibraryCard.vue'
 import { Box, Package, Pencil, SearchX, Sparkles, Truck } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
@@ -15,13 +14,12 @@ import { useApi } from '../composables/useApi'
 import type { WorldObject } from '../lib/objects'
 import AiGenerateModal from '../components/AiGenerateModal.vue'
 import BuilderGuideButton from '../components/BuilderGuideButton.vue'
-import { buildObjectPrompt, importObject } from '../lib/objectPrompt'
+import { importObject } from '../lib/objectPrompt'
 
 const { data, error, loading, reload } = useApi(() => api.objects())
 const items = computed(() => (data.value?.objects ?? []).filter((o) => hit(o.name, o.id, o.category)))
 const { page, pages, shown, size } = usePaged(() => items.value)
 const aiOpen = ref(false)
-const aiPrompt = (description: string) => buildObjectPrompt(shortName(description), data.value?.objects.map((x) => x.id) ?? [], description)
 const aiParse = (text: string) => { const r = importObject(text); return { data: r.object, error: r.error } }
 const aiSave = async (value: unknown) => { const result = await api.saveObject(value as WorldObject); data.value = result }
 </script>
@@ -34,7 +32,7 @@ const aiSave = async (value: unknown) => { const result = await api.saveObject(v
         {{ data?.objects.length ?? 0 }} reusable scene items
         <template #actions>
           <BuilderGuideButton kind="item" :taken="(data?.objects ?? []).map((x) => x.id)" />
-          <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Build with AI</button>
+          <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Paste from AI</button>
         </template>
       </PageHero>
       <HintBanner title="How World Items work">
@@ -56,5 +54,5 @@ const aiSave = async (value: unknown) => { const result = await api.saveObject(v
       </ul>
       <Pager v-model="page" :pages="pages" :total="items.length" :size="size" />
   </div>
-  <AiGenerateModal :open="aiOpen" title="Generate a built World Item" description-hint="A wooden maple syrup barrel with metal hoops, large enough for two thieves to carry" :prompt-builder="aiPrompt" :parser="aiParse" :save="aiSave" @close="aiOpen = false" @done="aiOpen = false" />
+  <AiGenerateModal :open="aiOpen" title="Add a World Item from AI" builder-hint="Not made one yet? Use Copy World Item Builder guide on this page, paste it into a new AI chat and describe the item there." :parser="aiParse" :save="aiSave" @close="aiOpen = false" @done="aiOpen = false" />
 </template>

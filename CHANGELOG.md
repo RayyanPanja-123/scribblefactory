@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Sets, Props and World Items: the AI dialog is now JSON-only (*Paste from AI*): no description step, since the Builder guides run the conversation. A story check's "make <id>" link still opens it and shows the id to ask for. Creatures, Wardrobe and Actions keep the describe-then-copy flow.
 - Builder chats: *Copy Set / Prop / World Item Builder guide* (on the Sets, Props and World Items pages) copies a guide to paste ONCE at the start of a chat with any AI; that chat then asks what you want to build, builds it, revises it and builds more, without pasting a prompt each time. The guides and the one-shot *Generate with AI* prompts now share one much fuller spec: set textures (wood, straw...), labels, lights, shafts, water, weather, depth bands and recipes; prop shading, grip and angle; World Item cards (shapes, states, animations, particle emitters, seats, anchors) alongside built pieces. Importers keep every new field.
 - Thicker, solid ink on every set: set outlines are 6 px (was 4.5) and no longer fade into the haze with distance. New piece textures `wood` (grain, knots, seams) and `straw` (stalks) for custom sets.
 - `render-stills` and `render` (and so the web buttons) now plan again first: the shots and validate stages run before the engine, so a planner fix reaches the stills and the video without a separate step. Approvals are untouched. `--keep-plan` renders the current story.json as it is (for hand edits).

@@ -7,19 +7,22 @@ type Parsed = { data?: unknown; error?: string }
 const props = defineProps<{
   open: boolean
   title: string
-  descriptionHint: string
-  promptBuilder: (description: string, choice?: string) => string
+  descriptionHint?: string
+  // none: JSON only (the item kinds with a dedicated builder chat): paste the reply straight in, no description step
+  promptBuilder?: (description: string, choice?: string) => string
   parser: (text: string, choice?: string) => Parsed
   save: (data: unknown) => Promise<unknown>
   choiceLabel?: string
   choiceOptions?: { value: string; label: string }[]
   initial?: string // a starting description (the story check's missing id)
+  wantId?: string // JSON-only: the id the story needs (shown as a hint for the builder chat)
+  builderHint?: string // JSON-only: where the guide is (shown under the paste box)
 }>()
 const emit = defineEmits<{ close: []; done: [] }>()
 const description = ref(props.initial ?? '')
 const choice = defineModel<string>('choice', { default: '' })
 const prompt = ref('')
-const direct = ref(false)
+const direct = ref(!props.promptBuilder)
 const reply = ref('')
 const error = ref('')
 const saving = ref(false)
@@ -28,7 +31,7 @@ const replyBox = ref<HTMLTextAreaElement>()
 function reset() {
   description.value = ''
   prompt.value = ''
-  direct.value = false
+  direct.value = !props.promptBuilder
   reply.value = ''
   error.value = ''
   saving.value = false
@@ -36,7 +39,7 @@ function reset() {
 function close() { reset(); emit('close') }
 function next() {
   if (!description.value.trim()) { error.value = 'Describe what you want to create first.'; return }
-  prompt.value = props.promptBuilder(description.value.trim(), choice.value)
+  prompt.value = props.promptBuilder?.(description.value.trim(), choice.value) ?? ''
   error.value = ''
 }
 async function copyPrompt() {
@@ -63,7 +66,7 @@ async function done() {
     <div v-if="open" class="fixed inset-0 z-50 grid place-items-center bg-[var(--scrim)] p-4" role="presentation" @keydown.esc="close">
       <section class="raised max-h-[calc(100vh-2rem)] w-full max-w-2xl overflow-y-auto p-6 shadow-[var(--shadow-pop)]" role="dialog" aria-modal="true" :aria-labelledby="'ai-generate-title'">
         <div class="flex items-start gap-3">
-          <div><h2 id="ai-generate-title" class="font-display text-2xl font-semibold">{{ title }}</h2><p class="mt-1 text-sm text-muted">Describe it, copy the prompt into any AI, then paste the JSON reply back here.</p></div>
+          <div><h2 id="ai-generate-title" class="font-display text-2xl font-semibold">{{ title }}</h2><p class="mt-1 text-sm text-muted">{{ promptBuilder ? 'Describe it, copy the prompt into any AI, then paste the JSON reply back here.' : 'Paste the JSON your builder chat made.' }}</p></div>
           <button type="button" class="round-btn ml-auto" aria-label="Close" @click="close"><X :size="18" /></button>
         </div>
         <div class="mt-5 space-y-5">
@@ -77,6 +80,7 @@ async function done() {
             <div class="flex flex-wrap justify-end gap-2"><button type="button" class="btn btn-secondary" @click="direct = true"><ClipboardPaste :size="16" aria-hidden="true" /> Paste JSON directly</button><button type="button" class="btn btn-primary" @click="next"><Sparkles :size="16" aria-hidden="true" /> Next</button></div>
           </template>
           <template v-else>
+            <div v-if="!promptBuilder && (wantId || builderHint)" class="rounded-md border border-rule bg-well p-3 text-sm text-muted"><p v-if="wantId">The story needs the id <code class="font-mono text-ink">{{ wantId }}</code>: ask your builder chat to use exactly that id.</p><p v-if="builderHint">{{ builderHint }}</p></div>
             <div v-if="prompt" class="flex flex-wrap items-center gap-2"><span class="chip chip-green">1. Prompt ready</span><button type="button" class="btn btn-secondary ml-auto" @click="prompt = ''; error = ''">Edit description</button></div>
             <div v-if="prompt" class="flex items-center gap-3 rounded-md border border-rule bg-well p-4 text-sm text-muted">
               <Copy :size="18" class="shrink-0" aria-hidden="true" />
@@ -84,7 +88,7 @@ async function done() {
               <button type="button" class="btn btn-secondary ml-auto shrink-0" @click="copyPrompt"><Copy :size="16" aria-hidden="true" /> Copy prompt</button>
             </div>
             <div class="border-t border-rule pt-5">
-              <div class="flex flex-wrap items-center gap-2"><h3 class="font-semibold">2. Paste the JSON reply</h3><button type="button" class="btn btn-secondary ml-auto" @click="pasteReply"><ClipboardPaste :size="16" aria-hidden="true" /> Paste</button></div>
+              <div class="flex flex-wrap items-center gap-2"><h3 class="font-semibold">{{ promptBuilder ? '2. Paste the JSON reply' : 'Paste the JSON' }}</h3><button type="button" class="btn btn-secondary ml-auto" @click="pasteReply"><ClipboardPaste :size="16" aria-hidden="true" /> Paste</button></div>
               <textarea ref="replyBox" v-model="reply" rows="9" placeholder="Paste the AI's JSON here" class="mt-2 block w-full rounded-md border-2 border-dashed border-blue-ink/60 bg-well p-3 font-mono text-xs leading-5 text-ink outline-none focus:border-blue" />
             </div>
             <div class="flex justify-end"><button type="button" class="btn btn-primary" :disabled="!reply.trim() || saving" @click="done">{{ saving ? 'Importing…' : 'Done — import item' }}</button></div>
