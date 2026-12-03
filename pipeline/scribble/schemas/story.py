@@ -52,7 +52,7 @@ class Camera(Strict):
     fov: float | None = Field(default=None, ge=20, le=90, description="@cam fov N: a free camera's field of view")
     amount: float = Field(default=1.0, ge=0.5, le=4, description="@cam big (2) / epic (3): how far the move goes "
                                                                  "(1 = the planner's usual creep)")
-    on: str | None = Field(default=None, description="@cam on <cast | item tag | herd | crowd>: frame that instead of "
+    on: str | None = Field(default=None, description="@cam on <cast | item tag | herd | crowd | world>: frame that instead of "
                                                       "the speaker (the object of attention)")
     path: list[CamPoint] | None = Field(default=None, min_length=2, max_length=4, description="@cam path a -> b -> c: "
                                         "the camera glides through these waypoints (replaces the angle's framing and move)")

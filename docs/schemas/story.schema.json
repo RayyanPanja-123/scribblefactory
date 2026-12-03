@@ -559,7 +559,7 @@
             }
           ],
           "default": null,
-          "description": "@cam on <cast | item tag | herd | crowd>: frame that instead of the speaker (the object of attention)",
+          "description": "@cam on <cast | item tag | herd | crowd | world>: frame that instead of the speaker (the object of attention)",
           "title": "On"
         },
         "path": {

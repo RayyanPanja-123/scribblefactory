@@ -547,6 +547,18 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null) {
     case "ascend": case "descend": { // bird's-eye: back off and climb, the look point sinking to the ground so the camera ends looking
       // down at it; descend is the same pose run backwards (starts up there, settles into the framing), so ascend then descend with
       // the same big / epic cut together without a jump
+      const wb = shot.camera.on === "world" && scene?.children[0]?.userData.worldBox; // `on world`: climb until the whole map fits
+      if (wb) {
+        const t = shot.camera.move === "descend" ? 1 - prog : prog, tanH = Math.tan(rad(A.fov / 2)), ph = rad(70);
+        const d = 1.15 * Math.max(wb.hx / (tanH * (W / H)), wb.hz / tanH); // far enough for the box's width and its depth
+        const top = { pos: [wb.cx, d * Math.sin(ph), wb.cz + d * Math.cos(ph)], look: [wb.cx, 0, wb.cz] };
+        pos = pos.map((v, i) => lerp(v, top.pos[i], t)); look = look.map((v, i) => lerp(v, top.look[i], t));
+        const base = scene.children[0].userData.fog; // fog and the clip distance reach past the map from up there
+        if (base) scene.fog = new THREE.Fog(base.color, base.near + d * t, base.far + 2.5 * d * t);
+        far += 3 * d * t;
+        for (const s of scene.children[0].userData.far) s.visible = pos[1] < 8; // the sky card would wall off the places behind it
+        break;
+      }
       const kk = shot.camera.move === "descend" ? shot.camera.speed * amt - k : k;
       pos[1] += M.ascend * kk; pos[2] += 0.67 * M.ascend * kk; look[1] *= 1 - Math.min(1, 4 * kk);
       const base = scene?.children[0]?.userData.fog; // fog counts from the camera: push it out by the climb, or the ground hazes to nothing

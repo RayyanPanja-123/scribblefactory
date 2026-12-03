@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { layout } from "../page/worldlayout.js";
+import { extent, layout } from "../page/worldlayout.js";
 
 // the map position of a point given in a place's own frame, as three.js would place it: child under the root group
 const toStage = (L, x, z) => {
@@ -31,4 +31,13 @@ test("a place turned 90 degrees: a neighbour at map -z (behind a facing +z) is t
   const L = layout(world, "a");
   const [x, z] = toStage(L, 0, -50);
   near([Math.round(x), Math.round(z)], [50, 0]);
+});
+
+test("extent: the box a bird's-eye shot has to fit, in the filmed place's frame", () => {
+  const world = { places: [{ set: "a", at: [0, 0] }, { set: "b", at: [90, -20] }], landmarks: [{ shape: "mound", at: [0, 0, -150], size: [70, 0.7] }] };
+  const E = extent(world, "a", 0);
+  near([E.cx, E.hx], [10, 80]);          // x: places 0 and 90, the mound reaches -70..70: so -70..90
+  assert.equal(E.cz, (-220 + 0) / 2);    // z: the mound spans -220..-80, the places 0 and -20: -220..0
+  assert.equal(extent(world, "nowhere"), null);
+  assert.equal(extent(world, "a", 30).hx, E.hx + 30);
 });

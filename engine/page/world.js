@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { cloudCanvas } from "./borrowed.js";
 import { BOIL_FRAMES, itemCard, updateCard } from "./items.js";
 import { lookup } from "./library.js";
-import { layout } from "./worldlayout.js";
+import { extent, layout } from "./worldlayout.js";
 import { rng } from "./rng.js";
 import { INK, STYLE } from "./style.js";
 
@@ -1070,6 +1070,7 @@ export function addWorld(group, world, cur, seed, wide = false) {
   if (world.landmarks?.length) root.add(landmarks(world.landmarks, seed));
   group.add(root);
   group.userData.neighbours = root;
+  group.userData.worldBox = extent(world, cur); // what `@cam ... ascend on world` fits (main.js shotCamera)
 }
 
 /** lights, background, fog and travel movers: the same for every set */

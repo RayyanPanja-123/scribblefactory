@@ -401,15 +401,19 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                 warnings.append({"line": cno, "message": f"@cam {spec['angle']} replaces the establishing wide of this "
                                                          "set's first line"})
         if after_ascend and not fresh_set:  # a big / epic climb: the next line comes back down (same amount) or cuts to another shot
-            a_no, amt = after_ascend
+            a_no, amt, world = after_ascend
             cam = pending_cam[1] if pending_cam else None
             if cam is None:
-                warnings.append({"line": a_no, "message": "@cam ascend big / epic: no @cam on the next line, so the view snaps "
-                                                          "back to the ground (follow with @cam wide descend, same amount)"})
-            elif cam.get("move") == "descend" and cam.get("amount", 1.0) != amt:
+                warnings.append({"line": a_no, "message": "@cam ascend big / epic / on world: no @cam on the next line, so the view "
+                                                          "snaps back to the ground (follow with @cam wide descend, same amount)"})
+            elif cam.get("move") == "descend" and world != (cam.get("on") == "world"):
+                warnings.append({"line": pending_cam[0], "message": f"@cam descend: the ascend on line {a_no} is "
+                                                                    f"{'on world' if world else 'not on world'}, so give descend "
+                                                                    f"{'on world too' if world else 'no on world'} or the cut jumps"})
+            elif cam.get("move") == "descend" and not world and cam.get("amount", 1.0) != amt:
                 warnings.append({"line": pending_cam[0], "message": f"@cam descend: the ascend on line {a_no} climbed "
                                                                     f"{amt:g}x, so give descend the same big / epic or the cut jumps"})
-        after_ascend = (pending_cam[0], pending_cam[1]["amount"]) if pending_cam and pending_cam[1].get("move") == "ascend"             and pending_cam[1].get("amount", 1.0) >= 2.0 else None
+        after_ascend = (pending_cam[0], pending_cam[1].get("amount", 1.0), pending_cam[1].get("on") == "world")             if pending_cam and pending_cam[1].get("move") == "ascend"             and (pending_cam[1].get("amount", 1.0) >= 2.0 or pending_cam[1].get("on") == "world") else None
         pending_sfx, pending_face, pending_cam, pending_at, fresh_set = [], None, None, None, False
         if pending_strike:
             if pending_strike[1] in ids and pending_strike[1] not in cast:

@@ -340,12 +340,20 @@ Bob sat down.
 Bob soared.
 @cam wide descend epic
 Bob landed.
+@cam wide ascend on world
+Bob rose over the map.
+@cam wide descend on world
+Bob dropped back.
+@cam wide ascend on world
+Bob rose again.
+@cam wide descend epic
+Bob dropped, but not to the same pose.
 """
     msgs = {(w["line"], w["message"]) for w in plain(check_story(setup(tmp_path, story)))["warnings"]}
     ours = {(line, m.split(":")[0]) for line, m in msgs if "ascend" in m}
     # line 5: nothing on the next line, it snaps back; line 10: climbed big (2x) and came down epic (3x), the cut jumps;
     # the epics on lines 12 (a push_in follows) and 16 (a matching descend follows) are fine
-    assert ours == {(5, "@cam ascend big / epic"), (10, "@cam descend")}
+    assert ours == {(5, "@cam ascend big / epic / on world"), (10, "@cam descend"), (26, "@cam descend")}  # 26: on world up, plain down
 
 
 def test_cam_checks(tmp_path):

@@ -1443,7 +1443,8 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                     cam_extra["on"] = on_
             if cam_here and "on" in cam_here[1]:
                 want = cam_here[1]["on"]
-                if not (want in here or (want == "herd" and herd_set) or (want == "crowd" and any(e.kind == "crowd" for e in extras))
+                if not (want in here or want == "world"  # world: the whole map of this set's world (a plain climb when it has none)
+                        or (want == "herd" and herd_set) or (want == "crowd" and any(e.kind == "crowd" for e in extras))
                         or any(ac.cast_id == want for ac in actors)):
                     raise StageError(f"story.md line {cam_here[0]}: @cam on {want}: not on stage in this shot (a cast member, an @item tag, herd or crowd)")
                 cam_extra["on"] = want
