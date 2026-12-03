@@ -132,6 +132,14 @@ def test_chunk_never_splits_a_name():
     assert all(not finish._splits_name(words, i) for i in cuts)
 
 
+def test_chunk_words_honours_the_series_cap():
+    words = [{"text": w} for w in "the old mill blew up and then the dust fell on us all".split()]
+    for cap in (2, 3, 7):
+        cs = finish.chunk_words(words, 0, len(words) - 1, cap)
+        assert all(b - a + 1 <= cap for a, b in cs)
+        assert [i for a, b in cs for i in range(a, b + 1)] == list(range(len(words)))  # every word once, in order
+
+
 def test_ass_file():
     text = finish.ass(phrases(), story(), ["none"] * 12)  # no effects: one event per word
     assert text.startswith("[Script Info]") and "[V4+ Styles]" in text and "[Events]" in text

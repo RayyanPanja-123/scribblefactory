@@ -1,6 +1,6 @@
 """finish: frames + audio/mix.wav (+ burned-in captions from phrases.json) -> final.mp4, then QA -> qa.json.
 
-Captions: phrases split into chunks of <= CAP_MAX_WORDS words (never inside a name), one ASS event per word: words
+Captions: phrases split into chunks of <= series style.caption_words words (default CAP_MAX_WORDS) (never inside a name), one ASS event per word: words
 stamp in as they are said (later ones drawn transparent, so the layout never moves), the newest yellow. Effects (pop, drop, shake, punch) are written as one event per video frame while
 they animate: \\t restarts with every event, so it can't carry an animation across the per-word events.
 Rendered by ffmpeg's subtitles filter (libass) with the vendored font only.
@@ -106,15 +106,15 @@ def _splits_name(words, i) -> bool:
     return _capitalised(words[i]["text"]) and _capitalised(words[i + 1]["text"])
 
 
-def chunk_words(words: list[dict], a: int, b: int) -> list[tuple[int, int]]:
-    """split words a..b (inclusive) into balanced chunks of <= CAP_MAX_WORDS. A cut never goes inside a name and
+def chunk_words(words: list[dict], a: int, b: int, cap: int = CAP_MAX_WORDS) -> list[tuple[int, int]]:
+    """split words a..b (inclusive) into balanced chunks of <= cap (series style.caption_words). A cut never goes inside a name and
     avoids going right after an article/preposition (the timing stage's rules); a name too long to fit gets
     cut at the limit."""
     out = []
-    while b - a + 1 > CAP_MAX_WORDS:
+    while b - a + 1 > cap:
         left = b - a + 1
-        target = a + math.ceil(left / math.ceil(left / CAP_MAX_WORDS)) - 1  # last word of an even share
-        window = range(a, a + CAP_MAX_WORDS)                                  # cuts that keep the chunk <= max
+        target = a + math.ceil(left / math.ceil(left / cap)) - 1  # last word of an even share
+        window = range(a, a + cap)                                  # cuts that keep the chunk <= max
         for ok in (lambda i: _can_break_after(words, i), lambda i: not _splits_name(words, i), lambda i: True):
             cuts = [i for i in window if ok(i)]
             if cuts:
@@ -126,10 +126,10 @@ def chunk_words(words: list[dict], a: int, b: int) -> list[tuple[int, int]]:
     return out
 
 
-def chunks(phrases: PhrasesModel) -> list[dict]:
+def chunks(phrases: PhrasesModel, cap: int = CAP_MAX_WORDS) -> list[dict]:
     """caption chunks: {first, last (word indices), start, end}; end = last word end + hold, cut at the next start"""
     words = [w.model_dump() for w in phrases.words]
-    spans = [c for p in phrases.phrases for c in chunk_words(words, p.word_start, p.word_end)]
+    spans = [c for p in phrases.phrases for c in chunk_words(words, p.word_start, p.word_end, cap)]
     out = []
     for k, (a, b) in enumerate(spans):
         end = words[b]["end"] + CAP_HOLD
@@ -208,12 +208,12 @@ def _shake(start: int, seconds: float) -> dict:
     return {"start": start, "frames": max(1, round(seconds * FPS))}
 
 
-def plan_fx(phrases: PhrasesModel, story: StoryModel, overrides: list[str | None]) -> list[dict]:
+def plan_fx(phrases: PhrasesModel, story: StoryModel, overrides: list[str | None], cap: int = CAP_MAX_WORDS) -> list[dict]:
     """per chunk: {"entrance": "pop" | "drop" | None, "stamp": bool, "shakes": [{start, frames}], "punch": [word index]}.
     Auto: every word stamps in as it is said; the twist shot's first chunk drops and shakes from the low_hit cue;
     emphasis words punch with a short shake; auto shakes keep FX_SHAKE_GAP_S apart. "@fx" on a line replaces all of
     that for its chunks: drop, shake (pop + shake), pop, none (words still appear one by one, without any effect)."""
-    cs = chunks(phrases)
+    cs = chunks(phrases, cap)
     plan = [{"entrance": None, "stamp": True, "shakes": [], "punch": []} for _ in cs]
     by_first = {c["first"]: k for k, c in enumerate(cs)}
     forced, wanted = [], []  # (frame, chunk index, seconds)
@@ -295,7 +295,8 @@ def _animated_frames(c: dict, fx: dict) -> set[int]:
     return out
 
 
-def ass(phrases: PhrasesModel, story: StoryModel, overrides: list[str | None] | None = None, cta: bool = False) -> str:
+def ass(phrases: PhrasesModel, story: StoryModel, overrides: list[str | None] | None = None, cta: bool = False,
+        cap: int = CAP_MAX_WORDS) -> str:
     """the libass script: per chunk, one event per word (words appear as they are said, the newest yellow), split
     into one event per video frame while an effect animates"""
     W, H = story.width, story.height
@@ -321,7 +322,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     words, events = phrases.words, []
     wd = [w.model_dump() for w in words]
     overrides = overrides or [None] * len(words)
-    for c, fx in zip(chunks(phrases), plan_fx(phrases, story, overrides)):
+    for c, fx in zip(chunks(phrases, cap), plan_fx(phrases, story, overrides, cap)):
         c = {**c, "words": wd}
         idx = list(range(c["first"], c["last"] + 1))
         texts = [caption_text(words[i].text) for i in idx]
@@ -488,26 +489,26 @@ def scan(frames: Path, count: int) -> tuple[float, float]:
     return longest(_spans(log, "freeze", total)), longest(_spans(log, "black", total))
 
 
-def caption_check(phrases: PhrasesModel, cs: list[dict]) -> str | None:
-    """None if every word is in exactly one chunk, chunks don't overlap and hold <= CAP_MAX_WORDS; else why"""
+def caption_check(phrases: PhrasesModel, cs: list[dict], cap: int = CAP_MAX_WORDS) -> str | None:
+    """None if every word is in exactly one chunk, chunks don't overlap and hold <= cap; else why"""
     seen = [i for c in cs for i in range(c["first"], c["last"] + 1)]
     if seen != list(range(len(phrases.words))):
         return "words not covered exactly once, in order"
-    if any(c["last"] - c["first"] + 1 > CAP_MAX_WORDS for c in cs):
-        return f"a chunk has more than {CAP_MAX_WORDS} words"
+    if any(c["last"] - c["first"] + 1 > cap for c in cs):
+        return f"a chunk has more than {cap} words"
     if any(a["end"] > b["start"] for a, b in zip(cs, cs[1:])):
         return "chunks overlap"
     return None
 
 
-def qa(part_dir: Path, story: StoryModel, phrases: PhrasesModel, captions_on: bool) -> dict:
+def qa(part_dir: Path, story: StoryModel, phrases: PhrasesModel, captions_on: bool, cap: int = CAP_MAX_WORDS) -> dict:
     final = part_dir / "final.mp4"
     p = probe(final)
     num, den = (p.get("r_frame_rate") or "0/1").split("/")
     fps, duration = float(num) / float(den), float(p.get("duration", 0))
     frozen, black = scan(part_dir / "frames", story.duration_frames)
     lufs, tp = loudness(final)
-    cap = caption_check(phrases, chunks(phrases)) if captions_on else None
+    cap = caption_check(phrases, chunks(phrases, cap), cap) if captions_on else None
     want_n = story.duration_frames + (END_SCREEN_FRAMES if story.end_card else 0)  # the story, then the end screen
     want_s = want_n / FPS
 
@@ -591,7 +592,7 @@ def extra_inputs(part_dir: Path) -> dict:
     the end screen's handles (library/settings.json: a changed handle re-runs finish, nothing else)"""
     d = part_dir.parent
     style = load_series(d / "series.json").style if series_exists(d) else None
-    return {"captions": style and style.captions, "cta": style and style.cta,
+    return {"captions": style and style.captions, "caption_words": style and style.caption_words, "cta": style and style.cta,
             "socials": settings.load(library_of(part_dir))["socials"]}
 
 
@@ -611,7 +612,7 @@ def run(part_dir: Path) -> None:
     if captions_on:
         if not has_libass():
             raise StageError("this ffmpeg has no libass (subtitles filter): install a build with --enable-libass")
-        atomic_write_text(captions, ass(phrases, story, overrides, style.cta))
+        atomic_write_text(captions, ass(phrases, story, overrides, style.cta, style.caption_words))
     else:
         captions.unlink(missing_ok=True)  # stale from when captions were on
     print(f"captions: {'on' if captions_on else 'off'}")
@@ -627,7 +628,7 @@ def run(part_dir: Path) -> None:
     encode(part_dir, story.duration_frames, captions if captions_on else None, card if story.end_card else None,
            (story.width, story.height))
 
-    report = qa(part_dir, story, phrases, captions_on)
+    report = qa(part_dir, story, phrases, captions_on, style.caption_words)
     atomic_write_json(part_dir / "qa.json", report)
     for name, c in report["checks"].items():
         print(f"  {'ok  ' if c['ok'] else 'FAIL'} {name}: {c['value']} (want {c['want']})")

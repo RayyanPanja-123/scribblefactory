@@ -3278,6 +3278,12 @@ export interface components {
              */
             aspect: "9:16" | "16:9";
             /**
+             * Caption Words
+             * @description most words on screen at once in the burned-in captions
+             * @default 5
+             */
+            caption_words: number;
+            /**
              * Captions
              * @default true
              */

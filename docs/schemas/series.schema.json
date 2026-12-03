@@ -682,6 +682,14 @@
           "title": "Aspect",
           "type": "string"
         },
+        "caption_words": {
+          "default": 5,
+          "description": "most words on screen at once in the burned-in captions",
+          "maximum": 7,
+          "minimum": 2,
+          "title": "Caption Words",
+          "type": "integer"
+        },
         "captions": {
           "default": true,
           "title": "Captions",

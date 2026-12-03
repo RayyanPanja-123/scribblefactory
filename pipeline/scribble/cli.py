@@ -682,6 +682,14 @@ def cmd_set_captions(args) -> int:
     return 0
 
 
+def cmd_set_caption_words(args) -> int:
+    f, series = load_existing_series(args)
+    series.style.caption_words = args.words
+    save_series(f, series)
+    print(f"{args.slug} caption words: {args.words} (re-run finish to apply)")
+    return 0
+
+
 def cmd_set_cta(args) -> int:
     f, series = load_existing_series(args)
     series.style.cta = args.state == "on"
@@ -969,6 +977,11 @@ def build_parser() -> Parser:
     c.add_argument("slug")
     c.add_argument("state", choices=["on", "off"])
     c.set_defaults(func=cmd_set_captions)
+
+    c = sub.add_parser("set-caption-words", parents=[common], help="most words on screen at once in a series' captions (2-7, default 5)")
+    c.add_argument("slug")
+    c.add_argument("words", type=int, choices=range(2, 8))
+    c.set_defaults(func=cmd_set_caption_words)
 
     c = sub.add_parser("set-cta", parents=[common], help="spooky like & subscribe flicker on or off for a series (needs captions on)")
     c.add_argument("slug")
