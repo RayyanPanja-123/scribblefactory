@@ -567,6 +567,7 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null) {
         climbFog(scene.children[0], d * t, 2.5 * d * t, t, 1); // fog and the clip distance reach past the map from up there
         far += 3 * d * t;
         for (const s of scene.children[0].userData.far) s.visible = pos[1] < 8; // the sky card would wall off the places behind it
+        placeMarkers(scene.children[0].userData, t);
         break;
       }
       const kk = shot.camera.move === "descend" ? shot.camera.speed * amt - k : k;
@@ -716,6 +717,16 @@ function drawForeground(shot, fg) {
   scene.add(fgMesh);
 }
 
+/** a world's bird's-eye (t = how far the climb is, 0..1): the neighbours' sets give way to a banner at every place, which
+ *  grows in as the sets drop out (t 0: all sets, no banners) */
+function placeMarkers(u, t) {
+  if (!u.flags) return;
+  const g = Math.min(1, Math.max(0, (t - 0.2) / 0.3)), k = g * g * (3 - 2 * g);
+  for (const w of u.places) w.visible = t < 0.3;
+  u.flags.visible = k > 0.01;
+  for (const f of u.flags.children) f.scale.setScalar(Math.max(k, 0.01)); // each banner grows from its own foot
+}
+
 /** the shot's set group (its prop variant is fixed for the whole run of shots on that set) in a fresh scene */
 function useSet(shot) {
   const v = variantByShot.get(shot.id) ?? 0, wide = W > H, key = `${shot.set}:${v}${wide ? ":wide" : ""}`;
@@ -725,7 +736,10 @@ function useSet(shot) {
     if (world) addWorld(sets[key], world, shot.set, data.story.seed, wide);
   }
   const nb = sets[key].userData.neighbours;
-  if (nb) { nb.visible = !shot.travel; for (const m of sets[key].userData.far) m.visible = true; } // travel scrolls the set in place
+  if (nb) { // travel scrolls the set in place
+    nb.visible = !shot.travel; for (const m of sets[key].userData.far) m.visible = true;
+    placeMarkers(sets[key].userData, 0);
+  }
   scene = new THREE.Scene();
   scene.add(sets[key]);
   scene.background = sets[key].userData.background;
