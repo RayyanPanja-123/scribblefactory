@@ -59,6 +59,29 @@ that leaves one place and arrives at the next all need one continuous space.
      "sounds" field, and the story AI inventory lists which sets and actions already carry sound. Sound rows join the audio
      stage hash (rows the part uses only), so unrelated edits never remix.
 
+## Status (end of session 1, 2026-12-03) and where to pick up
+
+Everything below is coded and committed, and the Test Lab series (library/database/storage/test-lab, world `test-world`) exercises it. The user
+has confirmed bird's-eye with banners and `@go ... map` work in the browser; the rest (walking `@go`, routes, landmarks) is only test-checked.
+
+- Phase 0, 1, 2 (aerial over the whole map), 3a (routes drawn), 3b (`@go`) done.
+- **Bird's-eye over a world** (`@cam wide ascend on world`): neighbours' sets give way to a banner at every place (gold rod, red swallow-tail
+  cloth, gold name plate above it with the set's name; `world.js banner / plateTexture`, sized to the closest two places; shown by
+  `main.js placeMarkers`). Fog fades the far land fully into ground colour; the top pose looks 78 degrees down; landmarks stand on the ground.
+- **`@go <place> [via <route>]`**: a walking travel shot (map slides and turns along the route: `worldlayout.goPath / goPose`,
+  `Travel.go`). **`... map`**: a sky hop (`hopLine / hopBox`, `hop.js`, `Shot.hop`): climbs, banners on the two places only, a red 6 px
+  zigzag-and-curve navigation line drawn start to end. Check: place and route exist, next line should be `@set <place>`.
+- Full render (web) now stops at the stills for approval.
+
+**Next: 3c** herds and mobs travelling with the cast (`@herd` / `@mob` in a `@go` shot: they walk the route too instead of vanishing; today
+travel shots drop the standing crowd), then **3d** camera polish for walks (a follow camera that leads into bends, arrival settle, optional
+`@go ... map` descend instead of the cut) and the sky card swinging with the map (hidden during walks today). Then phases 4 (scale), 5
+(authoring), 6 (living sound).
+
+**Known gaps:** walking `@go` hides the sky card (flat background colour behind the horizon); `@go` needs the world and route in the
+library at render time (engine falls back to a plain travel shot if missing); per-chunk render caching deferred; `@world` directive does not
+exist (a set that is a place of a world is drawn with its neighbours automatically).
+
 ## Risks
 
 - Stage clearance (`z + depth/2 <= -1.1`) and `@mob` / `@herd` assume the fixed stage: per-place rules needed.
