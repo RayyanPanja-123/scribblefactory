@@ -61,7 +61,7 @@ export const STYLE = {
     // cutaway sets (set JSON `cutaway`): a pull_out or crane_down shot there glides from its framing to the whole slice
     // (motion.js sliceFraming) over the shot. margin: world units of room left and right of the underground rooms.
     cutaway: { margin: 1.2 },
-    ease: true, reactionHold: 0.4, tilt: 0,
+    ease: true, reactionHold: 0.4, ascendHold: 2, tilt: 0, // ascendHold: seconds a bird's-eye climb rests at the top
     // depth of field (main.js dofPass): the set is rendered to a target with a depth buffer and blurred by distance from
     // the subject's plane before the cast is drawn sharp on top. px: max blur radius at a 1920 px tall frame per angle
     // (missing or 0 = sharp, so wides stay sharp); aperture: how fast blur grows off the focus plane (|1 - focus/dist|

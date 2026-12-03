@@ -132,7 +132,10 @@ export const isReactionClose = (shot) => shot.camera.angle === "close"
 /** 0..1 how far the camera move has gone at shot fraction u: eased in-out, after a reaction close-up's hold */
 export function cameraProgress(shot, u) {
   const secs = (shot.end_frame - shot.start_frame) / 30, hold = isReactionClose(shot) ? Math.min(STYLE.camera.reactionHold, secs / 2) : 0;
-  const v = hold ? Math.max(0, (u * secs - hold) / (secs - hold)) : u;
+  let v = hold ? Math.max(0, (u * secs - hold) / (secs - hold)) : u;
+  // a bird's-eye climb arrives early and rests up there for the last ascendHold seconds (at most half the shot)
+  const tail = shot.camera.move === "ascend" ? Math.min(STYLE.camera.ascendHold, secs / 2) : 0;
+  if (tail) v = Math.min(1, v * secs / (secs - tail));
   if (!STYLE.camera.ease) return Math.min(1, Math.max(0, v));
   if (STYLE.camera.life.legacyEase) return glide(v);
   return EASES[isFastPush(shot) ? "quintic-out" : "cubic-in-out"](Math.min(1, Math.max(0, v)));
