@@ -80,7 +80,7 @@ travel shots drop the standing crowd), then **3d** camera polish for walks (a fo
 
 **3d (sky part) done, untested in the browser:** walking `@go` keeps the sky card and clouds fixed in view (`pinFar`) instead of hiding them; the rest of 3d is done too, untested in the browser: the heading looks 18 units ahead (the map turns into bends early), the walk eases to a stop over the last 3 units (`goPose` SETTLE; the legs lag a little), and `@go ... map` settles over the last tenth into the destination's own framing (`hopOf.arrive`) instead of cutting.
 
-**Phase 4, formations from the sky, done, untested in the browser:** `@go <place> map army N` draws a column of blue squads (instanced, at most 400; `hop.js hopArmy`, `worldlayout.armyCells`) marching along the red line. Open in phase 4: height-scaled weather and fog, far places as silhouettes (only if big worlds render slowly), and armies that stand still or fight on the map (no directive yet).
+**Phase 4, formations from the sky, done, untested in the browser:** `@go <place> map army N` draws a column of blue squads (instanced, at most 400; `hop.js hopArmy`, `worldlayout.armyCells`) marching along the red line. Height weather, done (untested in the browser): the fog weather's drift plane fades out between 6 and 20 units of camera height (it is a wall, it hung in the air from above); rain and snow stay a screen overlay. Open in phase 4: far places as silhouettes (only if big worlds render slowly), and armies that stand still or fight on the map (no directive yet).
 
 **Known gaps:** `@go` needs the world and route in the
 library at render time (engine falls back to a plain travel shot if missing); per-chunk render caching deferred; `@world` directive does not

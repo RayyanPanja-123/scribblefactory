@@ -1295,7 +1295,7 @@ function drawFog(layers, t, shift) {
     fogMeshes[i] ??= new THREE.Mesh(new THREE.PlaneGeometry(FOG.w, FOG.h),
       new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
     const m = fogMeshes[i];
-    m.material.map = fogTex; m.material.opacity = fogAlpha(l.weather, l.amount); m.material.needsUpdate = true;
+    m.material.map = fogTex; m.material.opacity = fogAlpha(l.weather, l.amount) * (1 - Math.min(1, Math.max(0, (camera.position.y - 6) / 14))); m.material.needsUpdate = true; // the drift plane is a wall: from the sky (6..20 up) it fades out and the scene fog's haze is the weather
     fogTex.offset.x = t * 0.012 - shift / (2 * FOG.tile);
     m.position.set(camera.position.x, FOG.y, FOG.z);
     m.renderOrder = 0.5; // over the set, under the cards
