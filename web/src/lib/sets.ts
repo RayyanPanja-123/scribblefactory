@@ -4,7 +4,8 @@ type S = components['schemas']
 // as the API accepts them: fields with a server default may be left out
 export type SetPiece = Omit<S['SetPiece'], 'backdrop' | 'outline'> & Partial<Pick<S['SetPiece'], 'backdrop' | 'outline'>>
 export type WorldObjectInstance = { id: string; object: string; at: number[]; at_wide?: number[] | null; visible?: boolean }
-export type CustomSet = Omit<S['CustomSet'], 'pieces' | 'objects'> & { pieces?: SetPiece[]; objects?: WorldObjectInstance[] }
+export type SetAmbience = { sound: string; volume: number }
+export type CustomSet = Omit<S['CustomSet'], 'pieces' | 'objects'> & { pieces?: SetPiece[]; objects?: WorldObjectInstance[]; ambience?: SetAmbience[] } // ambience: sound beds looped while the set is on screen
 export type SetCatalog = Omit<S['SetCatalog'], 'custom'> & { custom: CustomSet[] }
 export type SetKind = CustomSet['kind']
 

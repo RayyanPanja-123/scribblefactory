@@ -5,6 +5,7 @@ import { api, type CustomAction } from '../api/client'
 import ActionPreview from '../components/ActionPreview.vue'
 import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
+import SoundRows from '../components/SoundRows.vue'
 import { useLibraryEditor } from '../composables/libraryEditor'
 import { useApi } from '../composables/useApi'
 import type { Hand } from '../lib/props'
@@ -24,20 +25,21 @@ const STARTER: Key[] = [ // a wave hello: rest, the right arm up, back down
   { t: 0.4, arms: [[-16, 0], [140, 40]], legs: null, lean: 2, ease: 'in-out', snap: false, prop_turn: 0, prop_move: [0, 0] },
   { t: 1, arms: null, legs: null, lean: 0, ease: 'in-out', snap: false, prop_turn: 0, prop_move: [0, 0] },
 ]
-const form = reactive({ id: '', name: '', use_for: '', idEdited: false, duration: 1.5, loop: true, facing: 'camera' as 'camera' | 'side', move: 0, requires: [] as string[], keys: structuredClone(STARTER) })
+const form = reactive({ id: '', name: '', use_for: '', idEdited: false, duration: 1.5, loop: true, facing: 'camera' as 'camera' | 'side', move: 0, requires: [] as string[], sounds: [] as { sound: string; volume: number; at?: number }[], keys: structuredClone(STARTER) })
 
 const { isNew, missing, saving, save: saveItem, remove: removeItem } = useLibraryEditor({
   id: () => props.id, base: '/actions', form, custom: () => data.value?.custom })
 watch(data, (cat) => {
   if (!cat || isNew.value) return
   const a = cat.custom.find((x) => x.id === props.id)
-  if (a) Object.assign(form, { id: a.id, name: a.name, use_for: a.use_for ?? '', idEdited: true, duration: a.duration, loop: a.loop ?? true, facing: a.facing ?? 'camera', move: a.move ?? 0, requires: [...(a.requires_prop ?? [])],
+  if (a) Object.assign(form, { id: a.id, name: a.name, use_for: a.use_for ?? '', idEdited: true, duration: a.duration, loop: a.loop ?? true, facing: a.facing ?? 'camera', move: a.move ?? 0, requires: [...(a.requires_prop ?? [])], sounds: ((a as CustomAction).sounds ?? []).map((x) => ({ ...x })),
     keys: a.keys.map((k) => ({ t: k.t, arms: k.arms ?? null, legs: k.legs ?? null, knees: k.knees ?? (k.legs ? [0, 0] : null), lean: k.lean ?? 0, ease: k.ease ?? 'in-out', snap: k.snap ?? false, prop_turn: k.prop_turn ?? 0, prop_move: k.prop_move ? [...k.prop_move] as [number, number] : [0, 0] })) })
 }, { immediate: true })
 
 const sorted = computed(() => [...form.keys].sort((a, b) => a.t - b.t))
 const draft = computed<CustomAction>(() => ({ id: form.id || 'draft', name: form.name || 'Draft', duration: form.duration,
   loop: form.loop, facing: form.facing, move: form.move, requires_prop: form.requires,
+  ...(form.sounds.length ? { sounds: form.sounds.map((x) => ({ at: x.at ?? 0, sound: x.sound, volume: x.volume })) } : {}),
   keys: sorted.value.map((k) => ({ ...k, prop_move: k.prop_move[0] || k.prop_move[1] ? k.prop_move : null })) })) // [0, 0]: not saved
 const taken = computed(() => !!data.value && (data.value.builtin.includes(form.id) || (isNew.value && data.value.custom.some((a) => a.id === form.id))))
 const valid = computed(() => form.name.trim() && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(form.id) && !taken.value && form.keys.length)
@@ -140,6 +142,11 @@ const ARM_SLIDERS = [[0, 0, 'Left arm'], [0, 1, 'Left bend'], [1, 0, 'Right arm'
           <h3 class="font-display text-lg font-semibold">Keyframes</h3>
           <button type="button" class="btn btn-secondary" :disabled="form.keys.length >= 40" @click="addKey"><Plus :size="16" aria-hidden="true" /> Add key</button>
         </div>
+        <details :open="form.sounds.length > 0 || undefined">
+          <summary class="cursor-pointer font-display text-lg font-semibold">Sounds</summary>
+          <p class="mt-2 text-xs text-muted">A sound that lands at one moment of every pass (a hammer's downstroke, a footstep), in step with the movement: the video plays it once per pass of every shot that uses this action ({{ form.loop ? 'it loops, so one per pass' : 'it plays once, so one per shot' }}).</p>
+          <div class="mt-3"><SoundRows v-model="form.sounds" at :max="6" add-label="Add sound" empty="No sounds: the action is silent apart from @sfx." /></div>
+        </details>
         <details>
           <summary class="cursor-pointer text-sm text-muted">Angle guide</summary>
           <p class="mt-2 text-xs text-muted">Degrees from straight down, + toward screen right: an arm at 0 hangs, 90 points

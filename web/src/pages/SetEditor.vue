@@ -6,6 +6,7 @@ import { api } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
 import SetPreview from '../components/SetPreview.vue'
+import SoundRows from '../components/SoundRows.vue'
 import { useLibraryEditor } from '../composables/libraryEditor'
 import { useApi } from '../composables/useApi'
 import { SHAPES, STARTER, type CustomSet, type SetKind, type SetPiece } from '../lib/sets'
@@ -24,10 +25,10 @@ type Weather = NonNullable<CustomSet['default_weather']>
 const WEATHER = ['clear', 'rain', 'snow', 'fog', 'wind', 'storm'] as const
 const INTENSITY = ['light', 'medium', 'heavy'] as const
 const route = useRoute()
-const form = reactive({ id: '', name: '', use_for: '', idEdited: false, kind: 'indoor' as SetKind, floor: '', back: '', pieces: [] as SetPiece[], objects: [] as NonNullable<CustomSet['objects']>, lights: [] as NonNullable<CustomSet['lights']>, shafts: [] as NonNullable<CustomSet['shafts']>, cutaway: null as number | null,
+const form = reactive({ id: '', name: '', use_for: '', idEdited: false, kind: 'indoor' as SetKind, floor: '', back: '', pieces: [] as SetPiece[], objects: [] as NonNullable<CustomSet['objects']>, lights: [] as NonNullable<CustomSet['lights']>, shafts: [] as NonNullable<CustomSet['shafts']>, cutaway: null as number | null, ambience: [] as { sound: string; volume: number }[],
   weather: 'clear' as Weather['kind'] | 'clear', intensity: 'medium' as Weather['intensity'], water: 'auto' as 'auto' | 'yes' | 'no' })
 function load(s: CustomSet) {
-  Object.assign(form, { id: s.id, name: s.name, use_for: s.use_for ?? '', kind: s.kind, floor: s.floor, back: s.back, pieces: copy(s.pieces ?? []), objects: copy(s.objects ?? []), lights: copy(s.lights ?? []), shafts: copy(s.shafts ?? []), cutaway: s.cutaway ?? null,
+  Object.assign(form, { id: s.id, name: s.name, use_for: s.use_for ?? '', kind: s.kind, floor: s.floor, back: s.back, pieces: copy(s.pieces ?? []), objects: copy(s.objects ?? []), lights: copy(s.lights ?? []), shafts: copy(s.shafts ?? []), cutaway: s.cutaway ?? null, ambience: copy(s.ambience ?? []),
     weather: s.default_weather?.kind ?? 'clear', intensity: s.default_weather?.intensity ?? 'medium',
     water: s.water == null ? 'auto' : s.water ? 'yes' : 'no' })
 }
@@ -38,7 +39,7 @@ watch(data, (c) => {
   if (!c) return
   const s = c.custom.find((x) => x.id === props.id)
   if (s) { load(s); form.idEdited = true }
-  else if (isNew.value) Object.assign(form, { id: '', name: '', use_for: '', idEdited: false, kind: 'indoor', weather: 'clear', intensity: 'medium', water: 'auto', objects: [], lights: [], shafts: [], cutaway: null }, copy(STARTER.indoor))
+  else if (isNew.value) Object.assign(form, { id: '', name: '', use_for: '', idEdited: false, kind: 'indoor', weather: 'clear', intensity: 'medium', water: 'auto', objects: [], lights: [], shafts: [], cutaway: null, ambience: [] }, copy(STARTER.indoor))
   if (isNew.value && route.query.kind === 'outdoor') setKind('outdoor')
 }, { immediate: true })
 
@@ -52,6 +53,7 @@ function setKind(k: SetKind) {
 const draft = computed<CustomSet>(() => ({ id: form.id || 'draft', name: form.name, kind: form.kind, floor: form.floor, back: form.back, pieces: form.pieces, objects: form.objects, lights: form.lights, shafts: form.shafts,
   default_weather: form.weather === 'clear' ? null : { kind: form.weather, intensity: form.intensity },
   ...(form.cutaway ? { cutaway: form.cutaway } : {}),
+  ...(form.ambience.length ? { ambience: form.ambience } : {}),
   ...(form.kind === 'outdoor' && form.water !== 'auto' ? { water: form.water === 'yes' } : {}) }))
 const previewList = computed(() => [...(data.value?.custom ?? []).filter((s) => s.id !== draft.value.id), draft.value])
 const taken = computed(() => data.value?.builtin.some((b) => b.id === form.id) || (isNew.value && data.value?.custom.some((s) => s.id === form.id)))
@@ -117,6 +119,12 @@ const num = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink outli
         <p class="text-xs text-muted">{{ form.kind === 'indoor'
           ? 'Indoor: a floor and a back wall at z −2.6. No travelling shots.'
           : 'Outdoor: a wide floor and a sky. Pieces in x −14…14 wrap around as the world scrolls.' }}</p>
+
+        <details :open="form.ambience.length > 0 || undefined">
+          <summary class="cursor-pointer text-sm text-muted">Sounds: ambience</summary>
+          <p class="mt-2 text-xs text-muted">Sounds that loop quietly under the voice while this set is on screen (a forge: fire crackle and distant clanging). They fade over a set change.</p>
+          <div class="mt-3"><SoundRows v-model="form.ambience" :max="4" add-label="Add ambience" empty="No ambience: the set is silent apart from @sfx." /></div>
+        </details>
 
         <details>
           <summary class="cursor-pointer text-sm text-muted">Weather and water</summary>
