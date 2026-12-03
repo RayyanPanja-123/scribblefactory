@@ -7,6 +7,16 @@ export type World = { id: string; name: string; use_for?: string | null; places:
 export type WorldCatalog = { worlds: World[] }
 
 export const SURFACES = { road: '#b08a5a', river: '#4a90c8', sea: '#2f6fa8' } as const
+/** per landmark shape: its name and what each size value means, with a starting size */
+export const LANDMARK_SHAPES: Record<Landmark['shape'], { label: string; size: string[]; start: number[] }> = {
+  mountain: { label: 'Mountain', size: ['base radius', 'height'], start: [25, 30] },
+  mound: { label: 'Mound (hill)', size: ['radius', 'height factor'], start: [15, 0.4] },
+  box: { label: 'Box (wall, tower)', size: ['width', 'height', 'depth'], start: [10, 6, 2] },
+  cyl: { label: 'Cylinder (lighthouse)', size: ['top radius', 'bottom radius', 'height'], start: [2, 3, 14] },
+  ball: { label: 'Ball (tree, dome)', size: ['radius'], start: [5] },
+}
+export const landmarkColor: Record<Landmark['shape'], string> = { mountain: '#7a9a5a', mound: '#98a86e', box: '#a0a0a0', cyl: '#e8e0d0', ball: '#4caf50' }
+
 /** a landmark's footprint radius on the map */
 export const landmarkRadius = (l: Landmark) => (l.shape === 'box' ? Math.max(l.size[0], l.size[2]) / 2 : l.shape === 'cyl' ? Math.max(l.size[0], l.size[1]) : l.size[0])
 

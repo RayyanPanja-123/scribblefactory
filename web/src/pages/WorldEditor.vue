@@ -7,7 +7,7 @@ import PageHero from '../components/PageHero.vue'
 import WorldMap from '../components/WorldMap.vue'
 import { useLibraryEditor } from '../composables/libraryEditor'
 import { useApi } from '../composables/useApi'
-import { SURFACES, formatVia, parseVia, setLabel, type Landmark, type World } from '../lib/worlds'
+import { LANDMARK_SHAPES, SURFACES, formatVia, landmarkColor, parseVia, setLabel, type Landmark, type World } from '../lib/worlds'
 
 // Create (/worlds/new) or edit one world: which sets are its places and where they stand on the map, the routes between
 // them (what `@go <place> via <route>` follows) and landmarks (JSON). The map beside the form is drawn from the form as you
@@ -20,7 +20,8 @@ const { data, error, loading, reload } = useApi(async () => {
 
 type PlaceRow = { set: string; x: number; z: number; heading: number }
 type RouteRow = { id: string; start: string; end: string; surface: keyof typeof SURFACES; width: number; via: string }
-const form = reactive({ id: '', name: '', use_for: '', idEdited: false, places: [] as PlaceRow[], routes: [] as RouteRow[], landmarks: '[]' })
+type LandmarkRow = { shape: Landmark['shape']; x: number; y: number; z: number; size: number[]; color: string }
+const form = reactive({ id: '', name: '', use_for: '', idEdited: false, places: [] as PlaceRow[], routes: [] as RouteRow[], landmarks: [] as LandmarkRow[] })
 
 const setNames = computed(() => Object.fromEntries((data.value?.sets.custom ?? []).map((s) => [s.id, s.name])))
 const setOptions = computed(() => [...(data.value?.sets.builtin ?? []).map((b) => b.id), ...(data.value?.sets.custom ?? []).map((c) => c.id)]
@@ -30,7 +31,7 @@ const load = (w: World) => Object.assign(form, {
   id: w.id, idEdited: true, name: w.name, use_for: w.use_for ?? '',
   places: w.places.map((p) => ({ set: p.set, x: p.at[0], z: p.at[1], heading: p.heading })),
   routes: (w.routes ?? []).map((r) => ({ id: r.id, start: r.start, end: r.end, surface: r.surface, width: r.width, via: formatVia(r.via) })),
-  landmarks: JSON.stringify(w.landmarks ?? []) })
+  landmarks: (w.landmarks ?? []).map((l) => ({ shape: l.shape, x: l.at[0], y: l.at[1], z: l.at[2], size: [...l.size], color: l.color })) })
 const { isNew, missing, saving, save: saveItem, remove: removeItem } = useLibraryEditor({
   id: () => props.id, base: '/worlds', form, custom: () => data.value?.worlds })
 watch(data, (d) => {
@@ -43,6 +44,10 @@ function movePlace(set: string, x: number, z: number) { // dragged on the map
   const p = form.places.find((q) => q.set === set)
   if (p) { p.x = x; p.z = z }
 }
+function moveLandmark(i: number, x: number, z: number) {
+  const l = form.landmarks[i]
+  if (l) { l.x = x; l.z = z }
+}
 const unusedSet = () => setOptions.value.find((o) => !form.places.some((p) => p.set === o.id))?.id
 function addPlace() {
   const set = unusedSet()
@@ -50,12 +55,20 @@ function addPlace() {
   const last = form.places.at(-1)
   form.places.push({ set, x: last ? last.x + 40 : 0, z: last?.z ?? 0, heading: 0 })
 }
+const addLandmark = () => {
+  const last = form.places.at(-1), s = LANDMARK_SHAPES.mountain
+  form.landmarks.push({ shape: 'mountain', x: (last?.x ?? 0) + 20, y: 0, z: (last?.z ?? 0) - 60, size: [...s.start], color: landmarkColor.mountain })
+}
+function setShape(l: LandmarkRow) { // a new shape needs its own number of sizes (and, if the colour was the old default, its own colour)
+  const old = Object.entries(landmarkColor).some(([, c]) => c === l.color)
+  l.size = [...LANDMARK_SHAPES[l.shape].start]
+  if (old) l.color = landmarkColor[l.shape]
+}
 const addRoute = () => form.routes.push({ id: '', start: form.places[0]?.set ?? '', end: form.places[1]?.set ?? '', surface: 'road', width: 3, via: '' })
 const dropPlace = (i: number) => { const s = form.places[i].set; form.places.splice(i, 1); form.routes = form.routes.filter((r) => r.start !== s && r.end !== s) } // its routes go with it
 
 const parsed = computed<{ value?: World; err?: string }>(() => {
-  let landmarks: Landmark[]
-  try { landmarks = JSON.parse(form.landmarks || '[]'); if (!Array.isArray(landmarks)) throw new Error('a list') } catch (e) { return { err: `Landmarks: not a JSON list (${(e as Error).message})` } }
+  const landmarks: Landmark[] = form.landmarks.map((l) => ({ shape: l.shape, at: [l.x, l.y, l.z], size: l.size, color: l.color }))
   const routes = []
   for (const r of form.routes) {
     const v = parseVia(r.via)
@@ -138,10 +151,22 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
             <button type="button" class="btn btn-secondary" :disabled="form.places.length < 2" @click="addRoute"><Plus :size="16" aria-hidden="true" /> Add route</button>
           </fieldset>
 
-          <label class="block text-xs font-semibold text-muted" for="landmarks">Landmarks (JSON list: shape box / cyl / ball / mound / mountain, at [x, y, z], size, color)
-            <textarea id="landmarks" v-model="form.landmarks" rows="4" spellcheck="false"
-              class="inset mt-1 block w-full resize-y rounded-md p-3 font-mono text-xs leading-5 text-ink outline-none focus:border-blue" />
-          </label>
+          <fieldset class="space-y-3">
+            <legend class="text-xs font-semibold text-muted">Landmarks: scenery that belongs to the map, not to a place. Keep 9+ units from every place's centre; y 0 is the ground</legend>
+            <div v-for="(l, i) in form.landmarks" :key="i" class="flex flex-wrap items-end gap-2">
+              <label class="w-44 text-xs text-muted">Shape
+                <select v-model="l.shape" :class="field" @change="setShape(l)"><option v-for="(s, k) in LANDMARK_SHAPES" :key="k" :value="k">{{ s.label }}</option></select>
+              </label>
+              <label class="w-20 text-xs text-muted">x<input v-model.number="l.x" type="number" step="1" :class="field" /></label>
+              <label class="w-20 text-xs text-muted">y<input v-model.number="l.y" type="number" step="1" :class="field" /></label>
+              <label class="w-20 text-xs text-muted">z<input v-model.number="l.z" type="number" step="1" :class="field" /></label>
+              <label v-for="(name, j) in LANDMARK_SHAPES[l.shape].size" :key="`${l.shape}${j}`" class="w-24 text-xs text-muted">{{ name }}
+                <input v-model.number="l.size[j]" type="number" min="0" max="300" step="any" :class="field" /></label>
+              <label class="text-xs text-muted">Colour<input v-model="l.color" type="color" class="mt-1 block h-10 w-14 cursor-pointer rounded-md" /></label>
+              <button type="button" class="round-btn" :aria-label="`Remove ${LANDMARK_SHAPES[l.shape].label}`" @click="form.landmarks.splice(i, 1)"><X :size="16" aria-hidden="true" /></button>
+            </div>
+            <button type="button" class="btn btn-secondary" @click="addLandmark"><Plus :size="16" aria-hidden="true" /> Add landmark</button>
+          </fieldset>
           <p v-if="parsed.err" class="text-sm text-red-ink" role="alert">{{ parsed.err }}</p>
 
           <details v-if="!isNew">
@@ -150,8 +175,8 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
           </details>
         </div>
         <aside class="order-1 lg:sticky lg:top-6 lg:order-2">
-          <div class="aspect-square w-full"><WorldMap v-if="parsed.value" :world="parsed.value" :names="setNames" editable @move="movePlace" /></div>
-          <p class="mt-2 text-xs text-muted">Drag a place to move it.</p>
+          <div class="aspect-square w-full"><WorldMap v-if="parsed.value" :world="parsed.value" :names="setNames" editable @move="movePlace" @move-landmark="moveLandmark" /></div>
+          <p class="mt-2 text-xs text-muted">Drag a place or a landmark to move it.</p>
         </aside>
       </div>
     </form>

@@ -29,3 +29,14 @@ describe('worlds', () => {
     expect(setLabel('x', { x: 'The X' })).toBe('The X')
   })
 })
+
+describe('landmark shapes', () => {
+  it('start sizes have the number of values the server expects', async () => {
+    const { LANDMARK_SHAPES } = await import('./worlds')
+    const need = { mountain: 2, mound: 2, box: 3, cyl: 3, ball: 1 }
+    for (const [k, s] of Object.entries(LANDMARK_SHAPES)) {
+      expect(s.size).toHaveLength(need[k as keyof typeof need])
+      expect(s.start).toHaveLength(need[k as keyof typeof need])
+    }
+  })
+})
