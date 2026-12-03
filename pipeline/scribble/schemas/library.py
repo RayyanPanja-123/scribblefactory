@@ -366,6 +366,12 @@ class SetShaft(Strict):
         return self
 
 
+class Ambience(Strict):
+    """a sound bed of a set: a library sound (library/sfx) looped quietly under the voice while the set is on screen"""
+    sound: str = Field(pattern=r"^[a-z0-9]+([_-][a-z0-9]+)*$", max_length=60, description="an sfx id")
+    volume: float = Field(default=0.5, ge=0, le=1)
+
+
 class CustomSet(Strict):
     id: Slug = Field(description="the name used in @set")  # checked: _not_builtin
     name: str = Field(min_length=1, max_length=40)
@@ -391,10 +397,13 @@ class CustomSet(Strict):
     trail: Trail | None = Field(default=None, description="stairs or a slope a character can `@do climb` (draw the "
                                                          "steps as pieces; walk in front of them, z in front of the "
                                                          "steps' face); none: nothing to climb here")
+    ambience: list[Ambience] = Field(default=[], max_length=4, description="sound beds looped under the voice while "
+                                                                          "this set is on screen (a forge: fire crackle "
+                                                                          "+ distant clanging); crossfaded at a set change")
 
     @model_serializer(mode="wrap")
     def _omit_water(self, handler):
-        return omit_defaults(handler(self), type(self), ("water", "trail", "lights", "shafts", "cutaway"))
+        return omit_defaults(handler(self), type(self), ("water", "trail", "lights", "shafts", "cutaway", "ambience"))
 
     @model_validator(mode="after")
     def _water_outdoor(self):

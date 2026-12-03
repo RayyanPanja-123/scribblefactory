@@ -18,8 +18,8 @@ def inputs_hash(part_dir: Path, inputs, extra=None) -> str:
     """sha256 over the input files (a directory: the files directly inside it), plus extra(part_dir) as JSON:
     the few values a stage uses from a file it shouldn't hash whole"""
     h = hashlib.sha256()
-    if extra:
-        h.update(json.dumps(extra(part_dir), sort_keys=True).encode() + b"\0")
+    if (value := extra(part_dir) if extra else None) is not None:  # None: nothing to add (the hash as it was before)
+        h.update(json.dumps(value, sort_keys=True).encode() + b"\0")
     for name in sorted(inputs):
         # ../../x: a library-level input (catalog, sfx), from the library above database/storage; the hash only ever
         # sees the name, so it is the same as when series folders sat in the library itself

@@ -35,6 +35,11 @@ PEAK_ROOM_DB = (3.0, 6.0, 9.0)
 INPUTS = ["story.json", "voice-tight.wav", "story.md", "phrases.json", "../../sfx/sfx.json", "../../sfx"]
 OUTPUTS = ["audio/music.wav", "audio/sfx.wav", "audio/mix.wav"]
 
+
+def extra_inputs(part_dir: Path):
+    """the ambience of the sets this part uses, for the stage hash (None when there is none: nothing remixes)"""
+    return sfx_lib.ambience_used(part_dir)
+
 SR, FPS = 48000, 30
 SPF = SR // FPS               # samples per video frame
 FADE = int(0.030 * SR)        # music start / stop / change fade

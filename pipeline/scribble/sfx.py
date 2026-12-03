@@ -29,6 +29,9 @@ MAX_WRITTEN = 12           # @sfx lines a story may write (the Check)
 MIN_GAP_S = 1.5          # suggestions: never two sfx starting closer than this
 GUESS_S = 2.0            # length assumed for a sound whose file is missing (suggestion spacing only)
 PEAK_UNDER_VOICE = 0.7   # a sound at volume 1 peaks at this fraction of the voice's peak
+AMBIENCE_K = 0.5         # an ambience bed at volume 1 peaks at this fraction of a one-shot's level
+AMBIENCE_FADE_S = 0.75   # a bed fades in and out over this long; neighbours overlap by it, so a set change crossfades
+FPS = 30
 AUDIO_TYPES = {".mp3", ".wav", ".ogg", ".m4a"}
 SEED = [  # (id, file, purpose, anchor)
     ("fahhh", "FAHHH.mp3", "attention grab", "after_line"),
@@ -287,13 +290,17 @@ def mix_cmd(clips: list[dict], voice: Path, out: Path) -> list[str]:
     for k, c in enumerate(clips, 1):
         ms = round(c["delay"] * 1000)
         trim = f"atrim=start={c['trim']:.3f}," if c["trim"] else ""
-        chains.append(f"[{k}:a]{trim}asetpts=PTS-STARTPTS,{fmt},volume={c['gain']:.4f},adelay={ms}|{ms}[s{k}]")
+        bed = ""
+        if c.get("loop_for"):  # an ambience bed: looped (its input is), cut to its length, faded in and out
+            d, f = c["loop_for"], min(AMBIENCE_FADE_S, c["loop_for"] / 2)
+            trim, bed = f"atrim=duration={d:.3f},", f",afade=t=in:st=0:d={f:.3f},afade=t=out:st={d - f:.3f}:d={f:.3f}"
+        chains.append(f"[{k}:a]{trim}asetpts=PTS-STARTPTS,{fmt},volume={c['gain']:.4f}{bed},adelay={ms}|{ms}[s{k}]")
     labels = "".join(f"[s{k}]" for k in range(1, len(clips) + 1))
     chains.append(f"{labels}amix=inputs={len(clips)}:normalize=0:duration=longest[sfx]" if len(clips) > 1
                   else "[s1]anull[sfx]")
     chains.append(f"[0:a]{fmt}[key]")
     chains.append("[sfx][key]sidechaincompress=threshold=0.05:ratio=4:attack=5:release=250[out]")
-    inputs = [x for c in clips for x in ("-i", str(c["path"]))]
+    inputs = [x for c in clips for x in (*(("-stream_loop", "-1") if c.get("loop_for") else ()), "-i", str(c["path"]))]
     return ["ffmpeg", "-hide_banner", "-nostats", "-v", "error", "-y", "-i", str(voice), *inputs,
             "-filter_complex", ";".join(chains), "-map", "[out]", "-ar", "48000", "-ac", "2", "-c:a", "pcm_f32le",
             str(out)]
@@ -332,10 +339,73 @@ def clips(part_dir: Path, voice_peak: float) -> list[dict]:
     return out
 
 
+# ---------------- ambience beds (a set's looped sounds) ----------------
+
+def ambience_runs(story: dict) -> list[tuple[str, float, float]]:
+    """(set id, start s, end s) for every unbroken run of shots on one set, from story.json"""
+    runs: list[list] = []
+    for s in story.get("shots", []):
+        if runs and runs[-1][0] == s["set"]:
+            runs[-1][2] = s["end_frame"] / FPS
+        else:
+            runs.append([s["set"], s["start_frame"] / FPS, s["end_frame"] / FPS])
+    return [(a, b, c) for a, b, c in runs]
+
+
+def ambience_of(library) -> dict[str, list]:
+    """custom set id -> its ambience rows (only sets that have any)"""
+    from .io import load_sets
+    return {s.id: s.ambience for s in load_sets(library).sets if s.ambience}
+
+
+def ambience_used(part_dir: Path) -> dict | None:
+    """what the audio stage's hash needs from the sets: {set id: [[sound, volume], ...]} for the sets this part's shots
+    use that have ambience, or None (a part with none hashes as it did before ambience existed)"""
+    f = Path(part_dir) / "story.json"
+    if not f.is_file():
+        return None
+    on = {r[0] for r in ambience_runs(json.loads(f.read_bytes()))}
+    used = {k: [[a.sound, a.volume] for a in v] for k, v in ambience_of(library_of(part_dir)).items() if k in on}
+    return {"ambience": used} if used else None
+
+
+def ambience_clips(part_dir: Path, voice_peak: float) -> list[dict]:
+    """mix_cmd clips (loop_for set) for the sets' ambience over each run of shots; a sound missing from the library is a
+    warning. Each bed starts half a fade early and ends half a fade late, so beds crossfade at a set change."""
+    from .stages.audio import decode
+    f = Path(part_dir) / "story.json"
+    if not f.is_file():
+        return []
+    story = json.loads(f.read_bytes())
+    library = library_of(part_dir)
+    beds, entries, out, peaks = ambience_of(library), by_id(library), [], {}
+    total = story.get("duration_frames", 0) / FPS
+    for set_id, t0, t1 in ambience_runs(story):
+        for a in beds.get(set_id, []):
+            e = entries.get(a.sound)
+            p = sfx_dir(library) / e.file if e else None
+            if not p or not p.is_file():
+                print(f"warning: ambience of {set_id}: sound {a.sound} " + ("missing from library/sfx/" if e else "not in the library") + ", left out")
+                continue
+            if p not in peaks:
+                x = decode(p)
+                peaks[p] = float(abs(x).max()) if len(x) else 0.0
+            if not peaks[p]:
+                continue
+            start = max(0.0, t0 - AMBIENCE_FADE_S / 2)
+            end = min(total or t1, t1 + AMBIENCE_FADE_S / 2)
+            if end - start < 0.1:
+                continue
+            gain = PEAK_UNDER_VOICE * AMBIENCE_K * voice_peak / peaks[p] * a.volume
+            out.append({"path": p, "delay": round(start, 3), "trim": 0.0, "gain": gain, "loop_for": round(end - start, 3), "id": f"{a.sound} (ambience, {set_id})"})
+    return out
+
+
 def stem(part_dir: Path, voice):
     """the part's sfx as a float stereo array the voice's length (ducked under it), or None without any"""
     import numpy as np
-    cs = clips(part_dir, float(np.abs(voice).max()) or 1.0)
+    peak = float(np.abs(voice).max()) or 1.0
+    cs = clips(part_dir, peak) + ambience_clips(part_dir, peak)
     if not cs:
         return None
     voice_f = part_dir / "voice-tight.wav"

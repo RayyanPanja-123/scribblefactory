@@ -171,3 +171,48 @@ def test_package_validates_sfx_ids(tmp_path):
     text = pkg(script1=good.replace("@sfx fahhh", "@sfx boing"))
     e = next(e for e in package.parse(text, tmp_path)["errors"] if "boing" in e["message"])
     assert e["section"] == "PART 1 SCRIPT" and text.split("\n")[e["line"] - 1] == "@sfx boing"
+
+
+def test_mix_cmd_loops_an_ambience_bed():
+    cmd = sfx.mix_cmd([{"path": "fire.mp3", "delay": 2.0, "trim": 0.0, "gain": 0.3, "loop_for": 10.0}], "voice.wav", "out.wav")
+    i = cmd.index("fire.mp3")
+    assert cmd[i - 3:i + 1] == ["-stream_loop", "-1", "-i", "fire.mp3"]
+    graph = cmd[cmd.index("-filter_complex") + 1]
+    assert "atrim=duration=10.000," in graph and "afade=t=in:st=0:d=0.750" in graph and "afade=t=out:st=9.250:d=0.750" in graph
+    assert "adelay=2000|2000" in graph
+
+
+def test_ambience_runs_and_hash_input(tmp_path):
+    from pipeline.scribble.io import save_set
+    from pipeline.scribble.schemas.library import Ambience, CustomSet
+    story = {"shots": [{"set": "forge", "start_frame": 0, "end_frame": 60}, {"set": "forge", "start_frame": 60, "end_frame": 90},
+                       {"set": "office", "start_frame": 90, "end_frame": 150}]}
+    assert sfx.ambience_runs(story) == [("forge", 0.0, 3.0), ("office", 3.0, 5.0)]
+    part = tmp_path / "database" / "storage" / "demo" / "part-01"
+    part.mkdir(parents=True)
+    (part / "story.json").write_text(json.dumps(story))
+    assert sfx.ambience_used(part) is None  # no set has ambience: the audio stage hashes as before
+    save_set(tmp_path, CustomSet(id="forge", name="Forge", kind="indoor", floor="#333333", back="#444444", ambience=[Ambience(sound="pop", volume=0.4)]))
+    assert sfx.ambience_used(part) == {"ambience": {"forge": [["pop", 0.4]]}}
+    assert "ambience" not in CustomSet(id="barn", name="Barn", kind="indoor", floor="#333333", back="#444444").model_dump(mode="json")
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg not on PATH")
+def test_stem_adds_the_set_ambience(tmp_path):
+    import numpy as np
+    from pipeline.scribble.io import save_set
+    from pipeline.scribble.schemas.library import Ambience, CustomSet
+    pdir = setup(tmp_path, "# T\n\n@set office\n@cast bob\nBob waved.\nAmy waved.\n")
+    tone = lambda f, s, out: subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",  # noqa: E731
+                                             f"sine=frequency={f}:duration={s}", "-ar", "48000", "-ac", "2", str(out)], check=True)
+    tone(220, 4, pdir / "voice-tight.wav")
+    (tmp_path / "sfx").mkdir()
+    tone(880, 0.5, tmp_path / "sfx" / "Pop.mp3")  # shorter than the bed: it has to loop
+    (pdir / "story.json").write_text(json.dumps({"duration_frames": 120, "shots": [{"set": "forge", "start_frame": 0, "end_frame": 60}, {"set": "office", "start_frame": 60, "end_frame": 120}]}))
+    save_set(tmp_path, CustomSet(id="forge", name="Forge", kind="indoor", floor="#333333", back="#444444", ambience=[Ambience(sound="pop", volume=1.0)]))
+    from pipeline.scribble.stages.audio import decode
+    voice = decode(pdir / "voice-tight.wav")
+    x = sfx.stem(pdir, voice)
+    assert x.shape == voice.shape
+    assert np.abs(x[int(0.5 * 48000):int(1.8 * 48000)]).max() > 1e-3  # the bed plays (looped past its 0.5 s) under the forge
+    assert np.abs(x[int(3.0 * 48000):]).max() < 1e-3                  # and stops after the set changes
