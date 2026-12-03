@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, AudioLines, Check, CircleAlert, CircleCheck, CircleX, Copy, Download, Ellipsis, ExternalLink, HardDrive, Mic, Minus, Music, Pause, Play, Plus, RefreshCw, Save, Sparkles, Trash2, Upload, X } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, AudioLines, Check, ChevronDown, ChevronUp,CircleAlert, CircleCheck, CircleX, Copy, Download, Ellipsis, ExternalLink, HardDrive, Mic, Minus, Music, Pause, Play, Plus, RefreshCw, Save, Sparkles, Trash2, Upload, X } from 'lucide-vue-next'
 import { animate, motion } from 'motion-v'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -228,6 +228,10 @@ const show = computed(() => ({
   upload: has('final.mp4') || approved('final'),
   posting: approved('final') || !!p.value?.posted.youtube || !!p.value?.posted.instagram,
 }))
+// stills sheet: one big image, the floating arrows page through it
+const sheetEl = ref<HTMLElement | null>(null)
+const scrollSheet = (dir: number) => sheetEl.value?.scrollBy({ top: dir * sheetEl.value.clientHeight * 0.8, behavior: 'smooth' })
+
 // ---- tabs: Story, Voice, Stills, Performance, Socials. The later ones show up once they have something in them ----
 type Tab = 'story' | 'voice' | 'review' | 'performance' | 'publish'
 // one page per step; a step opens once it has something to show
@@ -472,10 +476,15 @@ watch(() => props.part, () => { chosen.value = null })
       </div>
 
       <!-- Stills: the sheet, as large as the screen allows -->
-      <div v-else-if="tab === 'review'" class="min-h-0 flex-1">
-        <button v-if="has('stills-sheet.png')" type="button" class="lighttable inset relative block size-full cursor-zoom-in" aria-label="Zoom the stills sheet" @click="zoom(src('stills-sheet.png'), 'Stills sheet')">
-          <img :src="src('stills-sheet.png')" alt="Stills sheet" class="absolute inset-3 size-[calc(100%-1.5rem)] rounded-sm object-contain" />
-        </button>
+      <div v-else-if="tab === 'review'" class="lighttable inset relative min-h-0 flex-1">
+        <div ref="sheetEl" class="absolute inset-0 overflow-y-auto p-3">
+          <img v-if="has('stills-sheet.png')" :src="src('stills-sheet.png')" alt="Stills sheet" class="block h-auto w-full cursor-zoom-in rounded-sm" @click="zoom(src('stills-sheet.png'), 'Stills sheet')" />
+        </div>
+        <div class="absolute right-5 top-1/2 flex -translate-y-1/2 flex-col gap-2">
+          <button v-for="dir in [-1, 1]" :key="dir" type="button" class="btn btn-primary !rounded-full !p-2 shadow-lg" :aria-label="dir < 0 ? 'Scroll up' : 'Scroll down'" @click="scrollSheet(dir)">
+            <ChevronUp v-if="dir < 0" :size="20" aria-hidden="true" /><ChevronDown v-else :size="20" aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       <!-- Final: the video -->

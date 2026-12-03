@@ -1,0 +1,1040 @@
+{
+ "schema_version": 1,
+ "sets": [
+  {
+   "id": "harbour-quay",
+   "name": "Harbour quay",
+   "use_for": "a calm morning harbour: stone quay with bollards, crates, barrels, a crane, warehouse and lamp posts, sea beyond the edge where a ship moors. Departures, farewells, loading.",
+   "kind": "outdoor",
+   "floor": "#2f6f8f",
+   "back": "#c6dcec",
+   "pieces": [
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.02,
+      0.5
+     ],
+     "size": [
+      44.0,
+      0.04,
+      5.0
+     ],
+     "color": "#9a968c",
+     "backdrop": false,
+     "outline": false,
+     "texture": "stone"
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.045,
+      -1.0
+     ],
+     "size": [
+      44.0,
+      0.04,
+      0.5
+     ],
+     "color": "#b7b2a5",
+     "backdrop": false,
+     "outline": false,
+     "texture": "stone"
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.1,
+      -2.08
+     ],
+     "size": [
+      44.0,
+      0.2,
+      0.4
+     ],
+     "color": "#c2bcae",
+     "backdrop": false,
+     "outline": true,
+     "texture": "stone"
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      -0.1,
+      -2.18
+     ],
+     "size": [
+      44.0,
+      0.3,
+      0.2
+     ],
+     "color": "#6b675f",
+     "backdrop": false,
+     "outline": false,
+     "texture": "stone"
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -6.2,
+      0.28,
+      -1.82
+     ],
+     "size": [
+      0.16,
+      0.2,
+      0.5
+     ],
+     "color": "#23262d",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -6.2,
+      0.55,
+      -1.82
+     ],
+     "size": [
+      0.22,
+      0.16,
+      0.08
+     ],
+     "color": "#23262d",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -3.4,
+      0.28,
+      -1.82
+     ],
+     "size": [
+      0.16,
+      0.2,
+      0.5
+     ],
+     "color": "#23262d",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -3.4,
+      0.55,
+      -1.82
+     ],
+     "size": [
+      0.22,
+      0.16,
+      0.08
+     ],
+     "color": "#23262d",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      3.6,
+      0.28,
+      -1.82
+     ],
+     "size": [
+      0.16,
+      0.2,
+      0.5
+     ],
+     "color": "#23262d",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      3.6,
+      0.55,
+      -1.82
+     ],
+     "size": [
+      0.22,
+      0.16,
+      0.08
+     ],
+     "color": "#23262d",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      6.4,
+      0.28,
+      -1.82
+     ],
+     "size": [
+      0.16,
+      0.2,
+      0.5
+     ],
+     "color": "#23262d",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      6.4,
+      0.55,
+      -1.82
+     ],
+     "size": [
+      0.22,
+      0.16,
+      0.08
+     ],
+     "color": "#23262d",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      0.0,
+      0.07,
+      -1.6
+     ],
+     "size": [
+      7.2,
+      0.05,
+      0.07
+     ],
+     "color": "#a98b5c",
+     "backdrop": false,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      -4.6,
+      0.3,
+      -1.5
+     ],
+     "size": [
+      0.6,
+      0.6,
+      0.6
+     ],
+     "color": "#b98a52",
+     "backdrop": false,
+     "outline": true,
+     "texture": "planks"
+    },
+    {
+     "shape": "box",
+     "at": [
+      -4.35,
+      0.3,
+      -1.55
+     ],
+     "size": [
+      0.6,
+      0.6,
+      0.6
+     ],
+     "color": "#b98a52",
+     "backdrop": false,
+     "outline": true,
+     "texture": "planks"
+    },
+    {
+     "shape": "box",
+     "at": [
+      -4.6,
+      0.9,
+      -1.6
+     ],
+     "size": [
+      0.6,
+      0.6,
+      0.6
+     ],
+     "color": "#b98a52",
+     "backdrop": false,
+     "outline": true,
+     "texture": "planks"
+    },
+    {
+     "shape": "box",
+     "at": [
+      -4.35,
+      0.9,
+      -1.65
+     ],
+     "size": [
+      0.6,
+      0.6,
+      0.6
+     ],
+     "color": "#b98a52",
+     "backdrop": false,
+     "outline": true,
+     "texture": "planks"
+    },
+    {
+     "shape": "box",
+     "at": [
+      -5.7,
+      0.35,
+      -1.6
+     ],
+     "size": [
+      0.7,
+      0.7,
+      0.7
+     ],
+     "color": "#8a6a3f",
+     "backdrop": false,
+     "outline": true,
+     "texture": "planks",
+     "label": {
+      "text": "FRAGILE",
+      "color": "#f2e6c4",
+      "size": 0.1,
+      "plate": null
+     }
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      4.4,
+      0.4,
+      -1.5
+     ],
+     "size": [
+      0.3,
+      0.3,
+      0.8
+     ],
+     "color": "#7a4f2c",
+     "backdrop": false,
+     "outline": true,
+     "texture": "wood"
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      5.1,
+      0.4,
+      -1.6
+     ],
+     "size": [
+      0.3,
+      0.3,
+      0.8
+     ],
+     "color": "#7a4f2c",
+     "backdrop": false,
+     "outline": true,
+     "texture": "wood"
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      4.75,
+      0.4,
+      -1.2
+     ],
+     "size": [
+      0.3,
+      0.3,
+      0.8
+     ],
+     "color": "#7a4f2c",
+     "backdrop": false,
+     "outline": true,
+     "texture": "wood"
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      4.75,
+      1.2,
+      -1.45
+     ],
+     "size": [
+      0.3,
+      0.3,
+      0.8
+     ],
+     "color": "#86593a",
+     "backdrop": false,
+     "outline": true,
+     "texture": "wood"
+    },
+    {
+     "shape": "box",
+     "at": [
+      6.1,
+      0.2,
+      -1.4
+     ],
+     "size": [
+      0.8,
+      0.4,
+      0.5
+     ],
+     "color": "#cdbf9d",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -2.9,
+      1.3,
+      -1.7
+     ],
+     "size": [
+      0.06,
+      0.09,
+      2.6
+     ],
+     "color": "#23262d",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "ball",
+     "at": [
+      -2.9,
+      2.7,
+      -1.7
+     ],
+     "size": [
+      0.22
+     ],
+     "color": "#ffe9a8",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      2.9,
+      1.3,
+      -1.7
+     ],
+     "size": [
+      0.06,
+      0.09,
+      2.6
+     ],
+     "color": "#23262d",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "ball",
+     "at": [
+      2.9,
+      2.7,
+      -1.7
+     ],
+     "size": [
+      0.22
+     ],
+     "color": "#ffe9a8",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -7.4,
+      1.0,
+      -1.5
+     ],
+     "size": [
+      0.05,
+      0.07,
+      2.0
+     ],
+     "color": "#4a301b",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -7.4,
+      1.8,
+      -1.5
+     ],
+     "size": [
+      1.5,
+      0.4,
+      0.06
+     ],
+     "color": "#e8dcc0",
+     "backdrop": false,
+     "outline": true,
+     "label": {
+      "text": "DOCKS",
+      "color": "#2b3f55",
+      "size": 0.24,
+      "plate": null
+     }
+    },
+    {
+     "shape": "box",
+     "at": [
+      9.0,
+      3.0,
+      -3.6
+     ],
+     "size": [
+      0.5,
+      6.0,
+      0.5
+     ],
+     "color": "#b0452f",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      9.0,
+      0.2,
+      -3.6
+     ],
+     "size": [
+      1.6,
+      0.4,
+      1.2
+     ],
+     "color": "#3a3d45",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      6.4,
+      6.1,
+      -3.6
+     ],
+     "size": [
+      6.0,
+      0.35,
+      0.4
+     ],
+     "color": "#b0452f",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      3.7,
+      4.2,
+      -3.6
+     ],
+     "size": [
+      0.05,
+      3.7,
+      0.05
+     ],
+     "color": "#23262d",
+     "backdrop": false,
+     "outline": false
+    },
+    {
+     "shape": "box",
+     "at": [
+      3.7,
+      2.25,
+      -3.6
+     ],
+     "size": [
+      0.7,
+      0.4,
+      0.5
+     ],
+     "color": "#8a6a3f",
+     "backdrop": false,
+     "outline": true,
+     "texture": "planks"
+    },
+    {
+     "shape": "box",
+     "at": [
+      14.0,
+      0.14,
+      -8.0
+     ],
+     "size": [
+      3.0,
+      0.28,
+      11.0
+     ],
+     "color": "#a07848",
+     "backdrop": true,
+     "outline": true,
+     "texture": "planks"
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      12.6,
+      0.4,
+      -4.0
+     ],
+     "size": [
+      0.14,
+      0.16,
+      0.8
+     ],
+     "color": "#4a301b",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      15.4,
+      0.4,
+      -4.0
+     ],
+     "size": [
+      0.14,
+      0.16,
+      0.8
+     ],
+     "color": "#4a301b",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      12.6,
+      0.4,
+      -7.0
+     ],
+     "size": [
+      0.14,
+      0.16,
+      0.8
+     ],
+     "color": "#4a301b",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      15.4,
+      0.4,
+      -7.0
+     ],
+     "size": [
+      0.14,
+      0.16,
+      0.8
+     ],
+     "color": "#4a301b",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      12.6,
+      0.4,
+      -10.0
+     ],
+     "size": [
+      0.14,
+      0.16,
+      0.8
+     ],
+     "color": "#4a301b",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      15.4,
+      0.4,
+      -10.0
+     ],
+     "size": [
+      0.14,
+      0.16,
+      0.8
+     ],
+     "color": "#4a301b",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      12.6,
+      0.4,
+      -13.0
+     ],
+     "size": [
+      0.14,
+      0.16,
+      0.8
+     ],
+     "color": "#4a301b",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      15.4,
+      0.4,
+      -13.0
+     ],
+     "size": [
+      0.14,
+      0.16,
+      0.8
+     ],
+     "color": "#4a301b",
+     "backdrop": false,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -12.5,
+      2.2,
+      -4.2
+     ],
+     "size": [
+      8.0,
+      4.4,
+      3.0
+     ],
+     "color": "#a85b3c",
+     "backdrop": true,
+     "outline": true,
+     "texture": "bricks"
+    },
+    {
+     "shape": "box",
+     "at": [
+      -12.5,
+      4.55,
+      -4.2
+     ],
+     "size": [
+      8.6,
+      0.3,
+      3.4
+     ],
+     "color": "#4a3b36",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -12.5,
+      1.5,
+      -2.65
+     ],
+     "size": [
+      2.4,
+      3.0,
+      0.1
+     ],
+     "color": "#5b3b20",
+     "backdrop": true,
+     "outline": true,
+     "texture": "planks"
+    },
+    {
+     "shape": "box",
+     "at": [
+      -12.5,
+      3.55,
+      -2.6
+     ],
+     "size": [
+      4.2,
+      0.7,
+      0.06
+     ],
+     "color": "#2b3f55",
+     "backdrop": true,
+     "outline": true,
+     "label": {
+      "text": "WAREHOUSE",
+      "color": "#f4efe4",
+      "size": 0.44,
+      "plate": null
+     }
+    },
+    {
+     "shape": "box",
+     "at": [
+      -15.2,
+      2.6,
+      -2.65
+     ],
+     "size": [
+      0.9,
+      1.0,
+      0.1
+     ],
+     "color": "#9cc3e6",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -9.8,
+      2.6,
+      -2.65
+     ],
+     "size": [
+      0.9,
+      1.0,
+      0.1
+     ],
+     "color": "#9cc3e6",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -6.4,
+      1.6,
+      -4.4
+     ],
+     "size": [
+      3.4,
+      3.2,
+      2.6
+     ],
+     "color": "#d8cfb8",
+     "backdrop": true,
+     "outline": true,
+     "texture": "bricks"
+    },
+    {
+     "shape": "box",
+     "at": [
+      -6.4,
+      3.35,
+      -4.4
+     ],
+     "size": [
+      3.8,
+      0.3,
+      3.0
+     ],
+     "color": "#5a4a42",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -6.4,
+      2.5,
+      -3.05
+     ],
+     "size": [
+      2.2,
+      0.4,
+      0.06
+     ],
+     "color": "#2f4a3a",
+     "backdrop": true,
+     "outline": true,
+     "label": {
+      "text": "HARBOUR OFFICE",
+      "color": "#f4efe4",
+      "size": 0.2,
+      "plate": null
+     }
+    },
+    {
+     "shape": "mound",
+     "at": [
+      -26.0,
+      0.0,
+      -46.0
+     ],
+     "size": [
+      14.0,
+      0.4
+     ],
+     "color": "#7f9db0",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "mound",
+     "at": [
+      8.0,
+      0.0,
+      -52.0
+     ],
+     "size": [
+      18.0,
+      0.35
+     ],
+     "color": "#8aa8ba",
+     "backdrop": true,
+     "outline": false
+    },
+    {
+     "shape": "mound",
+     "at": [
+      24.0,
+      0.0,
+      -40.0
+     ],
+     "size": [
+      6.0,
+      0.5
+     ],
+     "color": "#6f7f86",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      24.0,
+      7.5,
+      -40.0
+     ],
+     "size": [
+      0.7,
+      1.1,
+      6.0
+     ],
+     "color": "#f4efe4",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      24.0,
+      11.0,
+      -40.0
+     ],
+     "size": [
+      0.9,
+      0.7,
+      1.2
+     ],
+     "color": "#c0392b",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "box",
+     "at": [
+      -14.0,
+      0.5,
+      -14.0
+     ],
+     "size": [
+      6.0,
+      1.0,
+      1.4
+     ],
+     "color": "#3a3d45",
+     "backdrop": true,
+     "outline": true
+    },
+    {
+     "shape": "cyl",
+     "at": [
+      -15.0,
+      3.4,
+      -14.0
+     ],
+     "size": [
+      0.08,
+      0.08,
+      5.0
+     ],
+     "color": "#5c3d24",
+     "backdrop": true,
+     "outline": true
+    }
+   ],
+   "lights": [
+    {
+     "at": [
+      -2.9,
+      0,
+      -1.2
+     ],
+     "color": "#ffe0a0",
+     "radius": 2.2,
+     "strength": 0.3
+    },
+    {
+     "at": [
+      2.9,
+      0,
+      -1.2
+     ],
+     "color": "#ffe0a0",
+     "radius": 2.2,
+     "strength": 0.3
+    },
+    {
+     "at": [
+      0,
+      0,
+      -0.4
+     ],
+     "color": "#fff3d6",
+     "radius": 4.0,
+     "strength": 0.15
+    }
+   ],
+   "shafts": [
+    {
+     "at": [
+      -4.0,
+      9.0,
+      -4.0
+     ],
+     "color": "#fff6d6",
+     "width": 1.4,
+     "angle": 20,
+     "strength": 0.2
+    }
+   ],
+   "water": true
+  }
+ ]
+}

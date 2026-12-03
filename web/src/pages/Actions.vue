@@ -24,7 +24,7 @@ import { importAction } from '../lib/actionPrompt'
 const { data, error, loading, reload, refresh } = useApi(() => api.actions())
 refetchOn(() => null, () => null, refresh)
 const title = (id: string) => id[0].toUpperCase() + id.slice(1).replaceAll('_', ' ')
-const custom = computed(() => data.value?.custom ?? [])
+const custom = computed(() => [...(data.value?.custom ?? [])].reverse()) // newest first
 // what the search box leaves of each group
 const all = computed(() => [
   ...(data.value?.do ?? []).filter((a) => hit(a, title(a))).map((id) => ({ id, custom: undefined })),

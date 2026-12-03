@@ -30,7 +30,7 @@ const POSES = ['idle', 'walk', 'run', 'talk', 'eat', 'cheer', 'stagger', 'lie']
 export const posesFor = (rig: Rig) => (rig === 'biped' || rig === 'humanoid' ? POSES.filter((a) => a !== 'lie') : POSES)
 
 /** every creature by id: built-ins, then the library's (a custom one never shares a built-in id) */
-export const allCreatures = (c: CreatureCatalog | null | undefined): CustomCreature[] => [...builtinCreatures, ...(c?.custom ?? [])]
+export const allCreatures = (c: CreatureCatalog | null | undefined): CustomCreature[] => [...builtinCreatures, ...[...(c?.custom ?? [])].reverse()] // custom: newest first
 export const isBuiltinCreature = (id: string) => builtinCreatures.some((c) => c.id === id)
 
 const compact = (c: CustomCreature) => JSON.stringify(c)

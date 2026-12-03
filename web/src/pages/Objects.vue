@@ -17,7 +17,7 @@ import BuilderGuideButton from '../components/BuilderGuideButton.vue'
 import { importObject } from '../lib/objectPrompt'
 
 const { data, error, loading, reload } = useApi(() => api.objects())
-const items = computed(() => (data.value?.objects ?? []).filter((o) => hit(o.name, o.id, o.category)))
+const items = computed(() => [...(data.value?.objects ?? [])].reverse().filter((o) => hit(o.name, o.id, o.category)))
 const { page, pages, shown, size } = usePaged(() => items.value)
 const aiOpen = ref(false)
 const aiParse = (text: string) => { const r = importObject(text); return { data: r.object, error: r.error } }

@@ -23,7 +23,7 @@ import { importSet } from '../lib/setPrompt'
 const { data, error, loading, reload, refresh } = useApi(() => api.sets())
 refetchOn(() => null, () => null, refresh)
 
-const custom = computed(() => data.value?.custom ?? [])
+const custom = computed(() => [...(data.value?.custom ?? [])].reverse()) // newest first
 const { data: objectData } = useApi(() => api.objects()) // World Items the custom sets place
 // previews are slow to draw, so each card draws its set only when asked
 const shown = reactive(new Set<string>())

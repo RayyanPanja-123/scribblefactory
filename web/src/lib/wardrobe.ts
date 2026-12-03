@@ -175,7 +175,7 @@ export function importWardrobe(text: string, slot?: Slot): { item?: WardrobeItem
 
 /** every item a cast slot can use: built-ins first, then the library's */
 export const wardrobeOptions = (c: WardrobeCatalog | null | undefined) =>
-  [...(c?.builtin ?? []).map((b) => ({ ...b, builtin: true })), ...(c?.custom ?? []).map((w) => ({ id: w.id, name: w.name, slot: w.slot, builtin: false }))]
+  [...(c?.builtin ?? []).map((b) => ({ ...b, builtin: true })), ...[...(c?.custom ?? [])].reverse().map((w) => ({ id: w.id, name: w.name, slot: w.slot, builtin: false }))]
 
 /** "<slug> · <cast name>" for each cast member wearing item id (own look or a named one) */
 export function wearers(series: { series: { slug: string; title: string; cast: Record<string, unknown>[] } }[], id: string) {

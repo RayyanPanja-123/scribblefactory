@@ -1544,7 +1544,7 @@ class ItemStage:
             out.append(Actor(cast_id=c, action="sit", item=g, start_pos=(x, 0.0), expression="neutral",
                              facing=self.at[g][1]))  # a sitter faces the way its seat does
         for c, g in inside.items():
-            if do and any(c in cl.who and not (cl.action == "exit" and cl.target == g) for cl in do[1]):
+            if do and any(c in cl.who and not (cl.action in ("exit", "enter") and cl.target == g) for cl in do[1]):
                 raise StageError(f"story.md line {do[0]}: @do: {c} is inside {g} (exit first: @do {c}: exit {g})")
             x, facing, op = self.at[g]
             pos[c] = self._beside(x, 0.0, [p[0] for p in placed], items, 1 if facing == "right" else -1, exclude=g)

@@ -27,7 +27,7 @@ const { data, error, loading, reload, refresh } = useApi(async () => {
 })
 refetchOn(() => null, () => null, refresh)
 
-const custom = computed(() => data.value?.catalog.custom ?? [])
+const custom = computed(() => [...(data.value?.catalog.custom ?? [])].reverse()) // newest first
 // one list, filtered by the search button in the shell
 const items = computed(() => custom.value.filter((o) => hit(o.name, o.id)))
 const { page, pages, shown, size } = usePaged(() => items.value)
