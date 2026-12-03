@@ -1106,8 +1106,8 @@ function plateTexture(name) {
   path(); x.fillStyle = g; x.fill(); x.lineWidth = 10; x.strokeStyle = "#8a4b0f"; x.stroke();
   x.lineWidth = 3; x.strokeStyle = "#ffe9a8"; x.save(); x.translate(256, 96); x.scale(0.93, 0.8); x.translate(-256, -96); path(); x.stroke(); x.restore();
   for (const gx of [30, 482]) { x.save(); x.translate(gx, 96); x.rotate(Math.PI / 4); x.fillStyle = "#c0392b"; x.strokeStyle = "#8a4b0f"; x.lineWidth = 4; x.fillRect(-11, -11, 22, 22); x.strokeRect(-11, -11, 22, 22); x.restore(); }
-  let px = 84; x.font = `bold ${px}px sans-serif`;
-  while (x.measureText(name).width > 380 && px > 24) { px -= 4; x.font = `bold ${px}px sans-serif`; }
+  let px = 130; x.font = `bold ${px}px sans-serif`;
+  while (x.measureText(name).width > 420 && px > 24) { px -= 4; x.font = `bold ${px}px sans-serif`; }
   x.textAlign = "center"; x.textBaseline = "middle"; x.lineWidth = 6; x.strokeStyle = "#ffe9a8"; x.strokeText(name, 256, 100); x.fillStyle = "#4a2508"; x.fillText(name, 256, 100);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
@@ -1117,17 +1117,19 @@ function plateTexture(name) {
 function banner(name, s) {
   const g = new THREE.Group(), gold = new THREE.MeshBasicMaterial({ color: "#e0a526", fog: false }), red = new THREE.MeshBasicMaterial({ color: "#c93a2c", side: THREE.DoubleSide, fog: false });
   const part = (geo, mat, at) => { const m = new THREE.Mesh(geo, mat); m.position.set(...at); g.add(m); return m; };
-  part(new THREE.CylinderGeometry(0.07 * s, 0.09 * s, 2.7 * s, 10), gold, [0, 1.35 * s, 0]);
-  part(new THREE.SphereGeometry(0.14 * s, 12, 8), gold, [0, 2.75 * s, 0]);
-  part(new THREE.CylinderGeometry(0.05 * s, 0.05 * s, 1.7 * s, 8), gold, [0, 2.45 * s, 0]).rotation.z = Math.PI / 2;
-  for (const dx of [-0.85, 0.85]) part(new THREE.SphereGeometry(0.1 * s, 10, 8), gold, [dx * s, 2.45 * s, 0]);
-  const cloth = new THREE.Group(); cloth.position.set(0, 2.45 * s, 0); cloth.rotation.x = -rad(58); g.add(cloth);
-  const w = 0.75 * s, h = 2.3 * s, sh = new THREE.Shape(); // hangs from the rod: top edge at y 0, swallow-tail at the bottom
-  sh.moveTo(-w, 0); sh.lineTo(w, 0); sh.lineTo(w, -h); sh.lineTo(0, -h + 0.55 * s); sh.lineTo(-w, -h); sh.closePath();
+  const T = 5.4 * s; // the rod is tall: the banner hangs near the camera, the rod's foot points at the place
+  part(new THREE.ConeGeometry(0.2 * s, 0.6 * s, 12), gold, [0, 0.3 * s, 0]).rotation.x = Math.PI; // the tip on the ground
+  part(new THREE.CylinderGeometry(0.1 * s, 0.1 * s, T, 10), gold, [0, T / 2, 0]);
+  part(new THREE.SphereGeometry(0.2 * s, 12, 8), gold, [0, T + 0.15 * s, 0]);
+  part(new THREE.CylinderGeometry(0.07 * s, 0.07 * s, 3.4 * s, 8), gold, [0, T - 0.1 * s, 0]).rotation.z = Math.PI / 2;
+  for (const dx of [-1.7, 1.7]) part(new THREE.SphereGeometry(0.15 * s, 10, 8), gold, [dx * s, T - 0.1 * s, 0]);
+  const cloth = new THREE.Group(); cloth.position.set(0, T - 0.1 * s, 0); cloth.rotation.x = -rad(76); g.add(cloth); // faces the camera of the climb
+  const w = 1.6 * s, h = 3.2 * s, sh = new THREE.Shape(); // hangs from the rod: top edge at y 0, swallow-tail at the bottom
+  sh.moveTo(-w, 0); sh.lineTo(w, 0); sh.lineTo(w, -h); sh.lineTo(0, -h + 0.8 * s); sh.lineTo(-w, -h); sh.closePath();
   cloth.add(new THREE.Mesh(new THREE.ShapeGeometry(sh), red));
-  const hem = new THREE.Mesh(new THREE.PlaneGeometry(2 * w, 0.12 * s), gold); hem.position.set(0, -0.06 * s, 0.01 * s); cloth.add(hem);
-  const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.4 * s, 0.525 * s), new THREE.MeshBasicMaterial({ map: plateTexture(name), transparent: true, fog: false }));
-  plate.position.set(0, -0.8 * s, 0.015 * s); cloth.add(plate);
+  const hem = new THREE.Mesh(new THREE.PlaneGeometry(2 * w, 0.2 * s), gold); hem.position.set(0, -0.1 * s, 0.01 * s); cloth.add(hem);
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(2.9 * s, 1.09 * s), new THREE.MeshBasicMaterial({ map: plateTexture(name), transparent: true, fog: false }));
+  plate.position.set(0, -1.1 * s, 0.015 * s); cloth.add(plate);
   return g;
 }
 const rad = (d) => (d * Math.PI) / 180;
@@ -1173,7 +1175,7 @@ export function addWorld(group, world, cur, seed, wide = false) {
   const box = extent(world, cur);
   group.userData.worldBox = box; // what `@cam ... ascend on world` fits (main.js shotCamera)
   // place markers for the bird's-eye: a banner at every place (the filmed one too), in the stage's frame; main.js swaps them for the neighbours' sets
-  const flags = new THREE.Group(), s = 0.12 * Math.max(box.hx, box.hz), c = Math.cos(L.root.rot), sn = Math.sin(L.root.rot);
+  const flags = new THREE.Group(), s = 0.07 * Math.max(box.hx, box.hz), c = Math.cos(L.root.rot), sn = Math.sin(L.root.rot);
   for (const p of world.places) {
     const [x, z] = p.set === cur ? [0, 0] : [L.root.x + p.at[0] * c + p.at[1] * sn, L.root.z - p.at[0] * sn + p.at[1] * c];
     const f = banner(placeName(p.set), s); f.position.set(x, 0, z); flags.add(f);
