@@ -1173,11 +1173,12 @@ export function addWorld(group, world, cur, seed, wide = false) {
   const box = extent(world, cur);
   group.userData.worldBox = box; // what `@cam ... ascend on world` fits (main.js shotCamera)
   // place markers for the bird's-eye: a banner at every place (the filmed one too), in the stage's frame; main.js swaps them for the neighbours' sets
-  const flags = new THREE.Group(), s = 0.1 * Math.max(box.hx, box.hz), c = Math.cos(L.root.rot), sn = Math.sin(L.root.rot);
-  for (const p of world.places) {
-    const [x, z] = p.set === cur ? [0, 0] : [L.root.x + p.at[0] * c + p.at[1] * sn, L.root.z - p.at[0] * sn + p.at[1] * c];
-    const f = banner(placeName(p.set), s); f.position.set(x, 0, z); flags.add(f);
-  }
+  const flags = new THREE.Group(), c = Math.cos(L.root.rot), sn = Math.sin(L.root.rot);
+  const spots = world.places.map((p) => (p.set === cur ? [0, 0] : [L.root.x + p.at[0] * c + p.at[1] * sn, L.root.z - p.at[0] * sn + p.at[1] * c]));
+  let gap = Infinity; // the closest two places: a plate (6 units wide) must fit between them, so the names never overlap
+  spots.forEach((a, i) => spots.slice(i + 1).forEach((b) => { gap = Math.min(gap, Math.hypot(a[0] - b[0], a[1] - b[1])); }));
+  const s = Math.min(0.1 * Math.max(box.hx, box.hz), 0.09 * gap);
+  world.places.forEach((p, i) => { const f = banner(placeName(p.set), s); f.position.set(spots[i][0], 0, spots[i][1]); flags.add(f); });
   flags.visible = false;
   group.add(flags);
   group.userData.places = wraps; // the neighbours' sets (landmarks and routes stay in view from above)
