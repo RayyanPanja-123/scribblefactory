@@ -120,8 +120,22 @@ class Actor(Strict):
         return omit_defaults(handler(self), type(self), ("item", "approach", "behind", "back"))
 
 
+class Go(Strict):
+    """@go <place> [via <route>]: the map slides past the walking cast along the route to another place of the world.
+    p0..p1: how much of the whole line's walk this shot shows (0..1), so every shot of the line carries on where the last stopped"""
+    to: str = Field(pattern=r"^[A-Za-z0-9_-]+$", description="the place (a set id of the world) the cast walks to")
+    route: str | None = Field(default=None, pattern=r"^[a-z0-9_-]+$", description="the route id; none: the route between the two places, else a straight line")
+    p0: float = Field(ge=0, le=1)
+    p1: float = Field(ge=0, le=1)
+
+
 class Travel(Strict):
     speed: float = Field(gt=0, description="world scroll speed, units/s; actors run in place against it")
+    go: Go | None = Field(default=None, description="@go: the world slides along a route instead of scrolling (the speed is still the walk's)")
+
+    @model_serializer(mode="wrap")
+    def _omit_go(self, handler):
+        return omit_defaults(handler(self), type(self), ("go",))
 
 
 class Animal(Strict):

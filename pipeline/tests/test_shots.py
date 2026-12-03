@@ -1117,3 +1117,17 @@ def test_plural_group_verb_is_not_the_speakers():
     assert action_word("they were running".split()) == "run" and action_word("bob was eating".split()) == "eat"
     story, _ = plan("# T\n\n@cast bob\nTwenty thousand emus were eating the wheat.\n")
     assert all(a.action != "eat" for s in story.shots for a in s.actors)
+
+
+def test_go_makes_a_travel_shot_facing_right():
+    story, _ = plan("@set countryside\n@cast bob, amy\n@go orchard via high-road\nBob and Amy set out along the road to the far orchard today.\nThey arrived.\n")
+    gone = [s for s in story.shots if s.travel and s.travel.go]
+    assert gone and all(s.travel.go.to == "orchard" and s.travel.go.route == "high-road" for s in gone)
+    assert all(a.facing == "right" for s in gone for a in s.actors)
+    assert gone[0].travel.go.p0 == 0 and gone[-1].travel.go.p1 == 1
+    assert all(a.p1 == b.p0 for a, b in zip((s.travel.go for s in gone), (s.travel.go for s in gone[1:])))  # the shots follow on
+    assert not story.shots[-1].travel  # the next line is a plain shot
+    with pytest.raises(Exception, match="not an outdoor set"):
+        plan("@set office\n@cast bob\n@go orchard\nBob set out.\n")
+    with pytest.raises(Exception, match="bad directive @go"):
+        plan("@set countryside\n@cast bob\n@go orchard by road\nBob set out.\n")

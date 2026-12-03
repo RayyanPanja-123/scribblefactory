@@ -52,3 +52,19 @@ test("routes: the path joins the place centres, and trimming takes the stage end
   const bent = trimPath([[0, 0], [10, 0], [10, 50]], 14); // the first stretch is shorter than the cut: it goes through the bend
   near(bent[0], [10, 4]);
 });
+
+import { goPath, goPose } from "../page/worldlayout.js";
+
+test("goPath and goPose walk the map past the stage", () => {
+  const w = { places: [{ set: "a", at: [0, 0] }, { set: "b", at: [100, 0], heading: 0 }], routes: [{ id: "r", start: "a", end: "b", via: [[50, 0]], surface: "road", width: 4 }] };
+  const p = goPath(w, "a", "b", "r");
+  assert.equal(Math.round(p.length), 100);
+  assert.deepEqual(goPath(w, "a", "a"), null);
+  assert.deepEqual(goPath(w, "a", "b", "nope"), null);
+  const start = goPose(p, 0), mid = goPose(p, 50), end = goPose(p, 100);
+  assert.ok(Math.abs(start.x) < 1e-9 && Math.abs(start.z) < 1e-9 && Math.abs(start.rot) < 1e-9); // the stage as ever
+  assert.ok(Math.abs(mid.x + 50) < 1e-6 && Math.abs(mid.z) < 1e-6); // a straight road along +x: the map slides back by 50
+  assert.ok(Math.abs(end.x + 100) < 1e-6 && Math.abs(end.rot) < 1e-9); // b's frame, b at the origin
+  const back = goPath(w, "b", "a"); // the other way: reversed route; here the stage is b (map turns by its heading)
+  assert.equal(Math.round(back.length), 100);
+});

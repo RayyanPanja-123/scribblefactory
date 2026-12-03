@@ -53,3 +53,45 @@ export function trimPath(points, d) {
   const a = cut(points, d);
   return a.length < 2 ? [] : cut([...a].reverse(), d).reverse();
 }
+
+const TURN = 25; // units over which the map turns from the stage's frame to the route's heading (and back at the far end)
+const smooth = (x) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
+const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k; // along the shorter way round
+
+/** The walk of `@go <to> [via <route>]` from the filmed place (`cur`): the route (or the one joining the two places, else a straight
+ *  line) as a polyline in the stage's frame, starting at the stage's centre and ending at the other place's centre, with its
+ *  cumulative lengths. `rotEnd`: the map's turn at the end, so the arrival is the other place's own frame (what `@set <to>` shows).
+ *  null: `cur` or `to` is no place of the world, or the route names none. */
+export function goPath(world, cur, to, routeId = null) {
+  const L = layout(world, cur), dest = world.places.find((p) => p.set === to), here = world.places.find((p) => p.set === cur);
+  if (!L || !dest || to === cur) return null;
+  const route = routeId ? world.routes?.find((r) => r.id === routeId) : world.routes?.find((r) => (r.start === cur && r.end === to) || (r.start === to && r.end === cur));
+  if (routeId && !route) return null;
+  let map = route ? routePoints(world, route) : [here.at, dest.at];
+  if (route && route.start !== cur) map = [...map].reverse();
+  const c = Math.cos(L.root.rot), s = Math.sin(L.root.rot);
+  const pts = map.map(([x, z]) => [L.root.x + x * c + z * s, L.root.z - x * s + z * c]);
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, cum, length: cum[cum.length - 1], rotEnd: -(L.root.rot + rad(dest.heading ?? 0)) };
+}
+
+/** the point `s` units along the walk */
+function along(path, s) {
+  const d = Math.min(path.length, Math.max(0, s));
+  let i = 1;
+  while (i < path.cum.length - 1 && path.cum[i] < d) i++;
+  const seg = path.cum[i] - path.cum[i - 1] || 1, k = (d - path.cum[i - 1]) / seg, a = path.pts[i - 1], b = path.pts[i];
+  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+}
+
+/** How the whole map (the filmed place's group) sits `s` units along the walk so the walkers, standing at the origin facing +x,
+ *  are at that point of the route heading along +x: { x, z, rot } for group.position / rotation.y. The map starts in the stage's
+ *  own frame (rot 0), turns to the route's heading over the first TURN units, and to the other place's frame over the last. */
+export function goPose(path, s) {
+  const [px, pz] = along(path, s), [ax, az] = along(path, s - 8), [bx, bz] = along(path, s + 8);
+  const heading = Math.atan2(bz - az, bx - ax) || 0;
+  const rot = turn(path.rotEnd, turn(0, heading, smooth(s / TURN)), smooth((path.length - s) / TURN));
+  const c = Math.cos(rot), sn = Math.sin(rot);
+  return { x: -(px * c + pz * sn), z: -(-px * sn + pz * c), rot };
+}

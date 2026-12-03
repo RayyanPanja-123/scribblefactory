@@ -19,19 +19,19 @@ from pathlib import Path
 from . import sfx as sfx_lib
 from . import background_music, settings
 from .io import (CREATURE_HINT, all_parts, library_of, part_id_of, storage_root, cast_body_problems, creature_bodies, creature_wardrobe, custom_actions, load_part, load_series,
-                 part_exists, prop_kinds, set_kinds, unknown_cast_props, wardrobe_slots, world_object_kinds)
+                 part_exists, prop_kinds, set_kinds, unknown_cast_props, wardrobe_slots, world_object_kinds, load_worlds)
 from .autodirect import parse_beat
 from .schemas import ACTIONS, HAND_RIGS, ITEM_ACTIONS, actions_with
 from .stages.finish import MAX_RUNTIME_S, MIN_RUNTIME_S
 from .stages.prep import (FX_STAGE, parse_stage_fx, parse_transition, ITEM_MOVES, item_state_ok, parse_item, FX_LIGHTNING, FX_MODES, MAX_LIGHTNING, TWIST_PREFIX, clean_markdown, parse_do, spoken,
-                          parse_at, parse_cam, parse_chase, chase, parse_herd, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride,
+                          parse_at, parse_cam, parse_go, parse_chase, chase, parse_herd, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride,
                           parse_pace, parse_pause, respell, speakers, strip_directives, RIDE_ACTIONS)
 from .stages.runner import StageError
 from .stages.shots import (ACTION_FACE, DEFAULT_CAST_SIZE, EXPRESSIONS, MAX_CAST, MAX_DOGS, MAX_ON_STAGE,
                            MAX_RUNNERS, parse_crowd, parse_crowd_look, parse_mob, parse_crowd_weapon, plan_part, token)
 from .validate import END_SCREEN_S, TAIL_S
 
-DIRECTIVES = ("set", "cast", "dogs", "car", "fx", "do", "look", "hold", "ride", "chase", "herd", "mob", "crowd", "crowd-look", "crowd-weapon", "runners", "weather", "mood", "sfx", "face", "at", "to", "cam", "transition", "background-music", "item", "pause", "pace", "beat")
+DIRECTIVES = ("set", "cast", "dogs", "car", "fx", "do", "look", "hold", "ride", "chase", "herd", "mob", "crowd", "crowd-look", "crowd-weapon", "runners", "weather", "mood", "sfx", "face", "at", "to", "go", "cam", "transition", "background-music", "item", "pause", "pace", "beat")
 LINE_PREFIX = re.compile(r"^story\.md line [0-9]+: ")
 FALLBACK_WPS = 2.6  # words per second before any part has been finished
 # a first line that opens on a date or backstory instead of the hook
@@ -192,6 +192,7 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
     sounds = sfx_lib.by_id(library)
     cast, pending_do, pending_strike, strikes = tuple(ids[:DEFAULT_CAST_SIZE]), None, None, 0
     pending_sfx, n_sfx, pending_face, pending_cam, pending_at = [], 0, None, None, None
+    pending_go, after_go, worlds = None, None, load_worlds(library).worlds  # @go: (line, place, route) not yet on a text line; where the last @go led (line, place)
     cur_set, fresh_set = None, True  # a set's first narration line opens on the establishing wide
     objects, items = world_object_kinds(library), {}  # @item: tag -> World Item id, reset by a set change
     held, inside = {}, {}  # pickup: tag -> who holds it; enter: cast id -> the tag it sits in (both reset with items)
@@ -268,6 +269,20 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                 elif name == "to":
                     parse_at(arg, no, ids, "to")
                     pending_at = no
+                elif name == "go":
+                    place, route = parse_go(arg, no)
+                    if pending_go:
+                        bad(pending_go[0], f"@go is replaced by the @go on line {no} before any text line uses it")
+                    pending_go = (no, place, route)
+                    world = next((w for w in worlds if any(p.set == cur_set for p in w.places)), None)
+                    if world is None:
+                        bad(no, f"@go: {cur_set or 'the set'} is no place of any world (make one on the Worlds page)")
+                    elif place not in [p.set for p in world.places]:
+                        bad(no, f"@go: {place!r} is no place of world {world.id} (places: {', '.join(p.set for p in world.places)})")
+                    elif place == cur_set:
+                        bad(no, f"@go: the cast is at {place} already")
+                    elif route and not any(r.id == route and {r.start, r.end} == {cur_set, place} for r in world.routes):
+                        bad(no, f"@go: no route {route!r} between {cur_set} and {place} (routes: {', '.join(r.id for r in world.routes) or 'none'})")
                 elif name == "cam":
                     spec = parse_cam(arg, no)
                     if pending_cam:
@@ -400,6 +415,11 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
             if fresh_set and spec.get("angle", "wide") != "wide":
                 warnings.append({"line": cno, "message": f"@cam {spec['angle']} replaces the establishing wide of this "
                                                          "set's first line"})
+        if after_go and not (cur_set == after_go[1] and fresh_set):  # the walk ends at a place: the next line is a @set there
+            warnings.append({"line": after_go[0], "message": f"@go {after_go[1]}: the next line is not at {after_go[1]} (follow with @set {after_go[1]}, or the "
+                                                              "view snaps back to the old place)"})
+        after_go = (pending_go[0], pending_go[1]) if pending_go else None
+        pending_go = None
         if after_ascend and not fresh_set:  # a big / epic climb: the next line comes back down (same amount) or cuts to another shot
             a_no, amt, world = after_ascend
             cam = pending_cam[1] if pending_cam else None
@@ -430,6 +450,8 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
         bad(pending_at, "@at / @to has no narration line after it")
     if pending_cam:
         bad(pending_cam[0], "@cam has no narration line after it")
+    if pending_go:
+        bad(pending_go[0], "@go has no narration line after it")
     if cam_lines and not problems:
         warnings += _cam_repeats(part_dir, cam_lines)
     if not problems:

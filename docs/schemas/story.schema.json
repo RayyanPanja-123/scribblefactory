@@ -1002,6 +1002,51 @@
       "title": "FaceChange",
       "type": "object"
     },
+    "Go": {
+      "additionalProperties": false,
+      "description": "@go <place> [via <route>]: the map slides past the walking cast along the route to another place of the world.\np0..p1: how much of the whole line's walk this shot shows (0..1), so every shot of the line carries on where the last stopped",
+      "properties": {
+        "p0": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "P0",
+          "type": "number"
+        },
+        "p1": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "P1",
+          "type": "number"
+        },
+        "route": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9_-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "the route id; none: the route between the two places, else a straight line",
+          "title": "Route"
+        },
+        "to": {
+          "description": "the place (a set id of the world) the cast walks to",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "To",
+          "type": "string"
+        }
+      },
+      "required": [
+        "to",
+        "p0",
+        "p1"
+      ],
+      "title": "Go",
+      "type": "object"
+    },
     "Headwear": {
       "additionalProperties": false,
       "properties": {
@@ -1697,6 +1742,18 @@
     "Travel": {
       "additionalProperties": false,
       "properties": {
+        "go": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Go"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "@go: the world slides along a route instead of scrolling (the speed is still the walk's)"
+        },
         "speed": {
           "description": "world scroll speed, units/s; actors run in place against it",
           "exclusiveMinimum": 0,

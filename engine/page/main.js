@@ -13,6 +13,7 @@ import { BUILTIN_ACTIONS, CARRIED_LIFT, GIVE, donDef, heightAt, wearOn, HELD_Z, 
 import { HEAD_GROW, MOOD, MOOD_EXPRESSION, extraLook, fitCrowd, moodAt, placeExtras } from "./extras.js";
 const growRect = (r, k) => { const mx = (r[2] - r[0]) * k, my = (r[3] - r[1]) * k; return [r[0] - mx, r[1] - my, r[2] + mx, r[3] + my]; };
 import { rng, setVariant } from "./rng.js";
+import { goPath, goPose } from "./worldlayout.js";
 import { SETS, VARIANTS, addWorld, buildSet, loopExcess, parallaxOf, scrollSet, setInk, setKind, setLamps } from "./world.js";
 import { BOIL_FRAMES, RIDER_ORDER, animAt, cardHalf, itemCard, itemStats, phaseOf, stateAt, updateCard } from "./items.js";
 import { fadePlan, fogAlpha, fogCanvas, layersAt, paint, paintBack, strikeAt } from "./weather.js";
@@ -737,9 +738,10 @@ function useSet(shot) {
   }
   const nb = sets[key].userData.neighbours;
   if (nb) { // travel scrolls the set in place
-    nb.visible = !shot.travel; for (const m of sets[key].userData.far) m.visible = true;
+    nb.visible = !shot.travel || !!shot.travel.go; for (const m of sets[key].userData.far) m.visible = true;
     placeMarkers(sets[key].userData, 0);
   }
+  sets[key].position.set(0, 0, 0); sets[key].rotation.y = 0; // an @go shot moves the whole map: every other shot starts from the stage's own frame
   scene = new THREE.Scene();
   scene.add(sets[key]);
   scene.background = sets[key].userData.background;
@@ -959,7 +961,13 @@ function drawShot(shot, n) {
   // travel shot: the world scrolls against the driving item's (else the actors') facing at travel.speed; props wrap around
   // the band and the near ones are hidden (not hidden-behind-subject: everything moves, so that choice would be stale)
   const { dir, shift } = travelOf(shot, kf);
-  const travelHidden = scrollSet(group, shift, !!shot.travel);
+  const go = shot.travel?.go && goOf(shot).path;
+  const travelHidden = scrollSet(group, shift, !!shot.travel && !go);
+  if (go) { // @go: the map slides and turns so the walkers (standing still, facing right) move along the route
+    const g = shot.travel.go, pose = goPose(go, (g.p0 + (g.p1 - g.p0) * u) * go.length);
+    group.position.set(pose.x, 0, pose.z); group.rotation.y = pose.rot;
+    for (const m of group.userData.far) m.visible = false; // the sky card would swing round with the map
+  }
   for (const f of group.userData.anims) f(t, n); // ambient life (world.js Builder.anim): smoke, pennants, birds, clouds, set items
   // a give / receive is framed on the pair's midpoint, so neither the giver nor the receiver is cut off
   const pair = subject && (subject.action === "give" || subject.action === "receive")
@@ -977,7 +985,7 @@ function drawShot(shot, n) {
   const targetAt = shot.camera.on ? (uu) => targetOf(shot, shot.camera.on, uu, placeAt2) : null;
   const clamp = fastClamp(shot, (s) => { shot = s; }, camAt, () => shot.actors.map((a) => placeAt2(a, 1)));
   const sky = group.userData.sky?.length || shot.items?.some((it) => it.layer === "sky") ? skyLift(camAt) : null;
-  const hidden = shot.travel ? travelHidden : hiddenFor(shot, subject, span, group);
+  const hidden = shot.travel && !go ? travelHidden : hiddenFor(shot, subject, span, group);
   for (const [id, pc] of group.userData.pieces) for (const m of pc.meshes) m.visible = !hidden.has(id);
   const extraShift = extrasFor(shot, camAt, placeAt2);
   const fg = foregroundFor(shot, subject, camAt, placeAt2);
@@ -1057,8 +1065,23 @@ function drawShot(shot, n) {
     ...measure(shot.actors.map(place)) };
 }
 
+const goCache = new Map(); // shot id -> { path, speed } of a @go shot (null path: the world or route is missing)
+/** the walk of an @go shot: the route in the stage's frame and the speed the walkers' legs have to match (the route's share of
+ *  this shot over its length) */
+function goOf(shot) {
+  if (!goCache.has(shot.id)) {
+    const g = shot.travel.go, world = all("worlds").find((w) => w.places.some((p) => p.set === shot.set)), path = world && goPath(world, shot.set, g.to, g.route);
+    const secs = (shot.end_frame - shot.start_frame) / FPS;
+    goCache.set(shot.id, { path, speed: path ? Math.max(0.1, (path.length * (g.p1 - g.p0)) / secs) : shot.travel.speed });
+  }
+  return goCache.get(shot.id);
+}
+/** how fast the world passes the walkers of a travel shot (units/s) */
+const travelSpeed = (shot) => (shot.travel.go ? goOf(shot).speed : shot.travel.speed);
+
 /** travel shot: the world scrolls against the driving item's (else the actors') facing at travel.speed; shift at held frame kf */
 function travelOf(shot, kf) {
+  if (shot.travel?.go) return { dir: 1, shift: 0 }; // @go: the map turns and slides along a route instead (goOf)
   const dir = shot.travel ? (((shot.items || []).find((i) => i.driving) || shot.actors[0])?.facing === "left" ? -1 : 1) : 0;
   return { dir, shift: shot.travel ? -dir * shot.travel.speed * ((kf - shot.start_frame) / FPS) : 0 };
 }
@@ -1128,7 +1151,7 @@ function bodyLife(shot, a, o, F) {
   };
   const [p, q] = m > s0 ? [m - 1, m] : [m, m + 1]; // the speed's two frames
   // lean: world speed (own move; a travel shot's scroll is a steady speed)
-  const v = (at(q).F.place(a)[0] - at(p).F.place(a)[0]) * FPS + (shot.travel && !F.perched.has(id) ? sgn * shot.travel.speed : 0); // a rider sits: no run lean
+  const v = (at(q).F.place(a)[0] - at(p).F.place(a)[0]) * FPS + (shot.travel && !F.perched.has(id) ? sgn * travelSpeed(shot) : 0); // a rider sits: no run lean
   const velLean = Math.min(L.lean.max, Math.max(-L.lean.max, L.lean.perSpeed * v * sgn));
   // squash: hip height px plus a cheer's hop; stress bobs, breathing and a gait's stride bounce (phase 0) left out:
   // only real rises, falls and landings count. Acceleration over three frames ending at m, or the shot's first three.
@@ -1161,7 +1184,7 @@ function poseOf(F, a, px = 1) {
   const shotLen = (shot.end_frame - shot.start_frame) / FPS;
   // an approach walk to a World Item (actor.approach): walks until then, then acts on its own timeline (actU)
   const walking = a.approach && u < a.approach, uMove = a.approach ? Math.min(1, u / a.approach) : u;
-  const travelled = ((shot.travel ? shot.travel.speed * shotLen : 0) + own) * uMove; // effective stride distance
+  const travelled = ((shot.travel ? travelSpeed(shot) * shotLen : 0) + own) * uMove; // effective stride distance
   const ts = (kf - shot.start_frame) / FPS, shotSecs = (shot.end_frame - shot.start_frame) / FPS;
   const phase = gaitPhase(walking ? "walk" : a.action, travelled, ts);
   const plan = gesturePlan(data.story.seed, shot.id, a.cast_id, a.action, shotSecs);
@@ -1336,7 +1359,7 @@ function drawAnimals(shot, animals, n, kf, u) {
   for (const d of animals) {
     const [x, z] = placeAt(d, u), key = charSeed(`dog:${d.id}`), id = `animal:${d.id}`;
     const own = d.end_pos ? Math.hypot(d.end_pos[0] - d.start_pos[0], d.end_pos[1] - d.start_pos[1]) : 0;
-    const phase = d.action === "run" ? gallopPhase(((shot.travel ? shot.travel.speed * secs : 0) + own) * u) : 0;
+    const phase = d.action === "run" ? gallopPhase(((shot.travel ? travelSpeed(shot) * secs : 0) + own) * u) : 0;
     const c = card(id, DOG_GEO, DW, DH);
     drawDog(c.cv, {
       seed: key, variant: d.variant, facing: d.facing, action: d.action, phase, t,
@@ -1434,7 +1457,7 @@ function drawExtras(shot, n, kf, u, shift) {
     const herd = e.kind === "herd" ? creature(e.body) : null; // @herd: a creature of a library body, not a stickman
     const [x0, z] = placeAt(e, u), x = x0 + e.dx, key = `${data.series.slug}:extra:${e.kind}:${e.variant}`, look = herd ? null : extraLook(data.series.slug, e);
     const own = e.end_pos ? Math.hypot(e.end_pos[0] - e.start_pos[0], e.end_pos[1] - e.start_pos[1]) : 0;
-    const phase = e.action === "run" || e.action === "walk" ? gaitPhase(e.action, ((shot.travel ? shot.travel.speed * secs : 0) + own) * u, 0) : 0;
+    const phase = e.action === "run" || e.action === "walk" ? gaitPhase(e.action, ((shot.travel ? travelSpeed(shot) * secs : 0) + own) * u, 0) : 0;
     const mood = e.kind === "crowd" ? moodAt(e.action, t, key) : null;
     camera.updateMatrixWorld();
     const feet = new THREE.Vector3(x, 0, z).project(camera), head = new THREE.Vector3(x, FIG_H, z).project(camera);

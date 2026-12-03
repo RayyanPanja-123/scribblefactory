@@ -424,3 +424,31 @@ def test_plain_and_beat_stories_get_no_staging_warnings(tmp_path):
 
 
 NL = chr(10)
+
+
+def test_go_checks(tmp_path):
+    from pipeline.scribble import io
+    from pipeline.scribble.schemas import World
+    story = """# Test
+
+@set countryside
+@cast bob
+@go orchard via high-road
+Bob set out.
+@set orchard
+Bob arrived.
+@go stadium
+Bob set out again.
+Bob walked on.
+@go nowhere
+Bob lost his way.
+@go orchard via sea-lane
+Bob tried the sea.
+"""
+    pdir = setup(tmp_path, story)
+    io.save_world(tmp_path, World(id="plains", name="Plains", places=[{"set": "countryside", "at": [0, 0]}, {"set": "orchard", "at": [90, 0]}],
+                                  routes=[{"id": "high-road", "start": "countryside", "end": "orchard", "surface": "road", "width": 4}]))
+    r = plain(check_story(pdir))
+    probs = {(p["line"], p["message"].split(":")[0]) for p in r["problems"]}
+    # line 9: stadium is no place of this world; 14: nowhere; 16: no such route (and nothing follows line 6's @go but the @set: fine)
+    assert (9, "@go") in probs and (14, "@go") in probs

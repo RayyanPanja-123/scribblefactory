@@ -20,10 +20,10 @@ from ..io import (LIBRARY_FILES, atomic_write_json, library_of, load_part, load_
                   unknown_cast_props, world_object_kinds)
 from ..schemas import (Speech, ITEM_ACTIONS, ITEM_ASPECT, FRAME_SIZE, BUILTIN_CREATURES, BUILTIN_SETS, BUILTIN_WARDROBE, HAND_RIGS, Prop, Top, Headwear, Legwear,
                        actions_with, Actor, FaceChange, Animal, Camera, Cue, EndCard, Extra, PhrasesModel, SeriesModel,
-                       ItemSwitch, Shot, Mob, ShotItem, ShotTransition, StageEffect, StoryModel, Strike, Travel)
+                       ItemSwitch, Shot, Mob, ShotItem, ShotTransition, StageEffect, StoryModel, Strike, Travel, Go)
 from ..validate import (CROWD_Z, DOG_RUN_SPEED, MAX_SHOT_FRAMES, MOODS, OUTDOOR_SETS, RUN_SPEED, SPEEDS,
                         custom_speeds, end_frame, validate)
-from .prep import (FX_STAGE, parse_stage_fx, parse_transition, ITEM_MOVES, item_state_ok, parse_item, parse_cam, parse_at, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, speakers,
+from .prep import (FX_STAGE, parse_stage_fx, parse_transition, ITEM_MOVES, item_state_ok, parse_item, parse_cam, parse_at, parse_go, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, speakers,
                    parse_chase, chase, parse_herd, parse_mob, herd, HERD_ACTIONS, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride, RIDE_ACTIONS)
 from .. import background_music
 from ..autodirect import autodirect
@@ -213,6 +213,7 @@ class Tag(NamedTuple):
     herds: dict = {}  # @herd: {creature body id: {n, action}}, per set (a set change clears them)
     transition: "tuple | None" = None  # @transition: (story.md line, {kind, frames}) for the words of the line after it
     mob: "dict | None" = None  # @mob: {action, count, width}, per set (a set change clears it)
+    go: "tuple | None" = None  # @go: (story.md line, place, route id or None): the cast travels there over the line after it
     fxs: tuple = ()  # @fx hit / fire / smoke / sparks / explode: ((story.md line, parsed), ...) on the first word of the line after
 
 
@@ -236,7 +237,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
     crowd, crowd_wardrobe, runners, looks, strike, face = {}, {}, 0, {}, None, None
     holds, rides, shake_next, cam, items, at, to = {}, {}, False, None, {}, None, None
     chases, mood, herds = {}, None, {}
-    transition, fx_now, mob = None, (), None
+    transition, fx_now, mob, go = None, (), None, None
     weather_of = weather_of or {}
     weather = weather_of.get(set_)
     looks_of = looks_of if looks_of is not None else {c: [] for c in cast_ids}
@@ -250,7 +251,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                             crowd_wardrobe={k: dict(v) for k, v in crowd_wardrobe.items()}, runners=runners,
                             looks=dict(looks), holds={k: dict(v) for k, v in holds.items()}, weather=weather, strike=strike, face=face, bg_music=bg_music,
                             rides=dict(rides), shake=shake_next, cam=cam, at=at, to=to, items=dict(items), mood=mood, chases=dict(chases),
-                            herds={k: dict(v) for k, v in herds.items()}, transition=transition, fxs=fx_now, mob=mob))
+                            herds={k: dict(v) for k, v in herds.items()}, transition=transition, fxs=fx_now, mob=mob, go=go))
             twist_next, strike, shake_next, fx_now = False, None, False, ()
         elif m[1] == "!":
             twist_next = True
@@ -261,7 +262,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                     break
                 tags[k] = tags[k]._replace(line=no)
         elif m[1] == "/":
-            do = face = cam = at = to = transition = None  # the @do / @face / @cam / @at / @to / @transition line is over
+            do = face = cam = at = to = transition = go = None  # the @do / @face / @cam / @at / @to / @transition / @go line is over
         else:
             line, d = directives[int(m[1])]
             name, _, arg = d.strip().partition(" ")
@@ -299,6 +300,8 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                 fx_now = (*fx_now, (line, parse_stage_fx(arg, line, cast_ids)))
             elif name == "transition":
                 transition = (line, parse_transition(arg, line))
+            elif name == "go":
+                go = (line, *parse_go(arg, line))
             elif name == "do":
                 new = tuple(parse_do(arg, line, cast_ids, props, actions))
                 for c in new:
@@ -376,7 +379,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
             else:
                 raise StageError(f"story.md line {line}: bad directive @{d.strip()} (use @set <name>, @cast a, b, "
                                  f"@dogs 0-{MAX_DOGS}, @fx {' | '.join(FX_MODES)} | lightning [target] | {' | '.join(FX_STAGE)} [on <id>] [at x z] [for s], @transition <kind> [frames], "
-                                 f"@weather <type> [intensity], @mood <tense|dark|flashback|bright|off>, "
+                                 f"@weather <type> [intensity], @mood <tense|dark|flashback|bright|off>, @go <place> [via <route>], "
                                  f"@do <cast>: <action>, @cam <angle> [move] [fast] [shake] [dutch <deg>], @look <cast>: <look>, @hold <cast>: <prop> [hand], @ride <cast>: <creature>, @chase <creature>: <cast>[, <cast>] | none, @herd <creature> <N> [idle|wander|graze|run|chase] | off, @face <cast>: <expression>, @at <cast>: <x> <z> [left|right|camera|away], @to <cast>: <x> <z>, @sfx <id>, "
                                  f"@crowd <mood> [N] | <group> <mood> [N] | off, @crowd-look <group>: <wardrobe ids>, "
                                  f"@crowd-weapon <group>: <prop>, @item <tag>: <item> | state <s> | remove, or @runners 0-{MAX_RUNNERS})")
@@ -1124,6 +1127,11 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
         if tg := tags[p.word_start].to:
             span = to_span.setdefault(tg[0], [starts[i], ends[i]])
             span[0], span[1] = min(span[0], starts[i]), max(span[1], ends[i])
+    go_span: dict[int, list[int]] = {}  # @go story.md line -> [first frame, end frame] of the line it applies to
+    for i, p in enumerate(phrases.phrases):
+        if tg := tags[p.word_start].go:
+            span = go_span.setdefault(tg[0], [starts[i], ends[i]])
+            span[0], span[1] = min(span[0], starts[i]), max(span[1], ends[i])
     to_from: dict = {}  # (@to line, cast id) -> where it starts: the same for every shot of the line
     names = {}
     for c in series.cast:
@@ -1216,6 +1224,11 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
         sp = said.get(tags[p.word_start].line)
         if sp in cast:  # a cast line: its speaker is the subject and talks (its words are no stage directions)
             subject, action = sp, None
+        go = tags[p.word_start].go
+        if go and set_ not in outdoor:
+            raise StageError(f"story.md line {go[0]}: @go: {set_} is not an outdoor set (the cast walks between outdoor places)")
+        if go:  # the cast walks in place while the map slides past (a travel shot that faces right)
+            action = action if action in MOVE_SPEED else "walk"
         talk = "talk" if not said or sp in cast else "idle"  # a story with cast lines: the narrator moves no mouth
         mood = moods[p.word_start] if p.word_start < len(moods) else None
         expression = mood or next((EXPRESSIONS[w] for w in pw if w in EXPRESSIONS), None) or (
@@ -1270,12 +1283,12 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
             if driven:  # riders sit facing the way it drives (stage.seat reads the item's facing)
                 x_, _, op_ = stage.at[driven.who[0]]
                 stage.at[driven.who[0]] = (x_, driven.target, op_)
-            travel = set_ in outdoor and (bool(driven) or (action in MOVE_SPEED and not do))
+            travel = set_ in outdoor and (bool(driven) or bool(go) or (action in MOVE_SPEED and not do))
             tspeed = DRIVE_TRAVEL_SPEED if driven else MOVE_SPEED.get(action)
             if travel:  # direction and z stagger seeded once per run of travel shots, so the run keeps them
                 if travel_run is None or set_ != prev_set:
                     travel_run = sid
-                tdir = (1 if driven.target == "right" else -1) if driven else random.Random(f"{seed}:travel:{travel_run}").choice((-1, 1))
+                tdir = 1 if go else (1 if driven.target == "right" else -1) if driven else random.Random(f"{seed}:travel:{travel_run}").choice((-1, 1))
                 zs = {c: round(random.Random(f"{seed}:travel:{travel_run}:{c}").uniform(-TRAVEL_Z, TRAVEL_Z), 2)
                       for c in cast}
             else:
@@ -1451,7 +1464,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
             shots.append(Shot(id=sid, start_frame=s0, end_frame=s1, set=set_,
                               phrase_range=(i, i), camera=Camera(angle=angle, move=move, speed=speed, roll_deg=roll, **cam_extra),
                               actors=actors, animals=animals, extras=extras, twist=is_twist,
-                              travel=Travel(speed=tspeed) if travel else None, weather=weather, mood=t.mood,
+                              travel=Travel(speed=tspeed, **({"go": Go(to=go[1], route=go[2], p0=round((s0 - go_span[go[0]][0]) / (go_span[go[0]][1] - go_span[go[0]][0]), 4), p1=round((s1 - go_span[go[0]][0]) / (go_span[go[0]][1] - go_span[go[0]][0]), 4))} if go else {})) if travel else None, weather=weather, mood=t.mood,
                               items=shot_items, mob=Mob(**t.mob) if t.mob and not travel else None, transition=ShotTransition(**trans_here[1]) if trans_here else None))
             if trans_here:
                 trans_used = trans_here[0]
