@@ -22,7 +22,7 @@ that leaves one place and arrives at the next all need one continuous space.
 - Story script: `@world <id>` once per part; `@set <place>` moves the stage and camera to that place; new
   `@go <cast|herd|mob> to <place> [via <route>]` moves them along a route with the camera following.
 
-## Phases (each one ships on its own)
+## Phases (each one ships on its own; 6 is mostly independent of the map work)
 
 0. **Endless ground and sky.** Ground texture and sky dome follow the camera, fog becomes a horizon ring. No data
    change; fixes the edges of `ascend` for every outdoor set. Small.
@@ -40,6 +40,24 @@ that leaves one place and arrives at the next all need one continuous space.
    formations so an army reads from the sky, weather and fog suited to height. Medium.
 5. **Authoring.** Map editor page in the web app (tags, not ids), Gemini generator from a text description, capability
    manifest entries so stories can be written without Claude Code. Large.
+
+6. **Living sound: ambience and micro audio with micro animation** (added 2026-12-03 from niche research: channels in this niche
+   have small sounds tied to small animations, e.g. a cast member working in a forge: hammer on anvil, fire crackle, sparks).
+   Today audio is one-shot `@sfx` lines only (at most 12 a part, placed by hand, 25 clips, no loops, nothing tied to an action
+   or a set). Mostly independent of the worlds work; only 6d needs it. Steps:
+   - **6a Ambience beds per set.** A set gets `ambience: [{sound, volume}]` (forge: fire crackle + distant clanging; harbour: gulls
+     + water). Loops quietly under the voice (ducked as `sfx.py` already does for one-shots), crossfades at a set change.
+   - **6b Action-synced hits.** An action gets `sounds: [{at, sound, volume}]` (`at` = share of one cycle, e.g. the hammer's
+     downstroke). The planner knows each shot's action, start and length, so it derives the cues for every cycle itself and the
+     sound lands on the frame the animation hits: written by nobody, in sync by construction.
+   - **6c Item and state sounds, with sparks.** World Item states get `sounds` and can fire the existing emitters (fire, smoke,
+     sparks) on the same beat, so a forge hit also throws sparks; a lit forge hisses and crackles while it is lit.
+   - **6d Distance mix in worlds.** In a bird's-eye shot the soundscape zooms out: each place's ambience is mixed by its distance
+     from the camera (wind plus far-off clangs from the top, the forge up close on the ground).
+   - **6e Sound library and authoring.** More clips (loops and one-shots: hammer, anvil, bellows, crackle, wind, water, crowd,
+     footsteps) with licences in `CREDITS.txt`, tags so the AI can suggest them, the editors for sets / actions / items get a
+     "sounds" field, and the story AI inventory lists which sets and actions already carry sound. Sound rows join the audio
+     stage hash (rows the part uses only), so unrelated edits never remix.
 
 ## Risks
 
