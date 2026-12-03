@@ -163,6 +163,39 @@
       "title": "ActionKey",
       "type": "object"
     },
+    "ActionSound": {
+      "additionalProperties": false,
+      "description": "a sound that lands at one moment of every pass through an action (the hammer's downstroke)",
+      "properties": {
+        "at": {
+          "description": "share of one pass (0 = its first key, 0.5 = halfway)",
+          "exclusiveMaximum": 1,
+          "minimum": 0,
+          "title": "At",
+          "type": "number"
+        },
+        "sound": {
+          "description": "an sfx id",
+          "maxLength": 60,
+          "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+          "title": "Sound",
+          "type": "string"
+        },
+        "volume": {
+          "default": 1.0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Volume",
+          "type": "number"
+        }
+      },
+      "required": [
+        "at",
+        "sound"
+      ],
+      "title": "ActionSound",
+      "type": "object"
+    },
     "CustomAction": {
       "additionalProperties": false,
       "description": "an in-place move for humanoids (salute, bow, dance...): keyframes the engine blends between. @do <cast>:\n<id> plays it; other creatures stand idle through it.",
@@ -228,6 +261,16 @@
           },
           "maxItems": 12,
           "title": "Requires Prop",
+          "type": "array"
+        },
+        "sounds": {
+          "default": [],
+          "description": "sounds placed on the action's pass: the planner cues one per pass of every shot that plays it, so they land on the beat",
+          "items": {
+            "$ref": "#/$defs/ActionSound"
+          },
+          "maxItems": 6,
+          "title": "Sounds",
           "type": "array"
         },
         "use_for": {

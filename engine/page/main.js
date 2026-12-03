@@ -282,6 +282,20 @@ function drawFx(shot, n, place2) {
     });
   }
   const uOf = (f) => Math.min(1, Math.max(0, (f - shot.start_frame) / span));
+  for (const it of shot.items || []) { // an item sound with `every` + `burst`: the effect leaves the item on the frame each cue sounds (pipeline sfx.item_clips counts the same cues from the shot's start)
+    const def = lookup("objects", it.object);
+    (def.sounds || []).forEach((x, si) => {
+      if (!x.every || !x.burst) return;
+      const s0 = shot.start_frame / FPS, now = n / FPS, tail = tailOf(x.burst) + 0.3;
+      for (let k = Math.max(0, Math.floor((now - s0 - tail) / x.every)); k <= Math.floor((now - s0) / x.every); k++) {
+        const cue = s0 + k * x.every, cf = Math.round(cue * FPS);
+        if (cf >= shot.end_frame || (x.when && !x.when.includes(stateAt(it, cf).state ?? def.states?.[0] ?? null))) continue;
+        const t = now - cue, [px, pz] = itemPlace(it, uOf(cf), 0), origin = () => [px, it.y + ANCHOR_Y[x.burst], pz + 0.02];
+        for (const q of emit(x.burst, [data.story.seed, "itemcue", it.id, si, k], t, { dur: Math.min(0.5, x.every), origin })) parts[q.add ? 0 : 1].push(q);
+        if (GLOW[x.burst] && t >= 0 && t <= 0.4) glowOf(x.burst, k + si, t, origin(), 1, parts, lamps);
+      }
+    });
+  }
   list.forEach((e, ei) => {
     const dur = e.frames / FPS, t = (n - e.frame) / FPS;
     if (t < 0 || t > dur + tailOf(e.kind)) return;

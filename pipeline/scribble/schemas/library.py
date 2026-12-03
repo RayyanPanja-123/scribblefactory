@@ -210,6 +210,23 @@ class ItemAnim(Strict):
         return self
 
 
+class ItemSound(Strict):
+    """a sound of a card item. Without `every` it is a bed: it loops quietly while the item is in one of its `when`
+    states (a lit forge crackles). With `every` it is a cue every that many seconds while it is (a ticking clock, an
+    anvil), counted from each shot's start, and `burst` throws that particle effect from the item on the same frame."""
+    sound: str = Field(pattern=r"^[a-z0-9]+([_-][a-z0-9]+)*$", max_length=60, description="an sfx id")
+    volume: float = Field(default=0.6, ge=0, le=1)
+    when: list[Slug] | None = Field(default=None, description="only in these states; none: always")
+    every: float | None = Field(default=None, ge=0.3, le=30, description="seconds between cues; none: a looped bed")
+    burst: Literal["sparks", "hit", "smoke", "fire", "explode"] | None = Field(default=None, description="an effect thrown from the item on each cue")
+
+    @model_validator(mode="after")
+    def _burst_needs_cues(self):
+        if self.burst and not self.every:
+            raise ValueError("burst: needs every (an effect goes with each cue, not with a looped bed)")
+        return self
+
+
 class WorldObject(Strict):
     """Reusable geometry and interaction capabilities for a large scene object (UI: World Items).
 
@@ -234,6 +251,7 @@ class WorldObject(Strict):
     states: list[Slug] = Field(default_factory=list, max_length=8, description="the first is the default state")
     anims: list[ItemAnim] = Field(default_factory=list, max_length=6)
     emitters: list[ItemEmitter] = Field(default_factory=list, max_length=4, description="particles it gives off (fire, smoke, sparks, trail)")
+    sounds: list[ItemSound] = Field(default_factory=list, max_length=4, description="its sounds: beds while it is in a state, or cues with an effect on each")
     # interactions (Phase B): points in world units from the card's base point, x toward its front (mirrored when
     # it faces left), y up
     anchors: dict[ItemAnchor, Point] = Field(default_factory=dict, description="handle: what open / close / push "
@@ -252,7 +270,7 @@ class WorldObject(Strict):
     @model_serializer(mode="wrap")
     def _omit_item_defaults(self, handler):
         return omit_defaults(handler(self), type(self), ("look", "draw", "shapes", "size", "layer", "states", "anims",
-                                                         "emitters", "anchors", "seats", "clip_y", "prop", "params"))
+                                                         "emitters", "sounds", "anchors", "seats", "clip_y", "prop", "params"))
 
     @model_validator(mode="after")
     def _capabilities(self):
@@ -286,6 +304,9 @@ class WorldObject(Strict):
         for s in self.shapes:
             if bad := sorted(set(s.when or []) - set(self.states)):
                 raise ValueError(f"shape: unknown state {', '.join(bad)}")
+        for x in self.sounds:
+            if bad := sorted(set(x.when or []) - set(self.states)):
+                raise ValueError(f"sound {x.sound}: unknown state {', '.join(bad)}")
         if self.look == "pieces" and (self.anchors or self.seats or self.clip_y is not None or self.prop):
             raise ValueError("anchors, seats, clip_y and prop are for a card (look: card)")
         for k, v in self.params.items():

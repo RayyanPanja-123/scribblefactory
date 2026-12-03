@@ -1098,6 +1098,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/worlds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Worlds */
+        get: operations["get_worlds_api_worlds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/worlds/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put World */
+        put: operations["put_world_api_worlds__item_id__put"];
+        post?: never;
+        /** Remove World */
+        delete: operations["remove_world_api_worlds__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1186,6 +1221,43 @@ export interface components {
              * @description when, as a share of the action's duration
              */
             t: number;
+        };
+        /**
+         * ActionSound
+         * @description a sound that lands at one moment of every pass through an action (the hammer's downstroke)
+         */
+        ActionSound: {
+            /**
+             * At
+             * @description share of one pass (0 = its first key, 0.5 = halfway)
+             */
+            at: number;
+            /**
+             * Sound
+             * @description an sfx id
+             */
+            sound: string;
+            /**
+             * Volume
+             * @default 1
+             */
+            volume: number;
+        };
+        /**
+         * Ambience
+         * @description a sound bed of a set: a library sound (library/sfx) looped quietly under the voice while the set is on screen
+         */
+        Ambience: {
+            /**
+             * Sound
+             * @description an sfx id
+             */
+            sound: string;
+            /**
+             * Volume
+             * @default 0.5
+             */
+            volume: number;
         };
         /** Approval */
         Approval: {
@@ -1624,6 +1696,12 @@ export interface components {
              */
             requires_prop: string[];
             /**
+             * Sounds
+             * @description sounds placed on the action's pass: the planner cues one per pass of every shot that plays it, so they land on the beat
+             * @default []
+             */
+            sounds: components["schemas"]["ActionSound"][];
+            /**
              * Use For
              * @description when a story should use it (shown to the story AI; never changes the drawing)
              */
@@ -1715,6 +1793,12 @@ export interface components {
         };
         /** CustomSet */
         CustomSet: {
+            /**
+             * Ambience
+             * @description sound beds looped under the voice while this set is on screen (a forge: fire crackle + distant clanging); crossfaded at a set change
+             * @default []
+             */
+            ambience: components["schemas"]["Ambience"][];
             /**
              * Back
              * @description indoor: the back wall; outdoor: the sky
@@ -2010,6 +2094,39 @@ export interface components {
              */
             width: number;
         };
+        /**
+         * ItemSound
+         * @description a sound of a card item. Without `every` it is a bed: it loops quietly while the item is in one of its `when`
+         *     states (a lit forge crackles). With `every` it is a cue every that many seconds while it is (a ticking clock, an
+         *     anvil), counted from each shot's start, and `burst` throws that particle effect from the item on the same frame.
+         */
+        ItemSound: {
+            /**
+             * Burst
+             * @description an effect thrown from the item on each cue
+             */
+            burst?: ("sparks" | "hit" | "smoke" | "fire" | "explode") | null;
+            /**
+             * Every
+             * @description seconds between cues; none: a looped bed
+             */
+            every?: number | null;
+            /**
+             * Sound
+             * @description an sfx id
+             */
+            sound: string;
+            /**
+             * Volume
+             * @default 0.6
+             */
+            volume: number;
+            /**
+             * When
+             * @description only in these states; none: always
+             */
+            when?: string[] | null;
+        };
         /** Job */
         Job: {
             /** Current Step */
@@ -2069,6 +2186,38 @@ export interface components {
             series: number;
             /** Waiting For Approval */
             waiting_for_approval: number;
+        };
+        /**
+         * Landmark
+         * @description a piece that belongs to the map, not to any place (a mountain, a wall, a lighthouse), in map coordinates
+         */
+        Landmark: {
+            /**
+             * At
+             * @description the centre, map coordinates (a mountain: the centre of its base)
+             */
+            at: [
+                number,
+                number,
+                number
+            ];
+            /** Color */
+            color: string;
+            /**
+             * Outline
+             * @default true
+             */
+            outline: boolean;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "box" | "cyl" | "ball" | "mound" | "mountain";
+            /**
+             * Size
+             * @description as a set piece: box w, h, d; cyl top radius, bottom radius, height; ball radius; mound radius, height factor; mountain base radius, height (three peaks: grass skirt, moss slopes, rock cap; color is the grass)
+             */
+            size: number[];
         };
         /** Legwear */
         Legwear: {
@@ -2528,6 +2677,50 @@ export interface components {
              * Width
              * @description outline / line width; 0: no outline
              * @default 8
+             */
+            width: number;
+        };
+        /**
+         * Route
+         * @description a way between two places of a world (a road, a river, a sea lane): a line from the start place's centre through the
+         *     `via` points to the end place's centre, drawn on the ground (the part next to each stage is left off so the cast stand on
+         *     their own floor), and the path a `@go` travel will follow
+         */
+        Route: {
+            /**
+             * End
+             * @description the set (a place of this world) it reaches
+             */
+            end: string;
+            /**
+             * Id
+             * @description the name `@go ... via <route>` uses
+             */
+            id: string;
+            /**
+             * Start
+             * @description the set (a place of this world) it leaves
+             */
+            start: string;
+            /**
+             * Surface
+             * @default road
+             * @enum {string}
+             */
+            surface: "road" | "river" | "sea";
+            /**
+             * Via
+             * @description map x, z of the bends in between
+             * @default []
+             */
+            via: [
+                number,
+                number
+            ][];
+            /**
+             * Width
+             * @description world units across
+             * @default 3
              */
             width: number;
         };
@@ -3090,6 +3283,11 @@ export interface components {
              */
             captions: boolean;
             /**
+             * Cta
+             * @default true
+             */
+            cta: boolean;
+            /**
              * Locked
              * @default false
              */
@@ -3425,6 +3623,41 @@ export interface components {
              */
             kind: "rain" | "snow" | "fog" | "wind" | "storm";
         };
+        /** World */
+        World: {
+            /**
+             * Id
+             * @description the world's name
+             */
+            id: string;
+            /**
+             * Landmarks
+             * @default []
+             */
+            landmarks: components["schemas"]["Landmark"][];
+            /** Name */
+            name: string;
+            /**
+             * Places
+             * @description each set once; filming a place draws the others around it
+             */
+            places: components["schemas"]["WorldPlace"][];
+            /**
+             * Routes
+             * @default []
+             */
+            routes: components["schemas"]["Route"][];
+            /**
+             * Use For
+             * @description when a story should use it (shown to the story AI; never changes the drawing)
+             */
+            use_for?: string | null;
+        };
+        /** WorldCatalog */
+        WorldCatalog: {
+            /** Worlds */
+            worlds: components["schemas"]["World"][];
+        };
         /**
          * WorldObject
          * @description Reusable geometry and interaction capabilities for a large scene object (UI: World Items).
@@ -3525,6 +3758,11 @@ export interface components {
              */
             size: number;
             /**
+             * Sounds
+             * @description its sounds: beds while it is in a state, or cues with an effect on each
+             */
+            sounds?: components["schemas"]["ItemSound"][];
+            /**
              * States
              * @description the first is the default state
              */
@@ -3580,6 +3818,31 @@ export interface components {
              * @default true
              */
             visible: boolean;
+        };
+        /**
+         * WorldPlace
+         * @description one place of a world: an existing set (built in or custom) standing at a spot of the map
+         */
+        WorldPlace: {
+            /**
+             * At
+             * @description x, z of the set's stage centre on the map (the map's own axes: the same ones a set uses, +z toward the camera)
+             */
+            at: [
+                number,
+                number
+            ];
+            /**
+             * Heading
+             * @description degrees the place is turned about its centre; the stage of the place being filmed always faces the camera
+             * @default 0
+             */
+            heading: number;
+            /**
+             * Set
+             * @description the set this place is (a built-in such as dirt_road, or a custom one): its stage is the set's stage
+             */
+            set: string;
         };
         /** Voice */
         api__tts_routes__Voice: {
@@ -5876,6 +6139,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WardrobeCatalog"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_worlds_api_worlds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorldCatalog"];
+                };
+            };
+        };
+    };
+    put_world_api_worlds__item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["World"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorldCatalog"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_world_api_worlds__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorldCatalog"];
                 };
             };
             /** @description Validation Error */

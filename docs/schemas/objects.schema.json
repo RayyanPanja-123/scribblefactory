@@ -259,6 +259,83 @@
       "title": "ItemShape",
       "type": "object"
     },
+    "ItemSound": {
+      "additionalProperties": false,
+      "description": "a sound of a card item. Without `every` it is a bed: it loops quietly while the item is in one of its `when`\nstates (a lit forge crackles). With `every` it is a cue every that many seconds while it is (a ticking clock, an\nanvil), counted from each shot's start, and `burst` throws that particle effect from the item on the same frame.",
+      "properties": {
+        "burst": {
+          "anyOf": [
+            {
+              "enum": [
+                "sparks",
+                "hit",
+                "smoke",
+                "fire",
+                "explode"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "an effect thrown from the item on each cue",
+          "title": "Burst"
+        },
+        "every": {
+          "anyOf": [
+            {
+              "maximum": 30,
+              "minimum": 0.3,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "seconds between cues; none: a looped bed",
+          "title": "Every"
+        },
+        "sound": {
+          "description": "an sfx id",
+          "maxLength": 60,
+          "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+          "title": "Sound",
+          "type": "string"
+        },
+        "volume": {
+          "default": 0.6,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Volume",
+          "type": "number"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "items": {
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "only in these states; none: always",
+          "title": "When"
+        }
+      },
+      "required": [
+        "sound"
+      ],
+      "title": "ItemSound",
+      "type": "object"
+    },
     "PieceLabel": {
       "additionalProperties": false,
       "description": "text drawn on a box piece: on its front face (a sign, a screen, a door plate), or across its top when the box is\na flat decal (a floor marking). The text is scaled down to fit the face; a plate is a filled, inked backing.",
@@ -639,6 +716,15 @@
           "maximum": 60,
           "title": "Size",
           "type": "number"
+        },
+        "sounds": {
+          "description": "its sounds: beds while it is in a state, or cues with an effect on each",
+          "items": {
+            "$ref": "#/$defs/ItemSound"
+          },
+          "maxItems": 4,
+          "title": "Sounds",
+          "type": "array"
         },
         "states": {
           "description": "the first is the default state",

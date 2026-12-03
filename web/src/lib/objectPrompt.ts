@@ -68,6 +68,7 @@ Add: "look": "card", then either "draw" (a built-in drawing: planet, saucer, pod
   - width: ink outline 7-10 for the body, 4-6 for details, 0 for shading bands and highlights.
 - "states": up to 8 state names (lowercase, dashes; the first is the default; never "remove" or "state"). Use them for a real change in look: lit / out, open / closed, flying / landed, whole / broken. Shapes and animations use "when" to follow a state.
 - "anims" (up to 6; a pure loop in time): {"kind": "rotate|sway|bob|drift|pulse|blink|flow", "amp": n, "hz": n, "when"?: [states]}. rotate: spins amp degrees per second; sway: tilts +-amp degrees about its base (hz cycles/s); bob: rises and falls +-amp world units; drift: wanders +-amp units sideways; pulse: grows and shrinks by amp share (0-0.9); blink: fades by amp share (0-1); flow: scrolls a planet's bands. Small, slow amounts look best (bob 0.1, sway 3-6).
+- "sounds" (up to 4; optional): {"sound": "<an id from the library's SOUNDS list>", "volume": 0-1, "when"?: [states], "every"?: 0.3-30, "burst"?: "sparks|hit|smoke|fire|explode"}. Without "every" the sound is a bed that loops quietly while the item is in one of its "when" states (a lit forge crackling, a running engine). With "every" it is a cue every that many seconds while it is (a ticking clock, an anvil), and "burst" throws that effect from the item on the same beat (every 1.2 s a hit that also throws sparks). Only use sound ids the library has; leave it out when none fits.
 - "emitters" (up to 4; particles): {"kind": "fire|smoke|sparks|trail", "at": [x, y], "when"?: [states], "scale": 0.2-5}; at = world units from the base point, x toward the item's front, y up. fire for flames, smoke over a chimney or a dead fire, sparks for welding or a broken wire, trail behind a flying ship.
 - Interaction points (world units from the base point; x toward the front, y up): "anchors": {"handle": [x, y] (what open / close / push reach for), "seat": [x, y] (where sit puts the hips), "pickup": [x, y]}; "seats": [[x, y], ...] up to 4, front to back (enter: where riders sit, hips); "clip_y": riders are drawn only above this height (the panel line; their legs are inside); "prop": the prop id held after pickup.
 
@@ -134,5 +135,5 @@ export function importObject(text: string): { object?: WorldObject; error?: stri
   // a card: the drawing and behaviour fields are passed through as the AI wrote them; the server checks each on save
   const keep = Object.fromEntries((['draw', 'size', 'layer', 'clip_y', 'prop', 'params', 'anchors'] as const).filter((k) => o[k] != null).map((k) => [k, o[k]]))
   return { object: { ...base, look: 'card', ...keep, shapes: pass(o.shapes, 60), states: pass(o.states, 8), anims: pass(o.anims, 6),
-    emitters: pass(o.emitters, 4), seats: pass(o.seats, 4) } as WorldObject }
+    emitters: pass(o.emitters, 4), sounds: pass(o.sounds, 4), seats: pass(o.seats, 4) } as WorldObject }
 }

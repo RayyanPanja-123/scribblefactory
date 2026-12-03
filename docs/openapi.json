@@ -192,6 +192,64 @@
         "title": "ActionKey",
         "type": "object"
       },
+      "ActionSound": {
+        "additionalProperties": false,
+        "description": "a sound that lands at one moment of every pass through an action (the hammer's downstroke)",
+        "properties": {
+          "at": {
+            "description": "share of one pass (0 = its first key, 0.5 = halfway)",
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.0,
+            "title": "At",
+            "type": "number"
+          },
+          "sound": {
+            "description": "an sfx id",
+            "maxLength": 60,
+            "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+            "title": "Sound",
+            "type": "string"
+          },
+          "volume": {
+            "default": 1.0,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Volume",
+            "type": "number"
+          }
+        },
+        "required": [
+          "at",
+          "sound"
+        ],
+        "title": "ActionSound",
+        "type": "object"
+      },
+      "Ambience": {
+        "additionalProperties": false,
+        "description": "a sound bed of a set: a library sound (library/sfx) looped quietly under the voice while the set is on screen",
+        "properties": {
+          "sound": {
+            "description": "an sfx id",
+            "maxLength": 60,
+            "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+            "title": "Sound",
+            "type": "string"
+          },
+          "volume": {
+            "default": 0.5,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Volume",
+            "type": "number"
+          }
+        },
+        "required": [
+          "sound"
+        ],
+        "title": "Ambience",
+        "type": "object"
+      },
       "Approval": {
         "additionalProperties": false,
         "properties": {
@@ -1461,6 +1519,16 @@
             "title": "Requires Prop",
             "type": "array"
           },
+          "sounds": {
+            "default": [],
+            "description": "sounds placed on the action's pass: the planner cues one per pass of every shot that plays it, so they land on the beat",
+            "items": {
+              "$ref": "#/components/schemas/ActionSound"
+            },
+            "maxItems": 6,
+            "title": "Sounds",
+            "type": "array"
+          },
           "use_for": {
             "anyOf": [
               {
@@ -1666,6 +1734,16 @@
       "CustomSet": {
         "additionalProperties": false,
         "properties": {
+          "ambience": {
+            "default": [],
+            "description": "sound beds looped under the voice while this set is on screen (a forge: fire crackle + distant clanging); crossfaded at a set change",
+            "items": {
+              "$ref": "#/components/schemas/Ambience"
+            },
+            "maxItems": 4,
+            "title": "Ambience",
+            "type": "array"
+          },
           "back": {
             "description": "indoor: the back wall; outdoor: the sky",
             "pattern": "^#[0-9a-fA-F]{6}$",
@@ -2288,6 +2366,80 @@
         "title": "ItemShape",
         "type": "object"
       },
+      "ItemSound": {
+        "additionalProperties": false,
+        "description": "a sound of a card item. Without `every` it is a bed: it loops quietly while the item is in one of its `when`\nstates (a lit forge crackles). With `every` it is a cue every that many seconds while it is (a ticking clock, an\nanvil), counted from each shot's start, and `burst` throws that particle effect from the item on the same frame.",
+        "properties": {
+          "burst": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sparks",
+                  "hit",
+                  "smoke",
+                  "fire",
+                  "explode"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "an effect thrown from the item on each cue",
+            "title": "Burst"
+          },
+          "every": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 0.3,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "seconds between cues; none: a looped bed",
+            "title": "Every"
+          },
+          "sound": {
+            "description": "an sfx id",
+            "maxLength": 60,
+            "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+            "title": "Sound",
+            "type": "string"
+          },
+          "volume": {
+            "default": 0.6,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Volume",
+            "type": "number"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "only in these states; none: always",
+            "title": "When"
+          }
+        },
+        "required": [
+          "sound"
+        ],
+        "title": "ItemSound",
+        "type": "object"
+      },
       "Job": {
         "properties": {
           "current_step": {
@@ -2478,6 +2630,69 @@
           "posted_this_month"
         ],
         "title": "Kpi",
+        "type": "object"
+      },
+      "Landmark": {
+        "additionalProperties": false,
+        "description": "a piece that belongs to the map, not to any place (a mountain, a wall, a lighthouse), in map coordinates",
+        "properties": {
+          "at": {
+            "description": "the centre, map coordinates (a mountain: the centre of its base)",
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "At",
+            "type": "array"
+          },
+          "color": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          },
+          "outline": {
+            "default": true,
+            "title": "Outline",
+            "type": "boolean"
+          },
+          "shape": {
+            "enum": [
+              "box",
+              "cyl",
+              "ball",
+              "mound",
+              "mountain"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "size": {
+            "description": "as a set piece: box w, h, d; cyl top radius, bottom radius, height; ball radius; mound radius, height factor; mountain base radius, height (three peaks: grass skirt, moss slopes, rock cap; color is the grass)",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Size",
+            "type": "array"
+          }
+        },
+        "required": [
+          "shape",
+          "at",
+          "size",
+          "color"
+        ],
+        "title": "Landmark",
         "type": "object"
       },
       "Legwear": {
@@ -3677,6 +3892,75 @@
         "title": "PropShape",
         "type": "object"
       },
+      "Route": {
+        "additionalProperties": false,
+        "description": "a way between two places of a world (a road, a river, a sea lane): a line from the start place's centre through the\n`via` points to the end place's centre, drawn on the ground (the part next to each stage is left off so the cast stand on\ntheir own floor), and the path a `@go` travel will follow",
+        "properties": {
+          "end": {
+            "description": "the set (a place of this world) it reaches",
+            "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+            "title": "End",
+            "type": "string"
+          },
+          "id": {
+            "description": "the name `@go ... via <route>` uses",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "start": {
+            "description": "the set (a place of this world) it leaves",
+            "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+            "title": "Start",
+            "type": "string"
+          },
+          "surface": {
+            "default": "road",
+            "enum": [
+              "road",
+              "river",
+              "sea"
+            ],
+            "title": "Surface",
+            "type": "string"
+          },
+          "via": {
+            "default": [],
+            "description": "map x, z of the bends in between",
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "maxItems": 6,
+            "title": "Via",
+            "type": "array"
+          },
+          "width": {
+            "default": 3.0,
+            "description": "world units across",
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end"
+        ],
+        "title": "Route",
+        "type": "object"
+      },
       "SeriesCard": {
         "properties": {
           "created_at": {
@@ -4814,6 +5098,11 @@
             "title": "Captions",
             "type": "boolean"
           },
+          "cta": {
+            "default": true,
+            "title": "Cta",
+            "type": "boolean"
+          },
           "locked": {
             "default": false,
             "title": "Locked",
@@ -5625,6 +5914,87 @@
         "title": "Weather",
         "type": "object"
       },
+      "World": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "the world's name",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "landmarks": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Landmark"
+            },
+            "maxItems": 40,
+            "title": "Landmarks",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "places": {
+            "description": "each set once; filming a place draws the others around it",
+            "items": {
+              "$ref": "#/components/schemas/WorldPlace"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Places",
+            "type": "array"
+          },
+          "routes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Route"
+            },
+            "maxItems": 24,
+            "title": "Routes",
+            "type": "array"
+          },
+          "use_for": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "when a story should use it (shown to the story AI; never changes the drawing)",
+            "title": "Use For"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "places"
+        ],
+        "title": "World",
+        "type": "object"
+      },
+      "WorldCatalog": {
+        "properties": {
+          "worlds": {
+            "items": {
+              "$ref": "#/components/schemas/World"
+            },
+            "title": "Worlds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "worlds"
+        ],
+        "title": "WorldCatalog",
+        "type": "object"
+      },
       "WorldObject": {
         "additionalProperties": false,
         "description": "Reusable geometry and interaction capabilities for a large scene object (UI: World Items).\n\nUnlike a Prop, a WorldObject is not owned by a cast member and is not attached to a hand. Its state belongs to\nthe scene and can persist across shots. look \"pieces\": the set-piece primitives; look \"card\": a 2D ink drawing\n(a built-in drawer, or shapes) on a camera-facing card that can animate, fly a path and change state.",
@@ -5855,6 +6225,15 @@
             "title": "Size",
             "type": "number"
           },
+          "sounds": {
+            "description": "its sounds: beds while it is in a state, or cues with an effect on each",
+            "items": {
+              "$ref": "#/components/schemas/ItemSound"
+            },
+            "maxItems": 4,
+            "title": "Sounds",
+            "type": "array"
+          },
           "states": {
             "description": "the first is the default state",
             "items": {
@@ -5996,6 +6375,47 @@
           "at"
         ],
         "title": "WorldObjectInstance",
+        "type": "object"
+      },
+      "WorldPlace": {
+        "additionalProperties": false,
+        "description": "one place of a world: an existing set (built in or custom) standing at a spot of the map",
+        "properties": {
+          "at": {
+            "description": "x, z of the set's stage centre on the map (the map's own axes: the same ones a set uses, +z toward the camera)",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "At",
+            "type": "array"
+          },
+          "heading": {
+            "default": 0,
+            "description": "degrees the place is turned about its centre; the stage of the place being filmed always faces the camera",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Heading",
+            "type": "number"
+          },
+          "set": {
+            "description": "the set this place is (a built-in such as dirt_road, or a custom one): its stage is the set's stage",
+            "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+            "title": "Set",
+            "type": "string"
+          }
+        },
+        "required": [
+          "set",
+          "at"
+        ],
+        "title": "WorldPlace",
         "type": "object"
       },
       "api__tts_routes__Voice": {
@@ -9128,6 +9548,112 @@
           }
         },
         "summary": "Put Wardrobe Item"
+      }
+    },
+    "/api/worlds": {
+      "get": {
+        "operationId": "get_worlds_api_worlds_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorldCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Worlds"
+      }
+    },
+    "/api/worlds/{item_id}": {
+      "delete": {
+        "operationId": "remove_world_api_worlds__item_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorldCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove World"
+      },
+      "put": {
+        "operationId": "put_world_api_worlds__item_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/World"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorldCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put World"
       }
     }
   }

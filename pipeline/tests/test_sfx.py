@@ -240,3 +240,42 @@ def test_action_sounds_land_on_every_pass(tmp_path):
     voice = decode(pdir / "voice-tight.wav")
     x = sfx.stem(pdir, voice)
     assert np.abs(x[int(1.6 * 48000):int(2.4 * 48000)]).max() < 1e-3 and np.abs(x[int(1.5 * 48000):int(1.62 * 48000)]).max() > 1e-3
+
+
+def test_item_sound_rules():
+    from pipeline.scribble.schemas.library import ItemSound, WorldObject
+    with pytest.raises(Exception, match="burst: needs every"):
+        ItemSound(sound="pop", burst="sparks")
+    with pytest.raises(Exception, match="unknown state"):
+        WorldObject(id="forge", name="Forge", look="card", draw="saucer", states=["lit", "out"], sounds=[{"sound": "pop", "when": ["cold"]}])
+    plain = WorldObject(id="forge", name="Forge", look="card", draw="saucer").model_dump(mode="json")
+    assert "sounds" not in plain  # rows saved before item sounds keep their bytes
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg not on PATH")
+def test_item_sounds_bed_and_cues(tmp_path):
+    import numpy as np
+    from pipeline.scribble.io import save_object
+    from pipeline.scribble.schemas.library import WorldObject
+    pdir = setup(tmp_path, "# T\n\n@set office\n@cast bob\nBob waved.\nAmy waved.\n")
+    tone = lambda f, s, out: subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",  # noqa: E731
+                                             f"sine=frequency={f}:duration={s}", "-ar", "48000", "-ac", "2", str(out)], check=True)
+    tone(220, 6, pdir / "voice-tight.wav")
+    (tmp_path / "sfx").mkdir()
+    tone(880, 0.1, tmp_path / "sfx" / "Pop.mp3")
+    save_object(tmp_path, WorldObject(id="forge", name="Forge", look="card", draw="saucer", states=["lit", "out"], sounds=[
+        {"sound": "pop", "volume": 0.5, "when": ["lit"]}, {"sound": "pop", "every": 1.0, "burst": "sparks", "when": ["lit"]}]))
+    item = lambda sw=None: {"id": "f1", "object": "forge", "state": "lit", **({"switch": sw} if sw else {})}  # noqa: E731
+    # shot 1: frames 30-120 (lit, goes out at frame 90); shot 2: frames 120-180 (out): cues at 1, 2 s (not 3 s: out), bed to 3 s
+    shots = [{"set": "office", "start_frame": 30, "end_frame": 120, "actors": [], "items": [item({"frame": 90, "to": "out"})]},
+             {"set": "office", "start_frame": 120, "end_frame": 180, "actors": [], "items": [{"id": "f1", "object": "forge", "state": "out"}]}]
+    (pdir / "story.json").write_text(json.dumps({"duration_frames": 180, "shots": shots}))
+    assert sfx.sound_inputs(pdir)["items"] == {"forge": [["pop", 0.5, ["lit"], None, None], ["pop", 0.6, ["lit"], 1.0, "sparks"]]}
+    cs = sfx.item_clips(pdir, 1.0)
+    cues = sorted(c["delay"] for c in cs if "loop_for" not in c)
+    assert cues == [1.0, 2.0]  # every 1 s from the shot's start (1 s), while lit (until 3 s)
+    bed = [c for c in cs if "loop_for" in c]
+    assert len(bed) == 1 and abs(bed[0]["delay"] - 0.625) < 1e-3 and abs(bed[0]["delay"] + bed[0]["loop_for"] - 3.375) < 1e-3
+    from pipeline.scribble.stages.audio import decode
+    x = sfx.stem(pdir, decode(pdir / "voice-tight.wav"))
+    assert np.abs(x[int(1.0 * 48000):int(2.0 * 48000)]).max() > 1e-3 and np.abs(x[int(4.0 * 48000):]).max() < 1e-3

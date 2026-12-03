@@ -1,8 +1,43 @@
 {
   "$defs": {
+    "Ambience": {
+      "additionalProperties": false,
+      "description": "a sound bed of a set: a library sound (library/sfx) looped quietly under the voice while the set is on screen",
+      "properties": {
+        "sound": {
+          "description": "an sfx id",
+          "maxLength": 60,
+          "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+          "title": "Sound",
+          "type": "string"
+        },
+        "volume": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Volume",
+          "type": "number"
+        }
+      },
+      "required": [
+        "sound"
+      ],
+      "title": "Ambience",
+      "type": "object"
+    },
     "CustomSet": {
       "additionalProperties": false,
       "properties": {
+        "ambience": {
+          "default": [],
+          "description": "sound beds looped under the voice while this set is on screen (a forge: fire crackle + distant clanging); crossfaded at a set change",
+          "items": {
+            "$ref": "#/$defs/Ambience"
+          },
+          "maxItems": 4,
+          "title": "Ambience",
+          "type": "array"
+        },
         "back": {
           "description": "indoor: the back wall; outdoor: the sky",
           "pattern": "^#[0-9a-fA-F]{6}$",

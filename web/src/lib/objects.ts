@@ -8,7 +8,7 @@ export type ItemAnim = { kind: AnimKind; amp?: number; hz?: number; when?: strin
 /** a World Item (pipeline schemas WorldObject): look pieces = set-piece primitives, card = a 2D ink drawing */
 export type WorldObject = {
   id: string; name: string; category: ObjectCategory; capabilities: Capability[]; carry_mode: CarryMode; pieces: ObjectPiece[]
-  look?: 'pieces' | 'card'; draw?: string | null; shapes?: unknown[]; size?: number; layer?: ItemLayer; states?: string[]; anims?: ItemAnim[]; emitters?: { kind: 'fire' | 'smoke' | 'sparks' | 'trail'; at?: [number, number]; when?: string[] | null; scale?: number }[]
+  look?: 'pieces' | 'card'; draw?: string | null; shapes?: unknown[]; size?: number; layer?: ItemLayer; states?: string[]; anims?: ItemAnim[]; emitters?: { kind: 'fire' | 'smoke' | 'sparks' | 'trail'; at?: [number, number]; when?: string[] | null; scale?: number }[]; sounds?: { sound: string; volume?: number; when?: string[] | null; every?: number | null; burst?: 'sparks' | 'hit' | 'smoke' | 'fire' | 'explode' | null }[]
   anchors?: Partial<Record<'handle' | 'seat' | 'pickup', number[]>>; seats?: number[][]; clip_y?: number | null; prop?: string | null
   params?: { main?: string; accent?: string; rings?: number; stalks?: number }
 }

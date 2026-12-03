@@ -50,7 +50,7 @@ export async function libraryRecords(standalone = false): Promise<string> {
       ids(props.custom),
       `WORLD ITEMS (${objects.objects.length}; drawn ones go on stage with @item <tag>: <id>)`,
       objects.objects.length ? objects.objects.map((o) => o.look === 'card'
-        ? `${o.id} [drawn; ${o.layer ?? 'mid'}${o.states?.length ? `; states ${o.states.join('/')}` : ''}]`
+        ? `${o.id} [drawn; ${o.layer ?? 'mid'}${o.states?.length ? `; states ${o.states.join('/')}` : ''}${o.sounds?.length ? '; has its own sound (bed or beat), no @sfx needed' : ''}]`
         : `${o.id} [built, set only; ${o.category}; ${o.capabilities.join(', ') || 'static'}; carry=${o.carry_mode}]`).join(' | ') : 'none yet',
       `CREATURES (${creatures.builtin.length + creatures.custom.length})`,
       [...creatures.builtin, ...creatures.custom].map((c) => `${c.id} (${c.rig}${use(c as { use_for?: string | null })})`).join(', '),

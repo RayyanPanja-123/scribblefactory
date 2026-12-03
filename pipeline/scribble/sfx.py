@@ -364,6 +364,23 @@ def action_sounds_of(library) -> dict:
     return {a.id: a for a in load_actions(library).actions if a.sounds}
 
 
+def item_sounds_of(library) -> dict:
+    """World Item id -> the item (only those with sounds)"""
+    from .io import load_objects
+    return {o.id: o for o in load_objects(library).objects if o.sounds}
+
+
+def item_segments(shot: dict, item: dict, states: list) -> list[tuple[float, float, str | None]]:
+    """(start s, end s, state) of an item in one shot: its state, and after an open / close switch the state it turned to"""
+    t0, t1 = shot["start_frame"] / FPS, shot["end_frame"] / FPS
+    first = item.get("state") or (states[0] if states else None)
+    sw = item.get("switch")
+    if sw and t0 < sw["frame"] / FPS < t1:
+        t = sw["frame"] / FPS
+        return [(t0, t, first), (t, t1, sw["to"])]
+    return [(t0, t1, sw["to"] if sw and sw["frame"] / FPS <= t0 else first)]
+
+
 def sound_inputs(part_dir: Path) -> dict | None:
     """what the audio stage's hash needs from the sets and actions: {"ambience": {set id: [[sound, volume], ...]},
     "actions": {action id: [duration, loop, [[at, sound, volume], ...]]}} for the ones this part's shots use that carry
@@ -375,13 +392,79 @@ def sound_inputs(part_dir: Path) -> dict | None:
     library = library_of(part_dir)
     on = {r[0] for r in ambience_runs(story)}
     played = {a["action"] for s in story.get("shots", []) for a in s.get("actors", [])}
+    items = {i["object"] for s in story.get("shots", []) for i in s.get("items", [])}
     out = {"ambience": {k: [[a.sound, a.volume] for a in v] for k, v in ambience_of(library).items() if k in on},
+           "items": {k: [[x.sound, x.volume, x.when, x.every, x.burst] for x in o.sounds] for k, o in item_sounds_of(library).items() if k in items},
            "actions": {k: [a.duration, a.loop, [[x.at, x.sound, x.volume] for x in a.sounds]]
                        for k, a in action_sounds_of(library).items() if k in played}}
     return {k: v for k, v in out.items() if v} or None
 
 
 MAX_ACTION_CUES = 150  # one ffmpeg input each: a long forge scene stays well under this
+
+
+def item_clips(part_dir: Path, voice_peak: float) -> list[dict]:
+    """mix_cmd clips for the sounds of World Items on stage: a bed (no `every`) loops across the unbroken stretch where the
+    item is in one of its states; cues (`every`) land every that many seconds from each shot's start, while it is.
+    The engine throws a cue's `burst` from the same times, so sound and sparks agree by construction."""
+    from .stages.audio import decode
+    f = Path(part_dir) / "story.json"
+    if not f.is_file():
+        return []
+    story = json.loads(f.read_bytes())
+    library = library_of(part_dir)
+    objs = item_sounds_of(library)
+    if not objs:
+        return []
+    entries, out, peaks, warned = by_id(library), [], {}, set()
+    total = story.get("duration_frames", 0) / FPS
+
+    def file_of(sound, what):
+        e = entries.get(sound)
+        p = sfx_dir(library) / e.file if e else None
+        if not p or not p.is_file():
+            if sound not in warned:
+                warned.add(sound)
+                print(f"warning: {what}: sound {sound} " + ("missing from library/sfx/" if e else "not in the library") + ", left out")
+            return None, None
+        if p not in peaks:
+            d = decode(p)
+            peaks[p] = float(abs(d).max()) if len(d) else 0.0
+        return (p, e) if peaks[p] else (None, None)
+
+    beds: dict[tuple, list] = {}  # (item id, sound index) -> merged [start, end] stretches
+    for shot in story.get("shots", []):
+        for it in shot.get("items", []):
+            o = objs.get(it["object"])
+            for si, x in enumerate(o.sounds if o else []):
+                for a, b, state in item_segments(shot, it, o.states):
+                    if x.when and state not in x.when:
+                        continue
+                    if not x.every:
+                        runs = beds.setdefault((it["id"], it["object"], si), [])
+                        if runs and abs(runs[-1][1] - a) < 1e-6:
+                            runs[-1][1] = b
+                        else:
+                            runs.append([a, b])
+                        continue
+                    p, e = file_of(x.sound, f"item {it['object']}")
+                    k = 0
+                    while p and a + k * x.every < b and len(out) < MAX_ACTION_CUES:
+                        # cues count from the shot's start (the engine's clock), kept only inside this state's stretch
+                        t = shot["start_frame"] / FPS + k * x.every
+                        if a <= t < b and (not total or t < total):
+                            out.append({"path": p, "delay": round(t, 3), "trim": 0.0, "id": f"{x.sound} ({it['object']})",
+                                        "gain": PEAK_UNDER_VOICE * voice_peak / peaks[p] * e.default_volume * x.volume})
+                        k += 1
+    for (iid, oid, si), runs in beds.items():
+        x = objs[oid].sounds[si]
+        p, e = file_of(x.sound, f"item {oid}")
+        for a, b in runs if p else []:
+            start, end = max(0.0, a - AMBIENCE_FADE_S / 2), min(total or b, b + AMBIENCE_FADE_S / 2)
+            if end - start >= 0.1:
+                out.append({"path": p, "delay": round(start, 3), "trim": 0.0, "loop_for": round(end - start, 3), "id": f"{x.sound} ({oid} bed)",
+                            "gain": PEAK_UNDER_VOICE * AMBIENCE_K * voice_peak / peaks[p] * e.default_volume * x.volume})
+    return out
 
 
 def action_clips(part_dir: Path, voice_peak: float) -> list[dict]:
@@ -463,7 +546,7 @@ def stem(part_dir: Path, voice):
     """the part's sfx as a float stereo array the voice's length (ducked under it), or None without any"""
     import numpy as np
     peak = float(np.abs(voice).max()) or 1.0
-    cs = clips(part_dir, peak) + ambience_clips(part_dir, peak) + action_clips(part_dir, peak)
+    cs = clips(part_dir, peak) + ambience_clips(part_dir, peak) + action_clips(part_dir, peak) + item_clips(part_dir, peak)
     if not cs:
         return None
     voice_f = part_dir / "voice-tight.wav"
