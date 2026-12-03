@@ -1100,15 +1100,14 @@ function routeStrips(world, seed) {
 
 /** the gold name plate of a banner: a pointed-sided plate with a gem at each end, the place's name on it */
 function plateTexture(name) {
-  const c = document.createElement("canvas"); c.width = 512; c.height = 192;
-  const x = c.getContext("2d"), path = () => { x.beginPath(); x.moveTo(40, 8); x.lineTo(472, 8); x.lineTo(504, 96); x.lineTo(472, 184); x.lineTo(40, 184); x.lineTo(8, 96); x.closePath(); };
-  const g = x.createLinearGradient(0, 0, 0, 192); g.addColorStop(0, "#ffd36b"); g.addColorStop(0.55, "#f2a02c"); g.addColorStop(1, "#d9801a");
-  path(); x.fillStyle = g; x.fill(); x.lineWidth = 10; x.strokeStyle = "#8a4b0f"; x.stroke();
-  x.lineWidth = 3; x.strokeStyle = "#ffe9a8"; x.save(); x.translate(256, 96); x.scale(0.93, 0.8); x.translate(-256, -96); path(); x.stroke(); x.restore();
-  for (const gx of [30, 482]) { x.save(); x.translate(gx, 96); x.rotate(Math.PI / 4); x.fillStyle = "#c0392b"; x.strokeStyle = "#8a4b0f"; x.lineWidth = 4; x.fillRect(-11, -11, 22, 22); x.strokeRect(-11, -11, 22, 22); x.restore(); }
-  let px = 130; x.font = `bold ${px}px sans-serif`;
-  while (x.measureText(name).width > 420 && px > 24) { px -= 4; x.font = `bold ${px}px sans-serif`; }
-  x.textAlign = "center"; x.textBaseline = "middle"; x.lineWidth = 6; x.strokeStyle = "#ffe9a8"; x.strokeText(name, 256, 100); x.fillStyle = "#4a2508"; x.fillText(name, 256, 100);
+  const W = 1024, H = 256, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d"), path = (i = 8) => { x.beginPath(); x.moveTo(52, i); x.lineTo(W - 52, i); x.lineTo(W - i, H / 2); x.lineTo(W - 52, H - i); x.lineTo(52, H - i); x.lineTo(i, H / 2); x.closePath(); };
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#ffd36b"); g.addColorStop(0.55, "#f2a02c"); g.addColorStop(1, "#d9801a");
+  path(); x.fillStyle = g; x.fill(); x.lineWidth = 12; x.strokeStyle = "#8a4b0f"; x.stroke();
+  x.lineWidth = 4; x.strokeStyle = "#ffe9a8"; path(26); x.stroke();
+  let px = 190; x.font = `900 ${px}px sans-serif`; // as large as the plate allows
+  while (x.measureText(name).width > W - 150 && px > 30) { px -= 6; x.font = `900 ${px}px sans-serif`; }
+  x.textAlign = "center"; x.textBaseline = "middle"; x.lineWidth = 14; x.lineJoin = "round"; x.strokeStyle = "#ffe9a8"; x.strokeText(name, W / 2, H / 2 + 8); x.fillStyle = "#3a1a04"; x.fillText(name, W / 2, H / 2 + 8);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
@@ -1120,7 +1119,6 @@ function banner(name, s) {
   const T = 5.4 * s; // the rod is tall: the banner hangs near the camera, the rod's foot points at the place
   part(new THREE.ConeGeometry(0.2 * s, 0.6 * s, 12), gold, [0, 0.3 * s, 0]).rotation.x = Math.PI; // the tip on the ground
   part(new THREE.CylinderGeometry(0.1 * s, 0.1 * s, T, 10), gold, [0, T / 2, 0]);
-  part(new THREE.SphereGeometry(0.2 * s, 12, 8), gold, [0, T + 0.15 * s, 0]);
   part(new THREE.CylinderGeometry(0.07 * s, 0.07 * s, 3.4 * s, 8), gold, [0, T - 0.1 * s, 0]).rotation.z = Math.PI / 2;
   for (const dx of [-1.7, 1.7]) part(new THREE.SphereGeometry(0.15 * s, 10, 8), gold, [dx * s, T - 0.1 * s, 0]);
   const cloth = new THREE.Group(); cloth.position.set(0, T - 0.1 * s, 0); cloth.rotation.x = -rad(76); g.add(cloth); // faces the camera of the climb
@@ -1128,8 +1126,8 @@ function banner(name, s) {
   sh.moveTo(-w, 0); sh.lineTo(w, 0); sh.lineTo(w, -h); sh.lineTo(0, -h + 0.8 * s); sh.lineTo(-w, -h); sh.closePath();
   cloth.add(new THREE.Mesh(new THREE.ShapeGeometry(sh), red));
   const hem = new THREE.Mesh(new THREE.PlaneGeometry(2 * w, 0.2 * s), gold); hem.position.set(0, -0.1 * s, 0.01 * s); cloth.add(hem);
-  const plate = new THREE.Mesh(new THREE.PlaneGeometry(2.9 * s, 1.09 * s), new THREE.MeshBasicMaterial({ map: plateTexture(name), transparent: true, fog: false }));
-  plate.position.set(0, -1.1 * s, 0.015 * s); cloth.add(plate);
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(6 * s, 1.5 * s), new THREE.MeshBasicMaterial({ map: plateTexture(name), transparent: true, fog: false }));
+  plate.position.set(0, 1.1 * s, 0.015 * s); cloth.add(plate); // the name plate sits above the rod, wider than the cloth
   return g;
 }
 const rad = (d) => (d * Math.PI) / 180;
@@ -1175,7 +1173,7 @@ export function addWorld(group, world, cur, seed, wide = false) {
   const box = extent(world, cur);
   group.userData.worldBox = box; // what `@cam ... ascend on world` fits (main.js shotCamera)
   // place markers for the bird's-eye: a banner at every place (the filmed one too), in the stage's frame; main.js swaps them for the neighbours' sets
-  const flags = new THREE.Group(), s = 0.07 * Math.max(box.hx, box.hz), c = Math.cos(L.root.rot), sn = Math.sin(L.root.rot);
+  const flags = new THREE.Group(), s = 0.1 * Math.max(box.hx, box.hz), c = Math.cos(L.root.rot), sn = Math.sin(L.root.rot);
   for (const p of world.places) {
     const [x, z] = p.set === cur ? [0, 0] : [L.root.x + p.at[0] * c + p.at[1] * sn, L.root.z - p.at[0] * sn + p.at[1] * c];
     const f = banner(placeName(p.set), s); f.position.set(x, 0, z); flags.add(f);
