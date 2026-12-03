@@ -160,6 +160,7 @@
       "crane_down",
       "orbit_left",
       "orbit_right",
+      "ascend",
       "hold"
     ],
     "orbit_max_degrees": 45,

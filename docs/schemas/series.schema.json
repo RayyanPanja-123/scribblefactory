@@ -687,6 +687,11 @@
           "title": "Captions",
           "type": "boolean"
         },
+        "cta": {
+          "default": true,
+          "title": "Cta",
+          "type": "boolean"
+        },
         "locked": {
           "default": false,
           "title": "Locked",

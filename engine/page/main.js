@@ -544,6 +544,12 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null) {
     case "truck_right": pos[0] += M.truck * k; look[0] += M.truck * k; break;
     case "crane_up": pos[1] += M.crane * k; look[1] += 0.31 * M.crane * k; break;
     case "crane_down": pos[1] = Math.max(0.2, pos[1] - M.crane * k); look[1] -= 0.25 * M.crane * k; break;
+    case "ascend": { // bird's-eye: back off and climb, the look point sinking to the ground so the camera ends looking down at it
+      pos[1] += M.ascend * k; pos[2] += 0.67 * M.ascend * k; look[1] *= 1 - Math.min(1, 4 * k);
+      const base = scene?.children[0]?.userData.fog; // fog counts from the camera: push it out by the climb, or the ground hazes to nothing
+      if (base) scene.fog = new THREE.Fog(base.color, base.near + M.ascend * k, base.far + 1.7 * M.ascend * k);
+      break;
+    }
     case "orbit_left": case "orbit_right": { // arc around the framed point (look), keeping distance and height; left = the camera drifts to screen left
       const a = rad(Math.min(M.orbitMax * Math.max(1, amt), M.orbit * k)) * (shot.camera.move === "orbit_left" ? 1 : -1);
       const dx = pos[0] - look[0], dz = pos[2] - look[2];

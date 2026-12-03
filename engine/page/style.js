@@ -57,7 +57,7 @@ export const STYLE = {
   // degrees per shot (0 = level; capped at 2; a twist shot's roll_deg wins).
   camera: {
     wide: { margin: 0.6, maxFill: 0.33, camY: 1.35, lookY: 0.85 },
-    move: { push: 0.35, pull: 0.5, truck: 0.9, crane: 1.0, orbit: 140, orbitMax: 45 },
+    move: { push: 0.35, pull: 0.5, truck: 0.9, crane: 1.0, ascend: 60, orbit: 140, orbitMax: 45 }, // ascend: bird's-eye climb in world units (15 up, 10 back at the usual speed 0.25; epic x3)
     // cutaway sets (set JSON `cutaway`): a pull_out or crane_down shot there glides from its framing to the whole slice
     // (motion.js sliceFraming) over the shot. margin: world units of room left and right of the underground rooms.
     cutaway: { margin: 1.2 },

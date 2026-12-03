@@ -43,7 +43,7 @@ ESTABLISHING = "wide"      # first shot of the part and after each set change; i
                            # wide, the first other angle in ANGLES (no-repeat wins)
 MOVES = ["push_in", "pull_out", "truck_left", "truck_right", "crane_up", "crane_down"]
 MOVE_FAMILY = {"push_in": "dolly", "pull_out": "dolly", "truck_left": "side", "truck_right": "side", "orbit_left": "side",
-               "orbit_right": "side", "crane_up": "crane", "crane_down": "crane"}  # two shots in a row never share one
+               "orbit_right": "side", "crane_up": "crane", "crane_down": "crane", "ascend": "crane"}  # two shots in a row never share one
 ORBIT_ANGLES = ("medium", "close", "low")  # framed on the subject: the planner turns their truck moves into orbits
 WALK_MIN, WALK_MAX = SPEEDS["walk"]; RUN_MAX = SPEEDS["run"][1]  # @do climb: the walk / run speed the validator allows
 SPEED = (0.3, 0.6)         # a move covers this share of its full size (style.js camera.move): visible, not a creep
