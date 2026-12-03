@@ -352,7 +352,8 @@ function sky(b, color, low) {
     t.colorSpace = THREE.SRGBColorSpace;
     const w = 14 + R() * 12, x = -36 + (i + 0.2 + R() * 0.6) * (72 / C.count), y = 9 + R() * 10;
     const m = b.add(new THREE.PlaneGeometry(w, w / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: C.alpha,
-      depthWrite: false, fog: false }), [x, y, -72], { outline: false, backdrop: true }).userData.far = true; // far: sky and clouds (a world's neighbours leave them out)
+      depthWrite: false, fog: false }), [x, y, -72], { outline: false, backdrop: true });
+    m.userData.far = true; // far: sky and clouds (a world's neighbours leave them out)
     if (C.drift) b.anim((s) => drift(m, x, C.drift * s, [-44, 44], 10, C.alpha));
   }
 }
