@@ -424,6 +424,7 @@ class SetLibrary(Strict):
 
 # --- worlds: places (sets) laid out on one map, so a camera that rises sees the land between them ---
 WORLD_MAX_PLACES, WORLD_MAX_LANDMARKS, WORLD_RANGE, LANDMARK_CLEAR, PLACE_APART = 12, 40, 400, 9.0, 20.0
+WORLD_MAX_ROUTES, ROUTE_MAX_VIA = 24, 6
 
 
 class WorldPlace(Strict):
@@ -465,6 +466,26 @@ class Landmark(Strict):
         return self
 
 
+class Route(Strict):
+    """a way between two places of a world (a road, a river, a sea lane): a line from the start place's centre through the
+    `via` points to the end place's centre, drawn on the ground (the part next to each stage is left off so the cast stand on
+    their own floor), and the path a `@go` travel will follow"""
+    id: Slug = Field(description="the name `@go ... via <route>` uses")
+    start: str = Field(pattern=r"^[a-z0-9]+([_-][a-z0-9]+)*$", description="the set (a place of this world) it leaves")
+    end: str = Field(pattern=r"^[a-z0-9]+([_-][a-z0-9]+)*$", description="the set (a place of this world) it reaches")
+    via: list[tuple[float, float]] = Field(default=[], max_length=ROUTE_MAX_VIA, description="map x, z of the bends in between")
+    surface: Literal["road", "river", "sea"] = "road"
+    width: float = Field(default=3.0, ge=1, le=30, description="world units across")
+
+    @model_validator(mode="after")
+    def _fits(self):
+        if self.start == self.end:
+            raise ValueError("a route joins two different places")
+        if any(abs(v) > WORLD_RANGE for p in self.via for v in p):
+            raise ValueError(f"route points stay within {WORLD_RANGE} units of the map's centre")
+        return self
+
+
 class World(Strict):
     id: Slug = Field(description="the world's name")
     name: str = Field(min_length=1, max_length=40)
@@ -473,10 +494,11 @@ class World(Strict):
     places: list[WorldPlace] = Field(min_length=1, max_length=WORLD_MAX_PLACES,
                                      description="each set once; filming a place draws the others around it")
     landmarks: list[Landmark] = Field(default=[], max_length=WORLD_MAX_LANDMARKS)
+    routes: list[Route] = Field(default=[], max_length=WORLD_MAX_ROUTES)
 
     @model_serializer(mode="wrap")
     def _omit_empty(self, handler):
-        return omit_defaults(handler(self), type(self), ("use_for", "landmarks"))
+        return omit_defaults(handler(self), type(self), ("use_for", "landmarks", "routes"))
 
     @model_validator(mode="after")
     def _consistent(self):
@@ -486,6 +508,12 @@ class World(Strict):
         for i, p in enumerate(self.places):  # a place's stage, props and hills fill about this much: closer ones would overlap
             if q := next((q for q in self.places[:i] if math.hypot(p.at[0] - q.at[0], p.at[1] - q.at[1]) < PLACE_APART), None):
                 raise ValueError(f"{p.set} and {q.set} are less than {PLACE_APART:g} units apart")
+        ids = [r.id for r in self.routes]
+        if dupes := sorted({i for i in ids if ids.count(i) > 1}):
+            raise ValueError(f"route ids must be unique: {', '.join(dupes)}")
+        for r in self.routes:
+            if bad := [s for s in (r.start, r.end) if s not in sets]:
+                raise ValueError(f"route {r.id}: {bad[0]} is not a place of this world (places: {', '.join(sets)})")
         for lm in self.landmarks:  # a landmark on a stage would block it (the stage clearance rules cannot see it)
             for p in self.places:
                 if math.hypot(lm.at[0] - p.at[0], lm.at[2] - p.at[1]) < LANDMARK_CLEAR:

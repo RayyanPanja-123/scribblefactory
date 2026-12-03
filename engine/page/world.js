@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { cloudCanvas } from "./borrowed.js";
 import { BOIL_FRAMES, itemCard, updateCard } from "./items.js";
 import { lookup } from "./library.js";
-import { extent, layout } from "./worldlayout.js";
+import { extent, layout, routePoints, trimPath } from "./worldlayout.js";
 import { rng } from "./rng.js";
 import { INK, STYLE } from "./style.js";
 
@@ -1046,6 +1046,24 @@ function landmarks(list, seed) {
   return g;
 }
 
+const SURFACE = { road: "#c9a96e", river: "#5aa9d8", sea: "#3f7fc4" };
+const ROUTE_TRIM = 14; // units left bare at each end: the stage's own floor
+
+/** a world's routes as flat strips on the ground in map coordinates (a segment per stretch, a disc at each bend), the stage
+ *  end of each cut off (trimPath). Decals: flat, so exempt from the stage clearance check like a rug. */
+function routeStrips(world, seed) {
+  const g = new THREE.Group(), b = new Builder(g, `${seed}:routes`);
+  for (const r of world.routes ?? []) {
+    const pts = trimPath(routePoints(world, r) ?? [], ROUTE_TRIM), color = SURFACE[r.surface] ?? SURFACE.road, o = { outline: false, decal: true, floor: true };
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], dx = x1 - x0, dz = z1 - z0;
+      b.box(Math.hypot(dx, dz), 0.02, r.width, color, [(x0 + x1) / 2, 0.012, (z0 + z1) / 2], { ...o, rot: [0, -Math.atan2(dz, dx), 0] });
+      if (i) b.cyl(r.width / 2, r.width / 2, 0.02, color, [x0, 0.012, z0], o); // fills the bend
+    }
+  }
+  return g;
+}
+
 /** Put the other places of `world` around the set being filmed (`cur`, already built into `group`): each one is its set built
  *  again, without its sky and ground sheet (the filmed set's ground runs on beyond its floor) and with its floor a hair below
  *  the others' so overlapping floors never flicker, then moved and turned by worldlayout; the landmarks stand in map
@@ -1069,6 +1087,7 @@ export function addWorld(group, world, cur, seed, wide = false) {
     root.add(wrap);
   });
   if (world.landmarks?.length) root.add(landmarks(world.landmarks, seed));
+  if (world.routes?.length) root.add(routeStrips(world, seed));
   group.add(root);
   group.userData.neighbours = root;
   group.userData.worldBox = extent(world, cur); // what `@cam ... ascend on world` fits (main.js shotCamera)

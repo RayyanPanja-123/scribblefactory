@@ -28,3 +28,28 @@ export function extent(world, cur, margin = 30) {
   const lo = (i) => Math.min(...pts.map((p) => p[i] - p[2])), hi = (i) => Math.max(...pts.map((p) => p[i] + p[2]));
   return { cx: (lo(0) + hi(0)) / 2, cz: (lo(1) + hi(1)) / 2, hx: (hi(0) - lo(0)) / 2 + margin, hz: (hi(1) - lo(1)) / 2 + margin };
 }
+
+/** the full path of a route in map coordinates: the start place's centre, the bends, the end place's centre. null: the world
+ *  lacks one of its places. */
+export function routePoints(world, route) {
+  const at = (set) => world.places.find((p) => p.set === set)?.at;
+  const a = at(route.start), b = at(route.end);
+  return a && b ? [a, ...(route.via ?? []), b] : null;
+}
+
+/** `points` with `d` units cut off both ends (along the first and last stretch, through shorter ones); [] when nothing is left.
+ *  Routes are drawn this way so the ground next to a stage is left to the stage's own floor. */
+export function trimPath(points, d) {
+  const len = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
+  const cut = (pts, dist) => { // drop `dist` units from the start
+    let rest = dist;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const l = len(pts[i], pts[i + 1]);
+      if (rest < l) { const t = rest / l; return [[pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t], ...pts.slice(i + 1)]; }
+      rest -= l;
+    }
+    return [];
+  };
+  const a = cut(points, d);
+  return a.length < 2 ? [] : cut([...a].reverse(), d).reverse();
+}

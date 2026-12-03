@@ -27,6 +27,20 @@ def test_world_rules():
     assert "landmarks" not in world().model_dump()  # left out when empty
 
 
+def test_routes():
+    road = {"id": "high-road", "start": "countryside", "end": "dirt_road", "via": [[40, -30]], "surface": "road", "width": 4}
+    w = world(routes=[road])
+    assert w.routes[0].surface == "road" and "routes" not in world().model_dump()
+    with pytest.raises(ValidationError, match="not a place of this world"):
+        world(routes=[{**road, "end": "orchard"}])
+    with pytest.raises(ValidationError, match="two different places"):
+        world(routes=[{**road, "end": "countryside"}])
+    with pytest.raises(ValidationError, match="route ids must be unique"):
+        world(routes=[road, {**road, "surface": "river"}])
+    with pytest.raises(ValidationError):
+        world(routes=[{**road, "surface": "air"}])
+
+
 def test_save_world_checks_sets(tmp_path):
     io.save_world(tmp_path, world())
     assert io.world_of_set(tmp_path, "dirt_road").id == "plains"

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { extent, layout } from "../page/worldlayout.js";
+import { extent, layout, routePoints, trimPath } from "../page/worldlayout.js";
 
 // the map position of a point given in a place's own frame, as three.js would place it: child under the root group
 const toStage = (L, x, z) => {
@@ -40,4 +40,15 @@ test("extent: the box a bird's-eye shot has to fit, in the filmed place's frame"
   assert.equal(E.cz, (-220 + 0) / 2);    // z: the mound spans -220..-80, the places 0 and -20: -220..0
   assert.equal(extent(world, "nowhere"), null);
   assert.equal(extent(world, "a", 30).hx, E.hx + 30);
+});
+
+test("routes: the path joins the place centres, and trimming takes the stage ends off", () => {
+  const world = { places: [{ set: "a", at: [0, 0] }, { set: "b", at: [100, 0] }] };
+  assert.deepEqual(routePoints(world, { start: "a", end: "b", via: [[50, 30]] }), [[0, 0], [50, 30], [100, 0]]);
+  assert.equal(routePoints(world, { start: "a", end: "nowhere" }), null);
+  const t = trimPath([[0, 0], [100, 0]], 14);
+  near(t[0], [14, 0]); near(t[1], [86, 0]);
+  assert.deepEqual(trimPath([[0, 0], [20, 0]], 14), []); // shorter than both ends together: nothing drawn
+  const bent = trimPath([[0, 0], [10, 0], [10, 50]], 14); // the first stretch is shorter than the cut: it goes through the bend
+  near(bent[0], [10, 4]);
 });

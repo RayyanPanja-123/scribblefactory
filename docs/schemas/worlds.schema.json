@@ -62,6 +62,75 @@
       "title": "Landmark",
       "type": "object"
     },
+    "Route": {
+      "additionalProperties": false,
+      "description": "a way between two places of a world (a road, a river, a sea lane): a line from the start place's centre through the\n`via` points to the end place's centre, drawn on the ground (the part next to each stage is left off so the cast stand on\ntheir own floor), and the path a `@go` travel will follow",
+      "properties": {
+        "end": {
+          "description": "the set (a place of this world) it reaches",
+          "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+          "title": "End",
+          "type": "string"
+        },
+        "id": {
+          "description": "the name `@go ... via <route>` uses",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "start": {
+          "description": "the set (a place of this world) it leaves",
+          "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+          "title": "Start",
+          "type": "string"
+        },
+        "surface": {
+          "default": "road",
+          "enum": [
+            "road",
+            "river",
+            "sea"
+          ],
+          "title": "Surface",
+          "type": "string"
+        },
+        "via": {
+          "default": [],
+          "description": "map x, z of the bends in between",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "maxItems": 6,
+          "title": "Via",
+          "type": "array"
+        },
+        "width": {
+          "default": 3.0,
+          "description": "world units across",
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Width",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "start",
+        "end"
+      ],
+      "title": "Route",
+      "type": "object"
+    },
     "World": {
       "additionalProperties": false,
       "properties": {
@@ -94,6 +163,15 @@
           "maxItems": 12,
           "minItems": 1,
           "title": "Places",
+          "type": "array"
+        },
+        "routes": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Route"
+          },
+          "maxItems": 24,
+          "title": "Routes",
           "type": "array"
         },
         "use_for": {
