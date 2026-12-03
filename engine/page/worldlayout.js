@@ -54,6 +54,7 @@ export function trimPath(points, d) {
   return a.length < 2 ? [] : cut([...a].reverse(), d).reverse();
 }
 
+const SETTLE = 3; // units over which a walk eases to a stop at the other place
 const TURN = 25; // units over which the map turns from the stage's frame to the route's heading (and back at the far end)
 const smooth = (x) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
 const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k; // along the shorter way round
@@ -89,7 +90,9 @@ function along(path, s) {
  *  are at that point of the route heading along +x: { x, z, rot } for group.position / rotation.y. The map starts in the stage's
  *  own frame (rot 0), turns to the route's heading over the first TURN units, and to the other place's frame over the last. */
 export function goPose(path, s) {
-  const [px, pz] = along(path, s), [ax, az] = along(path, s - 8), [bx, bz] = along(path, s + 8);
+  const d = path.length - s; // arrival settle: over the last SETTLE units the walk eases to a stop (2r^2 - r^3: speed 1 at the start, 0 at the end)
+  if (d > 0 && d < SETTLE) { const r = d / SETTLE; s = path.length - SETTLE * (2 * r * r - r * r * r); }
+  const [px, pz] = along(path, s), [ax, az] = along(path, s - 2), [bx, bz] = along(path, s + 18); // the heading looks ahead: the map turns into a bend before the walkers reach it
   const heading = Math.atan2(bz - az, bx - ax) || 0;
   const rot = turn(path.rotEnd, turn(0, heading, smooth(s / TURN)), smooth((path.length - s) / TURN));
   const c = Math.cos(rot), sn = Math.sin(rot);

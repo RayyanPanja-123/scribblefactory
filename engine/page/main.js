@@ -550,8 +550,14 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null) {
     const S = sliceFraming(find("sets", shot.set), A.fov, W / H), t = cameraProgress(shot, u);
     pos = pos.map((v, i) => lerp(v, [S.cx, S.cy, 0.5 + S.d][i], t)); look = look.map((v, i) => lerp(v, [S.cx, S.cy, 0.5][i], t));
   }
-  else if (shot.hop && hopOf(shot) && !along) { // @go <place> map: climb to the sky over the first fifth of the trip and hold there
-    const hp = hopOf(shot), g = shot.hop.p0 + (shot.hop.p1 - shot.hop.p0) * u, e = Math.min(1, g / 0.2), t = e * e * (3 - 2 * e);
+  else if (shot.hop && hopOf(shot) && !along) { // @go <place> map: climb to the sky over the first fifth of the trip, hold there, and over the last tenth settle into the
+    // destination's own framing (the stage's framing seen from the arrival pose of the map), so `@set <to>` cuts on a matching view
+    const hp = hopOf(shot), g = shot.hop.p0 + (shot.hop.p1 - shot.hop.p0) * u, sm = (x) => { const c = Math.min(1, x); return c * c * (3 - 2 * c); };
+    const t = Math.min(sm(g / 0.2), sm((1 - g) / 0.1));
+    if (g > 0.5) { // into the arrival frame: local = Ry(-rot) (world - T)
+      const { x: tx, z: tz, rot } = hp.arrive, c = Math.cos(rot), sn = Math.sin(rot), into = ([x, y, z]) => [(x - tx) * c - (z - tz) * sn, y, (x - tx) * sn + (z - tz) * c];
+      pos = into(pos); look = into(look);
+    }
     const top = { pos: [hp.box.cx, hp.d * Math.sin(rad(78)), hp.box.cz + hp.d * Math.cos(rad(78))], look: [hp.box.cx, 0, hp.box.cz] };
     pos = pos.map((v, i) => lerp(v, top.pos[i], t)); look = look.map((v, i) => lerp(v, top.look[i], t));
     const gr = scene.children[0];
@@ -1106,7 +1112,7 @@ function hopOf(shot) {
     if (path) {
       const line = hopLine(path), box = hopBox(line), tanH = Math.tan(rad((ANGLES[shot.camera.angle] || ANGLES.medium).fov / 2));
       const d = 1.15 * Math.max(box.hx / (tanH * (W / H)), box.hz / tanH), gap = Math.hypot(path.pts.at(-1)[0] - path.pts[0][0], path.pts.at(-1)[1] - path.pts[0][1]);
-      v = { line, box, d, size: Math.min(0.1 * Math.max(box.hx, box.hz), 0.09 * gap), ribbon: hopRibbon(line, (6 * 2 * d * tanH) / H) };
+      v = { line, box, d, arrive: goPose(path, path.length), size: Math.min(0.1 * Math.max(box.hx, box.hz), 0.09 * gap), ribbon: hopRibbon(line, (6 * 2 * d * tanH) / H) };
     }
     hopCache.set(shot.id, v);
   }

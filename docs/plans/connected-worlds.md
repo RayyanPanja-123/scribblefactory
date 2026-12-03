@@ -78,7 +78,7 @@ travel shots drop the standing crowd), then **3d** camera polish for walks (a fo
 `@go ... map` descend instead of the cut) and the sky card swinging with the map (hidden during walks today). Then phases 4 (scale), 5
 (authoring), 6 (living sound).
 
-**3d (sky part) done, untested in the browser:** walking `@go` keeps the sky card and clouds fixed in view (`pinFar`) instead of hiding them; follow-camera lead, arrival settle and `map` descend are still open.
+**3d (sky part) done, untested in the browser:** walking `@go` keeps the sky card and clouds fixed in view (`pinFar`) instead of hiding them; the rest of 3d is done too, untested in the browser: the heading looks 18 units ahead (the map turns into bends early), the walk eases to a stop over the last 3 units (`goPose` SETTLE; the legs lag a little), and `@go ... map` settles over the last tenth into the destination's own framing (`hopOf.arrive`) instead of cutting.
 
 **Known gaps:** `@go` needs the world and route in the
 library at render time (engine falls back to a plain travel shot if missing); per-chunk render caching deferred; `@world` directive does not
