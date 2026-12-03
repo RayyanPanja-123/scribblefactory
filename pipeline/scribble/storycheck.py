@@ -198,6 +198,7 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
     items_used, prop_ids = False, set(props)
     cam_lines = []  # every @cam line, in order (each forces one shot: _cam_repeats pairs them up)
     rides, ride_warned = {}, set()  # @ride: rider -> mount (kept across @set); warnings already given (no repeats)
+    after_ascend = None  # (line, amount) of a big / epic ascend whose next line has not been seen yet
     chases, chase_warned = {}, set()  # @chase: creature -> its targets (kept across @set); (creature, kind) warned once
     first_seen: dict[str, int] = {}  # cast id -> first line it is on stage
     idle, used = {}, set()  # this scene (until a @set or @cast change): cast id -> first line on stage unused / those used
@@ -399,6 +400,16 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
             if fresh_set and spec.get("angle", "wide") != "wide":
                 warnings.append({"line": cno, "message": f"@cam {spec['angle']} replaces the establishing wide of this "
                                                          "set's first line"})
+        if after_ascend and not fresh_set:  # a big / epic climb: the next line comes back down (same amount) or cuts to another shot
+            a_no, amt = after_ascend
+            cam = pending_cam[1] if pending_cam else None
+            if cam is None:
+                warnings.append({"line": a_no, "message": "@cam ascend big / epic: no @cam on the next line, so the view snaps "
+                                                          "back to the ground (follow with @cam wide descend, same amount)"})
+            elif cam.get("move") == "descend" and cam.get("amount", 1.0) != amt:
+                warnings.append({"line": pending_cam[0], "message": f"@cam descend: the ascend on line {a_no} climbed "
+                                                                    f"{amt:g}x, so give descend the same big / epic or the cut jumps"})
+        after_ascend = (pending_cam[0], pending_cam[1]["amount"]) if pending_cam and pending_cam[1].get("move") == "ascend"             and pending_cam[1].get("amount", 1.0) >= 2.0 else None
         pending_sfx, pending_face, pending_cam, pending_at, fresh_set = [], None, None, None, False
         if pending_strike:
             if pending_strike[1] in ids and pending_strike[1] not in cast:

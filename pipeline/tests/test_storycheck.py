@@ -320,6 +320,34 @@ def test_unused_custom_actions_counts_every_series_and_the_gallery(tmp_path):
     assert unused_custom_actions(tmp_path) == ids[2:]
 
 
+def test_ascend_needs_descend(tmp_path):
+    story = """# Test
+
+@set countryside
+@cast bob
+@cam wide ascend epic
+Bob looked up.
+Bob stood still.
+@cam wide ascend big
+Bob looked up again.
+@cam wide descend epic
+Bob came down.
+@cam wide ascend epic
+Bob went up once more.
+@cam close push_in
+Bob sat down.
+@cam wide ascend epic
+Bob soared.
+@cam wide descend epic
+Bob landed.
+"""
+    msgs = {(w["line"], w["message"]) for w in plain(check_story(setup(tmp_path, story)))["warnings"]}
+    ours = {(line, m.split(":")[0]) for line, m in msgs if "ascend" in m}
+    # line 5: nothing on the next line, it snaps back; line 10: climbed big (2x) and came down epic (3x), the cut jumps;
+    # the epics on lines 12 (a push_in follows) and 16 (a matching descend follows) are fine
+    assert ours == {(5, "@cam ascend big / epic"), (10, "@cam descend")}
+
+
 def test_cam_checks(tmp_path):
     story = """# Test
 
