@@ -1158,6 +1158,7 @@ export function addWorld(group, world, cur, seed, wide = false) {
       if (m.userData.kind === "floor") m.position.y -= 0.03 * (i + 1);
       wrap.add(m);
     }
+    wrap.userData.set = p.set;
     wrap.position.set(p.x, 0, p.z);
     wrap.rotation.y = p.rot;
     root.add(wrap);
@@ -1178,7 +1179,7 @@ export function addWorld(group, world, cur, seed, wide = false) {
   let gap = Infinity; // the closest two places: a plate (6 units wide) must fit between them, so the names never overlap
   spots.forEach((a, i) => spots.slice(i + 1).forEach((b) => { gap = Math.min(gap, Math.hypot(a[0] - b[0], a[1] - b[1])); }));
   const s = Math.min(0.1 * Math.max(box.hx, box.hz), 0.09 * gap);
-  world.places.forEach((p, i) => { const f = banner(placeName(p.set), s); f.position.set(spots[i][0], 0, spots[i][1]); flags.add(f); });
+  world.places.forEach((p, i) => { const f = banner(placeName(p.set), s); f.position.set(spots[i][0], 0, spots[i][1]); f.userData.set = p.set; f.userData.s = s; flags.add(f); });
   flags.visible = false;
   group.add(flags);
   group.userData.places = wraps; // the neighbours' sets (landmarks and routes stay in view from above)

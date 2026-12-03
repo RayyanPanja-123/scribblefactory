@@ -14,8 +14,8 @@ story.md directives (one per line) are stripped from the script:
   @hold mike: trident  a prop in a cast member's hand from the next line on, over its look's (see parse_hold)
   @ride charro: charro-horse  a person rides a creature from the next line on, until "@ride charro: none" or the
                      end of the part; it stays mounted across @set changes (see parse_ride)
-  @go harbour via sea-lane  the cast walks to another place of the world (via a route id, optional) over the next line, the
-                     map sliding past them; follow it with @set harbour (see parse_go)
+  @go harbour via sea-lane [map]  the cast walks to another place of the world (via a route id, optional) over the next line, the
+                     map sliding past them (map: seen from the sky, red line between two banners); follow it with @set harbour (see parse_go)
   @face mike: angry  a cast member's face for the next line only (see parse_face)
   @cam close push_in fast  the camera for the next line's first shot (see parse_cam)
   @crowd cheer 10    crowd extras behind the stage: cheer | angry | gasp | salute | neutral [N, default 8, max 12] | off
@@ -641,14 +641,16 @@ def parse_weather(arg: str, line: int) -> Weather | None:
     return None if kind == "clear" else Weather(kind=kind, intensity=rest[0] if rest else "medium")
 
 
-def parse_go(arg: str, line: int) -> tuple[str, str | None]:
-    """@go <place> [via <route id>] -> (place set id, route id or None): the cast walks to that place of the world, the map
-    sliding past them over the next narration line. Whether the place is in the world is storycheck's / the engine's business."""
-    toks = arg.split()
-    ok = re.fullmatch(r"[A-Za-z0-9_-]+", toks[0]) if toks else None
-    if not ok or toks[1:2] not in ([], ["via"]) or len(toks) not in (1, 3) or (len(toks) == 3 and not re.fullmatch(r"[a-z0-9_-]+", toks[2])):
-        raise StageError(f"story.md line {line}: bad directive @go {arg.strip()} (use @go <place> [via <route id>], a place of the world)")
-    return toks[0], toks[2] if len(toks) == 3 else None
+def parse_go(arg: str, line: int) -> tuple[str, str | None, bool]:
+    """@go <place> [via <route id>] [map] -> (place set id, route id or None, map?): the cast walks to that place of the world,
+    the map sliding past them over the next narration line; `map` shows the trip instead from the sky: banners on the two places
+    only and a red navigation line drawn between them. Whether the place is in the world is storycheck's / the engine's business."""
+    toks, usage = arg.split(), f"story.md line {line}: bad directive @go {arg.strip()} (use @go <place> [via <route id>] [map], a place of the world)"
+    flag = toks[-1:] == ["map"] and len(toks) > 1
+    rest = toks[:-1] if flag else toks
+    if not rest or rest[0] in ("map", "via") or not re.fullmatch(r"[A-Za-z0-9_-]+", rest[0]) or len(rest) not in (1, 3) or (len(rest) == 3 and (rest[1] != "via" or not re.fullmatch(r"[a-z0-9_-]+", rest[2]))):
+        raise StageError(usage)
+    return rest[0], rest[2] if len(rest) == 3 else None, flag
 
 
 def parse_mood(arg: str, line: int) -> str | None:

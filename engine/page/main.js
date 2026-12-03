@@ -13,7 +13,8 @@ import { BUILTIN_ACTIONS, CARRIED_LIFT, GIVE, donDef, heightAt, wearOn, HELD_Z, 
 import { HEAD_GROW, MOOD, MOOD_EXPRESSION, extraLook, fitCrowd, moodAt, placeExtras } from "./extras.js";
 const growRect = (r, k) => { const mx = (r[2] - r[0]) * k, my = (r[3] - r[1]) * k; return [r[0] - mx, r[1] - my, r[2] + mx, r[3] + my]; };
 import { rng, setVariant } from "./rng.js";
-import { goPath, goPose } from "./worldlayout.js";
+import { goPath, goPose, hopBox, hopLine } from "./worldlayout.js";
+import { hopRibbon } from "./hop.js";
 import { SETS, VARIANTS, addWorld, buildSet, loopExcess, parallaxOf, scrollSet, setInk, setKind, setLamps } from "./world.js";
 import { BOIL_FRAMES, RIDER_ORDER, animAt, cardHalf, itemCard, itemStats, phaseOf, stateAt, updateCard } from "./items.js";
 import { fadePlan, fogAlpha, fogCanvas, layersAt, paint, paintBack, strikeAt } from "./weather.js";
@@ -549,6 +550,16 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null) {
     const S = sliceFraming(find("sets", shot.set), A.fov, W / H), t = cameraProgress(shot, u);
     pos = pos.map((v, i) => lerp(v, [S.cx, S.cy, 0.5 + S.d][i], t)); look = look.map((v, i) => lerp(v, [S.cx, S.cy, 0.5][i], t));
   }
+  else if (shot.hop && hopOf(shot) && !along) { // @go <place> map: climb to the sky over the first fifth of the trip and hold there
+    const hp = hopOf(shot), g = shot.hop.p0 + (shot.hop.p1 - shot.hop.p0) * u, e = Math.min(1, g / 0.2), t = e * e * (3 - 2 * e);
+    const top = { pos: [hp.box.cx, hp.d * Math.sin(rad(78)), hp.box.cz + hp.d * Math.cos(rad(78))], look: [hp.box.cx, 0, hp.box.cz] };
+    pos = pos.map((v, i) => lerp(v, top.pos[i], t)); look = look.map((v, i) => lerp(v, top.look[i], t));
+    const gr = scene.children[0];
+    climbFog(gr, hp.d * t, 2.5 * hp.d * t, t, 1);
+    far += 3 * hp.d * t;
+    for (const s of gr.userData.far) s.visible = pos[1] < 8;
+    placeMarkers(gr.userData, t, [shot.set, shot.hop.to], hp.size / (gr.userData.flags?.children[0]?.userData.s || 1));
+  }
   else if (!along) switch (shot.camera.move) {
     case "push_in": ({ pos, look } = dolly(pos, look, Math.max(0.15, 1 - M.push * k))); break;
     case "pull_out": ({ pos, look } = dolly(pos, look, 1 + M.pull * k)); break;
@@ -720,12 +731,15 @@ function drawForeground(shot, fg) {
 
 /** a world's bird's-eye (t = how far the climb is, 0..1): the neighbours' sets give way to a banner at every place, which
  *  grows in as the sets drop out (t 0: all sets, no banners) */
-function placeMarkers(u, t) {
+function placeMarkers(u, t, only = null, size = 1) {
   if (!u.flags) return;
   const g = Math.min(1, Math.max(0, (t - 0.2) / 0.3)), k = g * g * (3 - 2 * g);
   for (const w of u.places) w.visible = t < 0.3;
   u.flags.visible = k > 0.01;
-  for (const f of u.flags.children) f.scale.setScalar(Math.max(k, 0.01)); // each banner grows from its own foot
+  for (const f of u.flags.children) { // each banner grows from its own foot; a hop shows only its two places', sized to its own map
+    f.visible = !only || only.includes(f.userData.set);
+    f.scale.setScalar(Math.max(k * size, 0.01));
+  }
 }
 
 /** the shot's set group (its prop variant is fixed for the whole run of shots on that set) in a fresh scene */
@@ -961,6 +975,12 @@ function drawShot(shot, n) {
   // travel shot: the world scrolls against the driving item's (else the actors') facing at travel.speed; props wrap around
   // the band and the near ones are hidden (not hidden-behind-subject: everything moves, so that choice would be stale)
   const { dir, shift } = travelOf(shot, kf);
+  const hop = shot.hop && hopOf(shot);
+  if (hop) { // the red line, drawn from the start banner to the destination's over the rest of the trip
+    const g = shot.hop.p0 + (shot.hop.p1 - shot.hop.p0) * u;
+    hop.ribbon.set((g - 0.2) / 0.7);
+    scene.add(hop.ribbon.group);
+  }
   const go = shot.travel?.go && goOf(shot).path;
   const travelHidden = scrollSet(group, shift, !!shot.travel && !go);
   if (go) { // @go: the map slides and turns so the walkers (standing still, facing right) move along the route
@@ -1063,6 +1083,23 @@ function drawShot(shot, n) {
     + `, loop excess ${(({ excess, row }) => `${excess.toFixed(3)} (row z ${row})`)(loopExcess(group, shift))}` } : {};
   return { ...(clamp ? { camClamp: clamp } : {}), life: lives, angle: shot.camera.angle, trauma: +shake.toFixed(4), fov: +camera.fov.toFixed(3), fg: fg?.kind ?? null, hidden: hidden.size, gestures, dogs: animals.length, ...(fxCount ? { fx: fxCount } : {}), ...mobInfo, ...extras, ...items, ...travel, ...weather,
     ...measure(shot.actors.map(place)) };
+}
+
+const hopCache = new Map(); // shot id -> the sky view of a `@go ... map` shot (null: the world or route is missing)
+/** the route as a smooth red line, the box a top view must fit (stage frame), the camera distance for it, the banner size and the
+ *  line itself (about 4 screen px wide at that distance) */
+function hopOf(shot) {
+  if (!hopCache.has(shot.id)) {
+    const world = all("worlds").find((w) => w.places.some((p) => p.set === shot.set)), path = world && goPath(world, shot.set, shot.hop.to, shot.hop.route);
+    let v = null;
+    if (path) {
+      const line = hopLine(path), box = hopBox(line), tanH = Math.tan(rad((ANGLES[shot.camera.angle] || ANGLES.medium).fov / 2));
+      const d = 1.15 * Math.max(box.hx / (tanH * (W / H)), box.hz / tanH), gap = Math.hypot(path.pts.at(-1)[0] - path.pts[0][0], path.pts.at(-1)[1] - path.pts[0][1]);
+      v = { line, box, d, size: Math.min(0.1 * Math.max(box.hx, box.hz), 0.09 * gap), ribbon: hopRibbon(line, (4 * 2 * d * tanH) / H) };
+    }
+    hopCache.set(shot.id, v);
+  }
+  return hopCache.get(shot.id);
 }
 
 const goCache = new Map(); // shot id -> { path, speed } of a @go shot (null path: the world or route is missing)

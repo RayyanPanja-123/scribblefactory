@@ -1227,7 +1227,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
         go = tags[p.word_start].go
         if go and set_ not in outdoor:
             raise StageError(f"story.md line {go[0]}: @go: {set_} is not an outdoor set (the cast walks between outdoor places)")
-        if go:  # the cast walks in place while the map slides past (a travel shot that faces right)
+        if go and not go[3]:  # the cast walks in place while the map slides past (a travel shot that faces right)
             action = action if action in MOVE_SPEED else "walk"
         talk = "talk" if not said or sp in cast else "idle"  # a story with cast lines: the narrator moves no mouth
         mood = moods[p.word_start] if p.word_start < len(moods) else None
@@ -1283,12 +1283,12 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
             if driven:  # riders sit facing the way it drives (stage.seat reads the item's facing)
                 x_, _, op_ = stage.at[driven.who[0]]
                 stage.at[driven.who[0]] = (x_, driven.target, op_)
-            travel = set_ in outdoor and (bool(driven) or bool(go) or (action in MOVE_SPEED and not do))
+            travel = set_ in outdoor and (bool(driven) or bool(go and not go[3]) or (action in MOVE_SPEED and not do))
             tspeed = DRIVE_TRAVEL_SPEED if driven else MOVE_SPEED.get(action)
             if travel:  # direction and z stagger seeded once per run of travel shots, so the run keeps them
                 if travel_run is None or set_ != prev_set:
                     travel_run = sid
-                tdir = 1 if go else (1 if driven.target == "right" else -1) if driven else random.Random(f"{seed}:travel:{travel_run}").choice((-1, 1))
+                tdir = 1 if go and not go[3] else (1 if driven.target == "right" else -1) if driven else random.Random(f"{seed}:travel:{travel_run}").choice((-1, 1))
                 zs = {c: round(random.Random(f"{seed}:travel:{travel_run}:{c}").uniform(-TRAVEL_Z, TRAVEL_Z), 2)
                       for c in cast}
             else:
@@ -1461,10 +1461,12 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                         or any(ac.cast_id == want for ac in actors)):
                     raise StageError(f"story.md line {cam_here[0]}: @cam on {want}: not on stage in this shot (a cast member, an @item tag, herd or crowd)")
                 cam_extra["on"] = want
+            span0, span1 = go_span[go[0]] if go else (0, 1)  # @go: this shot's share of the line's walk
+            go_obj = Go(to=go[1], route=go[2], p0=round((s0 - span0) / (span1 - span0), 4), p1=round((s1 - span0) / (span1 - span0), 4)) if go else None
             shots.append(Shot(id=sid, start_frame=s0, end_frame=s1, set=set_,
                               phrase_range=(i, i), camera=Camera(angle=angle, move=move, speed=speed, roll_deg=roll, **cam_extra),
                               actors=actors, animals=animals, extras=extras, twist=is_twist,
-                              travel=Travel(speed=tspeed, **({"go": Go(to=go[1], route=go[2], p0=round((s0 - go_span[go[0]][0]) / (go_span[go[0]][1] - go_span[go[0]][0]), 4), p1=round((s1 - go_span[go[0]][0]) / (go_span[go[0]][1] - go_span[go[0]][0]), 4))} if go else {})) if travel else None, weather=weather, mood=t.mood,
+                              travel=Travel(speed=tspeed, **({"go": go_obj} if go_obj and not go[3] else {})) if travel else None, hop=go_obj if go_obj and go[3] else None, weather=weather, mood=t.mood,
                               items=shot_items, mob=Mob(**t.mob) if t.mob and not travel else None, transition=ShotTransition(**trans_here[1]) if trans_here else None))
             if trans_here:
                 trans_used = trans_here[0]

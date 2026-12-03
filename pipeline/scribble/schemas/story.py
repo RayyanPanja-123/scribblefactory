@@ -259,9 +259,12 @@ class Shot(Strict):
     transition: ShotTransition | None = Field(default=None, description="@transition: the look of the cut into this "
                                                "shot (left out when there is none: the set-change wipe, else a hard cut)")
 
+    hop: Go | None = Field(default=None, description="@go <place> map: seen from the sky, a red line between the banners of this "
+                                                     "place and that one (left out when there is none)")
+
     @model_serializer(mode="wrap")
     def _omit_items(self, handler):
-        return omit_defaults(handler(self), type(self), ("items", "mood", "transition", "mob"))
+        return omit_defaults(handler(self), type(self), ("items", "mood", "transition", "mob", "hop"))
 
 
 class Cue(Strict):

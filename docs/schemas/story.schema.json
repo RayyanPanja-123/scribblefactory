@@ -1264,6 +1264,18 @@
           "title": "Extras",
           "type": "array"
         },
+        "hop": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Go"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "@go <place> map: seen from the sky, a red line between the banners of this place and that one (left out when there is none)"
+        },
         "id": {
           "pattern": "^s[0-9]{2,}$",
           "title": "Id",

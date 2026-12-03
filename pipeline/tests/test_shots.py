@@ -1131,3 +1131,12 @@ def test_go_makes_a_travel_shot_facing_right():
         plan("@set office\n@cast bob\n@go orchard\nBob set out.\n")
     with pytest.raises(Exception, match="bad directive @go"):
         plan("@set countryside\n@cast bob\n@go orchard by road\nBob set out.\n")
+
+
+def test_go_map_is_a_sky_shot_not_a_walk():
+    story, _ = plan("@set countryside\n@cast bob, amy\n@go orchard via high-road map\nBob and Amy set out along the road to the far orchard today.\nThey arrived.\n")
+    hops = [s for s in story.shots if s.hop]
+    assert hops and not any(s.travel for s in hops) and all(s.hop.to == "orchard" and s.hop.route == "high-road" for s in hops)
+    assert hops[0].hop.p0 == 0 and hops[-1].hop.p1 == 1
+    with pytest.raises(Exception, match="bad directive @go"):
+        plan("@set countryside\n@cast bob\n@go map\nBob set out.\n")

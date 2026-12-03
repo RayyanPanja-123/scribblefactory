@@ -68,3 +68,16 @@ test("goPath and goPose walk the map past the stage", () => {
   const back = goPath(w, "b", "a"); // the other way: reversed route; here the stage is b (map turns by its heading)
   assert.equal(Math.round(back.length), 100);
 });
+
+import { hopBox, hopLine } from "../page/worldlayout.js";
+
+test("hopLine: a straight run zigzags, ends stay put, the box holds the line", () => {
+  const w = { places: [{ set: "a", at: [0, 0] }, { set: "b", at: [100, 0] }] };
+  const line = hopLine(goPath(w, "a", "b"));
+  assert.deepEqual(line.pts[0], [0, 0]);
+  assert.deepEqual(line.pts[line.pts.length - 1], [100, 0]);
+  assert.ok(line.length > 100 && line.length < 125); // longer than the straight run, not wildly
+  assert.ok(Math.max(...line.pts.map((p) => Math.abs(p[1]))) > 3); // it swings off the straight line
+  const b = hopBox(line, 10);
+  assert.ok(b.hx >= 60 && b.cx === 50);
+});

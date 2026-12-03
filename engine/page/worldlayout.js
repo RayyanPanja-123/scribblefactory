@@ -95,3 +95,33 @@ export function goPose(path, s) {
   const c = Math.cos(rot), sn = Math.sin(rot);
   return { x: -(px * c + pz * sn), z: -(-px * sn + pz * c), rot };
 }
+
+/** The red navigation line of `@go <to> map`: the walk's polyline (stage frame), given a zigzag when it is a straight run (two
+ *  swings to either side, a fifth of its length at most 14 units) and rounded by corner cutting, like a map app's route. Same shape
+ *  as goPath: { pts, cum, length }. */
+export function hopLine(path) {
+  let pts = path.pts.map((p) => [...p]);
+  if (pts.length === 2) {
+    const [a, b] = pts, dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1, nx = -dz / len, nz = dx / len, w = Math.min(14, 0.18 * len);
+    pts = [a, [a[0] + dx / 3 + nx * w, a[1] + dz / 3 + nz * w], [a[0] + (2 * dx) / 3 - nx * w, a[1] + (2 * dz) / 3 - nz * w], b];
+  }
+  for (let round = 0; round < 4; round++) { // corner cutting keeps both ends
+    const next = [pts[0]];
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const p = pts[i], q = pts[i + 1];
+      next.push([0.75 * p[0] + 0.25 * q[0], 0.75 * p[1] + 0.25 * q[1]], [0.25 * p[0] + 0.75 * q[0], 0.25 * p[1] + 0.75 * q[1]]);
+    }
+    next.push(pts[pts.length - 1]);
+    pts = next;
+  }
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, cum, length: cum[cum.length - 1] };
+}
+
+/** the box (stage frame) a bird's-eye shot of a hop has to fit: the line and `margin` units all round */
+export function hopBox(line, margin = 40) {
+  const xs = line.pts.map((p) => p[0]), zs = line.pts.map((p) => p[1]);
+  const lo = [Math.min(...xs), Math.min(...zs)], hi = [Math.max(...xs), Math.max(...zs)];
+  return { cx: (lo[0] + hi[0]) / 2, cz: (lo[1] + hi[1]) / 2, hx: (hi[0] - lo[0]) / 2 + margin, hz: (hi[1] - lo[1]) / 2 + margin };
+}
