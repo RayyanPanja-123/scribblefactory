@@ -654,6 +654,13 @@ class ActionKey(Strict):
         return self
 
 
+class ActionSound(Strict):
+    """a sound that lands at one moment of every pass through an action (the hammer's downstroke)"""
+    at: float = Field(ge=0, lt=1, description="share of one pass (0 = its first key, 0.5 = halfway)")
+    sound: str = Field(pattern=r"^[a-z0-9]+([_-][a-z0-9]+)*$", max_length=60, description="an sfx id")
+    volume: float = Field(default=1.0, ge=0, le=1)
+
+
 class CustomAction(Strict):
     """an in-place move for humanoids (salute, bow, dance...): keyframes the engine blends between. @do <cast>:
     <id> plays it; other creatures stand idle through it."""
@@ -670,10 +677,12 @@ class CustomAction(Strict):
     keys: list[ActionKey] = Field(min_length=1, max_length=40, description="in time order")
     requires_prop: list[Slug] = Field(default=[], max_length=12, description="prop-exclusive: the cast member must hold "
                                       "one of these props (any hand) for @do to play it; empty: global, anyone can")
+    sounds: list[ActionSound] = Field(default=[], max_length=6, description="sounds placed on the action's pass: the "
+                                      "planner cues one per pass of every shot that plays it, so they land on the beat")
 
     @model_serializer(mode="wrap")
-    def _omit_requires(self, handler):  # actions saved before requires_prop existed keep their bytes on a re-save
-        return omit_defaults(handler(self), type(self), ("requires_prop",))
+    def _omit_requires(self, handler):  # actions saved before requires_prop / sounds existed keep their bytes on a re-save
+        return omit_defaults(handler(self), type(self), ("requires_prop", "sounds"))
 
     @field_validator("requires_prop")
     @classmethod

@@ -37,8 +37,8 @@ OUTPUTS = ["audio/music.wav", "audio/sfx.wav", "audio/mix.wav"]
 
 
 def extra_inputs(part_dir: Path):
-    """the ambience of the sets this part uses, for the stage hash (None when there is none: nothing remixes)"""
-    return sfx_lib.ambience_used(part_dir)
+    """the ambience of the sets and the sounds of the actions this part uses, for the stage hash (None when there is none: nothing remixes)"""
+    return sfx_lib.sound_inputs(part_dir)
 
 SR, FPS = 48000, 30
 SPF = SR // FPS               # samples per video frame

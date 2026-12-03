@@ -358,15 +358,73 @@ def ambience_of(library) -> dict[str, list]:
     return {s.id: s.ambience for s in load_sets(library).sets if s.ambience}
 
 
-def ambience_used(part_dir: Path) -> dict | None:
-    """what the audio stage's hash needs from the sets: {set id: [[sound, volume], ...]} for the sets this part's shots
-    use that have ambience, or None (a part with none hashes as it did before ambience existed)"""
+def action_sounds_of(library) -> dict:
+    """custom action id -> the action (only those with sounds)"""
+    from .io import load_actions
+    return {a.id: a for a in load_actions(library).actions if a.sounds}
+
+
+def sound_inputs(part_dir: Path) -> dict | None:
+    """what the audio stage's hash needs from the sets and actions: {"ambience": {set id: [[sound, volume], ...]},
+    "actions": {action id: [duration, loop, [[at, sound, volume], ...]]}} for the ones this part's shots use that carry
+    sound, or None (a part with none hashes as it did before they existed)"""
     f = Path(part_dir) / "story.json"
     if not f.is_file():
         return None
-    on = {r[0] for r in ambience_runs(json.loads(f.read_bytes()))}
-    used = {k: [[a.sound, a.volume] for a in v] for k, v in ambience_of(library_of(part_dir)).items() if k in on}
-    return {"ambience": used} if used else None
+    story = json.loads(f.read_bytes())
+    library = library_of(part_dir)
+    on = {r[0] for r in ambience_runs(story)}
+    played = {a["action"] for s in story.get("shots", []) for a in s.get("actors", [])}
+    out = {"ambience": {k: [[a.sound, a.volume] for a in v] for k, v in ambience_of(library).items() if k in on},
+           "actions": {k: [a.duration, a.loop, [[x.at, x.sound, x.volume] for x in a.sounds]]
+                       for k, a in action_sounds_of(library).items() if k in played}}
+    return {k: v for k, v in out.items() if v} or None
+
+
+MAX_ACTION_CUES = 150  # one ffmpeg input each: a long forge scene stays well under this
+
+
+def action_clips(part_dir: Path, voice_peak: float) -> list[dict]:
+    """mix_cmd clips for the sounds of custom actions: one cue per pass of the action in every shot that plays it (once for
+    an action that does not loop), at the pass's share `at`, counted from the shot's start (the engine's action clock).
+    Several actors doing the same action in one shot share one cue: a squad hammers in step."""
+    from .stages.audio import decode
+    f = Path(part_dir) / "story.json"
+    if not f.is_file():
+        return []
+    story = json.loads(f.read_bytes())
+    library = library_of(part_dir)
+    actions = action_sounds_of(library)
+    if not actions:
+        return []
+    entries, out, peaks, warned = by_id(library), [], {}, set()
+    total = story.get("duration_frames", 0) / FPS
+    for shot in story.get("shots", []):
+        t0, t1 = shot["start_frame"] / FPS, shot["end_frame"] / FPS
+        for act_id in sorted({a["action"] for a in shot.get("actors", [])} & set(actions)):
+            act = actions[act_id]
+            passes = int((t1 - t0) // act.duration) + 1 if act.loop else 1
+            for k in range(passes):
+                for x in act.sounds:
+                    at = t0 + (k + x.at) * act.duration
+                    if at >= t1 or (total and at >= total):
+                        continue
+                    e = entries.get(x.sound)
+                    p = sfx_dir(library) / e.file if e else None
+                    if not p or not p.is_file():
+                        if x.sound not in warned:
+                            warned.add(x.sound)
+                            print(f"warning: action {act_id}: sound {x.sound} " + ("missing from library/sfx/" if e else "not in the library") + ", left out")
+                        continue
+                    if p not in peaks:
+                        d = decode(p)
+                        peaks[p] = float(abs(d).max()) if len(d) else 0.0
+                    if peaks[p]:
+                        out.append({"path": p, "delay": round(at, 3), "trim": 0.0, "id": f"{x.sound} ({act_id})",
+                                    "gain": PEAK_UNDER_VOICE * voice_peak / peaks[p] * e.default_volume * x.volume})
+    if len(out) > MAX_ACTION_CUES:
+        print(f"warning: {len(out)} action sound cues: only the first {MAX_ACTION_CUES} are mixed")
+    return out[:MAX_ACTION_CUES]
 
 
 def ambience_clips(part_dir: Path, voice_peak: float) -> list[dict]:
@@ -405,7 +463,7 @@ def stem(part_dir: Path, voice):
     """the part's sfx as a float stereo array the voice's length (ducked under it), or None without any"""
     import numpy as np
     peak = float(np.abs(voice).max()) or 1.0
-    cs = clips(part_dir, peak) + ambience_clips(part_dir, peak)
+    cs = clips(part_dir, peak) + ambience_clips(part_dir, peak) + action_clips(part_dir, peak)
     if not cs:
         return None
     voice_f = part_dir / "voice-tight.wav"

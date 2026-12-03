@@ -191,9 +191,9 @@ def test_ambience_runs_and_hash_input(tmp_path):
     part = tmp_path / "database" / "storage" / "demo" / "part-01"
     part.mkdir(parents=True)
     (part / "story.json").write_text(json.dumps(story))
-    assert sfx.ambience_used(part) is None  # no set has ambience: the audio stage hashes as before
+    assert sfx.sound_inputs(part) is None  # no set has ambience: the audio stage hashes as before
     save_set(tmp_path, CustomSet(id="forge", name="Forge", kind="indoor", floor="#333333", back="#444444", ambience=[Ambience(sound="pop", volume=0.4)]))
-    assert sfx.ambience_used(part) == {"ambience": {"forge": [["pop", 0.4]]}}
+    assert sfx.sound_inputs(part) == {"ambience": {"forge": [["pop", 0.4]]}}
     assert "ambience" not in CustomSet(id="barn", name="Barn", kind="indoor", floor="#333333", back="#444444").model_dump(mode="json")
 
 
@@ -216,3 +216,27 @@ def test_stem_adds_the_set_ambience(tmp_path):
     assert x.shape == voice.shape
     assert np.abs(x[int(0.5 * 48000):int(1.8 * 48000)]).max() > 1e-3  # the bed plays (looped past its 0.5 s) under the forge
     assert np.abs(x[int(3.0 * 48000):]).max() < 1e-3                  # and stops after the set changes
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg not on PATH")
+def test_action_sounds_land_on_every_pass(tmp_path):
+    import numpy as np
+    from pipeline.scribble.io import save_action
+    from pipeline.scribble.schemas.library import ActionSound, CustomAction
+    pdir = setup(tmp_path, "# T\n\n@set office\n@cast bob\nBob waved.\nAmy waved.\n")
+    tone = lambda f, s, out: subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",  # noqa: E731
+                                             f"sine=frequency={f}:duration={s}", "-ar", "48000", "-ac", "2", str(out)], check=True)
+    tone(220, 5, pdir / "voice-tight.wav")
+    (tmp_path / "sfx").mkdir()
+    tone(880, 0.1, tmp_path / "sfx" / "Pop.mp3")
+    shot = {"set": "office", "start_frame": 30, "end_frame": 150, "actors": [{"action": "hammer"}, {"action": "hammer"}]}
+    (pdir / "story.json").write_text(json.dumps({"duration_frames": 150, "shots": [shot]}))
+    save_action(tmp_path, CustomAction(id="hammer", name="Hammer", duration=1.0, loop=True, keys=[{"t": 0}, {"t": 0.5}],
+                                       sounds=[ActionSound(at=0.5, sound="pop")]))
+    assert sfx.sound_inputs(pdir) == {"actions": {"hammer": [1.0, True, [[0.5, "pop", 1.0]]]}}
+    cues = sfx.action_clips(pdir, 1.0)
+    assert [c["delay"] for c in cues] == [1.5, 2.5, 3.5, 4.5]  # the shot starts at 1 s: one cue per second pass, shared by both actors
+    from pipeline.scribble.stages.audio import decode
+    voice = decode(pdir / "voice-tight.wav")
+    x = sfx.stem(pdir, voice)
+    assert np.abs(x[int(1.6 * 48000):int(2.4 * 48000)]).max() < 1e-3 and np.abs(x[int(1.5 * 48000):int(1.62 * 48000)]).max() > 1e-3
