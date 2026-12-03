@@ -78,7 +78,9 @@ travel shots drop the standing crowd), then **3d** camera polish for walks (a fo
 `@go ... map` descend instead of the cut) and the sky card swinging with the map (hidden during walks today). Then phases 4 (scale), 5
 (authoring), 6 (living sound).
 
-**Known gaps:** walking `@go` hides the sky card (flat background colour behind the horizon); `@go` needs the world and route in the
+**3d (sky part) done, untested in the browser:** walking `@go` keeps the sky card and clouds fixed in view (`pinFar`) instead of hiding them; follow-camera lead, arrival settle and `map` descend are still open.
+
+**Known gaps:** `@go` needs the world and route in the
 library at render time (engine falls back to a plain travel shot if missing); per-chunk render caching deferred; `@world` directive does not
 exist (a set that is a place of a world is drawn with its neighbours automatically).
 

@@ -742,6 +742,17 @@ function placeMarkers(u, t, only = null, size = 1) {
   }
 }
 
+/** counter the group's own move for the sky card and clouds (group.userData.far): each keeps its place and facing in the frame
+ *  the camera sees. The rest position is kept in userData.rest so useSet can put it back. */
+function pinFar(group) {
+  const { x, z } = group.position, r = group.rotation.y, c = Math.cos(r), s = Math.sin(r);
+  for (const m of group.userData.far) {
+    m.userData.rest ??= { p: m.position.clone(), r: m.rotation.y };
+    const px = m.position.x - x, pz = m.position.z - z;
+    m.position.x = px * c - pz * s; m.position.z = px * s + pz * c; m.rotation.y = m.userData.rest.r - r;
+  }
+}
+
 /** the shot's set group (its prop variant is fixed for the whole run of shots on that set) in a fresh scene */
 function useSet(shot) {
   const v = variantByShot.get(shot.id) ?? 0, wide = W > H, key = `${shot.set}:${v}${wide ? ":wide" : ""}`;
@@ -752,7 +763,7 @@ function useSet(shot) {
   }
   const nb = sets[key].userData.neighbours;
   if (nb) { // travel scrolls the set in place
-    nb.visible = !shot.travel || !!shot.travel.go; for (const m of sets[key].userData.far) m.visible = true;
+    nb.visible = !shot.travel || !!shot.travel.go; for (const m of sets[key].userData.far) { m.visible = true; if (m.userData.rest) { m.position.copy(m.userData.rest.p); m.rotation.y = m.userData.rest.r; } }
     placeMarkers(sets[key].userData, 0);
   }
   sets[key].position.set(0, 0, 0); sets[key].rotation.y = 0; // an @go shot moves the whole map: every other shot starts from the stage's own frame
@@ -986,9 +997,9 @@ function drawShot(shot, n) {
   if (go) { // @go: the map slides and turns so the walkers (standing still, facing right) move along the route
     const g = shot.travel.go, pose = goPose(go, (g.p0 + (g.p1 - g.p0) * u) * go.length);
     group.position.set(pose.x, 0, pose.z); group.rotation.y = pose.rot;
-    for (const m of group.userData.far) m.visible = false; // the sky card would swing round with the map
   }
   for (const f of group.userData.anims) f(t, n); // ambient life (world.js Builder.anim): smoke, pennants, birds, clouds, set items
+  if (go) pinFar(group); // after the anims: the sky card and clouds stay put while the map turns under them
   // a give / receive is framed on the pair's midpoint, so neither the giver nor the receiver is cut off
   const pair = subject && (subject.action === "give" || subject.action === "receive")
     ? shot.actors.find((b) => b.cast_id === subject.target) : null;
