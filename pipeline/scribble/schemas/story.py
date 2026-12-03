@@ -127,6 +127,11 @@ class Go(Strict):
     route: str | None = Field(default=None, pattern=r"^[a-z0-9_-]+$", description="the route id; none: the route between the two places, else a straight line")
     p0: float = Field(ge=0, le=1)
     p1: float = Field(ge=0, le=1)
+    army: int | None = Field(default=None, ge=1, description="@go <place> map army N: N people marching along the red line (left out when there is none)")
+
+    @model_serializer(mode="wrap")
+    def _omit_army(self, handler):
+        return omit_defaults(handler(self), type(self), ("army",))
 
 
 class Travel(Strict):

@@ -1149,3 +1149,13 @@ def test_go_herd_marches_with_the_cast():
     for s in gone:
         herd = [e for e in s.extras if e.kind == "herd"]
         assert len(herd) == 3 and all(e.action == "walk" and e.end_pos is None and e.facing == "right" for e in herd)
+
+
+def test_go_map_army():
+    story, _ = plan("@set countryside\n@cast bob, amy\n@go orchard via high-road map army 300\nBob and Amy set out along the road to the far orchard today.\nThey arrived.\n")
+    hops = [s for s in story.shots if s.hop]
+    assert hops and all(s.hop.army == 300 for s in hops)
+    assert "army" not in plan("@set countryside\n@cast bob, amy\n@go orchard via high-road map\nBob and Amy set out along the road to the far orchard today.\n")[0].shots[0].model_dump(mode="json")["hop"]
+    for bad in ("army 5", "map army", "map army 0", "map army x"):
+        with pytest.raises(Exception, match="@go"):
+            plan(f"@set countryside\n@cast bob\n@go orchard {bad}\nBob set out.\n")

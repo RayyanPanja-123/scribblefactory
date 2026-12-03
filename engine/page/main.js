@@ -14,7 +14,7 @@ import { HEAD_GROW, MOOD, MOOD_EXPRESSION, extraLook, fitCrowd, moodAt, placeExt
 const growRect = (r, k) => { const mx = (r[2] - r[0]) * k, my = (r[3] - r[1]) * k; return [r[0] - mx, r[1] - my, r[2] + mx, r[3] + my]; };
 import { rng, setVariant } from "./rng.js";
 import { goPath, goPose, hopBox, hopLine } from "./worldlayout.js";
-import { hopRibbon } from "./hop.js";
+import { hopArmy, hopRibbon } from "./hop.js";
 import { SETS, VARIANTS, addWorld, buildSet, loopExcess, parallaxOf, scrollSet, setInk, setKind, setLamps } from "./world.js";
 import { BOIL_FRAMES, RIDER_ORDER, animAt, cardHalf, itemCard, itemStats, phaseOf, stateAt, updateCard } from "./items.js";
 import { fadePlan, fogAlpha, fogCanvas, layersAt, paint, paintBack, strikeAt } from "./weather.js";
@@ -997,6 +997,7 @@ function drawShot(shot, n) {
     const g = shot.hop.p0 + (shot.hop.p1 - shot.hop.p0) * u;
     hop.ribbon.set((g - 0.2) / 0.7);
     scene.add(hop.ribbon.group);
+    if (hop.army) { hop.army.set((g - 0.2) / 0.7); scene.add(hop.army.mesh); }
   }
   const go = shot.travel?.go && goOf(shot).path;
   const travelHidden = scrollSet(group, shift, !!shot.travel && !go);
@@ -1112,7 +1113,8 @@ function hopOf(shot) {
     if (path) {
       const line = hopLine(path), box = hopBox(line), tanH = Math.tan(rad((ANGLES[shot.camera.angle] || ANGLES.medium).fov / 2));
       const d = 1.15 * Math.max(box.hx / (tanH * (W / H)), box.hz / tanH), gap = Math.hypot(path.pts.at(-1)[0] - path.pts[0][0], path.pts.at(-1)[1] - path.pts[0][1]);
-      v = { line, box, d, arrive: goPose(path, path.length), size: Math.min(0.1 * Math.max(box.hx, box.hz), 0.09 * gap), ribbon: hopRibbon(line, (6 * 2 * d * tanH) / H) };
+      v = { line, box, d, arrive: goPose(path, path.length), size: Math.min(0.1 * Math.max(box.hx, box.hz), 0.09 * gap), ribbon: hopRibbon(line, (6 * 2 * d * tanH) / H),
+        army: shot.hop.army ? hopArmy(line, shot.hop.army, (14 * 2 * d * tanH) / H) : null }; // a squad is 14 screen px wide
     }
     hopCache.set(shot.id, v);
   }

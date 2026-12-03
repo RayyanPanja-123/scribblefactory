@@ -122,6 +122,23 @@ export function hopLine(path) {
   return { pts, cum, length: cum[cum.length - 1] };
 }
 
+/** The army of `@go <to> map army N`: n squads (squares, `cell` units wide) in a column of rows that follows the red line, its front
+ *  at the line's drawn head (`share` of the line, by vertex like the ribbon). Rows that would hang back before the line's start
+ *  are left out, so the army walks out of the first place. [{ x, z, rot }] */
+export function armyCells(line, share, n, cell) {
+  const m = line.pts.length, i = share > 0 ? Math.max(1, Math.ceil(Math.min(1, share) * (m - 1))) : 0, out = [];
+  if (!i) return out;
+  const cols = Math.ceil(Math.sqrt(n / 2)), step = cell * 1.4, head = line.cum[i];
+  for (let j = 0; j < n; j++) {
+    const d = head - Math.floor(j / cols) * step;
+    if (d < 0) break;
+    const [x, z] = along(line, d), [ax, az] = along(line, d - 1), [bx, bz] = along(line, d + 1), len = Math.hypot(bx - ax, bz - az) || 1, tx = (bx - ax) / len, tz = (bz - az) / len;
+    const off = ((j % cols) - (cols - 1) / 2) * step;
+    out.push({ x: x - tz * off, z: z + tx * off, rot: -Math.atan2(tz, tx) });
+  }
+  return out;
+}
+
 /** the box (stage frame) a bird's-eye shot of a hop has to fit: the line and `margin` units all round */
 export function hopBox(line, margin = 40) {
   const xs = line.pts.map((p) => p[0]), zs = line.pts.map((p) => p[1]);

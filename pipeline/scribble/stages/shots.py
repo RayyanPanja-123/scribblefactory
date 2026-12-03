@@ -1462,7 +1462,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                     raise StageError(f"story.md line {cam_here[0]}: @cam on {want}: not on stage in this shot (a cast member, an @item tag, herd or crowd)")
                 cam_extra["on"] = want
             span0, span1 = go_span[go[0]] if go else (0, 1)  # @go: this shot's share of the line's walk
-            go_obj = Go(to=go[1], route=go[2], p0=round((s0 - span0) / (span1 - span0), 4), p1=round((s1 - span0) / (span1 - span0), 4)) if go else None
+            go_obj = Go(to=go[1], route=go[2], p0=round((s0 - span0) / (span1 - span0), 4), p1=round((s1 - span0) / (span1 - span0), 4), army=go[4]) if go else None
             shots.append(Shot(id=sid, start_frame=s0, end_frame=s1, set=set_,
                               phrase_range=(i, i), camera=Camera(angle=angle, move=move, speed=speed, roll_deg=roll, **cam_extra),
                               actors=actors, animals=animals, extras=extras, twist=is_twist,

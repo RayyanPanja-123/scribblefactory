@@ -1,8 +1,27 @@
 // The red navigation line of `@go <place> map`: a flat ribbon along the route (stage frame, just above the ground) with a round
 // disc at the start and at the drawn end, like a map app's route. Drawn progressively (set(share)).
 import * as THREE from "three";
+import { armyCells } from "./worldlayout.js";
 
 const RED = "#e8372c", LIFT = 0.25;
+
+const BLUE = "#1f3f7a", SQUADS = 400; // a long army is drawn as at most SQUADS squads
+
+/** the army of `@go ... map army N`: instanced flat squares marching along the line (worldlayout.armyCells); cell: one square's
+ *  width in world units. set(share) places them for the drawn share of the line. */
+export function hopArmy(line, count, cell) {
+  const n = Math.min(count, SQUADS), mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: BLUE, fog: false, polygonOffset: true, polygonOffsetFactor: -3 }), n), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  mesh.frustumCulled = false;
+  return {
+    mesh,
+    set(share) {
+      const cells = armyCells(line, share, n, cell);
+      cells.forEach((c, i) => mesh.setMatrixAt(i, m.compose(new THREE.Vector3(c.x, LIFT + 0.05, c.z), q.setFromAxisAngle(up, c.rot), new THREE.Vector3(cell, 1, cell))));
+      mesh.count = cells.length; mesh.instanceMatrix.needsUpdate = true; mesh.visible = cells.length > 0;
+    },
+  };
+}
 
 /** line: worldlayout.hopLine; width: world units across (about 4 screen px at the top view) */
 export function hopRibbon(line, width) {

@@ -641,16 +641,25 @@ def parse_weather(arg: str, line: int) -> Weather | None:
     return None if kind == "clear" else Weather(kind=kind, intensity=rest[0] if rest else "medium")
 
 
-def parse_go(arg: str, line: int) -> tuple[str, str | None, bool]:
-    """@go <place> [via <route id>] [map] -> (place set id, route id or None, map?): the cast walks to that place of the world,
-    the map sliding past them over the next narration line; `map` shows the trip instead from the sky: banners on the two places
-    only and a red navigation line drawn between them. Whether the place is in the world is storycheck's / the engine's business."""
-    toks, usage = arg.split(), f"story.md line {line}: bad directive @go {arg.strip()} (use @go <place> [via <route id>] [map], a place of the world)"
+GO_ARMY_MAX = 100000
+
+
+def parse_go(arg: str, line: int) -> tuple[str, str | None, bool, int | None]:
+    """@go <place> [via <route id>] [map [army N]] -> (place set id, route id or None, map?, army size or None): the cast walks to
+    that place of the world, the map sliding past them over the next narration line; `map` shows the trip instead from the sky:
+    banners on the two places only and a red navigation line drawn between them, and with `army N` a column of blue squads marching
+    along it. Whether the place is in the world is storycheck's / the engine's business."""
+    toks, usage = arg.split(), f"story.md line {line}: bad directive @go {arg.strip()} (use @go <place> [via <route id>] [map [army N]], a place of the world)"
+    army = None
+    if len(toks) > 2 and toks[-2] == "army" and toks[-3] == "map":
+        if not toks[-1].isdigit() or not 1 <= int(toks[-1]) <= GO_ARMY_MAX:
+            raise StageError(f"story.md line {line}: @go: army takes a number of people 1-{GO_ARMY_MAX}")
+        army, toks = int(toks[-1]), toks[:-2]
     flag = toks[-1:] == ["map"] and len(toks) > 1
     rest = toks[:-1] if flag else toks
     if not rest or rest[0] in ("map", "via") or not re.fullmatch(r"[A-Za-z0-9_-]+", rest[0]) or len(rest) not in (1, 3) or (len(rest) == 3 and (rest[1] != "via" or not re.fullmatch(r"[a-z0-9_-]+", rest[2]))):
         raise StageError(usage)
-    return rest[0], rest[2] if len(rest) == 3 else None, flag
+    return rest[0], rest[2] if len(rest) == 3 else None, flag, army
 
 
 def parse_mood(arg: str, line: int) -> str | None:

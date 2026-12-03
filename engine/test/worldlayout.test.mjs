@@ -81,3 +81,12 @@ test("hopLine: a straight run zigzags, ends stay put, the box holds the line", (
   const b = hopBox(line, 10);
   assert.ok(b.hx >= 60 && b.cx === 50);
 });
+
+test("armyCells: an army follows the line, front at the drawn head, nothing before the start", async () => {
+  const { hopLine, armyCells } = await import("../page/worldlayout.js");
+  const line = hopLine({ pts: [[0, 0], [0, -100]], cum: [0, 100], length: 100 });
+  assert.equal(armyCells(line, 0, 50, 2).length, 0);
+  const early = armyCells(line, 0.1, 50, 2), late = armyCells(line, 1, 50, 2);
+  assert.ok(early.length > 0 && early.length < 50 && late.length === 50);
+  assert.ok(Math.abs(late[0].z - -100) < 12 && late.every((c) => Number.isFinite(c.x) && Number.isFinite(c.rot)));
+});

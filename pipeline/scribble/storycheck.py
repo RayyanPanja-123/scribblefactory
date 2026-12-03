@@ -270,7 +270,7 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                     parse_at(arg, no, ids, "to")
                     pending_at = no
                 elif name == "go":
-                    place, route, _map = parse_go(arg, no)
+                    place, route, _map, _army = parse_go(arg, no)
                     if pending_go:
                         bad(pending_go[0], f"@go is replaced by the @go on line {no} before any text line uses it")
                     pending_go = (no, place, route)
