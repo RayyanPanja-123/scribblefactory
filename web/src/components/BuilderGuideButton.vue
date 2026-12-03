@@ -5,10 +5,10 @@ import { BUILDERS, buildBuilderGuide, type BuilderKind } from '../lib/builderGui
 
 // Copies the dedicated builder guide: paste it once at the start of a chat with any AI, and that chat becomes a
 // builder that asks what you want and keeps building (and revising) items in the same conversation.
-const props = defineProps<{ kind: BuilderKind; taken: string[] }>()
+const props = defineProps<{ kind: BuilderKind; taken: string[]; sets?: string[] }>()
 async function copy() {
   try {
-    await navigator.clipboard.writeText(buildBuilderGuide(props.kind, props.taken))
+    await navigator.clipboard.writeText(buildBuilderGuide(props.kind, props.taken, props.sets))
     toast(`${BUILDERS[props.kind].title} guide copied: paste it at the start of a new AI chat`, 'ok')
   } catch { toast('Could not copy the guide. Allow clipboard access and try again.', 'error') }
 }

@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { Globe2, Plus } from 'lucide-vue-next'
-import { computed } from 'vue'
+import { Globe2, Plus, Sparkles } from 'lucide-vue-next'
+import { computed, ref } from 'vue'
 import { api } from '../api/client'
+import AiGenerateModal from '../components/AiGenerateModal.vue'
+import BuilderGuideButton from '../components/BuilderGuideButton.vue'
 import ErrorCard from '../components/ErrorCard.vue'
 import LibraryCard from '../components/LibraryCard.vue'
 import LibrarySection from '../components/LibrarySection.vue'
@@ -11,14 +13,21 @@ import { act, confirm } from '../composables/feedback'
 import { refetchOn } from '../composables/live'
 import { hit } from '../composables/paged'
 import { useApi } from '../composables/useApi'
+import { importWorld } from '../lib/worldPrompt'
+import { setLabel } from '../lib/worlds'
 
 // Maps of connected places: each place is an existing set, so a story can @go from one to the next and film from the sky.
 const { data, error, loading, reload, refresh } = useApi(async () => {
   const [worlds, sets] = await Promise.all([api.worlds(), api.sets()])
-  return { worlds: worlds.worlds, names: Object.fromEntries(sets.custom.map((s) => [s.id, s.name])) }
+  const names = Object.fromEntries(sets.custom.map((s) => [s.id, s.name]))
+  return { worlds: worlds.worlds, names, sets: [...sets.builtin.map((b) => b.id), ...sets.custom.map((c) => c.id)].map((id) => `${id} (${setLabel(id, names)})`) }
 })
 refetchOn(() => null, () => null, refresh)
 const shown = computed(() => (data.value?.worlds ?? []).filter((w) => hit(w.name, w.id)))
+
+const aiOpen = ref(false)
+const aiParse = (text: string) => { const r = importWorld(text); return { data: r.world, error: r.error } }
+const aiSave = async (data: unknown) => { await api.saveWorld(data as Parameters<typeof api.saveWorld>[0]); refresh() }
 
 async function remove(w: { id: string; name: string }) {
   const ok = await confirm({ title: `Delete “${w.name}”?`, body: 'Its places stay as they are; stories that @go between them stop working.', confirm: 'Delete world', danger: true })
@@ -33,6 +42,8 @@ async function remove(w: { id: string; name: string }) {
     <PageHero title="Worlds" label="Library">
       {{ data?.worlds.length }} maps of connected places
       <template #actions>
+        <BuilderGuideButton kind="world" :taken="(data?.worlds ?? []).map((w) => w.id)" :sets="data?.sets" />
+        <button type="button" class="btn btn-secondary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Paste from AI</button>
         <RouterLink to="/worlds/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New world</RouterLink>
       </template>
     </PageHero>
@@ -43,4 +54,5 @@ async function remove(w: { id: string; name: string }) {
       </LibraryCard></template>
     </LibrarySection>
   </div>
+  <AiGenerateModal :open="aiOpen" title="Add a world from AI" builder-hint="Not made one yet? Use Copy World Builder guide on the Worlds page, paste it into a new AI chat and describe the world there." :parser="aiParse" :save="aiSave" @close="aiOpen = false" @done="aiOpen = false" />
 </template>

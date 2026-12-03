@@ -7,9 +7,10 @@ import { creatureSpec } from './creatures'
 import { itemSpec } from './objectPrompt'
 import { propSpec } from './propPrompt'
 import { setSpec } from './setPrompt'
+import { worldSpec } from './worldPrompt'
 import { wardrobeSpec } from './wardrobe'
 
-export type BuilderKind = 'set' | 'prop' | 'item' | 'wardrobe' | 'creature' | 'action'
+export type BuilderKind = 'set' | 'prop' | 'item' | 'wardrobe' | 'creature' | 'action' | 'world'
 
 export const BUILDERS: Record<BuilderKind, { title: string; noun: string; plural: string }> = {
   set: { title: 'Set Builder', noun: 'set', plural: 'sets' },
@@ -18,10 +19,17 @@ export const BUILDERS: Record<BuilderKind, { title: string; noun: string; plural
   wardrobe: { title: 'Wardrobe Builder', noun: 'wardrobe item', plural: 'wardrobe items' },
   creature: { title: 'Creature Builder', noun: 'creature', plural: 'creatures' },
   action: { title: 'Action Builder', noun: 'action', plural: 'actions' },
+  world: { title: 'World Builder', noun: 'world', plural: 'worlds' },
 }
 
 // what the AI asks first: the few things that decide the quality of THIS kind of item (never JSON questions)
 const QUESTIONS: Record<BuilderKind, string[]> = {
+  world: [
+    'What place is this: a real region or an invented one, in which era?',
+    'Which places (cities, camps, farms, harbours) does the story visit, and which sets should they use?',
+    'Which journeys will the story make (by road, river or sea), and roughly how far apart are the places?',
+    'Which landmarks should show from the sky (mountains, a wall, a lake, a forest)?',
+  ],
   prop: [
     'What is the object, and what is it for in the story (who holds it, what do they do with it)?',
     'How is it held: one hand, both hands (a staff, a rifle), raised, pointed, swung?',
@@ -74,9 +82,9 @@ ${QUESTIONS[k].map((q, i) => `   ${i + 1}. ${q}`).join('\n')}
 }
 
 /** the guide to paste at the start of a builder chat. taken = ids already in the library (the AI must not reuse them) */
-export function buildBuilderGuide(kind: BuilderKind, taken: string[]): string {
+export function buildBuilderGuide(kind: BuilderKind, taken: string[], sets: string[] = []): string {
   const b = BUILDERS[kind]
-  const spec = { set: setSpec, prop: propSpec, item: itemSpec, creature: creatureSpec, action: actionSpec, wardrobe: (t: string[]) => wardrobeSpec(t) }[kind](taken)
+  const spec = { set: setSpec, prop: propSpec, item: itemSpec, creature: creatureSpec, action: actionSpec, wardrobe: (t: string[]) => wardrobeSpec(t), world: (t: string[]) => worldSpec(t, sets) }[kind](taken)
   return `# ${b.title} for a stick-figure cartoon renderer
 
 ${protocol(kind)}

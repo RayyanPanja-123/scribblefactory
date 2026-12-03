@@ -66,3 +66,20 @@ describe('the wardrobe, creature and action guides', () => {
     expect(buildActionPrompt('Bow', [])).toContain('"id": "bow", "name": "Bow"')
   })
 })
+
+describe('the world builder', () => {
+  it('lists the usable sets and its example imports cleanly', async () => {
+    const { importWorld } = await import('./worldPrompt')
+    const g = buildBuilderGuide('world', ['rome'], ['countryside (Countryside)', 'orchard'])
+    expect(g).toContain('How this chat works')
+    expect(g).toContain('rome')
+    expect(g).toContain('countryside (Countryside)')
+    const r = importWorld(json(g, 0))
+    expect(r.error).toBeUndefined()
+    expect(r.world).toMatchObject({ id: 'river-valley' })
+    expect(r.world!.places).toHaveLength(3)
+    expect(r.world!.routes![1]).toMatchObject({ surface: 'river', via: [[100, 80], [80, 120]] })
+    expect(importWorld('{"places": [{"set": 1}]}').error).toMatch(/Place #1/)
+    expect(importWorld('nope').error).toMatch(/Not valid JSON/)
+  })
+})

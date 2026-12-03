@@ -39,6 +39,10 @@ watch(data, (d) => {
   if (w) load(w)
 }, { immediate: true })
 
+function movePlace(set: string, x: number, z: number) { // dragged on the map
+  const p = form.places.find((q) => q.set === set)
+  if (p) { p.x = x; p.z = z }
+}
 const unusedSet = () => setOptions.value.find((o) => !form.places.some((p) => p.set === o.id))?.id
 function addPlace() {
   const set = unusedSet()
@@ -146,7 +150,8 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
           </details>
         </div>
         <aside class="order-1 lg:sticky lg:top-6 lg:order-2">
-          <div class="aspect-square w-full"><WorldMap v-if="parsed.value" :world="parsed.value" :names="setNames" /></div>
+          <div class="aspect-square w-full"><WorldMap v-if="parsed.value" :world="parsed.value" :names="setNames" editable @move="movePlace" /></div>
+          <p class="mt-2 text-xs text-muted">Drag a place to move it.</p>
         </aside>
       </div>
     </form>
