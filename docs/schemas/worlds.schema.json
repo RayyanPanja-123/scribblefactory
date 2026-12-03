@@ -1,0 +1,183 @@
+{
+  "$defs": {
+    "Landmark": {
+      "additionalProperties": false,
+      "description": "a piece that belongs to the map, not to any place (a mountain, a wall, a lighthouse), in map coordinates",
+      "properties": {
+        "at": {
+          "description": "the centre, map coordinates",
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "At",
+          "type": "array"
+        },
+        "color": {
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Color",
+          "type": "string"
+        },
+        "outline": {
+          "default": true,
+          "title": "Outline",
+          "type": "boolean"
+        },
+        "shape": {
+          "enum": [
+            "box",
+            "cyl",
+            "ball",
+            "mound"
+          ],
+          "title": "Shape",
+          "type": "string"
+        },
+        "size": {
+          "description": "as a set piece: box w, h, d; cyl top radius, bottom radius, height; ball radius; mound radius, height factor",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Size",
+          "type": "array"
+        }
+      },
+      "required": [
+        "shape",
+        "at",
+        "size",
+        "color"
+      ],
+      "title": "Landmark",
+      "type": "object"
+    },
+    "World": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "the world's name",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "landmarks": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Landmark"
+          },
+          "maxItems": 40,
+          "title": "Landmarks",
+          "type": "array"
+        },
+        "name": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "places": {
+          "description": "each set once; filming a place draws the others around it",
+          "items": {
+            "$ref": "#/$defs/WorldPlace"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Places",
+          "type": "array"
+        },
+        "use_for": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "when a story should use it (shown to the story AI; never changes the drawing)",
+          "title": "Use For"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "places"
+      ],
+      "title": "World",
+      "type": "object"
+    },
+    "WorldPlace": {
+      "additionalProperties": false,
+      "description": "one place of a world: an existing set (built in or custom) standing at a spot of the map",
+      "properties": {
+        "at": {
+          "description": "x, z of the set's stage centre on the map (the map's own axes: the same ones a set uses, +z toward the camera)",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "At",
+          "type": "array"
+        },
+        "heading": {
+          "default": 0,
+          "description": "degrees the place is turned about its centre; the stage of the place being filmed always faces the camera",
+          "maximum": 180,
+          "minimum": -180,
+          "title": "Heading",
+          "type": "number"
+        },
+        "set": {
+          "description": "the set this place is (a built-in such as dirt_road, or a custom one): its stage is the set's stage",
+          "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+          "title": "Set",
+          "type": "string"
+        }
+      },
+      "required": [
+        "set",
+        "at"
+      ],
+      "title": "WorldPlace",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "worlds": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/World"
+      },
+      "title": "Worlds",
+      "type": "array"
+    }
+  },
+  "title": "WorldLibrary",
+  "type": "object"
+}

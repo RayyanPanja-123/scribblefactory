@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { layout } from "../page/worldlayout.js";
+
+// the map position of a point given in a place's own frame, as three.js would place it: child under the root group
+const toStage = (L, x, z) => {
+  const c = Math.cos(L.root.rot), s = Math.sin(L.root.rot);
+  return [L.root.x + x * c + z * s, L.root.z - x * s + z * c];
+};
+const near = (got, want) => got.forEach((v, i) => assert.ok(Math.abs(v - want[i]) < 1e-9, `${got} != ${want}`));
+
+test("the filmed place lands on the origin, whatever its position and heading", () => {
+  for (const heading of [0, 90, -35, 180]) {
+    const world = { places: [{ set: "a", at: [10, -4], heading }, { set: "b", at: [60, 20] }] };
+    near(toStage(layout(world, "a"), 10, -4), [0, 0]);
+  }
+});
+
+test("neighbours keep their distance and are every place but the filmed one", () => {
+  const world = { places: [{ set: "a", at: [0, 0] }, { set: "b", at: [90, -10] }, { set: "c", at: [-40, 30] }] };
+  const L = layout(world, "b");
+  assert.deepEqual(L.places.map((p) => p.set), ["a", "c"]);
+  const [x, z] = toStage(L, 0, 0); // a, seen from b: 90 left, 10 toward the camera
+  near([x, z], [-90, 10]);
+  assert.equal(layout(world, "nowhere"), null);
+});
+
+test("a place turned 90 degrees: a neighbour at map -z (behind a facing +z) is to the camera's right", () => {
+  // a faces map +x; the camera filming it looks along -x, whose right-hand side is map -z, where b is
+  const world = { places: [{ set: "a", at: [0, 0], heading: 90 }, { set: "b", at: [0, -50] }] };
+  const L = layout(world, "a");
+  const [x, z] = toStage(L, 0, -50);
+  near([Math.round(x), Math.round(z)], [50, 0]);
+});

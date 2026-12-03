@@ -85,6 +85,8 @@ def frames_hash(part_dir: Path) -> str:
               *(lib / f for f in LIBRARY_FILES), *PAGE_FILES]:
         data = (used_catalog_bytes(lib, f.name, part_dir) if f.parent == lib else series_bytes(part_dir.parent) if f.name == "series.json"
                 else f.read_bytes() if f.exists() else None)
+        if data is None and f.name == "worlds.json":
+            continue  # no world touches this part: hashed as before worlds.json existed
         h.update(f.name.encode() + b"\0" + (pixel_bytes(f.name, data) if data is not None else b"<missing>") + b"\0")
     return h.hexdigest()
 

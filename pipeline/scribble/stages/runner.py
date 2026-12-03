@@ -25,6 +25,8 @@ def inputs_hash(part_dir: Path, inputs, extra=None) -> str:
         # sees the name, so it is the same as when series folders sat in the library itself
         library_level = name.startswith("../../")
         f = library_of(part_dir) / name.removeprefix("../../") if library_level else part_dir / name
+        if library_level and f.name == "worlds.json" and not used_catalog_bytes(f.parent, f.name, part_dir):
+            continue  # no world touches this part: hashed as before worlds.json was an input (nothing re-renders)
         h.update(name.encode() + b"\0")
         if f.is_dir():  # a directory input: the names and bytes of the files directly inside it
             for x in sorted(x for x in f.iterdir() if x.is_file()):

@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { cloudCanvas } from "./borrowed.js";
 import { BOIL_FRAMES, itemCard, updateCard } from "./items.js";
 import { lookup } from "./library.js";
+import { layout } from "./worldlayout.js";
 import { rng } from "./rng.js";
 import { INK, STYLE } from "./style.js";
 
@@ -329,7 +330,7 @@ class Builder {
    *  like the floor), so a high or far camera never sees the floor's edge; fog fades it into the horizon. Built last: it
    *  must not shift the texture seeds of anything before it. */
   apron() {
-    if (this.ground) this.box(2000, 0.1, 2000, this.ground.color, [0, -0.3, -38], { outline: false, floor: true, repeat: [400, 400] });
+    if (this.ground) this.box(2000, 0.1, 2000, this.ground.color, [0, -0.5, -38], { outline: false, floor: true, repeat: [400, 400] }).userData.apron = true; // -0.5: below every neighbour's floor (addWorld steps them down from -0.03)
   }
   cyl(r0, r1, h, color, pos, opts = {}) { return this.add(new THREE.CylinderGeometry(r0, r1, h, 20), opts.mat || this.mat(color, opts.pattern), pos, opts); }
   ball(r, color, pos, opts = {}) { return this.add(new THREE.SphereGeometry(r, 20, 14), opts.mat || this.mat(color, opts.pattern), pos, opts); }
@@ -342,7 +343,7 @@ class Builder {
 // --- outdoor sets. Floors reach z +12 so wides never see an edge; far scenery is backdrop (never hidden); fog
 // hazes everything past ~16 units, far behind any actor. Repeated props share one material (one texture).
 function sky(b, color, low) {
-  b.box(220, 70, 0.1, color, [0, 30, -75], { outline: false, backdrop: true, sky: true, pattern: haze(color, low) });
+  b.box(220, 70, 0.1, color, [0, 30, -75], { outline: false, backdrop: true, sky: true, pattern: haze(color, low) }).userData.far = true;
   const C = STYLE.clouds;
   if (new THREE.Color(color).getHSL({}).l < C.minLight) return; // night sky: no daytime clouds
   const R = rng(b.seed, "clouds");
@@ -351,7 +352,7 @@ function sky(b, color, low) {
     t.colorSpace = THREE.SRGBColorSpace;
     const w = 14 + R() * 12, x = -36 + (i + 0.2 + R() * 0.6) * (72 / C.count), y = 9 + R() * 10;
     const m = b.add(new THREE.PlaneGeometry(w, w / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: C.alpha,
-      depthWrite: false, fog: false }), [x, y, -72], { outline: false, backdrop: true });
+      depthWrite: false, fog: false }), [x, y, -72], { outline: false, backdrop: true }).userData.far = true; // far: sky and clouds (a world's neighbours leave them out)
     if (C.drift) b.anim((s) => drift(m, x, C.drift * s, [-44, 44], 10, C.alpha));
   }
 }
@@ -1028,9 +1029,52 @@ export function buildSet(name, seed, variant = 0, wide = false) {
   return finish(group, BACKGROUND[name], FOG[name]);
 }
 
+/** a world's landmarks (mountains, walls: schemas Landmark) as one group in map coordinates. decal + backdrop: they are exempt
+ *  from the stage clearance check (it is about the stage, and these are placed on the map, never on a stage: the schema keeps
+ *  them 9+ units from every place's centre) */
+function landmarks(list, seed) {
+  const g = new THREE.Group(), b = new Builder(g, `${seed}:landmarks`);
+  for (const p of list) {
+    const o = { outline: p.outline, backdrop: true, decal: true };
+    if (p.shape === "box") b.box(...p.size, p.color, p.at, o);
+    else if (p.shape === "cyl") b.cyl(...p.size, p.color, p.at, o);
+    else if (p.shape === "ball") b.ball(p.size[0], p.color, p.at, o);
+    else b.mound(p.size[0], p.size[1], p.color, p.at, o);
+  }
+  return g;
+}
+
+/** Put the other places of `world` around the set being filmed (`cur`, already built into `group`): each one is its set built
+ *  again, without its sky and ground sheet (the filmed set's ground runs on beyond its floor) and with its floor a hair below
+ *  the others' so overlapping floors never flicker, then moved and turned by worldlayout; the landmarks stand in map
+ *  coordinates. Static (no ambient animation). group.userData.neighbours is the lot (main.js hides it in travel shots).
+ *  A set that is no place of the world is left alone. */
+export function addWorld(group, world, cur, seed, wide = false) {
+  const L = layout(world, cur);
+  if (!L) return;
+  const root = new THREE.Group();
+  root.position.set(L.root.x, 0, L.root.z);
+  root.rotation.y = L.root.rot;
+  L.places.forEach((p, i) => {
+    const g = buildSet(p.set, seed, 0, wide), wrap = new THREE.Group();
+    for (const m of [...g.children]) {
+      if (m.userData.far || m.userData.apron) continue;
+      if (m.userData.kind === "floor") m.position.y -= 0.03 * (i + 1);
+      wrap.add(m);
+    }
+    wrap.position.set(p.x, 0, p.z);
+    wrap.rotation.y = p.rot;
+    root.add(wrap);
+  });
+  if (world.landmarks?.length) root.add(landmarks(world.landmarks, seed));
+  group.add(root);
+  group.userData.neighbours = root;
+}
+
 /** lights, background, fog and travel movers: the same for every set */
 function finish(group, background, fog) {
   group.userData.background = new THREE.Color(background);
+  group.userData.far = group.children.filter((m) => m.userData.far); // sky card and clouds: main.js hides them in a world's bird's-eye shots
   if (fog) group.userData.fog = new THREE.Fog(background, ...fog);
   group.updateMatrixWorld(true);
   group.userData.movers = movers(group);

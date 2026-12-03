@@ -39,7 +39,7 @@ class Job(SQLModel, table=True):
     pid: int | None = None
 
 
-CATALOG_KINDS = ("props", "sets", "objects", "creatures", "actions", "wardrobe")
+CATALOG_KINDS = ("props", "sets", "objects", "creatures", "actions", "wardrobe", "worlds")
 
 
 class CatalogItem(SQLModel, table=True):

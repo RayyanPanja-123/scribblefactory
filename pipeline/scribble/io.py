@@ -12,16 +12,16 @@ from pathlib import Path
 from . import db
 from .schemas import (ACTIONS, BUILTIN_CREATURES, BUILTIN_SETS, BUILTIN_WARDROBE, ActionLibrary, CastMember,
                       JOINT_OF, CreatureLibrary, CustomAction, CustomCreature, CustomProp, CustomSet, PartModel, PropLibrary,
-                      SeriesModel, SetLibrary, WardrobeItem, WardrobeLibrary, WorldObject, WorldObjectLibrary, worn)
+                      SeriesModel, SetLibrary, WardrobeItem, WardrobeLibrary, World, WorldLibrary, WorldObject, WorldObjectLibrary, worn)
 
 # User-owned files a save must never write to.
 PROTECTED = {"story.md", "voice.mp3"}
 # The library's custom items, one catalog per kind (db.CATALOG_KINDS, engine/page/library.js KINDS), still named by
 # their old file. A part's stage and render hashes cover only the rows it uses (used_catalog_bytes): a new library
 # item changes nothing for the parts that don't name it.
-LIBRARY_FILES = ["props.json", "sets.json", "objects.json", "creatures.json", "actions.json", "wardrobe.json"]
+LIBRARY_FILES = ["props.json", "sets.json", "objects.json", "creatures.json", "actions.json", "wardrobe.json", "worlds.json"]
 LIBRARY_MODELS = {"props": PropLibrary, "sets": SetLibrary, "objects": WorldObjectLibrary, "creatures": CreatureLibrary,
-                  "actions": ActionLibrary, "wardrobe": WardrobeLibrary}
+                  "actions": ActionLibrary, "wardrobe": WardrobeLibrary, "worlds": WorldLibrary}
 REPLACE_RETRIES = 5
 
 
@@ -198,6 +198,10 @@ def used_catalog_bytes(library, file: str, part_dir) -> bytes | None:
     pdir = Path(part_dir)
     text = (pdir / "story.md").read_text(encoding="utf-8") if (pdir / "story.md").is_file() else ""
     words = set(ID_TOKEN.findall(text + (series_bytes(pdir.parent) or b"").decode("utf-8", "replace")))
+    for w in db.get_catalog(library, "worlds"):  # a used set is drawn with its world: the world and the sets around it count
+        around = {p["set"] for p in w["places"]}
+        if around & words:
+            words |= around | {w["id"]}
     if kind in ("objects", "props"):  # reached through a used set / a used World Item
         sets = [s for s in db.get_catalog(library, "sets") if s["id"] in words]
         words |= {o["object"] for s in sets for o in s.get("objects", [])}
@@ -596,8 +600,35 @@ def save_set(library, custom: CustomSet) -> None:
 
 
 def delete_set(library, set_id: str) -> None:
-    """remove a custom set; refused (ValueError) while any story uses it"""
-    _remove(library, "sets.json", load_sets(library), "sets", set_id, ("used by", lambda: set_users(library, set_id)))
+    """remove a custom set; refused (ValueError) while any story uses it or a world places it"""
+    _remove(library, "sets.json", load_sets(library), "sets", set_id, ("used by", lambda: set_users(library, set_id)),
+            ("placed in world", lambda: [w.id for w in load_worlds(library).worlds if any(p.set == set_id for p in w.places)]))
+
+
+def load_worlds(library) -> WorldLibrary:
+    """worlds (library/worlds.json): places on one map, shared by every series; none yet: an empty library"""
+    return _load_library(library, "worlds.json", WorldLibrary)
+
+
+def world_of_set(library, set_id: str) -> World | None:
+    """the world that places this set (a set is in at most one), or None"""
+    return next((w for w in load_worlds(library).worlds if any(p.set == set_id for p in w.places)), None)
+
+
+def save_world(library, world: World) -> None:
+    """add or replace a world; ValueError when a place's set is unknown or already a place of another world"""
+    known = set_kinds(library)
+    if missing := [p.set for p in world.places if p.set not in known]:
+        raise ValueError(f"unknown set {missing[0]!r} (sets: {', '.join(known)})")
+    for other in load_worlds(library).worlds:
+        if other.id != world.id and (clash := {p.set for p in other.places} & {p.set for p in world.places}):
+            raise ValueError(f"set {sorted(clash)[0]} is already a place of world {other.id} (a set is in one world only)")
+    _put(library, "worlds.json", load_worlds(library), "worlds", world)
+
+
+def delete_world(library, world_id: str) -> None:
+    """remove a world; its sets stay (and draw alone again)"""
+    _remove(library, "worlds.json", load_worlds(library), "worlds", world_id)
 
 
 def load_part(path) -> PartModel:

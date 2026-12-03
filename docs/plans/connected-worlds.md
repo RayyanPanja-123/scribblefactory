@@ -31,6 +31,7 @@ that leaves one place and arrives at the next all need one continuous space.
    follow the camera (it stays at z -75); revisit when a shot flies far sideways.
 1. **World data and rendering.** `World` schema + SQLModel table + Alembic migration (show the tables first), one scene
    holding every place at its offset plus landmarks. A world of one place equals today's render. Medium.
+   **Done (untested in the browser):** no new table: `worlds` is one more `catalog_item` kind (db.CATALOG_KINDS), so no migration. `World` = places (a set + map x, z + heading, each set once, 20+ units apart) + landmarks (box/cyl/ball/mound in map coordinates, 9+ units from every place centre); `/api/worlds` CRUD; saving checks the sets exist and belong to one world only; a set in a world cannot be deleted. Render: no `@world` directive yet, a set that is a place of a world is simply drawn with the rest (`world.js addWorld`, `worldlayout.js`): neighbours are the sets built again without sky and ground sheet, static, hidden in travel shots; the sky card hides during a world's bird's-eye climb. Stage hashes are untouched for parts no world touches (`worlds.json` is skipped when empty).
 2. **Places in one view.** `@set` inside a world cuts between places and the neighbours are really there; `ascend`
    shows several places and the land between them. Stage-clearance checks stay per place. Medium.
 3. **Real travel.** `@go` replaces the scroll trick between places (scroll stays for running in place); actors, herds

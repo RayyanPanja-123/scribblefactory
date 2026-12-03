@@ -6,6 +6,7 @@
 - Only humanoids and bipeds have hands for holding, eating, giving, carrying and supporting.
 - World items: use `@item` for drawn objects (planets, ships; see script guide). Built objects are set scenery only.
 - All other available items are listed in the inventory.
+- Worlds (`worlds` in the inventory, made through the library API for now): sets laid out on one map. A set that is a place of a world is drawn with the other places around it, so a bird's-eye shot (`@cam wide ascend epic`) shows the land between them. Write the story as usual with `@set <set>`; nothing else changes.
 
 ## New items
 

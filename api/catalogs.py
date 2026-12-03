@@ -11,11 +11,12 @@ from api.jobs import check_no_jobs
 from pipeline.scribble.io import (delete_prop, delete_set, delete_object, load_props, load_sets, save_prop, save_set,
                                   delete_creature, load_creatures, save_creature, delete_action, load_actions,
                                   save_action, delete_wardrobe_item, load_wardrobe, save_wardrobe_item, load_objects,
-                                  save_object, load_characters, save_character, delete_character)
+                                  save_object, load_characters, save_character, delete_character, load_worlds, save_world,
+                                  delete_world)
 from pipeline.scribble.schemas import (CastMember, ACTIONS, BUILTIN_CREATURES, BUILTIN_SETS, CreatureRig,
                                        CustomAction, CustomCreature, actions_with, CustomProp, CustomSet, SetKind,
                                        Slug, WorldObject, BUILTIN_WARDROBE, WardrobeId, WardrobeItem,
-                                       WardrobeSlotName)
+                                       WardrobeSlotName, World)
 
 router = APIRouter()
 
@@ -147,6 +148,19 @@ def set_catalog() -> SetCatalog:
 
 
 library_routes("sets", "set", "custom set", set_catalog, save_set, delete_set, CustomSet)
+
+
+# ---------------- worlds (library/worlds.json: sets laid out on one map, shared by every series) ----------------
+
+class WorldCatalog(BaseModel):
+    worlds: list[World]
+
+
+def world_catalog() -> WorldCatalog:
+    return WorldCatalog(worlds=load_worlds(lib()).worlds)
+
+
+library_routes("worlds", "world", "world", world_catalog, save_world, delete_world, World)
 
 
 # ---------------- world objects (library/objects.json, shared by every series) ----------------

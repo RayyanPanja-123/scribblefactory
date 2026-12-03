@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { dolly, glide } from "./borrowed.js";
 import { BODY_W, CH, CW, FEET_Y, FIGURE_PX, HAT_TOP, HEAD_R, drawStickman, figurePx, hipPx, skeleton, smearsOf } from "./stickman.js";
 import { CRW, RIDE, creature, creatureAnchors, drawCreature, measure as creatureSize } from "./creatures.js";
-import { find, lookup, setLibrary } from "./library.js";
+import { all, find, lookup, setLibrary } from "./library.js";
 import { BUILTIN_WARDROBE } from "./wardrobe.js";
 import { DH, DOG_FEET, DW, barkAmount, drawDog, gallopPhase } from "./dog.js";
 import { onTarget, pathAt, vertigoFov, sliceFraming, attentionAt, flightU, isFlight, cameraProgress, isReactionClose, dofBlur, fovPunch, HIT, heldFrame, hitFov, moodLook, noise1, popAt, shakeTriggers, speechEnv, trauma, gestureAmount, idleLife, lookTarget, gesturePlan, mouthCurve, mouthCycles, pointAmount, stressBob, waveAmount } from "./motion.js";
@@ -13,7 +13,7 @@ import { BUILTIN_ACTIONS, CARRIED_LIFT, GIVE, donDef, heightAt, wearOn, HELD_Z, 
 import { HEAD_GROW, MOOD, MOOD_EXPRESSION, extraLook, fitCrowd, moodAt, placeExtras } from "./extras.js";
 const growRect = (r, k) => { const mx = (r[2] - r[0]) * k, my = (r[3] - r[1]) * k; return [r[0] - mx, r[1] - my, r[2] + mx, r[3] + my]; };
 import { rng, setVariant } from "./rng.js";
-import { SETS, VARIANTS, buildSet, loopExcess, parallaxOf, scrollSet, setInk, setKind, setLamps } from "./world.js";
+import { SETS, VARIANTS, addWorld, buildSet, loopExcess, parallaxOf, scrollSet, setInk, setKind, setLamps } from "./world.js";
 import { BOIL_FRAMES, RIDER_ORDER, animAt, cardHalf, itemCard, itemStats, phaseOf, stateAt, updateCard } from "./items.js";
 import { fadePlan, fogAlpha, fogCanvas, layersAt, paint, paintBack, strikeAt } from "./weather.js";
 import { INK, STYLE, usePreset } from "./style.js";
@@ -552,6 +552,8 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null) {
       const base = scene?.children[0]?.userData.fog; // fog counts from the camera: push it out by the climb, or the ground hazes to nothing
       if (base) scene.fog = new THREE.Fog(base.color, base.near + M.ascend * kk, base.far + 1.7 * M.ascend * kk);
       far += 2 * M.ascend * kk;
+      const set = scene?.children[0]?.userData; // a world's bird's-eye: the sky card would wall off the places behind it
+      if (set?.neighbours) for (const m of set.far) m.visible = M.ascend * kk < 8;
       break;
     }
     case "orbit_left": case "orbit_right": { // arc around the framed point (look), keeping distance and height; left = the camera drifts to screen left
@@ -696,7 +698,13 @@ function drawForeground(shot, fg) {
 /** the shot's set group (its prop variant is fixed for the whole run of shots on that set) in a fresh scene */
 function useSet(shot) {
   const v = variantByShot.get(shot.id) ?? 0, wide = W > H, key = `${shot.set}:${v}${wide ? ":wide" : ""}`;
-  if (!sets[key]) sets[key] = buildSet(shot.set, data.story.seed, v, wide); // a 16:9 frame: placed items' wide spots
+  if (!sets[key]) {
+    sets[key] = buildSet(shot.set, data.story.seed, v, wide); // a 16:9 frame: placed items' wide spots
+    const world = all("worlds").find((w) => w.places.some((p) => p.set === shot.set)); // a set in a world: the map around it
+    if (world) addWorld(sets[key], world, shot.set, data.story.seed, wide);
+  }
+  const nb = sets[key].userData.neighbours;
+  if (nb) { nb.visible = !shot.travel; for (const m of sets[key].userData.far) m.visible = true; } // travel scrolls the set in place
   scene = new THREE.Scene();
   scene.add(sets[key]);
   scene.background = sets[key].userData.background;

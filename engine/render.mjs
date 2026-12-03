@@ -81,7 +81,7 @@ const loadLibrary = (library) => {
   const db = fs.existsSync(dbFile) ? openDb(dbFile) : null;
   const rows = db?.prepare("SELECT data FROM catalog_item WHERE kind = ? ORDER BY id");
   try {
-    return Object.fromEntries(["props", "sets", "objects", "creatures", "actions", "wardrobe"].map((k) => {
+    return Object.fromEntries(["props", "sets", "objects", "creatures", "actions", "wardrobe", "worlds"].map((k) => {
       const f = path.join(library, `${k}.json`);
       const items = rows ? rows.all(k).map((r) => JSON.parse(r.data)) : fs.existsSync(f) ? readJson(f)[k] : [];
       if (!items.length && k === "wardrobe") return [k, readJson(WARDROBE_SEED)[k]]; // the starter wardrobe (io.py)
