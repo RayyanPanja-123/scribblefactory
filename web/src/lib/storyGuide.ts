@@ -31,6 +31,7 @@ export const ttsVoiceList = (vs: { id: string; label: string; lang?: string | nu
 export async function libraryRecords(standalone = false): Promise<string> {
   try {
     const [sets, props, objects, creatures, actions, wardrobe, series, sfx] = await Promise.all([api.sets(), api.props(), api.objects(), api.creatures(), api.actions(), api.wardrobe(), api.series(), api.sfx()])
+    const worlds = (await api.worlds().catch(() => ({ worlds: [] }))).worlds // an older server has none
     const casts = await Promise.all(series.map((s) => api.seriesDetail(s.slug).then((d) => d.series, () => null)))
     const tts = await api.ttsVoices().catch(() => null) // the TTS server's voices: cast voice acting picks from them
     const indoor = sets.custom.filter((s) => s.kind === 'indoor')
@@ -40,6 +41,8 @@ export async function libraryRecords(standalone = false): Promise<string> {
       '# LIBRARY INVENTORY',
       `SETS (${sets.builtin.length + sets.custom.length})`,
       `built-in: ${sets.builtin.map((s) => s.id).join(', ')}${indoor.length ? ` | indoor: ${setIds(indoor)}` : ''}${outdoor.length ? ` | outdoor: ${setIds(outdoor)}` : ''}`,
+      ...(worlds.length ? [`WORLDS (${worlds.length}; sets laid out on one map: film any of its sets as usual, @cam wide ascend on world shows the whole map)`,
+        worlds.map((w) => `\`${w.id}\` (${w.name}${use(w)}): sets ${w.places.map((p) => p.set).join(', ')}`).join('; ')] : []),
       'weather: clear, rain, snow, fog, wind, storm; intensity light, medium, heavy',
       'mood (@mood): tense, dark, flashback, bright, dawn, dusk, night, off',
       `PROPS (${props.custom.length})`,

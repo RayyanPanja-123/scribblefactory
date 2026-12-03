@@ -143,6 +143,7 @@ export const api = {
   saveAction: (a: CustomAction) => call<ActionCatalog>('PUT', `/api/actions/${e(a.id)}`, a),
   deleteAction: (id: string) => call<ActionCatalog>('DELETE', `/api/actions/${e(id)}`),
   sets: () => call<SetCatalog>('GET', '/api/sets'),
+  worlds: () => call<{ worlds: { id: string; name: string; use_for?: string | null; places: { set: string }[]; landmarks?: unknown[] }[] }>('GET', '/api/worlds'),
   saveSet: (s: CustomSet) => call<SetCatalog>('PUT', `/api/sets/${e(s.id)}`, s),
   deleteSet: (id: string) => call<SetCatalog>('DELETE', `/api/sets/${e(id)}`),
   objects: () => call<ObjectCatalog>('GET', '/api/objects'),
