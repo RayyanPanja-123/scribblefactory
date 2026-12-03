@@ -1087,7 +1087,7 @@ function drawShot(shot, n) {
 
 const hopCache = new Map(); // shot id -> the sky view of a `@go ... map` shot (null: the world or route is missing)
 /** the route as a smooth red line, the box a top view must fit (stage frame), the camera distance for it, the banner size and the
- *  line itself (about 4 screen px wide at that distance) */
+ *  line itself (about 6 screen px wide at that distance) */
 function hopOf(shot) {
   if (!hopCache.has(shot.id)) {
     const world = all("worlds").find((w) => w.places.some((p) => p.set === shot.set)), path = world && goPath(world, shot.set, shot.hop.to, shot.hop.route);
@@ -1095,7 +1095,7 @@ function hopOf(shot) {
     if (path) {
       const line = hopLine(path), box = hopBox(line), tanH = Math.tan(rad((ANGLES[shot.camera.angle] || ANGLES.medium).fov / 2));
       const d = 1.15 * Math.max(box.hx / (tanH * (W / H)), box.hz / tanH), gap = Math.hypot(path.pts.at(-1)[0] - path.pts[0][0], path.pts.at(-1)[1] - path.pts[0][1]);
-      v = { line, box, d, size: Math.min(0.1 * Math.max(box.hx, box.hz), 0.09 * gap), ribbon: hopRibbon(line, (4 * 2 * d * tanH) / H) };
+      v = { line, box, d, size: Math.min(0.1 * Math.max(box.hx, box.hz), 0.09 * gap), ribbon: hopRibbon(line, (6 * 2 * d * tanH) / H) };
     }
     hopCache.set(shot.id, v);
   }
