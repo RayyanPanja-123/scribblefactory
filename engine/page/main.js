@@ -489,6 +489,16 @@ function targetOf(shot, on, u, placeAt2) {
      k: Math.min(3.5, Math.max(1.4, (Math.max(...xs) - Math.min(...xs)) / 3)) };
 }
 
+/** the fog of a bird's-eye climb: its near and far pushed out (the set's own fog counts from the camera), and its colour tinted toward the
+ *  ground's (t 0..1, up to 45 %) so the far ground still reads against the sky: a faint horizon instead of one flat colour */
+function climbFog(group, near, far, t) {
+  const base = group?.userData.fog;
+  if (!base) return;
+  const c = new THREE.Color(base.color);
+  if (group.userData.ground) c.lerp(new THREE.Color(group.userData.ground), 0.45 * Math.min(1, t));
+  scene.fog = new THREE.Fog(c, base.near + near, base.far + far);
+}
+
 /** xs: x of every actor at the start and end of the shot. Wide centres on all of them and backs off until the
  *  whole cast fits for the entire shot, including where the move ends (push-in reach, truck shift). */
 function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null) {
@@ -553,16 +563,14 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null) {
         const d = 1.15 * Math.max(wb.hx / (tanH * (W / H)), wb.hz / tanH); // far enough for the box's width and its depth
         const top = { pos: [wb.cx, d * Math.sin(ph), wb.cz + d * Math.cos(ph)], look: [wb.cx, 0, wb.cz] };
         pos = pos.map((v, i) => lerp(v, top.pos[i], t)); look = look.map((v, i) => lerp(v, top.look[i], t));
-        const base = scene.children[0].userData.fog; // fog and the clip distance reach past the map from up there
-        if (base) scene.fog = new THREE.Fog(base.color, base.near + d * t, base.far + 2.5 * d * t);
+        climbFog(scene.children[0], d * t, 2.5 * d * t, t); // fog and the clip distance reach past the map from up there
         far += 3 * d * t;
         for (const s of scene.children[0].userData.far) s.visible = pos[1] < 8; // the sky card would wall off the places behind it
         break;
       }
       const kk = shot.camera.move === "descend" ? shot.camera.speed * amt - k : k;
       pos[1] += M.ascend * kk; pos[2] += 0.67 * M.ascend * kk; look[1] *= 1 - Math.min(1, 4 * kk);
-      const base = scene?.children[0]?.userData.fog; // fog counts from the camera: push it out by the climb, or the ground hazes to nothing
-      if (base) scene.fog = new THREE.Fog(base.color, base.near + M.ascend * kk, base.far + 1.7 * M.ascend * kk);
+      climbFog(scene?.children[0], M.ascend * kk, 1.7 * M.ascend * kk, 4 * kk); // fog counts from the camera: push it out by the climb, or the ground hazes to nothing
       far += 2 * M.ascend * kk;
       const set = scene?.children[0]?.userData; // a world's bird's-eye: the sky card would wall off the places behind it
       if (set?.neighbours) for (const m of set.far) m.visible = M.ascend * kk < 8;

@@ -330,6 +330,7 @@ class Builder {
    *  like the floor), so a high or far camera never sees the floor's edge; fog fades it into the horizon. Built last: it
    *  must not shift the texture seeds of anything before it. */
   apron() {
+    if (this.ground) this.group.userData.ground = this.ground.color; // main.js tints a climb's fog with it
     if (this.ground) this.box(2000, 0.1, 2000, this.ground.color, [0, -0.5, -38], { outline: false, floor: true, repeat: [400, 400] }).userData.apron = true; // -0.5: below every neighbour's floor (addWorld steps them down from -0.03)
   }
   cyl(r0, r1, h, color, pos, opts = {}) { return this.add(new THREE.CylinderGeometry(r0, r1, h, 20), opts.mat || this.mat(color, opts.pattern), pos, opts); }
@@ -1040,7 +1041,7 @@ function landmarks(list, seed) {
     if (p.shape === "box") b.box(...p.size, p.color, p.at, o);
     else if (p.shape === "cyl") b.cyl(...p.size, p.color, p.at, o);
     else if (p.shape === "ball") b.ball(p.size[0], p.color, p.at, o);
-    else b.mound(p.size[0], p.size[1], p.color, p.at, o);
+    else b.add(new THREE.SphereGeometry(p.size[0], 28, 12, 0, 2 * Math.PI, 0, Math.PI / 2).scale(1, p.size[1], 1), b.mat(p.color), p.at, o); // a dome sitting on y = at[1]
   }
   return g;
 }
