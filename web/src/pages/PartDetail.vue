@@ -305,14 +305,13 @@ const REDO: Record<Approval, { steps: string[]; body: string }> = {
   final: { steps: [...FROM_STORY, 'render-stills', 'render --force', 'run --stage audio --force', 'run --stage finish --force'],
     body: 'Redoes every step from story.md and voice.mp3 (save the new story and upload the new voice first), renders new stills, deletes every frame and renders the whole video again, then the sound and final.mp4. This is the slow one.' },
 }
-// Full render: everything from nothing, step 0 to 100. Every step forced (nothing stale survives, whatever the hashes say), the voice
-// made again when it comes from the TTS server (an uploaded voice.mp3 is yours: never touched), every frame deleted and rendered again.
+// Full render: everything from nothing, story to stills. Every step forced (nothing stale survives, whatever the hashes say), the voice
+// made again when it comes from the TTS server (an uploaded voice.mp3 is yours: never touched). Stops at the stills: the slow video render needs the stills approved.
 async function fullRender() {
-  const ok = await confirm({ title: 'Render everything from scratch?', body: `Redoes every step from story.md with no saved results${tts.value ? ', makes the voice again' : ' (your uploaded voice is kept)'}, renders new stills, deletes every frame and renders the whole video again, then the sound and final.mp4. This is the slow one: to carry on an interrupted render instead, use the step's Run again.`,
+  const ok = await confirm({ title: 'Render everything from scratch?', body: `Redoes every step from story.md with no saved results${tts.value ? ', makes the voice again' : ' (your uploaded voice is kept)'}, renders new stills, then stops so you can check and approve them. After approving, the video render (every frame again), sound and final.mp4 follow from the Render step.`,
     confirm: 'Render from scratch', danger: true })
   if (!ok) return
-  await run([FROM_STORY[0], ...(tts.value ? ['run --stage tts --force'] : []), ...FROM_STORY.slice(1), 'render-stills',
-    `render --force --workers ${workers.value}`, 'run --stage audio --force', 'run --stage finish --force'])
+  await run([FROM_STORY[0], ...(tts.value ? ['run --stage tts --force'] : []), ...FROM_STORY.slice(1), 'render-stills'])
 }
 async function reject(a: (typeof APPROVALS)[number]) {
   const ok = await confirm({ title: `Reject the ${a.label.toLowerCase()} and render again?`, body: REDO[a.key].body,
@@ -559,7 +558,7 @@ watch(() => props.part, () => { chosen.value = null })
                   </div>
                   <div class="flex flex-col">
                     <div class="flex gap-2">
-                      <button class="btn btn-secondary flex-1 justify-center" :disabled="!!why('render')" :title="why('render') ?? undefined" @click="closePanel(); fullRender()">Full render</button>
+                      <button class="btn btn-secondary flex-1 justify-center" :disabled="!!why('render-stills')" :title="why('render-stills') ?? undefined" @click="closePanel(); fullRender()">Full render</button>
                       <div class="inset flex items-center px-1" role="group" aria-label="Render workers">
                         <button class="grid size-7 place-items-center rounded-sm hover:bg-panel disabled:opacity-40" aria-label="Fewer workers" :disabled="workers <= 1" @click="workers--"><Minus :size="14" aria-hidden="true" /></button>
                         <span class="num w-5 text-center" role="status" :aria-label="`${workers} workers`">{{ workers }}</span>
