@@ -534,6 +534,22 @@ function stadium(b, R, v) {
     b.cyl(0.04, 0.04, 2.0, "#f4f4f4", [x, top + 1.0, z], { backdrop: true });
     b.box(0.9, 0.55, 0.03, cols[(i + v) % cols.length], [x + 0.47, top + 1.7, z], { backdrop: true });
   }
+  // what a bird's-eye view reads: a roof over the stands on pillars, floodlight masts, a concourse and wall behind, pitch markings
+  // in front (everything behind the stage clearance line z -1, or a flat decal; pillars and masts every 14 units divide the band)
+  const roofY = top + 3.2;
+  b.box(140, 0.3, 7.5, "#e8edf2", [0, roofY, -9.2], { backdrop: true });
+  b.box(140, 0.12, 0.5, cols[v % cols.length], [0, roofY + 0.2, -5.7], { backdrop: true, outline: false }); // team-colour roof edge
+  for (const x of [-14, 0]) b.cyl(0.18, 0.18, roofY, "#cfd6de", [x, roofY / 2, -12.4], { backdrop: true });
+  for (const x of [-7, 7]) {
+    b.cyl(0.12, 0.2, roofY + 4, "#aeb6c0", [x, (roofY + 4) / 2, -13.6], { backdrop: true });
+    b.box(2.6, 0.9, 0.25, "#fff6c9", [x, roofY + 4.4, -13.3], { backdrop: true, outline: false }); // the lamp bank
+  }
+  b.box(140, 0.1, 19, "#d3cdbf", [0, -0.05, -21], { outline: false, floor: true, pattern: lines("v", 20, "#bdb7a8", 2), repeat: [40, 1] });
+  b.box(140, 2.2, 0.5, "#9aa0a6", [0, 1.1, -31], { backdrop: true });
+  b.box(140, 0.02, 0.14, "#f6f6f6", [0, 0.012, 10.5], { outline: false, floor: true }); // touchline
+  b.box(0.14, 0.02, 7.9, "#f6f6f6", [0, 0.012, 6.55], { outline: false, floor: true }); // halfway line
+  b.cyl(3.2, 3.2, 0.02, "#f6f6f6", [0, 0.012, 6.55], { outline: false, floor: true });
+  b.cyl(3.05, 3.05, 0.02, "#6cbf4a", [0, 0.016, 6.55], { outline: false, floor: true }); // the centre circle: a ring
 }
 
 function room(b) {
@@ -1034,11 +1050,29 @@ export function buildSet(name, seed, variant = 0, wide = false) {
 /** a world's landmarks (mountains, walls: schemas Landmark) as one group in map coordinates. decal + backdrop: they are exempt
  *  from the stage clearance check (it is about the stage, and these are placed on the map, never on a stage: the schema keeps
  *  them 9+ units from every place's centre) */
+/** a mountain: three peaks (the main one and two shoulders), each three stacked frusta along a curved (steep-topped) profile: a
+ *  grass skirt, moss slopes, a bare rock cap. The grass colour is the landmark's; moss is its darker, yellower tone. size: base
+ *  radius, height. at: the centre of the base. */
+function mountain(b, [x, y, z], R, H, color, outline) {
+  const hsl = new THREE.Color(color).getHSL({});
+  const moss = new THREE.Color().setHSL(hsl.h + 0.03, Math.min(1, hsl.s * 0.9), hsl.l * 0.68).getStyle();
+  const rock = new THREE.Color().setHSL(0.09, 0.1, 0.5).getStyle();
+  const o = { outline, backdrop: true, decal: true };
+  for (const [dx, dz, rs, hs] of [[0, 0, 1, 1], [-0.62, 0.14, 0.7, 0.6], [0.64, 0.1, 0.62, 0.52]]) { // [x, z in base radii, radius share, height share]
+    const r = R * rs, h = H * hs, cx = x + dx * R, cz = z + dz * R, rad = (t) => r * Math.pow(1 - t, 1.6) + 0.01;
+    const band = (t0, t1, col, pattern) => b.cyl(rad(t1), rad(t0), (t1 - t0) * h, col, [cx, y + ((t0 + t1) / 2) * h, cz], { ...o, pattern });
+    band(0, 0.42, color, grass(color, 140));
+    band(0.38, 0.8, moss, grass(moss, 100));
+    band(0.74, 1, rock, TEXTURES.stone(rock));
+  }
+}
+
 function landmarks(list, seed) {
   const g = new THREE.Group(), b = new Builder(g, `${seed}:landmarks`);
   for (const p of list) {
     const o = { outline: p.outline, backdrop: true, decal: true };
-    if (p.shape === "box") b.box(...p.size, p.color, p.at, o);
+    if (p.shape === "mountain") mountain(b, p.at, p.size[0], p.size[1], p.color, p.outline);
+    else if (p.shape === "box") b.box(...p.size, p.color, p.at, o);
     else if (p.shape === "cyl") b.cyl(...p.size, p.color, p.at, o);
     else if (p.shape === "ball") b.ball(p.size[0], p.color, p.at, o);
     else b.add(new THREE.SphereGeometry(p.size[0], 28, 12, 0, 2 * Math.PI, 0, Math.PI / 2).scale(1, p.size[1], 1), b.mat(p.color), p.at, o); // a dome sitting on y = at[1]

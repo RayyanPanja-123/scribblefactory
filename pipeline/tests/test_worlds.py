@@ -22,6 +22,10 @@ def test_world_rules():
         world(landmarks=[{"shape": "mound", "at": [3, 0, -2], "size": [20, 0.5], "color": "#888888"}])
     with pytest.raises(ValidationError, match="takes 2 size values"):
         world(landmarks=[{"shape": "mound", "at": [0, 0, -80], "size": [20], "color": "#888888"}])
+    peak = world(landmarks=[{"shape": "mountain", "at": [0, 0, -150], "size": [60, 55], "color": "#6fae4a"}])
+    assert peak.landmarks[0].shape == "mountain"
+    with pytest.raises(ValidationError, match="mountain takes 2 size values"):
+        world(landmarks=[{"shape": "mountain", "at": [0, 0, -150], "size": [60], "color": "#6fae4a"}])
     far = world(landmarks=[{"shape": "mound", "at": [0, 0, -120], "size": [60, 0.6], "color": "#8a7f6a"}])
     assert far.model_dump()["landmarks"][0]["outline"] is True
     assert "landmarks" not in world().model_dump()  # left out when empty

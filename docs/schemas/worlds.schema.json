@@ -5,7 +5,7 @@
       "description": "a piece that belongs to the map, not to any place (a mountain, a wall, a lighthouse), in map coordinates",
       "properties": {
         "at": {
-          "description": "the centre, map coordinates",
+          "description": "the centre, map coordinates (a mountain: the centre of its base)",
           "maxItems": 3,
           "minItems": 3,
           "prefixItems": [
@@ -37,13 +37,14 @@
             "box",
             "cyl",
             "ball",
-            "mound"
+            "mound",
+            "mountain"
           ],
           "title": "Shape",
           "type": "string"
         },
         "size": {
-          "description": "as a set piece: box w, h, d; cyl top radius, bottom radius, height; ball radius; mound radius, height factor",
+          "description": "as a set piece: box w, h, d; cyl top radius, bottom radius, height; ball radius; mound radius, height factor; mountain base radius, height (three peaks: grass skirt, moss slopes, rock cap; color is the grass)",
           "items": {
             "type": "number"
           },

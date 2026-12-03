@@ -446,17 +446,19 @@ class WorldPlace(Strict):
 
 class Landmark(Strict):
     """a piece that belongs to the map, not to any place (a mountain, a wall, a lighthouse), in map coordinates"""
-    shape: Literal["box", "cyl", "ball", "mound"]
-    at: Point3 = Field(description="the centre, map coordinates")
+    shape: Literal["box", "cyl", "ball", "mound", "mountain"]
+    at: Point3 = Field(description="the centre, map coordinates (a mountain: the centre of its base)")
     size: list[float] = Field(min_length=1, max_length=3, description="as a set piece: box w, h, d; cyl top radius, "
                                                                       "bottom radius, height; ball radius; mound radius, "
-                                                                      "height factor")
+                                                                      "height factor; mountain base radius, height (three "
+                                                                      "peaks: grass skirt, moss slopes, rock cap; color is "
+                                                                      "the grass)")
     color: HexColor
     outline: bool = True
 
     @model_validator(mode="after")
     def _fits(self):
-        need = {"box": 3, "cyl": 3, "ball": 1, "mound": 2}[self.shape]
+        need = {"box": 3, "cyl": 3, "ball": 1, "mound": 2, "mountain": 2}[self.shape]
         if len(self.size) != need:
             raise ValueError(f"{self.shape} takes {need} size value{'s' if need > 1 else ''}")
         if any(not 0 <= v <= 300 for v in self.size) or not any(self.size):
