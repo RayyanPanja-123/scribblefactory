@@ -12,8 +12,8 @@ const ids = (xs: { id: string; name: string; use_for?: string | null }[]) => xs.
 type Weather = { kind: string; intensity: string } | null | undefined
 const wx = (w: Weather) => (w ? `${w.kind} ${w.intensity}` : '')
 /** custom sets with their default weather, e.g. `harbour` (Harbour, default weather fog light) */
-const setIds = (xs: { id: string; name: string; default_weather?: Weather; use_for?: string | null }[]) =>
-  xs.map((x) => `\`${x.id}\` (${x.name}${x.default_weather ? `, default weather ${wx(x.default_weather)}` : ''}${use(x)})`).join(', ')
+const setIds = (xs: { id: string; name: string; default_weather?: Weather; ambience?: { sound: string }[]; use_for?: string | null }[]) =>
+  xs.map((x) => `\`${x.id}\` (${x.name}${x.default_weather ? `, default weather ${wx(x.default_weather)}` : ''}${x.ambience?.length ? `, ambience ${x.ambience.map((a) => a.sound).join(' + ')}` : ''}${use(x)})`).join(', ')
 /** cast members with their named looks (@look), e.g. `mike` (Mike; looks: headless) */
 const castIds = (xs: { id: string; name: string; looks?: Record<string, unknown> }[]) =>
   xs.map((x) => { const l = Object.keys(x.looks ?? {}); return `\`${x.id}\` (${x.name}${l.length ? `; looks: ${l.map((k) => `\`${k}\``).join(', ')}` : ''})` }).join(', ')
@@ -42,7 +42,8 @@ export async function libraryRecords(standalone = false): Promise<string> {
       `SETS (${sets.builtin.length + sets.custom.length})`,
       `built-in: ${sets.builtin.map((s) => s.id).join(', ')}${indoor.length ? ` | indoor: ${setIds(indoor)}` : ''}${outdoor.length ? ` | outdoor: ${setIds(outdoor)}` : ''}`,
       ...(worlds.length ? [`WORLDS (${worlds.length}; sets laid out on one map: film any of its sets as usual, @cam wide ascend on world shows the whole map)`,
-        worlds.map((w) => `\`${w.id}\` (${w.name}${use(w)}): sets ${w.places.map((p) => p.set).join(', ')}`).join('; ')] : []),
+        worlds.map((w) => `\`${w.id}\` (${w.name}${use(w)}): sets ${w.places.map((p) => p.set).join(', ')}${w.routes?.length ? `; routes for @go <place> via <route>: ${w.routes.map((r) => `\`${r.id}\` (${r.start} to ${r.end}, ${r.surface})`).join(', ')}` : ''}`).join('; ')] : []),
+      'a set with "ambience" plays those sounds on its own while it is on screen: do not add @sfx for the same thing',
       'weather: clear, rain, snow, fog, wind, storm; intensity light, medium, heavy',
       'mood (@mood): tense, dark, flashback, bright, dawn, dusk, night, off',
       `PROPS (${props.custom.length})`,
@@ -54,7 +55,7 @@ export async function libraryRecords(standalone = false): Promise<string> {
       `CREATURES (${creatures.builtin.length + creatures.custom.length})`,
       [...creatures.builtin, ...creatures.custom].map((c) => `${c.id} (${c.rig}${use(c as { use_for?: string | null })})`).join(', '),
       `ACTIONS (@do; ${actions.do.length + actions.custom.length})`,
-      `built-in: ${actions.do.join(', ')}${actions.custom.length ? ` | custom: ${actions.custom.map((a) => `\`${a.id}\` (${a.name}${use(a)}${a.requires_prop?.length ? `; ONLY while the character holds ${a.requires_prop.join(' or ')}: @hold it first` : ''})`).join(', ')}` : ''}`,
+      `built-in: ${actions.do.join(', ')}${actions.custom.length ? ` | custom: ${actions.custom.map((a) => `\`${a.id}\` (${a.name}${use(a)}${a.requires_prop?.length ? `; ONLY while the character holds ${a.requires_prop.join(' or ')}: @hold it first` : ''}${(a as { sounds?: unknown[] }).sounds?.length ? '; makes its own sound in step with the movement, no @sfx needed' : ''})`).join(', ')}` : ''}`,
       'WARDROBE',
       SLOTS.map((s) => {
         const xs = [...wardrobe.builtin.filter((w) => w.slot === s), ...wardrobe.custom.filter((w) => w.slot === s)]
