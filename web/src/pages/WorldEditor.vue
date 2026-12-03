@@ -1,0 +1,154 @@
+<script setup lang="ts">
+import { Plus, Trash2, X } from 'lucide-vue-next'
+import { computed, reactive, watch } from 'vue'
+import { api } from '../api/client'
+import ErrorCard from '../components/ErrorCard.vue'
+import PageHero from '../components/PageHero.vue'
+import WorldMap from '../components/WorldMap.vue'
+import { useLibraryEditor } from '../composables/libraryEditor'
+import { useApi } from '../composables/useApi'
+import { SURFACES, formatVia, parseVia, setLabel, type Landmark, type World } from '../lib/worlds'
+
+// Create (/worlds/new) or edit one world: which sets are its places and where they stand on the map, the routes between
+// them (what `@go <place> via <route>` follows) and landmarks (JSON). The map beside the form is drawn from the form as you
+// type. The server (schema World) has the final say: places 20+ units apart, landmarks 9+ from a place centre, each set once.
+const props = defineProps<{ id: string }>()
+const { data, error, loading, reload } = useApi(async () => {
+  const [worlds, sets] = await Promise.all([api.worlds(), api.sets()])
+  return { worlds: worlds.worlds, sets }
+})
+
+type PlaceRow = { set: string; x: number; z: number; heading: number }
+type RouteRow = { id: string; start: string; end: string; surface: keyof typeof SURFACES; width: number; via: string }
+const form = reactive({ id: '', name: '', use_for: '', idEdited: false, places: [] as PlaceRow[], routes: [] as RouteRow[], landmarks: '[]' })
+
+const setNames = computed(() => Object.fromEntries((data.value?.sets.custom ?? []).map((s) => [s.id, s.name])))
+const setOptions = computed(() => [...(data.value?.sets.builtin ?? []).map((b) => b.id), ...(data.value?.sets.custom ?? []).map((c) => c.id)]
+  .map((id) => ({ id, label: setLabel(id, setNames.value) })))
+
+const load = (w: World) => Object.assign(form, {
+  id: w.id, idEdited: true, name: w.name, use_for: w.use_for ?? '',
+  places: w.places.map((p) => ({ set: p.set, x: p.at[0], z: p.at[1], heading: p.heading })),
+  routes: (w.routes ?? []).map((r) => ({ id: r.id, start: r.start, end: r.end, surface: r.surface, width: r.width, via: formatVia(r.via) })),
+  landmarks: JSON.stringify(w.landmarks ?? []) })
+const { isNew, missing, saving, save: saveItem, remove: removeItem } = useLibraryEditor({
+  id: () => props.id, base: '/worlds', form, custom: () => data.value?.worlds })
+watch(data, (d) => {
+  if (!d || isNew.value) return
+  const w = d.worlds.find((x) => x.id === props.id)
+  if (w) load(w)
+}, { immediate: true })
+
+const unusedSet = () => setOptions.value.find((o) => !form.places.some((p) => p.set === o.id))?.id
+function addPlace() {
+  const set = unusedSet()
+  if (!set) return
+  const last = form.places.at(-1)
+  form.places.push({ set, x: last ? last.x + 40 : 0, z: last?.z ?? 0, heading: 0 })
+}
+const addRoute = () => form.routes.push({ id: '', start: form.places[0]?.set ?? '', end: form.places[1]?.set ?? '', surface: 'road', width: 3, via: '' })
+const dropPlace = (i: number) => { const s = form.places[i].set; form.places.splice(i, 1); form.routes = form.routes.filter((r) => r.start !== s && r.end !== s) } // its routes go with it
+
+const parsed = computed<{ value?: World; err?: string }>(() => {
+  let landmarks: Landmark[]
+  try { landmarks = JSON.parse(form.landmarks || '[]'); if (!Array.isArray(landmarks)) throw new Error('a list') } catch (e) { return { err: `Landmarks: not a JSON list (${(e as Error).message})` } }
+  const routes = []
+  for (const r of form.routes) {
+    const v = parseVia(r.via)
+    if (v.err) return { err: `Route ${r.id || '?'}: ${v.err}` }
+    routes.push({ id: r.id, start: r.start, end: r.end, via: v.via!, surface: r.surface, width: r.width })
+  }
+  return { value: { id: form.id || 'draft', name: form.name.trim(), use_for: form.use_for.trim() || null,
+    places: form.places.map((p) => ({ set: p.set, at: [p.x, p.z] as [number, number], heading: p.heading })), landmarks, routes } }
+})
+const taken = computed(() => isNew.value && data.value?.worlds.some((w) => w.id === form.id))
+const dupes = computed(() => form.places.some((p, i) => form.places.findIndex((q) => q.set === p.set) !== i))
+const valid = computed(() => form.name.trim() && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(form.id) && !taken.value && form.places.length && !dupes.value && parsed.value.value)
+
+function save() {
+  const w = parsed.value.value
+  if (w) return saveItem(() => api.saveWorld(w), `World “${w.name}” saved`, w.id, (c) => { data.value = { ...data.value!, worlds: c.worlds } })
+}
+const remove = () => removeItem(() => api.deleteWorld(props.id), 'world', 'Stories that @go between its places stop working.', 'World deleted')
+const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink outline-none focus:border-blue'
+</script>
+
+<template>
+  <div>
+    <ErrorCard v-if="error" :message="error" @retry="reload" />
+    <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading world" />
+    <ErrorCard v-else-if="missing" :message="`No world “${id}”.`" @retry="reload" />
+    <form v-else @submit.prevent="save">
+      <PageHero :title="isNew ? 'New world' : form.name || id" label="World" :back="{ to: '/worlds', label: 'All worlds' }">
+        <template #actions>
+          <button class="btn btn-primary" :disabled="!valid || saving">{{ saving ? 'Saving…' : isNew ? 'Create world' : 'Save world' }}</button>
+        </template>
+      </PageHero>
+      <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+        <div class="order-2 min-w-0 space-y-8 lg:order-1">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="block text-xs font-semibold text-muted">Name
+              <input v-model="form.name" required maxlength="40" placeholder="The Roman Empire" :class="field" />
+            </label>
+            <label class="block text-xs font-semibold text-muted">Id (the world's name in the library)
+              <input v-model="form.id" required :readonly="!isNew" pattern="[a-z0-9]+(-[a-z0-9]+)*" :class="[field, !isNew && 'opacity-70']" :aria-invalid="!!taken" @input="form.idEdited = true" />
+              <span v-if="taken" class="mt-1 block text-red-ink" role="alert">“{{ form.id }}” is already taken</span>
+            </label>
+            <label class="block text-xs font-semibold text-muted sm:col-span-2">Use for (tells the story AI when to use it)
+              <input v-model="form.use_for" maxlength="200" placeholder="journeys between the three cities" :class="field" />
+            </label>
+          </div>
+
+          <fieldset class="space-y-3">
+            <legend class="text-xs font-semibold text-muted">Places: a set each, x right, z toward the camera (20+ units apart)</legend>
+            <div v-for="(p, i) in form.places" :key="i" class="flex flex-wrap items-end gap-2">
+              <label class="min-w-40 flex-1 text-xs text-muted">Set
+                <select v-model="p.set" :class="field"><option v-for="o in setOptions" :key="o.id" :value="o.id">{{ o.label }}</option></select>
+              </label>
+              <label class="w-20 text-xs text-muted">x<input v-model.number="p.x" type="number" step="1" :class="field" /></label>
+              <label class="w-20 text-xs text-muted">z<input v-model.number="p.z" type="number" step="1" :class="field" /></label>
+              <label class="w-24 text-xs text-muted">Heading °<input v-model.number="p.heading" type="number" min="-180" max="180" step="15" :class="field" /></label>
+              <button type="button" class="round-btn" :aria-label="`Remove ${setLabel(p.set, setNames)}`" @click="dropPlace(i)"><X :size="16" aria-hidden="true" /></button>
+            </div>
+            <p v-if="dupes" class="text-sm text-red-ink" role="alert">A set can be one place only.</p>
+            <button type="button" class="btn btn-secondary" :disabled="!unusedSet()" @click="addPlace"><Plus :size="16" aria-hidden="true" /> Add place</button>
+          </fieldset>
+
+          <fieldset class="space-y-3">
+            <legend class="text-xs font-semibold text-muted">Routes: what <code>@go &lt;place&gt; via &lt;route&gt;</code> follows. Bends are “x, z; x, z”</legend>
+            <div v-for="(r, i) in form.routes" :key="i" class="flex flex-wrap items-end gap-2">
+              <label class="w-32 text-xs text-muted">Id<input v-model="r.id" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="high-road" :class="field" /></label>
+              <label class="min-w-32 flex-1 text-xs text-muted">From
+                <select v-model="r.start" :class="field"><option v-for="p in form.places" :key="p.set" :value="p.set">{{ setLabel(p.set, setNames) }}</option></select>
+              </label>
+              <label class="min-w-32 flex-1 text-xs text-muted">To
+                <select v-model="r.end" :class="field"><option v-for="p in form.places" :key="p.set" :value="p.set">{{ setLabel(p.set, setNames) }}</option></select>
+              </label>
+              <label class="w-24 text-xs text-muted">Surface
+                <select v-model="r.surface" :class="field"><option v-for="(_, s) in SURFACES" :key="s" :value="s">{{ s }}</option></select>
+              </label>
+              <label class="w-20 text-xs text-muted">Width<input v-model.number="r.width" type="number" min="1" max="30" step="0.5" :class="field" /></label>
+              <label class="min-w-40 flex-[2] text-xs text-muted">Bends<input v-model="r.via" placeholder="20, 15; 40, 10" :class="field" /></label>
+              <button type="button" class="round-btn" :aria-label="`Remove route ${r.id}`" @click="form.routes.splice(i, 1)"><X :size="16" aria-hidden="true" /></button>
+            </div>
+            <button type="button" class="btn btn-secondary" :disabled="form.places.length < 2" @click="addRoute"><Plus :size="16" aria-hidden="true" /> Add route</button>
+          </fieldset>
+
+          <label class="block text-xs font-semibold text-muted" for="landmarks">Landmarks (JSON list: shape box / cyl / ball / mound / mountain, at [x, y, z], size, color)
+            <textarea id="landmarks" v-model="form.landmarks" rows="4" spellcheck="false"
+              class="inset mt-1 block w-full resize-y rounded-md p-3 font-mono text-xs leading-5 text-ink outline-none focus:border-blue" />
+          </label>
+          <p v-if="parsed.err" class="text-sm text-red-ink" role="alert">{{ parsed.err }}</p>
+
+          <details v-if="!isNew">
+            <summary class="cursor-pointer text-sm text-muted">More</summary>
+            <button type="button" class="btn btn-secondary mt-3 text-red-ink" @click="remove"><Trash2 :size="16" aria-hidden="true" /> Delete world</button>
+          </details>
+        </div>
+        <aside class="order-1 lg:sticky lg:top-6 lg:order-2">
+          <div class="aspect-square w-full"><WorldMap v-if="parsed.value" :world="parsed.value" :names="setNames" /></div>
+        </aside>
+      </div>
+    </form>
+  </div>
+</template>

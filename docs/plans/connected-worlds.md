@@ -82,6 +82,8 @@ travel shots drop the standing crowd), then **3d** camera polish for walks (a fo
 
 **Phase 4, formations from the sky, done, untested in the browser:** `@go <place> map army N` draws a column of blue squads (instanced, at most 400; `hop.js hopArmy`, `worldlayout.armyCells`) marching along the red line. Height weather, done (untested in the browser): the fog weather's drift plane fades out between 6 and 20 units of camera height (it is a wall, it hung in the air from above); rain and snow stay a screen overlay. Open in phase 4: far places as silhouettes (only if big worlds render slowly), and armies that stand still or fight on the map (no directive yet).
 
+**Phase 5a, map editor, done (typecheck + vitest; untested in the browser):** Library > Worlds (`/worlds`, `/worlds/:id`): list with a map thumbnail per world; editor with places (set by name, x, z, heading), routes (from / to / surface / width / bends) and landmarks (JSON), and a live top-down map (`WorldMap.vue`, `lib/worlds.ts`). Open in phase 5: Gemini generator from a text description, capability manifest entries, a landmark form instead of JSON, dragging places on the map.
+
 **Known gaps:** `@go` needs the world and route in the
 library at render time (engine falls back to a plain travel shot if missing); per-chunk render caching deferred; `@world` directive does not
 exist (a set that is a place of a world is drawn with its neighbours automatically).

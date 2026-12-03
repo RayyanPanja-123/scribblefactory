@@ -1,6 +1,7 @@
 // Thin typed client over fetch. Types come from docs/openapi.json (npm run gen:api).
 import type { CreatureCatalog, CustomCreature } from '../lib/creatures'
 import type { CustomSet, SetCatalog } from '../lib/sets'
+import type { World, WorldCatalog } from '../lib/worlds'
 import type { SfxCatalog, SfxEntry, SfxSuggestion, SfxSuggestions } from '../lib/sfx'
 import type { WardrobeCatalog, WardrobeItem } from '../lib/wardrobe'
 import type { components } from './types'
@@ -143,7 +144,9 @@ export const api = {
   saveAction: (a: CustomAction) => call<ActionCatalog>('PUT', `/api/actions/${e(a.id)}`, a),
   deleteAction: (id: string) => call<ActionCatalog>('DELETE', `/api/actions/${e(id)}`),
   sets: () => call<SetCatalog>('GET', '/api/sets'),
-  worlds: () => call<{ worlds: { id: string; name: string; use_for?: string | null; places: { set: string }[]; landmarks?: unknown[] }[] }>('GET', '/api/worlds'),
+  worlds: () => call<WorldCatalog>('GET', '/api/worlds'),
+  saveWorld: (w: World) => call<WorldCatalog>('PUT', `/api/worlds/${e(w.id)}`, w),
+  deleteWorld: (id: string) => call<WorldCatalog>('DELETE', `/api/worlds/${e(id)}`),
   saveSet: (s: CustomSet) => call<SetCatalog>('PUT', `/api/sets/${e(s.id)}`, s),
   deleteSet: (id: string) => call<SetCatalog>('DELETE', `/api/sets/${e(id)}`),
   objects: () => call<ObjectCatalog>('GET', '/api/objects'),
