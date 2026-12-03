@@ -1120,7 +1120,11 @@ export function addWorld(group, world, cur, seed, wide = false) {
     wrap.rotation.y = p.rot;
     root.add(wrap);
   });
-  if (world.landmarks?.length) root.add(landmarks(world.landmarks, seed));
+  if (world.landmarks?.length) {
+    const lm = landmarks(world.landmarks, seed);
+    lm.position.y = -0.45; // y 0 is the ground: the ground sheet's top is at -0.45, so a landmark at y 0 stood in the air
+    root.add(lm);
+  }
   if (world.routes?.length) root.add(routeStrips(world, seed));
   group.add(root);
   group.userData.neighbours = root;
