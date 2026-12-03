@@ -143,7 +143,10 @@ function moved(view, cam, u) {
     case "truck_right": pos[0] += M.truck * k; look[0] += M.truck * k; break;
     case "crane_up": pos[1] += M.crane * k; look[1] += 0.31 * M.crane * k; break;
     case "crane_down": pos[1] = Math.max(0.2, pos[1] - M.crane * k); look[1] -= 0.25 * M.crane * k; break;
-    case "ascend": pos[1] += M.ascend * k; pos[2] += 0.67 * M.ascend * k; look[1] *= 1 - Math.min(1, 4 * k); break;
+    case "ascend": case "descend": { // descend: the same pose backwards
+      const kk = cam.move === "descend" ? (cam.fast ? 0.8 : 0.25) * (cam.amount ?? 1) - k : k;
+      pos[1] += M.ascend * kk; pos[2] += 0.67 * M.ascend * kk; look[1] *= 1 - Math.min(1, 4 * kk); break;
+    }
     case "orbit_left": case "orbit_right": {
       const a = rad(Math.min(M.orbitMax, M.orbit * k)) * (cam.move === "orbit_left" ? 1 : -1), dx = pos[0] - look[0], dz = pos[2] - look[2];
       pos[0] = look[0] + dx * Math.cos(a) - dz * Math.sin(a); pos[2] = look[2] + dx * Math.sin(a) + dz * Math.cos(a);

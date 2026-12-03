@@ -161,6 +161,7 @@
       "orbit_left",
       "orbit_right",
       "ascend",
+      "descend",
       "hold"
     ],
     "orbit_max_degrees": 45,
