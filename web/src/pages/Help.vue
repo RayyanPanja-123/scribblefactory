@@ -8,6 +8,7 @@ import { propOptions } from '../lib/props'
 import { EXPRESSIONS } from '../lib/expressions'
 import { SLOT_LABEL, SLOTS, wardrobeOptions } from '../lib/wardrobe'
 import { useApi } from '../composables/useApi'
+import { startTour } from '../composables/tour'
 
 // Every story.md directive in one place, in plain words (the full rules for the AI live in docs/story-writter/script.md,
 // Directives; keep the two in step). The lists of sets, bodies, actions and props are live: built-ins plus this
@@ -151,6 +152,7 @@ const DIRECTIVES: Directive[] = [
       Your <code>story.md</code> has two kinds of lines. Normal lines are <b>spoken</b> by the narrator.
       Lines that start with <code>@</code> are <b>stage directions</b>: never spoken, they tell the video what to show.
       Most work on the spoken line right under them.
+      <template #actions><button type="button" class="btn btn-secondary" @click="startTour">Take the tour</button></template>
     </PageHero>
 
     <div class="space-y-4 text-sm text-muted">

@@ -100,7 +100,7 @@ const parts = computed(() => data.value?.[0].sheet.length ?? 0)
         </p>
         <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
           <button type="button" class="btn btn-secondary" aria-controls="drawer-folders" :aria-expanded="leftOpen" @click="leftOpen = !leftOpen"><Folder :size="16" aria-hidden="true" /> Folders</button>
-          <RouterLink to="/new-series" class="btn btn-secondary"><Plus :size="16" aria-hidden="true" /> New series</RouterLink>
+          <RouterLink to="/new-series" data-tour="new-series" class="btn btn-secondary"><Plus :size="16" aria-hidden="true" /> New series</RouterLink>
           <RouterLink v-if="firstHref" :to="firstHref" class="btn btn-primary" :aria-label="`${mine} thing${mine === 1 ? '' : 's'} need you: go to the first`">
             {{ mine }} need{{ mine === 1 ? 's' : '' }} you <ArrowRight :size="16" aria-hidden="true" />
           </RouterLink>

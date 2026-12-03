@@ -7,7 +7,9 @@ import BrandMark from './components/BrandMark.vue'
 import JobDrawer from './components/JobDrawer.vue'
 import Overlays from './components/Overlays.vue'
 import Splash from './components/Splash.vue'
-import { playSplash } from './composables/splash'
+import Tour from './components/Tour.vue'
+import { playSplash, splashOpen } from './composables/splash'
+import { startTour, tourSeen } from './composables/tour'
 import { drawerOpen, onLive, online, queuedCount, runningJob, startLive } from './composables/live'
 import { refreshNotifications, unreadNotifications } from './composables/notifications'
 import { isDark, switchTheme, theme, type Theme } from './composables/theme'
@@ -49,7 +51,10 @@ const THEMES: { id: Theme; label: string; icon: typeof Sun }[] = [
   { id: 'dark', label: 'Dark', icon: Moon },
   { id: 'system', label: 'System', icon: Monitor },
 ]
+// first visit: offer the tour once the splash has finished
+const offerTour = () => { if (!tourSeen()) setTimeout(startTour, 600) }
 onMounted(() => {
+  if (splashOpen.value) { const stop = watch(splashOpen, (o) => { if (!o) { stop(); offerTour() } }) } else offerTour()
   startLive()
   refreshNotifications()
 })
@@ -102,10 +107,10 @@ const clearFilters = () => { search.value = ''; filterOption.value = 'all' }
   <MotionConfig :transition="{ type: 'spring', stiffness: 400, damping: 36 }" reduced-motion="user">
     <a href="#main" class="sr-only z-50 rounded-md bg-ink px-3 py-2 text-[var(--on-ink)] focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
 
-    <RouterLink to="/" class="fixed top-5 left-5 z-20 sm:left-8" aria-label="Scribble Factory, overview" @click="playSplash"><BrandMark class="size-10" /></RouterLink>
+    <RouterLink to="/" data-tour="brand" class="fixed top-5 left-5 z-20 sm:left-8" aria-label="Scribble Factory, overview" @click="playSplash"><BrandMark class="size-10" /></RouterLink>
 
     <!-- the one floating button: opens the glass sheet. Badge = queued jobs, dot = unread notifications. -->
-    <button ref="opener" type="button" class="glass fixed top-5 right-5 z-30 grid size-12 place-items-center rounded-full text-ink sm:right-8"
+    <button ref="opener" type="button" data-tour="menu" class="glass fixed top-5 right-5 z-30 grid size-12 place-items-center rounded-full text-ink sm:right-8"
       :aria-label="`Open menu${queuedCount ? `, ${queuedCount} queued jobs` : ''}${unreadNotifications ? ', new notifications' : ''}`"
       :aria-expanded="open" aria-haspopup="dialog" @click="open = true">
       <Menu :size="20" aria-hidden="true" />
@@ -114,7 +119,7 @@ const clearFilters = () => { search.value = ''; filterOption.value = 'all' }
     </button>
 
     <!-- current job: bottom right, opens the Jobs modal in the centre -->
-    <button type="button" class="glass fixed right-5 bottom-5 z-20 grid size-12 place-items-center rounded-full text-ink sm:right-8 sm:bottom-8"
+    <button type="button" data-tour="jobs" class="glass fixed right-5 bottom-5 z-20 grid size-12 place-items-center rounded-full text-ink sm:right-8 sm:bottom-8"
       :aria-label="reelLabel" :title="online ? reelLabel : 'Live updates offline: reconnecting'" @click="drawerOpen = true">
       <Film :size="20" :class="{ reel: runningJob }" aria-hidden="true" />
       <span v-if="runningJob" class="absolute top-1 right-1 size-2.5 rounded-full bg-[#3dbb7a]" aria-hidden="true" />
@@ -122,7 +127,7 @@ const clearFilters = () => { search.value = ''; filterOption.value = 'all' }
     </button>
 
     <!-- theme toggle: light <-> dark, right of the search button -->
-    <button type="button" class="glass fixed top-5 right-[4.75rem] z-30 grid size-12 place-items-center rounded-full text-ink sm:right-[5.5rem]"
+    <button type="button" data-tour="theme" class="glass fixed top-5 right-[4.75rem] z-30 grid size-12 place-items-center rounded-full text-ink sm:right-[5.5rem]"
       aria-label="Toggle light or dark theme" title="Toggle light or dark theme" @click="switchTheme(isDark() ? 'light' : 'dark', $event.currentTarget as HTMLElement)">
       <Moon :size="20" class="dark:hidden" aria-hidden="true" /><Sun :size="20" class="hidden dark:block" aria-hidden="true" />
     </button>
@@ -212,6 +217,7 @@ const clearFilters = () => { search.value = ''; filterOption.value = 'all' }
     <JobDrawer />
     <Overlays />
     <Splash />
+    <Tour />
   </MotionConfig>
 </template>
 
