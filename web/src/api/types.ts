@@ -3626,6 +3626,12 @@ export interface components {
         /** World */
         World: {
             /**
+             * High Ambience
+             * @description sounds that grow with the camera's height (wind): silent on the ground, full at the top of a bird's-eye climb
+             * @default []
+             */
+            high_ambience: components["schemas"]["Ambience"][];
+            /**
              * Id
              * @description the world's name
              */

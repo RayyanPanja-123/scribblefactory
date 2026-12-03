@@ -4,6 +4,7 @@ import { computed, reactive, watch } from 'vue'
 import { api } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
+import SoundRows from '../components/SoundRows.vue'
 import WorldMap from '../components/WorldMap.vue'
 import { useLibraryEditor } from '../composables/libraryEditor'
 import { useApi } from '../composables/useApi'
@@ -21,7 +22,7 @@ const { data, error, loading, reload } = useApi(async () => {
 type PlaceRow = { set: string; x: number; z: number; heading: number }
 type RouteRow = { id: string; start: string; end: string; surface: keyof typeof SURFACES; width: number; via: string }
 type LandmarkRow = { shape: Landmark['shape']; x: number; y: number; z: number; size: number[]; color: string }
-const form = reactive({ id: '', name: '', use_for: '', idEdited: false, places: [] as PlaceRow[], routes: [] as RouteRow[], landmarks: [] as LandmarkRow[] })
+const form = reactive({ id: '', name: '', use_for: '', idEdited: false, places: [] as PlaceRow[], routes: [] as RouteRow[], landmarks: [] as LandmarkRow[], high: [] as { sound: string; volume: number }[] })
 
 const setNames = computed(() => Object.fromEntries((data.value?.sets.custom ?? []).map((s) => [s.id, s.name])))
 const setOptions = computed(() => [...(data.value?.sets.builtin ?? []).map((b) => b.id), ...(data.value?.sets.custom ?? []).map((c) => c.id)]
@@ -31,6 +32,7 @@ const load = (w: World) => Object.assign(form, {
   id: w.id, idEdited: true, name: w.name, use_for: w.use_for ?? '',
   places: w.places.map((p) => ({ set: p.set, x: p.at[0], z: p.at[1], heading: p.heading })),
   routes: (w.routes ?? []).map((r) => ({ id: r.id, start: r.start, end: r.end, surface: r.surface, width: r.width, via: formatVia(r.via) })),
+  high: (w.high_ambience ?? []).map((a) => ({ ...a })),
   landmarks: (w.landmarks ?? []).map((l) => ({ shape: l.shape, x: l.at[0], y: l.at[1], z: l.at[2], size: [...l.size], color: l.color })) })
 const { isNew, missing, saving, save: saveItem, remove: removeItem } = useLibraryEditor({
   id: () => props.id, base: '/worlds', form, custom: () => data.value?.worlds })
@@ -76,7 +78,8 @@ const parsed = computed<{ value?: World; err?: string }>(() => {
     routes.push({ id: r.id, start: r.start, end: r.end, via: v.via!, surface: r.surface, width: r.width })
   }
   return { value: { id: form.id || 'draft', name: form.name.trim(), use_for: form.use_for.trim() || null,
-    places: form.places.map((p) => ({ set: p.set, at: [p.x, p.z] as [number, number], heading: p.heading })), landmarks, routes } }
+    places: form.places.map((p) => ({ set: p.set, at: [p.x, p.z] as [number, number], heading: p.heading })), landmarks, routes,
+    ...(form.high.length ? { high_ambience: form.high } : {}) } }
 })
 const taken = computed(() => isNew.value && data.value?.worlds.some((w) => w.id === form.id))
 const dupes = computed(() => form.places.some((p, i) => form.places.findIndex((q) => q.set === p.set) !== i))
@@ -168,6 +171,12 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
             <button type="button" class="btn btn-secondary" @click="addLandmark"><Plus :size="16" aria-hidden="true" /> Add landmark</button>
           </fieldset>
           <p v-if="parsed.err" class="text-sm text-red-ink" role="alert">{{ parsed.err }}</p>
+
+          <details :open="form.high.length > 0 || undefined">
+            <summary class="cursor-pointer text-sm text-muted">Sounds: wind from the sky</summary>
+            <p class="mt-2 text-xs text-muted">Silent on the ground, growing as the camera climbs (a bird's-eye shot, a map hop). The places' own ambience is heard by distance from the camera: close and loud on the ground, a far-off murmur from above.</p>
+            <div class="mt-3"><SoundRows v-model="form.high" :max="3" add-label="Add wind sound" empty="None: the sky is silent apart from the places' ambience." /></div>
+          </details>
 
           <details v-if="!isNew">
             <summary class="cursor-pointer text-sm text-muted">More</summary>

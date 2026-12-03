@@ -358,6 +358,55 @@ def ambience_of(library) -> dict[str, list]:
     return {s.id: s.ambience for s in load_sets(library).sets if s.ambience}
 
 
+def _mixed(story: dict, library, beds: dict) -> list:
+    """the worlds the distance mix (worldmix) applies to in this part"""
+    from .io import load_worlds
+    from .worldmix import mixed_worlds
+    return mixed_worlds(load_worlds(library).worlds, {s["set"] for s in story.get("shots", [])}, beds)
+
+
+def world_clips(part_dir: Path, voice_peak: float) -> list[dict]:
+    """mix_cmd clips (temp WAVs, deleted by stem) for the sets of a world heard by distance: each place's ambience with the
+    gain of the camera's distance to it (worldmix.envelopes), and the world's high ambience (wind) with the altitude share.
+    The envelopes are baked into the files, so the ordinary ducking under the voice still applies."""
+    import numpy as np
+    from .stages.audio import SR, decode, wav_bytes
+    from .worldmix import STEP_S, envelopes
+    f = Path(part_dir) / "story.json"
+    if not f.is_file():
+        return []
+    story = json.loads(f.read_bytes())
+    library = library_of(part_dir)
+    beds, entries, out = ambience_of(library), by_id(library), []
+    n = int(round(story.get("duration_frames", 0) / FPS * SR))
+    for w in _mixed(story, library, beds):
+        kinds = {p.set: tuple(p.at) for p in w.places if p.set in beds}
+        if w.high_ambience:
+            kinds["high"] = (0.0, 0.0)
+        env = envelopes(story, w, kinds)
+        for key, e in env.items():
+            if max(e) < 0.01:
+                continue
+            for k, a in enumerate(w.high_ambience if key == "high" else beds[key]):
+                en = entries.get(a.sound)
+                p = sfx_dir(library) / en.file if en else None
+                if not p or not p.is_file():
+                    print(f"warning: world {w.id} ambience: sound {a.sound} " + ("missing from library/sfx/" if en else "not in the library") + ", left out")
+                    continue
+                x = decode(p)
+                if not len(x) or not float(abs(x).max()):
+                    continue
+                x = x / float(abs(x).max())
+                x = np.tile(x, (n // len(x) + 1, 1))[:n]
+                g = np.interp(np.arange(n) / SR, np.arange(len(e)) * STEP_S, e)
+                tmp = Path(part_dir) / "audio" / f".world-{w.id}-{key}-{k}.tmp.wav"
+                tmp.parent.mkdir(exist_ok=True)
+                tmp.write_bytes(wav_bytes(x * g[:, None]))
+                out.append({"path": tmp, "delay": 0.0, "trim": 0.0, "temp": True, "id": f"{a.sound} ({w.id}: {key})",
+                            "gain": PEAK_UNDER_VOICE * AMBIENCE_K * voice_peak * a.volume})
+    return out
+
+
 def action_sounds_of(library) -> dict:
     """custom action id -> the action (only those with sounds)"""
     from .io import load_actions
@@ -394,6 +443,7 @@ def sound_inputs(part_dir: Path) -> dict | None:
     played = {a["action"] for s in story.get("shots", []) for a in s.get("actors", [])}
     items = {i["object"] for s in story.get("shots", []) for i in s.get("items", [])}
     out = {"ambience": {k: [[a.sound, a.volume] for a in v] for k, v in ambience_of(library).items() if k in on},
+           "worlds": {w.id: w.model_dump(mode="json") for w in _mixed(story, library, ambience_of(library))},
            "items": {k: [[x.sound, x.volume, x.when, x.every, x.burst] for x in o.sounds] for k, o in item_sounds_of(library).items() if k in items},
            "actions": {k: [a.duration, a.loop, [[x.at, x.sound, x.volume] for x in a.sounds]]
                        for k, a in action_sounds_of(library).items() if k in played}}
@@ -521,8 +571,9 @@ def ambience_clips(part_dir: Path, voice_peak: float) -> list[dict]:
     library = library_of(part_dir)
     beds, entries, out, peaks = ambience_of(library), by_id(library), [], {}
     total = story.get("duration_frames", 0) / FPS
+    heard = {p.set for w in _mixed(story, library, beds) for p in w.places}  # the distance mix (world_clips) plays these
     for set_id, t0, t1 in ambience_runs(story):
-        for a in beds.get(set_id, []):
+        for a in [] if set_id in heard else beds.get(set_id, []):
             e = entries.get(a.sound)
             p = sfx_dir(library) / e.file if e else None
             if not p or not p.is_file():
@@ -546,7 +597,7 @@ def stem(part_dir: Path, voice):
     """the part's sfx as a float stereo array the voice's length (ducked under it), or None without any"""
     import numpy as np
     peak = float(np.abs(voice).max()) or 1.0
-    cs = clips(part_dir, peak) + ambience_clips(part_dir, peak) + action_clips(part_dir, peak) + item_clips(part_dir, peak)
+    cs = clips(part_dir, peak) + ambience_clips(part_dir, peak) + world_clips(part_dir, peak) + action_clips(part_dir, peak) + item_clips(part_dir, peak)
     if not cs:
         return None
     voice_f = part_dir / "voice-tight.wav"
@@ -558,5 +609,8 @@ def stem(part_dir: Path, voice):
         x = decode(out)[:len(voice)]
     finally:
         out.unlink(missing_ok=True)
+        for c in cs:
+            if c.get("temp"):
+                Path(c["path"]).unlink(missing_ok=True)
     print(f"sfx: {', '.join(c['id'] for c in cs)}")
     return np.pad(x, ((0, len(voice) - len(x)), (0, 0)))

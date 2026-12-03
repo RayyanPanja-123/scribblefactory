@@ -527,10 +527,12 @@ class World(Strict):
                                      description="each set once; filming a place draws the others around it")
     landmarks: list[Landmark] = Field(default=[], max_length=WORLD_MAX_LANDMARKS)
     routes: list[Route] = Field(default=[], max_length=WORLD_MAX_ROUTES)
+    high_ambience: list[Ambience] = Field(default=[], max_length=3, description="sounds that grow with the camera's height "
+                                          "(wind): silent on the ground, full at the top of a bird's-eye climb")
 
     @model_serializer(mode="wrap")
     def _omit_empty(self, handler):
-        return omit_defaults(handler(self), type(self), ("use_for", "landmarks", "routes"))
+        return omit_defaults(handler(self), type(self), ("use_for", "landmarks", "routes", "high_ambience"))
 
     @model_validator(mode="after")
     def _consistent(self):

@@ -3,7 +3,7 @@
 export type Place = { set: string; at: [number, number]; heading: number }
 export type Landmark = { shape: 'box' | 'cyl' | 'ball' | 'mound' | 'mountain'; at: [number, number, number]; size: number[]; color: string; outline?: boolean }
 export type Route = { id: string; start: string; end: string; via: [number, number][]; surface: 'road' | 'river' | 'sea'; width: number }
-export type World = { id: string; name: string; use_for?: string | null; places: Place[]; landmarks?: Landmark[]; routes?: Route[] }
+export type World = { id: string; name: string; use_for?: string | null; places: Place[]; landmarks?: Landmark[]; routes?: Route[]; high_ambience?: { sound: string; volume: number }[] }
 export type WorldCatalog = { worlds: World[] }
 
 export const SURFACES = { road: '#b08a5a', river: '#4a90c8', sea: '#2f6fa8' } as const

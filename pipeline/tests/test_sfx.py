@@ -279,3 +279,64 @@ def test_item_sounds_bed_and_cues(tmp_path):
     from pipeline.scribble.stages.audio import decode
     x = sfx.stem(pdir, decode(pdir / "voice-tight.wav"))
     assert np.abs(x[int(1.0 * 48000):int(2.0 * 48000)]).max() > 1e-3 and np.abs(x[int(4.0 * 48000):]).max() < 1e-3
+
+
+def _world(places, high=()):
+    from pipeline.scribble.schemas.library import Ambience, World, WorldPlace
+    return World(id="w", name="W", places=[WorldPlace(set=s, at=at) for s, at in places], high_ambience=[Ambience(sound=s) for s in high])
+
+
+def test_distance_mix_follows_the_camera():
+    from pipeline.scribble import worldmix as wm
+    w = _world([("forge", (0, 0)), ("harbour", (120, 0))], high=("pop",))
+    ground = {"set": "forge", "camera": {"move": "hold"}}
+    x, z, h, a = wm.pose(ground, w, 0.5)
+    near, far = wm.gain_at((x, z, h), (0, 0)), wm.gain_at((x, z, h), (120, 0))
+    assert near > 0.9 and far < 0.25 and a == 0  # on the ground the forge is loud, the harbour a far-off murmur
+    up = {"set": "forge", "camera": {"move": "ascend", "on": "world"}}
+    x, z, h, a = wm.pose(up, w, 1.0)
+    assert a == 1 and h > 100 and wm.gain_at((x, z, h), (0, 0)) < 0.25  # from the top neither is close
+    assert wm.pose({**up, "camera": {"move": "descend", "on": "world"}}, w, 0.0)[3] == 1  # a descent starts up there
+    walk = {"set": "forge", "camera": {"move": "hold"}, "travel": {"go": {"to": "harbour", "p0": 0.0, "p1": 1.0}}}
+    assert wm.gain_at(wm.pose(walk, w, 1.0)[:3], (120, 0)) > wm.gain_at(wm.pose(walk, w, 0.0)[:3], (120, 0))  # walking there brings it up
+
+
+def test_mixed_worlds_and_envelopes():
+    from pipeline.scribble import worldmix as wm
+    w = _world([("forge", (0, 0)), ("harbour", (120, 0))])
+    assert wm.mixed_worlds([w], {"forge"}, {}) == []  # no ambience anywhere: the plain beds (none)
+    assert wm.mixed_worlds([w], {"forge"}, {"forge": [1]}) == [w] and wm.mixed_worlds([w], {"office"}, {"forge": [1]}) == []
+    one = _world([("forge", (0, 0))])
+    assert wm.mixed_worlds([one], {"forge"}, {"forge": [1]}) == []  # a world of one place is today's per-set bed
+    story = {"duration_frames": 120, "shots": [{"set": "forge", "start_frame": 0, "end_frame": 60, "camera": {"move": "hold"}},
+                                               {"set": "office", "start_frame": 60, "end_frame": 120, "camera": {"move": "hold"}}]}
+    e = wm.envelopes(story, w, {"forge": (0, 0)})["forge"]
+    assert e[10] > 0.9 and e[int(3.0 / wm.STEP_S)] == 0  # loud while filming the forge, silent in a shot of no place of the world
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg not on PATH")
+def test_stem_world_distance_mix(tmp_path):
+    import numpy as np
+    from pipeline.scribble.io import save_set, save_world
+    from pipeline.scribble.schemas.library import Ambience, CustomSet
+    pdir = setup(tmp_path, "# T\n\n@set office\n@cast bob\nBob waved.\nAmy waved.\n")
+    tone = lambda f, s, out: subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",  # noqa: E731
+                                             f"sine=frequency={f}:duration={s}", "-ar", "48000", "-ac", "2", str(out)], check=True)
+    tone(220, 6, pdir / "voice-tight.wav")
+    (tmp_path / "sfx").mkdir()
+    tone(880, 0.5, tmp_path / "sfx" / "Pop.mp3")
+    for sid in ("forge", "harbour"):
+        save_set(tmp_path, CustomSet(id=sid, name=sid.title(), kind="outdoor", floor="#333333", back="#444444", ambience=[Ambience(sound="pop", volume=1.0)] if sid == "forge" else []))
+    w = _world([("forge", (0, 0)), ("harbour", (120, 0))])
+    save_world(tmp_path, w)
+    shots = [{"set": "forge", "start_frame": 0, "end_frame": 90, "actors": [], "camera": {"move": "hold"}},
+             {"set": "forge", "start_frame": 90, "end_frame": 180, "actors": [], "camera": {"move": "ascend", "on": "world"}}]
+    (pdir / "story.json").write_text(json.dumps({"duration_frames": 180, "shots": shots}))
+    assert "worlds" in sfx.sound_inputs(pdir)
+    assert not sfx.ambience_clips(pdir, 1.0)  # the plain bed steps aside: the distance mix plays the forge
+    from pipeline.scribble.stages.audio import decode
+    voice = decode(pdir / "voice-tight.wav")
+    x = sfx.stem(pdir, voice)
+    ground, top = np.abs(x[int(0.5 * 48000):int(2.5 * 48000)]).max(), np.abs(x[int(5.0 * 48000):int(5.9 * 48000)]).max()
+    assert ground > 1e-3 and top < ground * 0.5  # the forge fades as the camera climbs away
+    assert not list((pdir / "audio").glob(".world-*"))  # temp files are gone

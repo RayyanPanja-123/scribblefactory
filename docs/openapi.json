@@ -5917,6 +5917,16 @@
       "World": {
         "additionalProperties": false,
         "properties": {
+          "high_ambience": {
+            "default": [],
+            "description": "sounds that grow with the camera's height (wind): silent on the ground, full at the top of a bird's-eye climb",
+            "items": {
+              "$ref": "#/components/schemas/Ambience"
+            },
+            "maxItems": 3,
+            "title": "High Ambience",
+            "type": "array"
+          },
           "id": {
             "description": "the world's name",
             "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",

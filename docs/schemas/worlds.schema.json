@@ -1,5 +1,30 @@
 {
   "$defs": {
+    "Ambience": {
+      "additionalProperties": false,
+      "description": "a sound bed of a set: a library sound (library/sfx) looped quietly under the voice while the set is on screen",
+      "properties": {
+        "sound": {
+          "description": "an sfx id",
+          "maxLength": 60,
+          "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+          "title": "Sound",
+          "type": "string"
+        },
+        "volume": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Volume",
+          "type": "number"
+        }
+      },
+      "required": [
+        "sound"
+      ],
+      "title": "Ambience",
+      "type": "object"
+    },
     "Landmark": {
       "additionalProperties": false,
       "description": "a piece that belongs to the map, not to any place (a mountain, a wall, a lighthouse), in map coordinates",
@@ -135,6 +160,16 @@
     "World": {
       "additionalProperties": false,
       "properties": {
+        "high_ambience": {
+          "default": [],
+          "description": "sounds that grow with the camera's height (wind): silent on the ground, full at the top of a bird's-eye climb",
+          "items": {
+            "$ref": "#/$defs/Ambience"
+          },
+          "maxItems": 3,
+          "title": "High Ambience",
+          "type": "array"
+        },
         "id": {
           "description": "the world's name",
           "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
