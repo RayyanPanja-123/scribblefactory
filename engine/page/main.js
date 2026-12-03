@@ -986,6 +986,7 @@ function drawShot(shot, n) {
   const kf = Math.min(Math.max(heldFrame(data.story, shot, n), shot.start_frame), shot.end_frame - 1); // held frame for shot motion (paused on a hit)
   const u = (kf - shot.start_frame) / (shot.end_frame - shot.start_frame), t = n / FPS;
   const group = useSet(shot);
+  mapPose = null;
   const outdoor = setKind(shot.set) === "outdoor";
   setInk(Math.floor(n / BOIL_FRAMES), group.userData.background, outdoor, shot.mood); // set outlines boil with the cast's lines
   // standing in water (a water set), or on wet ground (outdoors in rain or a storm): ripples under the cast
@@ -1018,6 +1019,7 @@ function drawShot(shot, n) {
   if (go) { // @go: the map slides and turns so the walkers (standing still, facing right) move along the route
     const g = shot.travel.go, pose = goPose(go, (g.p0 + (g.p1 - g.p0) * u) * go.length);
     group.position.set(pose.x, 0, pose.z); group.rotation.y = pose.rot;
+    mapPose = pose; // the shot's @items stand on the map, not beside the walkers
   }
   for (const f of group.userData.anims) f(t, n); // ambient life (world.js Builder.anim): smoke, pennants, birds, clouds, set items
   if (go) pinFar(group); // after the anims: the sky card and clouds stay put while the map turns under them
@@ -1156,10 +1158,16 @@ function travelOf(shot, kf) {
   return { dir, shift: shot.travel ? -dir * shot.travel.speed * ((kf - shot.start_frame) / FPS) : 0 };
 }
 
-/** a story item's [x, z] at shot fraction u (its path, plus a travel shot's scroll by its depth's parallax) */
+let mapPose = null; // a walking @go shot: where the map sits this frame ({ x, z, rot }); null otherwise
+/** a story item's [x, z] at shot fraction u (its path, plus a travel shot's scroll by its depth's parallax). In a walking
+ *  @go shot the item belongs to the map: it stays where it stands on the ground while the map slides and turns past the cast
+ *  (not the sky layer: the sky does not move with the ground) */
 function itemPlace(it, u, shift) {
   const e = it.end_pos || it.start_pos, k = isFlight(it) ? flightU(u) : u; // a far flight lands early (the camera follows it, then returns)
-  return [lerp(it.start_pos[0], e[0], k) + (it.driving ? 0 : shift * parallaxOf(it.start_pos[1])), lerp(it.start_pos[1], e[1], k)];
+  const x = lerp(it.start_pos[0], e[0], k) + (it.driving ? 0 : shift * parallaxOf(it.start_pos[1])), z = lerp(it.start_pos[1], e[1], k);
+  if (!mapPose || it.layer === "sky") return [x, z];
+  const c = Math.cos(mapPose.rot), s = Math.sin(mapPose.rot);
+  return [mapPose.x + x * c + z * s, mapPose.z - x * s + z * c];
 }
 
 /** who sits in or on a World Item at frame n: cast id -> { x, z, y: hip height, clip: world y below which it is

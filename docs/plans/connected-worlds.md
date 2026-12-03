@@ -95,3 +95,5 @@ exist (a set that is a place of a world is drawn with its neighbours automatical
 - Stage clearance (`z + depth/2 <= -1.1`) and `@mob` / `@herd` assume the fixed stage: per-place rules needed.
 - Cards are flat: fine at ground level, wrong from above until phase 4.
 - Do not edit api/pipeline while jobs run; no full test runs (laptop); web UI changes are tested by the user.
+
+- Fix: in a walking `@go` shot the shot's @items now ride the map (`mapPose` in engine/page/main.js `itemPlace`), so a World Item stays on the ground while the map slides past the cast; sky-layer items stay put.
