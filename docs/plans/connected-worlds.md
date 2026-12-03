@@ -73,7 +73,7 @@ has confirmed bird's-eye with banners and `@go ... map` work in the browser; the
   zigzag-and-curve navigation line drawn start to end. Check: place and route exist, next line should be `@set <place>`.
 - Full render (web) now stops at the stills for approval.
 
-**Next: 3c** herds and mobs travelling with the cast (`@herd` / `@mob` in a `@go` shot: they walk the route too instead of vanishing; today
+**3c (herds) done, test-checked only:** a `@herd` in a walking `@go` shot walks in place in its rows beside the cast (`herd_extras march`); crowd and `@mob` are still dropped there (static poses would seem to keep pace; they need walking frames). Was: herds and mobs travelling with the cast (`@herd` / `@mob` in a `@go` shot: they walk the route too instead of vanishing; today
 travel shots drop the standing crowd), then **3d** camera polish for walks (a follow camera that leads into bends, arrival settle, optional
 `@go ... map` descend instead of the cut) and the sky card swinging with the map (hidden during walks today). Then phases 4 (scale), 5
 (authoring), 6 (living sound).

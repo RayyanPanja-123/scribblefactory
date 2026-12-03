@@ -1140,3 +1140,12 @@ def test_go_map_is_a_sky_shot_not_a_walk():
     assert hops[0].hop.p0 == 0 and hops[-1].hop.p1 == 1
     with pytest.raises(Exception, match="bad directive @go"):
         plan("@set countryside\n@cast bob\n@go map\nBob set out.\n")
+
+
+def test_go_herd_marches_with_the_cast():
+    story, _ = plan("@set countryside\n@cast bob, amy\n@herd chicken 3 graze\n@go orchard via high-road\nBob and Amy set out along the road to the far orchard today.\nThey arrived.\n")
+    gone = [s for s in story.shots if s.travel and s.travel.go]
+    assert gone
+    for s in gone:
+        herd = [e for e in s.extras if e.kind == "herd"]
+        assert len(herd) == 3 and all(e.action == "walk" and e.end_pos is None and e.facing == "right" for e in herd)

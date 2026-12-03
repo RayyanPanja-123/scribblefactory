@@ -556,7 +556,7 @@ HERD_Z = {"rows": (-1.9, -2.5), "travel": (-1.6, -0.8)}  # standing herds: two r
 HERD_FALLBACK = "#8a7a66"
 
 
-def herd_extras(herds, seed, sid, set_, seconds, actors, travel_dir, travel_speed, indoor, widths, cast) -> list[Extra]:
+def herd_extras(herds, seed, sid, set_, seconds, actors, travel_dir, travel_speed, indoor, widths, cast, march=False) -> list[Extra]:
     """@herd <creature> <N> <action>: N background creatures per herd, drawn as the library body in the colours of the
     series' cast members of that body. idle / graze (eat) / wander (walk): stand in two rows behind the cast, seeded per
     set so the same animals stay in the same spots across cuts; wander drifts one way per row at HERD_SPEED. run /
@@ -571,7 +571,7 @@ def herd_extras(herds, seed, sid, set_, seconds, actors, travel_dir, travel_spee
         colors = [c.top.color for c in cast if c.body == body] or [HERD_FALLBACK]
         gap = max(HERD_GAP, 2 * widths.get(body, 0.5) + 0.2)
         moving = key == "run"
-        if travel_dir and not moving:
+        if travel_dir and not moving and not march:
             continue
         R = random.Random(f"{seed}:herd:{body}:{sid}" if moving else f"{seed}:herd:{body}:{set_}:{n}:{spec['action']}")
         d = R.choice((-1, 1))
@@ -582,7 +582,7 @@ def herd_extras(herds, seed, sid, set_, seconds, actors, travel_dir, travel_spee
             variant, top = R.randrange(1000), Top(style="plain", color=colors[i % len(colors)])
             row, k = (0, i) if i < rows[0] else (1, i - rows[0])
             ident = f"herd-{body}-{i + 1}"
-            if travel_dir:  # run / chase in a travel shot
+            if travel_dir and moving:  # run / chase in a travel shot
                 gain = travel_dir * max(0.0, HERD_SPEED["run"] - travel_speed) * seconds
                 if spec["action"] == "chase":
                     x0 = (min(xs) if travel_dir > 0 else max(xs)) - travel_dir * (CHASE_GAP + 0.9 * i)
@@ -603,9 +603,9 @@ def herd_extras(herds, seed, sid, set_, seconds, actors, travel_dir, travel_spee
                 per = max(rows[row], 1)
                 x = -CROWD_W + 2 * CROWD_W * (k + 0.5) / per + R.uniform(-0.04, 0.04)
                 z = round(zs[row] + R.uniform(-0.08, 0.08), 2)
-                dirn = d if row == 0 else -d
-                end = (round(x + dirn * HERD_SPEED["walk"] * seconds, 3), z) if key == "walk" and seconds > 0 else None
-                out.append(Extra(id=ident, kind="herd", action="walk" if end else "idle" if key == "walk" else key,
+                dirn = (travel_dir or d) if march else d if row == 0 else -d
+                end = (round(x + dirn * HERD_SPEED["walk"] * seconds, 3), z) if key == "walk" and seconds > 0 and not march else None
+                out.append(Extra(id=ident, kind="herd", action="walk" if end or march else "idle" if key == "walk" else key,
                                  body=body, start_pos=(round(x, 3), z), end_pos=end, facing="right" if dirn > 0 else "left",
                                  variant=variant, top=top))
     return out
@@ -1329,7 +1329,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
             # no crowd in a travel shot: the world scrolls past and a standing crowd would seem to keep pace
             groups = list(crowd.items())
             herd_set = herd_extras(t.herds, seed, sid, set_, seconds, actors, way, tspeed if travel else 0.0,
-                                   set_ not in outdoor, widths or {}, series.cast)
+                                   set_ not in outdoor, widths or {}, series.cast, bool(go and not go[3]))
             extras = ([e for gi, (group, spec) in enumerate(groups)
                        for e in crowd_extras(group, spec, seed, set_, set_ not in outdoor, gi, len(groups),
                                              crowd_wardrobe.get(group))] if crowd and not travel else []) + runner_extras(
