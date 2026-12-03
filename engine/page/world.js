@@ -321,8 +321,15 @@ class Builder {
     return m;
   }
   box(w, h, d, color, pos, opts = {}) {
+    if (opts.floor && color && w * d > (this.ground?.area ?? 0)) this.ground = { area: w * d, color }; // the biggest floor: the apron's colour
     const kind = opts.floor ? "flat" : opts.sky ? "sky" : opts.shiny ? "shiny" : null;
     return this.add(new THREE.BoxGeometry(w, h, d), opts.mat || this.mat(color, opts.pattern, opts.repeat, kind), pos, opts);
+  }
+  /** endless ground: a huge sheet in the biggest floor's colour just under it (same tile size, so it scrolls in travel shots
+   *  like the floor), so a high or far camera never sees the floor's edge; fog fades it into the horizon. Built last: it
+   *  must not shift the texture seeds of anything before it. */
+  apron() {
+    if (this.ground) this.box(2000, 0.1, 2000, this.ground.color, [0, -0.3, -38], { outline: false, floor: true, repeat: [400, 400] });
   }
   cyl(r0, r1, h, color, pos, opts = {}) { return this.add(new THREE.CylinderGeometry(r0, r1, h, 20), opts.mat || this.mat(color, opts.pattern), pos, opts); }
   ball(r, color, pos, opts = {}) { return this.add(new THREE.SphereGeometry(r, 20, 14), opts.mat || this.mat(color, opts.pattern), pos, opts); }
@@ -1007,7 +1014,9 @@ function setCard(b, def, inst) {
 export function buildSet(name, seed, variant = 0, wide = false) {
   if (!SETS.includes(name)) {
     const spec = lookup("sets", name), group = new THREE.Group();
-    custom(new Builder(group, `${seed}:${name}`), spec, wide);
+    const b = new Builder(group, `${seed}:${name}`);
+    custom(b, spec, wide);
+    if (spec.kind === "outdoor" && !spec.cutaway) b.apron(); // a cross-section ends at its front edge: no ground beyond it
     return finish(group, spec.back, spec.kind === "outdoor" ? [18, 80] : null);
   }
   const group = new THREE.Group();
@@ -1015,6 +1024,7 @@ export function buildSet(name, seed, variant = 0, wide = false) {
   const v = VARIANTS[name] ? variant % VARIANTS[name] : 0;
   const R = VARIANTS[name] ? rng(seed, "set", name, v) : rng(seed, "set", name); // old sets: unchanged output
   ({ room, office, street, dirt_road, countryside, orchard, stadium })[name](b, R, v);
+  if (FOG[name]) b.apron();
   return finish(group, BACKGROUND[name], FOG[name]);
 }
 

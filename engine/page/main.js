@@ -493,7 +493,7 @@ function targetOf(shot, on, u, placeAt2) {
  *  whole cast fits for the entire shot, including where the move ends (push-in reach, truck shift). */
 function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null) {
   const A = ANGLES[shot.camera.angle] || ANGLES.medium;
-  let pos, look;
+  let pos, look, far = 100; // far: the clip distance; a bird's-eye climb pushes it out with the fog
   const T = tgt && !shot.camera.path ? tgt(u) : null; // @cam on: the object of attention, where it is at u
   // chase (travel shot with dogs): every angle fits actors + pack like wide, at the angle's own camera height
   const wide = shot.camera.angle === "wide", chase = !!(shot.travel && shot.animals?.length);
@@ -548,6 +548,7 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null) {
       pos[1] += M.ascend * k; pos[2] += 0.67 * M.ascend * k; look[1] *= 1 - Math.min(1, 4 * k);
       const base = scene?.children[0]?.userData.fog; // fog counts from the camera: push it out by the climb, or the ground hazes to nothing
       if (base) scene.fog = new THREE.Fog(base.color, base.near + M.ascend * k, base.far + 1.7 * M.ascend * k);
+      far += 2 * M.ascend * k;
       break;
     }
     case "orbit_left": case "orbit_right": { // arc around the framed point (look), keeping distance and height; left = the camera drifts to screen left
@@ -559,6 +560,7 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null) {
   }
   const att = attentionAt(shot, u, (it, uu) => itemPlace(it, uu, 0), W / H); // a far-flying item: ride it, then come back
   if (att?.w) { pos = pos.map((v, i) => lerp(v, att.pos[i], att.w)); look = look.map((v, i) => lerp(v, att.focus[i], att.w)); }
+  if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
   camera.position.set(...pos);
   camera.up.set(0, 1, 0);
   camera.lookAt(...look);

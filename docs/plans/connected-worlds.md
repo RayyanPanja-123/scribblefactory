@@ -26,6 +26,9 @@ that leaves one place and arrives at the next all need one continuous space.
 
 0. **Endless ground and sky.** Ground texture and sky dome follow the camera, fog becomes a horizon ring. No data
    change; fixes the edges of `ascend` for every outdoor set. Small.
+   **Done (untested in the browser):** `Builder.apron()` adds a 2000x2000 sheet in the biggest floor's colour under every
+   outdoor set (not cutaways); `ascend` pushes camera `far` and the fog out with the climb. Not done: the sky card does not
+   follow the camera (it stays at z -75); revisit when a shot flies far sideways.
 1. **World data and rendering.** `World` schema + SQLModel table + Alembic migration (show the tables first), one scene
    holding every place at its offset plus landmarks. A world of one place equals today's render. Medium.
 2. **Places in one view.** `@set` inside a world cuts between places and the neighbours are really there; `ascend`
