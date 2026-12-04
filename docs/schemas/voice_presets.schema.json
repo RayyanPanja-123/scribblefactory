@@ -1,0 +1,201 @@
+{
+  "$defs": {
+    "VoiceCompressor": {
+      "additionalProperties": false,
+      "properties": {
+        "attack_ms": {
+          "default": 5.0,
+          "maximum": 2000,
+          "minimum": 0.01,
+          "title": "Attack Ms",
+          "type": "number"
+        },
+        "ratio": {
+          "default": 4.0,
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Ratio",
+          "type": "number"
+        },
+        "release_ms": {
+          "default": 50.0,
+          "maximum": 9000,
+          "minimum": 0.01,
+          "title": "Release Ms",
+          "type": "number"
+        },
+        "threshold_db": {
+          "default": -18.0,
+          "maximum": 0,
+          "minimum": -60,
+          "title": "Threshold Db",
+          "type": "number"
+        }
+      },
+      "title": "VoiceCompressor",
+      "type": "object"
+    },
+    "VoicePreset": {
+      "additionalProperties": false,
+      "description": "one voice effect preset (library catalog voice_presets): the settings of voicefx.apply_voice_preset",
+      "properties": {
+        "compressor": {
+          "$ref": "#/$defs/VoiceCompressor",
+          "default": {
+            "attack_ms": 5.0,
+            "ratio": 4.0,
+            "release_ms": 50.0,
+            "threshold_db": -18.0
+          }
+        },
+        "highpass_hz": {
+          "default": 90,
+          "maximum": 500,
+          "minimum": 0,
+          "title": "Highpass Hz",
+          "type": "number"
+        },
+        "id": {
+          "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "max_pause_ms": {
+          "default": 30,
+          "description": "a cut pause is left this long",
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Max Pause Ms",
+          "type": "number"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "pitch_flatten_factor": {
+          "default": 0.5,
+          "description": "0 keeps the intonation, 1 is a monotone",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Pitch Flatten Factor",
+          "type": "number"
+        },
+        "pitch_shift_semitones": {
+          "default": 2.0,
+          "maximum": 12,
+          "minimum": -12,
+          "title": "Pitch Shift Semitones",
+          "type": "number"
+        },
+        "presence_boost_db": {
+          "default": 3.0,
+          "maximum": 12,
+          "minimum": -12,
+          "title": "Presence Boost Db",
+          "type": "number"
+        },
+        "presence_boost_hz": {
+          "default": 2800,
+          "maximum": 10000,
+          "minimum": 500,
+          "title": "Presence Boost Hz",
+          "type": "number"
+        },
+        "sfx_loop_bpm": {
+          "default": 142,
+          "description": "beat of an appended SFX tail",
+          "maximum": 300,
+          "minimum": 40,
+          "title": "Sfx Loop Bpm",
+          "type": "number"
+        },
+        "sfx_repeats": {
+          "default": 3,
+          "maximum": 16,
+          "minimum": 1,
+          "title": "Sfx Repeats",
+          "type": "integer"
+        },
+        "silence_min_ms": {
+          "default": 100,
+          "description": "only pauses longer than this are cut",
+          "maximum": 2000,
+          "minimum": 10,
+          "title": "Silence Min Ms",
+          "type": "number"
+        },
+        "silence_thresh_db": {
+          "default": -38,
+          "description": "below this level is silence",
+          "maximum": -10,
+          "minimum": -90,
+          "title": "Silence Thresh Db",
+          "type": "number"
+        },
+        "speed_rate": {
+          "default": 1.18,
+          "description": "tempo, pitch unchanged",
+          "maximum": 2,
+          "minimum": 0.5,
+          "title": "Speed Rate",
+          "type": "number"
+        },
+        "target_lufs": {
+          "default": -14.0,
+          "maximum": -6,
+          "minimum": -30,
+          "title": "Target Lufs",
+          "type": "number"
+        },
+        "true_peak_db": {
+          "default": -1.0,
+          "maximum": 0,
+          "minimum": -6,
+          "title": "True Peak Db",
+          "type": "number"
+        },
+        "voice": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Kokoro voice the editor previews it with (not applied to series)",
+          "title": "Voice"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "VoicePreset",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "voice_presets": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/VoicePreset"
+      },
+      "title": "Voice Presets",
+      "type": "array"
+    }
+  },
+  "title": "VoicePresetLibrary",
+  "type": "object"
+}

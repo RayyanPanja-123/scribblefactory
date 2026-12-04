@@ -4,14 +4,14 @@ from typing import Annotated, Literal, get_args
 
 from pydantic import AfterValidator, Field, field_validator, model_serializer, model_validator
 
-from .base import HexColor, PartId, Slug, Strict, UtcDateTime, WardrobeId
+from .base import HexColor, PartId, Slug, Strict, UtcDateTime, VoicePresetId, WardrobeId
 
 
 # --- series.json ---
 
 class VoiceFx(Strict):
     """post-TTS audio processing of one voice (pipeline/scribble/voicefx.py): the "In This Town" narration sound"""
-    preset: Literal["in_this_town"] = "in_this_town"
+    preset: VoicePresetId = Field(default="in_this_town", description="in_this_town (built in) or a library voice preset id")
     enabled: bool = True
     pitch: float = Field(default=-1.5, ge=-6, le=6, description="semitones, duration unchanged")
     speed: float = Field(default=0.94, ge=0.7, le=1.3, description="tempo, pitch unchanged (on top of the TTS speed)")

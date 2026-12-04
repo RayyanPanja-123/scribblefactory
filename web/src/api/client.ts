@@ -2,6 +2,7 @@
 import type { CreatureCatalog, CustomCreature } from '../lib/creatures'
 import type { CustomSet, SetCatalog } from '../lib/sets'
 import type { World, WorldCatalog } from '../lib/worlds'
+import type { VoicePreset, VoicePresetCatalog } from '../lib/voicePresets'
 import type { SfxCatalog, SfxEntry, SfxSuggestion, SfxSuggestions } from '../lib/sfx'
 import type { WardrobeCatalog, WardrobeItem } from '../lib/wardrobe'
 import type { components } from './types'
@@ -116,8 +117,8 @@ export const api = {
   settings: () => call<SettingsView>('GET', '/api/settings'),
   ttsVoices: () => call<TtsVoices>('GET', '/api/tts/voices'),
   /** a voice sample as an object URL (revoke it when done); the server's error as an ApiError */
-  ttsPreview: async (voice: string, speed: number, text = '', fx: VoiceFx | null = null) => {
-    const q = new URLSearchParams({ voice, speed: String(speed), text, ...(fx ? { fx: JSON.stringify(fx) } : {}) })
+  ttsPreview: async (voice: string, speed: number, text = '', fx: VoiceFx | null = null, draft: VoicePreset | null = null) => {
+    const q = new URLSearchParams({ voice, speed: String(speed), text, ...(fx ? { fx: JSON.stringify(fx) } : {}), ...(draft ? { draft: JSON.stringify(draft) } : {}) })
     const r = await fetch(`/api/tts/preview?${q}`).catch(() => null)
     if (!r) throw new ApiError(0, 'The API is not reachable. Is uvicorn running on port 8765?')
     if (!r.ok) throw new ApiError(r.status, await r.json().then((b) => String(b?.detail), () => `${r.status} ${r.statusText}`))
@@ -150,6 +151,9 @@ export const api = {
   deleteWorld: (id: string) => call<WorldCatalog>('DELETE', `/api/worlds/${e(id)}`),
   saveSet: (s: CustomSet) => call<SetCatalog>('PUT', `/api/sets/${e(s.id)}`, s),
   deleteSet: (id: string) => call<SetCatalog>('DELETE', `/api/sets/${e(id)}`),
+  voicePresets: () => call<VoicePresetCatalog>('GET', '/api/voice_presets'),
+  saveVoicePreset: (p: VoicePreset) => call<VoicePresetCatalog>('PUT', `/api/voice_presets/${e(p.id)}`, p),
+  deleteVoicePreset: (id: string) => call<VoicePresetCatalog>('DELETE', `/api/voice_presets/${e(id)}`),
   objects: () => call<ObjectCatalog>('GET', '/api/objects'),
   saveObject: (o: WorldObject) => call<ObjectCatalog>('PUT', `/api/objects/${e(o.id)}`, o),
   deleteObject: (id: string) => call<ObjectCatalog>('DELETE', `/api/objects/${e(id)}`),

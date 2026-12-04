@@ -23,6 +23,7 @@ PartId = Annotated[str, Field(pattern=r"^part-[0-9]{2}$")]
 HexColor = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
 # wardrobe ids: like a slug, underscores allowed too (the built-ins are flat_cap, ragged_shorts...)
 WardrobeId = Annotated[str, Field(pattern=r"^[a-z0-9]+([_-][a-z0-9]+)*$")]
+VoicePresetId = WardrobeId  # voice preset ids: the built-ins are in_this_town, in_this_town_deadpan
 
 
 class Strict(BaseModel):

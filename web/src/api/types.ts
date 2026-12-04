@@ -1035,7 +1035,8 @@ export interface paths {
         };
         /**
          * Preview
-         * @description a short line in this voice (WAV), cached like any other line; fx: a VoiceFx as JSON, applied to it
+         * @description a short line in this voice (WAV), cached like any other line; fx: a VoiceFx as JSON, applied to it; draft: a VoicePreset as JSON, used
+         *     instead of the saved preset the fx names (the preset editor's unsaved form)
          */
         get: operations["preview_api_tts_preview_get"];
         put?: never;
@@ -1058,6 +1059,41 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/voice_presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Voice Presets */
+        get: operations["get_voice_presets_api_voice_presets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/voice_presets/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Voice Preset */
+        put: operations["put_voice_preset_api_voice_presets__item_id__put"];
+        post?: never;
+        /** Remove Voice Preset */
+        delete: operations["remove_voice_preset_api_voice_presets__item_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3465,6 +3501,29 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** VoiceCompressor */
+        VoiceCompressor: {
+            /**
+             * Attack Ms
+             * @default 5
+             */
+            attack_ms: number;
+            /**
+             * Ratio
+             * @default 4
+             */
+            ratio: number;
+            /**
+             * Release Ms
+             * @default 50
+             */
+            release_ms: number;
+            /**
+             * Threshold Db
+             * @default -18
+             */
+            threshold_db: number;
+        };
         /**
          * VoiceFx
          * @description post-TTS audio processing of one voice (pipeline/scribble/voicefx.py): the "In This Town" narration sound
@@ -3489,10 +3548,10 @@ export interface components {
             pitch: number;
             /**
              * Preset
+             * @description in_this_town (built in) or a library voice preset id
              * @default in_this_town
-             * @constant
              */
-            preset: "in_this_town";
+            preset: string;
             /**
              * Speed
              * @description tempo, pitch unchanged (on top of the TTS speed)
@@ -3505,6 +3564,106 @@ export interface components {
              * @default 0.5
              */
             warmth: number;
+        };
+        /**
+         * VoicePreset
+         * @description one voice effect preset (library catalog voice_presets): the settings of voicefx.apply_voice_preset
+         */
+        VoicePreset: {
+            /**
+             * @default {
+             *       "attack_ms": 5,
+             *       "ratio": 4,
+             *       "release_ms": 50,
+             *       "threshold_db": -18
+             *     }
+             */
+            compressor: components["schemas"]["VoiceCompressor"];
+            /**
+             * Highpass Hz
+             * @default 90
+             */
+            highpass_hz: number;
+            /** Id */
+            id: string;
+            /**
+             * Max Pause Ms
+             * @description a cut pause is left this long
+             * @default 30
+             */
+            max_pause_ms: number;
+            /** Name */
+            name: string;
+            /**
+             * Pitch Flatten Factor
+             * @description 0 keeps the intonation, 1 is a monotone
+             * @default 0.5
+             */
+            pitch_flatten_factor: number;
+            /**
+             * Pitch Shift Semitones
+             * @default 2
+             */
+            pitch_shift_semitones: number;
+            /**
+             * Presence Boost Db
+             * @default 3
+             */
+            presence_boost_db: number;
+            /**
+             * Presence Boost Hz
+             * @default 2800
+             */
+            presence_boost_hz: number;
+            /**
+             * Sfx Loop Bpm
+             * @description beat of an appended SFX tail
+             * @default 142
+             */
+            sfx_loop_bpm: number;
+            /**
+             * Sfx Repeats
+             * @default 3
+             */
+            sfx_repeats: number;
+            /**
+             * Silence Min Ms
+             * @description only pauses longer than this are cut
+             * @default 100
+             */
+            silence_min_ms: number;
+            /**
+             * Silence Thresh Db
+             * @description below this level is silence
+             * @default -38
+             */
+            silence_thresh_db: number;
+            /**
+             * Speed Rate
+             * @description tempo, pitch unchanged
+             * @default 1.18
+             */
+            speed_rate: number;
+            /**
+             * Target Lufs
+             * @default -14
+             */
+            target_lufs: number;
+            /**
+             * True Peak Db
+             * @default -1
+             */
+            true_peak_db: number;
+            /**
+             * Voice
+             * @description Kokoro voice the editor previews it with (not applied to series)
+             */
+            voice?: string | null;
+        };
+        /** VoicePresetCatalog */
+        VoicePresetCatalog: {
+            /** Presets */
+            presets: components["schemas"]["VoicePreset"][];
         };
         /** VoiceSourceBody */
         VoiceSourceBody: {
@@ -6083,6 +6242,7 @@ export interface operations {
                 speed?: number;
                 text?: string;
                 fx?: string;
+                draft?: string;
             };
             header?: never;
             path?: never;
@@ -6126,6 +6286,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Voices"];
+                };
+            };
+        };
+    };
+    get_voice_presets_api_voice_presets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoicePresetCatalog"];
+                };
+            };
+        };
+    };
+    put_voice_preset_api_voice_presets__item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoicePreset"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoicePresetCatalog"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_voice_preset_api_voice_presets__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoicePresetCatalog"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

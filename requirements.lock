@@ -28,6 +28,7 @@ opentelemetry-api==1.45.2
 packaging==26.3
 pillow==13.0.0
 pluggy==1.7.0
+praat-parselmouth==0.4.7
 protobuf==7.36.2
 pydantic==2.14.3
 pydantic_core==2.50.4

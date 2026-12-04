@@ -961,3 +961,23 @@ def test_library_characters(client):
     assert client.post("/api/series/tpl/cast", json={"cast": [{k: v for k, v in ann.items() if k != "approved_at"}]}).status_code == 200
     assert client.delete("/api/characters/ann").json()["custom"] == []
     assert client.delete("/api/characters/ann").status_code == 404
+
+
+def test_voice_presets(client, lib):
+    got = client.get("/api/voice_presets").json()["presets"]
+    assert "in_this_town_deadpan" in {p["id"] for p in got}  # seeded by migration 0008
+    mine = {**next(p for p in got if p["id"] == "in_this_town_deadpan"), "id": "calm-fast", "name": "Calm and fast"}
+    assert client.put("/api/voice_presets/calm-fast", json={**mine, "id": "other"}).status_code == 409
+    assert client.put("/api/voice_presets/calm-fast", json={**mine, "speed_rate": 9}).status_code == 422
+    assert client.put("/api/voice_presets/calm-fast", json=mine).json()["presets"][-1]["id"] == "calm-fast"
+    # a narrator using it: no delete
+    path = lib / "database" / "storage" / "demo" / "series.json"
+    s = load_series(path).model_dump(mode="json")
+    s["voice"]["tts"] = {"id": "am_adam", "speed": 1.0, "fx": {"preset": "calm-fast"}}
+    path.write_text(json.dumps(s), encoding="utf-8")
+    r = client.delete("/api/voice_presets/calm-fast")
+    assert r.status_code == 409 and "demo" in r.json()["detail"]
+    s["voice"]["tts"] = None
+    path.write_text(json.dumps(s), encoding="utf-8")
+    assert "calm-fast" not in {p["id"] for p in client.delete("/api/voice_presets/calm-fast").json()["presets"]}
+    assert client.delete("/api/voice_presets/calm-fast").status_code == 404

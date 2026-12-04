@@ -15,7 +15,7 @@ from api.events import publish
 from api.jobs import check_free
 from pipeline.scribble import settings, tts, voicefx
 from pipeline.scribble.io import load_part, load_series, save_part, save_series
-from pipeline.scribble.schemas import PartModel, SeriesModel, TtsVoice, VoiceFx
+from pipeline.scribble.schemas import PartModel, SeriesModel, TtsVoice, VoiceFx, VoicePreset
 from pipeline.scribble.stages.runner import StageError
 
 router = APIRouter()
@@ -52,18 +52,23 @@ def voices():
 
 
 @router.get("/api/tts/preview")
-def preview(voice: str, speed: float = 1.0, text: str = "", fx: str = ""):
-    """a short line in this voice (WAV), cached like any other line; fx: a VoiceFx as JSON, applied to it"""
+def preview(voice: str, speed: float = 1.0, text: str = "", fx: str = "", draft: str = ""):
+    """a short line in this voice (WAV), cached like any other line; fx: a VoiceFx as JSON, applied to it; draft: a VoicePreset as JSON, used
+    instead of the saved preset the fx names (the preset editor's unsaved form)"""
     if not 0.5 <= speed <= 2.0:
         raise HTTPException(422, "speed: 0.5..2.0")
     try:
         effect = VoiceFx.model_validate_json(fx) if fx else None
     except ValueError as e:
         raise HTTPException(422, f"fx: {e}")
+    try:
+        settings = VoicePreset.model_validate_json(draft).model_dump(mode="json", exclude={"id", "voice"}) if draft else None
+    except ValueError as e:
+        raise HTTPException(422, f"draft: {e}")
     line = " ".join((text or PREVIEW_TEXT).split())[:200]
     try:
         cfg = tts.config(lib())
-        path = voicefx.process(tts.clips(lib(), [(line, voice, round(speed, 3))], cfg)[0], effect, tts.cache_dir(lib()))
+        path = voicefx.process(tts.clips(lib(), [(line, voice, round(speed, 3))], cfg)[0], effect, tts.cache_dir(lib()), lib(), settings)
     except StageError as e:
         raise HTTPException(503, str(e))
     return FileResponse(path, media_type="audio/wav")

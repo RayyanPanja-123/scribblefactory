@@ -879,8 +879,9 @@
           "type": "number"
         },
         "preset": {
-          "const": "in_this_town",
           "default": "in_this_town",
+          "description": "in_this_town (built in) or a library voice preset id",
+          "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
           "title": "Preset",
           "type": "string"
         },

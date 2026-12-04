@@ -65,6 +65,10 @@ def extra_inputs(part_dir: Path) -> dict:
     if narr_fx or any(cast_fx.values()):  # only with an effect on: a part without one keeps its hash
         got["fx"] = [narr_fx and narr_fx.model_dump(), {k: v.model_dump() for k, v in cast_fx.items() if v},
                      voicefx.CHAIN_VERSION]
+        lib = library_of(part_dir)
+        used = {f.preset: voicefx.preset_of(lib, f.preset) for f in [narr_fx, *cast_fx.values()] if f}
+        if any(used.values()):  # an edited preset makes the voice stale
+            got["fx"].append({k: v for k, v in used.items() if v})
     return got
 
 
@@ -105,8 +109,8 @@ def run(part_dir: Path) -> None:
     narr_fx, cast_fx = voice_fx(part_dir)
     fxs = [None if tts.is_silent(text) else cast_fx.get(said.get(no)) if said.get(no) in by_cast else narr_fx
            for no, text in lines]  # silence is left as it is
-    wav, spans = tts.stitch([voicefx.process(p, fx, tts.cache_dir(lib)) for p, fx in zip(paths, fxs)], gaps)
-    level = ["-af", voicefx.LOUDNORM, "-ar", voicefx.SAMPLE_RATE] if any(fxs) else []  # one even level over the voice
+    wav, spans = tts.stitch([voicefx.process(p, fx, tts.cache_dir(lib), lib) for p, fx in zip(paths, fxs)], gaps)
+    level = ["-af", voicefx.loudnorm(fxs, lib), "-ar", voicefx.SAMPLE_RATE] if any(fxs) else []  # one even level over the voice
 
     mp3, manifest = part_dir / "voice.mp3", part_dir / MANIFEST
     made = json.loads(manifest.read_text(encoding="utf-8")).get("mp3_sha256") if manifest.is_file() else None

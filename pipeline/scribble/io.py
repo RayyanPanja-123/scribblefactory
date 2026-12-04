@@ -12,7 +12,7 @@ from pathlib import Path
 from . import db
 from .schemas import (ACTIONS, BUILTIN_CREATURES, BUILTIN_SETS, BUILTIN_WARDROBE, ActionLibrary, CastMember,
                       JOINT_OF, CreatureLibrary, CustomAction, CustomCreature, CustomProp, CustomSet, PartModel, PropLibrary,
-                      SeriesModel, SetLibrary, WardrobeItem, WardrobeLibrary, World, WorldLibrary, WorldObject, WorldObjectLibrary, worn)
+                      SeriesModel, SetLibrary, VoicePreset, VoicePresetLibrary, WardrobeItem, WardrobeLibrary, World, WorldLibrary, WorldObject, WorldObjectLibrary, worn)
 
 # User-owned files a save must never write to.
 PROTECTED = {"story.md", "voice.mp3"}
@@ -567,6 +567,33 @@ def delete_object(library, object_id: str) -> None:
     """remove a World Item; refused (ValueError) while any story's @item or any set places it"""
     _remove(library, "objects.json", load_objects(library), "objects", object_id,
             ("used by", lambda: object_users(library, object_id)))
+
+
+def load_voice_presets(library) -> VoicePresetLibrary:
+    """library voice presets (catalog voice_presets); not in LIBRARY_FILES: no stage hashes it, tts.extra_inputs does"""
+    return VoicePresetLibrary.model_validate({"voice_presets": db.get_catalog(library, "voice_presets")})
+
+
+def save_voice_preset(library, preset: VoicePreset) -> None:
+    """add or replace a voice preset"""
+    _put(library, "voice_presets.json", load_voice_presets(library), "voice_presets", preset)
+
+
+def voice_preset_users(library, preset_id: str) -> list[str]:
+    """"<series>" (narrator) or "<series>/<cast id>" for every voice whose fx uses this preset"""
+    used = []
+    for d in series_dirs(library):
+        s = load_series(d / SERIES_FILE)
+        if s.voice.tts and s.voice.tts.fx and s.voice.tts.fx.preset == preset_id:
+            used.append(d.name)
+        used += [f"{d.name}/{c.id}" for c in s.cast if c.voice and c.voice.fx and c.voice.fx.preset == preset_id]
+    return used
+
+
+def delete_voice_preset(library, preset_id: str) -> None:
+    """remove a voice preset; refused (ValueError) while a series' narrator or a cast voice uses it"""
+    _remove(library, "voice_presets.json", load_voice_presets(library), "voice_presets", preset_id,
+            ("used by", lambda: voice_preset_users(library, preset_id)))
 
 
 def set_kinds(library) -> dict[str, str]:

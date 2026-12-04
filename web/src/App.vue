@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Users, AudioLines, Backpack, Bell, Boxes, CircleHelp, ClipboardCheck, Film, Globe2, History, Images, Layers, LayoutDashboard, Menu, Search, Monitor, Moon, Mountain, PawPrint, PersonStanding, Send, Settings, Shirt, Smile, Sun, X } from 'lucide-vue-next'
+import { Users, AudioLines, Backpack, Bell, Boxes, CircleHelp, ClipboardCheck, Film, Globe2, History, Images, Layers, LayoutDashboard, Menu, Mic, Search, Monitor, Moon, Mountain, PawPrint, PersonStanding, Send, Settings, Shirt, Smile, Sun, X } from 'lucide-vue-next'
 import { AnimatePresence, motion, MotionConfig } from 'motion-v'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -35,6 +35,7 @@ const groups: { title: string; links: Link[] }[] = [
     { to: '/worlds', name: 'Worlds', icon: Globe2, match: (n) => n.startsWith('world') },
     { to: '/objects', name: 'World Items', icon: Boxes, match: (n) => n.startsWith('object') },
     { to: '/actions', name: 'Actions', icon: PersonStanding, match: (n) => n.startsWith('action') },
+    { to: '/voices', name: 'Voices', icon: Mic, match: (n) => n.startsWith('voice') },
     { to: '/sounds', name: 'Sounds', icon: AudioLines, match: (n) => n === 'sounds' },
   ] },
   { title: 'Publish', links: [
@@ -94,6 +95,7 @@ const FILTERS: Record<string, { placeholder: string; options?: [string, string][
   'sets-type': { placeholder: 'Search sets' },
   'wardrobe-type': { placeholder: 'Search wardrobe items' },
   objects: { placeholder: 'Search World Items' },
+  voices: { placeholder: 'Search voice presets' },
   characters: { placeholder: 'Search characters' },
   sounds: { placeholder: 'Search sounds' },
 }

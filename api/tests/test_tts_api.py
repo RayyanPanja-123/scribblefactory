@@ -52,3 +52,9 @@ def test_part_detail_lists_the_tts_lines(client, lib):  # noqa: F811
             "start": 0.0, "end": 0.5, "pause": 1.2, "pace": None}
     (d / "voice-tts.json").write_text(json.dumps({"schema_version": 1, "lines": [line]}), encoding="utf-8")
     assert client.get("/api/series/demo/parts/part-01").json()["tts_lines"] == [line]
+
+
+def test_preview_with_a_bad_draft_preset_is_refused(client, lib):  # noqa: F811
+    bad = json.dumps({"id": "x", "name": "X", "speed_rate": 9})
+    r = client.get("/api/tts/preview", params={"voice": "am_adam", "fx": json.dumps({"preset": "x"}), "draft": bad})
+    assert r.status_code == 422 and r.json()["detail"].startswith("draft:")

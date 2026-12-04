@@ -12,10 +12,10 @@ from pipeline.scribble.io import (delete_prop, delete_set, delete_object, load_p
                                   delete_creature, load_creatures, save_creature, delete_action, load_actions,
                                   save_action, delete_wardrobe_item, load_wardrobe, save_wardrobe_item, load_objects,
                                   save_object, load_characters, save_character, delete_character, load_worlds, save_world,
-                                  delete_world)
+                                  delete_world, load_voice_presets, save_voice_preset, delete_voice_preset)
 from pipeline.scribble.schemas import (CastMember, ACTIONS, BUILTIN_CREATURES, BUILTIN_SETS, CreatureRig,
                                        CustomAction, CustomCreature, actions_with, CustomProp, CustomSet, SetKind,
-                                       Slug, WorldObject, BUILTIN_WARDROBE, WardrobeId, WardrobeItem,
+                                       Slug, VoicePreset, VoicePresetId, WorldObject, BUILTIN_WARDROBE, WardrobeId, WardrobeItem,
                                        WardrobeSlotName, World)
 
 router = APIRouter()
@@ -174,6 +174,20 @@ def object_catalog() -> WorldObjectCatalog:
 
 
 library_routes("objects", "object", "world object", object_catalog, save_object, delete_object, WorldObject)
+
+
+# ---------------- voice presets (catalog voice_presets: the effect of a TTS voice, shared by every series) ----------------
+
+class VoicePresetCatalog(BaseModel):
+    presets: list[VoicePreset]
+
+
+def voice_preset_catalog() -> VoicePresetCatalog:
+    return VoicePresetCatalog(presets=load_voice_presets(lib()).voice_presets)
+
+
+library_routes("voice_presets", "voice_preset", "voice preset", voice_preset_catalog, save_voice_preset,
+               delete_voice_preset, VoicePreset, id_type=VoicePresetId)
 
 
 # ---------------- characters (library cast templates: copied into a series with POST /api/series/{slug}/cast) ----------------

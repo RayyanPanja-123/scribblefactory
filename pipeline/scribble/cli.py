@@ -191,6 +191,24 @@ def cmd_cast_voice(args) -> int:
     return 0
 
 
+VOICE_TEST_TEXT = ("In this town everyone goes out to party on Friday night except me because I stay inside and practice "
+                   "my dribbling. Huss. Huss. Huss.")
+
+
+def cmd_voice_test(args) -> int:
+    """a line spoken by any server voice through a voice preset, written to a WAV: for trying presets and voices"""
+    from . import tts, voicefx
+    from .schemas import VoiceFx
+    lib = library_root(args)
+    voice = args.voice or settings.load(lib)["tts_voice"]
+    fx = None if args.preset == "off" else VoiceFx(preset=args.preset)
+    raw = tts.clips(lib, [(args.text, voice, args.speed)], tts.config(lib))[0]
+    out = Path(args.out or f"voice-test-{args.preset}-{voice}.wav")
+    shutil.copyfile(voicefx.process(raw, fx, tts.cache_dir(lib), lib), out)
+    print(f"{out}  ({voice}, preset {args.preset})")
+    return 0
+
+
 def cmd_set_voice_source(args) -> int:
     pdir = part_dir(args)
     p = load_part(pdir / "part.json")
@@ -877,9 +895,17 @@ def build_parser() -> Parser:
     c.add_argument("--name")
     c.add_argument("--tts", help="the narrator's Kokoro voice id (settings tts_voices), or none: settings tts_voice")
     c.add_argument("--speed", type=float, default=1.0, help="with --tts: 0.5..2.0")
-    c.add_argument("--fx", choices=["in_this_town", "off"], help="audio effect on the narrator's clips (the preset's "
+    c.add_argument("--fx", help="'off', in_this_town or a voice preset id: audio effect on the narrator's clips (the preset's "
                    "defaults; fine-tune in the web app)")
     c.set_defaults(func=cmd_set_voice)
+
+    c = sub.add_parser("voice-test", parents=[common], help="speak a line with any TTS voice through a voice preset, into a WAV")
+    c.add_argument("preset", help="a voice preset id (the Voices page), in_this_town, or off for the plain voice")
+    c.add_argument("--voice", help="a Kokoro voice id (settings tts_voices); default: settings tts_voice")
+    c.add_argument("--speed", type=float, default=1.0)
+    c.add_argument("--text", default=VOICE_TEST_TEXT)
+    c.add_argument("--out", help="the WAV to write; default voice-test-<preset>-<voice>.wav here")
+    c.set_defaults(func=cmd_voice_test)
 
     c = sub.add_parser("cast-voice", parents=[common],
                        help="a cast member's TTS voice for their spoken lines (\"<id>: line\" in story.md)")

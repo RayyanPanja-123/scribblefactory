@@ -5515,6 +5515,41 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "VoiceCompressor": {
+        "additionalProperties": false,
+        "properties": {
+          "attack_ms": {
+            "default": 5.0,
+            "maximum": 2000.0,
+            "minimum": 0.01,
+            "title": "Attack Ms",
+            "type": "number"
+          },
+          "ratio": {
+            "default": 4.0,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Ratio",
+            "type": "number"
+          },
+          "release_ms": {
+            "default": 50.0,
+            "maximum": 9000.0,
+            "minimum": 0.01,
+            "title": "Release Ms",
+            "type": "number"
+          },
+          "threshold_db": {
+            "default": -18.0,
+            "maximum": 0.0,
+            "minimum": -60.0,
+            "title": "Threshold Db",
+            "type": "number"
+          }
+        },
+        "title": "VoiceCompressor",
+        "type": "object"
+      },
       "VoiceFx": {
         "additionalProperties": false,
         "description": "post-TTS audio processing of one voice (pipeline/scribble/voicefx.py): the \"In This Town\" narration sound",
@@ -5541,8 +5576,9 @@
             "type": "number"
           },
           "preset": {
-            "const": "in_this_town",
             "default": "in_this_town",
+            "description": "in_this_town (built in) or a library voice preset id",
+            "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
             "title": "Preset",
             "type": "string"
           },
@@ -5564,6 +5600,164 @@
           }
         },
         "title": "VoiceFx",
+        "type": "object"
+      },
+      "VoicePreset": {
+        "additionalProperties": false,
+        "description": "one voice effect preset (library catalog voice_presets): the settings of voicefx.apply_voice_preset",
+        "properties": {
+          "compressor": {
+            "$ref": "#/components/schemas/VoiceCompressor",
+            "default": {
+              "attack_ms": 5.0,
+              "ratio": 4.0,
+              "release_ms": 50.0,
+              "threshold_db": -18.0
+            }
+          },
+          "highpass_hz": {
+            "default": 90,
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Highpass Hz",
+            "type": "number"
+          },
+          "id": {
+            "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "max_pause_ms": {
+            "default": 30,
+            "description": "a cut pause is left this long",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Max Pause Ms",
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "pitch_flatten_factor": {
+            "default": 0.5,
+            "description": "0 keeps the intonation, 1 is a monotone",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Pitch Flatten Factor",
+            "type": "number"
+          },
+          "pitch_shift_semitones": {
+            "default": 2.0,
+            "maximum": 12.0,
+            "minimum": -12.0,
+            "title": "Pitch Shift Semitones",
+            "type": "number"
+          },
+          "presence_boost_db": {
+            "default": 3.0,
+            "maximum": 12.0,
+            "minimum": -12.0,
+            "title": "Presence Boost Db",
+            "type": "number"
+          },
+          "presence_boost_hz": {
+            "default": 2800,
+            "maximum": 10000.0,
+            "minimum": 500.0,
+            "title": "Presence Boost Hz",
+            "type": "number"
+          },
+          "sfx_loop_bpm": {
+            "default": 142,
+            "description": "beat of an appended SFX tail",
+            "maximum": 300.0,
+            "minimum": 40.0,
+            "title": "Sfx Loop Bpm",
+            "type": "number"
+          },
+          "sfx_repeats": {
+            "default": 3,
+            "maximum": 16.0,
+            "minimum": 1.0,
+            "title": "Sfx Repeats",
+            "type": "integer"
+          },
+          "silence_min_ms": {
+            "default": 100,
+            "description": "only pauses longer than this are cut",
+            "maximum": 2000.0,
+            "minimum": 10.0,
+            "title": "Silence Min Ms",
+            "type": "number"
+          },
+          "silence_thresh_db": {
+            "default": -38,
+            "description": "below this level is silence",
+            "maximum": -10.0,
+            "minimum": -90.0,
+            "title": "Silence Thresh Db",
+            "type": "number"
+          },
+          "speed_rate": {
+            "default": 1.18,
+            "description": "tempo, pitch unchanged",
+            "maximum": 2.0,
+            "minimum": 0.5,
+            "title": "Speed Rate",
+            "type": "number"
+          },
+          "target_lufs": {
+            "default": -14.0,
+            "maximum": -6.0,
+            "minimum": -30.0,
+            "title": "Target Lufs",
+            "type": "number"
+          },
+          "true_peak_db": {
+            "default": -1.0,
+            "maximum": 0.0,
+            "minimum": -6.0,
+            "title": "True Peak Db",
+            "type": "number"
+          },
+          "voice": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Kokoro voice the editor previews it with (not applied to series)",
+            "title": "Voice"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "VoicePreset",
+        "type": "object"
+      },
+      "VoicePresetCatalog": {
+        "properties": {
+          "presets": {
+            "items": {
+              "$ref": "#/components/schemas/VoicePreset"
+            },
+            "title": "Presets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "presets"
+        ],
+        "title": "VoicePresetCatalog",
         "type": "object"
       },
       "VoiceSourceBody": {
@@ -9485,7 +9679,7 @@
     },
     "/api/tts/preview": {
       "get": {
-        "description": "a short line in this voice (WAV), cached like any other line; fx: a VoiceFx as JSON, applied to it",
+        "description": "a short line in this voice (WAV), cached like any other line; fx: a VoiceFx as JSON, applied to it; draft: a VoicePreset as JSON, used\ninstead of the saved preset the fx names (the preset editor's unsaved form)",
         "operationId": "preview_api_tts_preview_get",
         "parameters": [
           {
@@ -9524,6 +9718,16 @@
             "schema": {
               "default": "",
               "title": "Fx",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "draft",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Draft",
               "type": "string"
             }
           }
@@ -9567,6 +9771,112 @@
           }
         },
         "summary": "Voices"
+      }
+    },
+    "/api/voice_presets": {
+      "get": {
+        "operationId": "get_voice_presets_api_voice_presets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoicePresetCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Voice Presets"
+      }
+    },
+    "/api/voice_presets/{item_id}": {
+      "delete": {
+        "operationId": "remove_voice_preset_api_voice_presets__item_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoicePresetCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Voice Preset"
+      },
+      "put": {
+        "operationId": "put_voice_preset_api_voice_presets__item_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoicePreset"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoicePresetCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Voice Preset"
       }
     },
     "/api/wardrobe": {

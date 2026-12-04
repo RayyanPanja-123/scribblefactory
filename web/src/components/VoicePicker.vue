@@ -4,6 +4,7 @@ import { Pause, Play } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { api, type TtsVoice, type TtsVoices, type VoiceFx } from '../api/client'
 import { toast } from '../composables/feedback'
+import { useApi } from '../composables/useApi'
 
 const p = defineProps<{ modelValue: TtsVoice | null; voices: TtsVoices | null; none: string; sample?: string; disabled?: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [v: TtsVoice | null] }>()
@@ -18,6 +19,11 @@ const speed = computed({
 })
 // The "In This Town" effect: processed after the TTS, tuned here (defaults = the preset)
 const FX: VoiceFx = { preset: 'in_this_town', enabled: true, pitch: -1.5, speed: 0.94, warmth: 0.5, intensity: 1 }
+// the legacy "In This Town" (sliders below) and every preset of the Voices page (fixed settings, edited there)
+const { data: library } = useApi(() => api.voicePresets())
+const PRESETS = computed(() => [{ id: 'in_this_town', label: '"In This Town"' },
+  ...(library.value?.presets ?? []).map((x) => ({ id: x.id, label: x.name }))])
+const hint = computed(() => fx.value?.preset === 'in_this_town' ? 'calm, low, warm narration' : fx.value ? 'settings are edited on the Voices page' : '')
 const fx = computed<VoiceFx | null>(() => p.modelValue?.fx ?? null)
 function setFx(v: VoiceFx | null) {
   if (p.modelValue) emit('update:modelValue', { ...p.modelValue, fx: v })
@@ -84,16 +90,20 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
       <component :is="playing ? Pause : Play" :size="14" aria-hidden="true" /> {{ fetching ? 'Making…' : playing ? 'Stop' : 'Preview' }}
     </button>
     <div class="space-y-2 sm:col-span-3">
-      <label class="flex items-center gap-2 text-xs font-semibold text-muted">
-        <input type="checkbox" :checked="!!fx" :disabled="disabled || !modelValue" @change="setFx(($event.target as HTMLInputElement).checked ? { ...FX } : null)" />
-        "In This Town" effect <span class="font-normal">calm, low, warm narration; applied after the TTS</span>
+      <label class="block text-xs font-semibold text-muted">Voice effect <span class="font-normal">{{ hint || 'applied after the TTS' }}</span>
+        <select :value="fx?.preset ?? ''" :disabled="disabled || !modelValue" :class="field"
+          @change="(e) => { const v = (e.target as HTMLSelectElement).value; setFx(v ? { ...FX, preset: v } : null) }">
+          <option value="">None</option>
+          <option v-for="x in PRESETS" :key="x.id" :value="x.id">{{ x.label }}</option>
+          <option v-if="fx && !PRESETS.some((x) => x.id === fx!.preset)" :value="fx.preset">{{ fx.preset }} (missing)</option>
+        </select>
       </label>
       <div v-if="fx" class="grid gap-2 sm:grid-cols-4">
         <label class="flex items-center gap-2 text-xs font-semibold text-muted sm:col-span-4">
           <input type="checkbox" :checked="fx.enabled" :disabled="disabled" @change="setFx({ ...fx, enabled: ($event.target as HTMLInputElement).checked })" /> On
-          <button type="button" class="btn btn-secondary ml-auto" :disabled="disabled" @click="setFx({ ...FX })">Reset</button>
+          <button type="button" class="btn btn-secondary ml-auto" :disabled="disabled" @click="setFx({ ...FX, preset: fx.preset })">Reset</button>
         </label>
-        <label v-for="s in sliders" :key="s.key" class="block text-xs font-semibold text-muted">
+        <label v-for="s in fx.preset === 'in_this_town' ? sliders : []" :key="s.key" class="block text-xs font-semibold text-muted">
           {{ s.label }} <span class="num font-normal">{{ fx[s.key] }}</span>
           <input type="range" class="mt-1 block w-full" :min="s.min" :max="s.max" :step="s.step" :value="fx[s.key]" :disabled="disabled || !fx.enabled"
             @input="setFx({ ...fx, [s.key]: Number(($event.target as HTMLInputElement).value) })" />
