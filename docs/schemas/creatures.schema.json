@@ -26,6 +26,66 @@
           "description": "eye centre (head space; body space without a head): a dot that blinks",
           "title": "Eye"
         },
+        "eye2": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "a second eye centre, same look as the first",
+          "title": "Eye2"
+        },
+        "eye_fill": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "eye colour (default ink)",
+          "title": "Eye Fill"
+        },
+        "eye_size": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "eye x / y radius in px (default a 10 px dot): a tall eye is [14, 50]; a blink squashes it flat",
+          "title": "Eye Size"
+        },
         "mouth": {
           "anyOf": [
             {
@@ -48,6 +108,39 @@
           "default": null,
           "description": "mouth centre: opens while talking, hidden when shut",
           "title": "Mouth"
+        },
+        "mouth_size": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "mouth width, and height when fully open, in px",
+          "title": "Mouth Size"
+        },
+        "space": {
+          "default": "head",
+          "description": "where the face is drawn: with the head (it nods) or on the body",
+          "enum": [
+            "head",
+            "body"
+          ],
+          "title": "Space",
+          "type": "string"
         }
       },
       "title": "CreatureFace",
@@ -189,7 +282,12 @@
           "$ref": "#/$defs/CreatureFace",
           "default": {
             "eye": null,
-            "mouth": null
+            "eye2": null,
+            "eye_fill": null,
+            "eye_size": null,
+            "mouth": null,
+            "mouth_size": null,
+            "space": "head"
           }
         },
         "id": {
@@ -197,6 +295,14 @@
           "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
+        },
+        "jelly": {
+          "default": 0,
+          "description": "jelly: the upper body and face sway and lag, more while it moves",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Jelly",
+          "type": "number"
         },
         "joints": {
           "additionalProperties": {
@@ -260,6 +366,14 @@
           "default": null,
           "description": "when a story should use it (shown to the story AI; never changes the drawing)",
           "title": "Use For"
+        },
+        "wobble": {
+          "default": 0,
+          "description": "hand-drawn warp of every line as it moves (0 = the renderer's plain marker jitter)",
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Wobble",
+          "type": "number"
         }
       },
       "required": [

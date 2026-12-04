@@ -170,5 +170,5 @@ export function importCreature(text: string): { creature?: CustomCreature; error
   }
   if (!c.parts || typeof c.parts !== 'object' || !c.parts.body) return { error: 'Expected an object with "parts" including "body".' }
   return { creature: { id, name, rig: c.rig as Rig,
-    accent: c.accent ?? '#3a2a1e', joints: c.joints ?? {}, face: c.face ?? {}, parts: c.parts } as CustomCreature }
+    accent: c.accent ?? '#3a2a1e', wobble: c.wobble ?? 0, jelly: c.jelly ?? 0, joints: c.joints ?? {}, face: c.face ?? {}, parts: c.parts } as CustomCreature }
 }

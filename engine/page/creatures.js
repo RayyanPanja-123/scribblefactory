@@ -214,23 +214,40 @@ const rot = ([x, y], [cx, cy], a) => {
 const colour = (fill, col) => (fill == null ? null : fill === "$main" ? col.main : fill === "$accent" ? col.accent : fill);
 
 /** draw shapes through T (local point -> canvas point). Circles and ellipses are wobbly marker loops. */
-export function drawShapes(p, shapes, T, col, boil, seed, light = 1) {
+export function drawShapes(p, shapes, T, col, boil, seed, light = 1, fx = (q) => q) {
   shapes.forEach((s, i) => {
     const fill = colour(s.fill, col), w = s.width ?? 8;
-    if (s.shape === "line") { p.stroke(jitter(s.pts.map(T), boil, 1.5), w, fill || INK); return; }
+    if (s.shape === "line") { p.stroke(fx(jitter(s.pts.map(T), boil, 1.5)), w, fill || INK); return; }
     let pts;
     if (s.shape === "rect") {
       const [[x0, y0], [x1, y1]] = s.pts;
-      pts = jitter([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(T), boil, 1.5);
-    } else if (s.shape === "poly") pts = jitter(s.pts.map(T), boil, 1.5);
+      pts = fx(jitter([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(T), boil, 1.5));
+    } else if (s.shape === "poly") pts = fx(jitter(s.pts.map(T), boil, 1.5));
     else {
       const [[cx, cy]] = s.pts, a = deg(s.rot || 0), ry = s.shape === "ellipse" ? s.ry : s.r;
-      pts = wobble(0, 0, s.r, ry, rng(seed, i), boil, 0.03, 0.01, 36)
-        .map(([x, y]) => T([cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)]));
+      pts = fx(wobble(0, 0, s.r, ry, rng(seed, i), boil, 0.03, 0.01, 36)
+        .map(([x, y]) => T([cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)])));
     }
     p.poly(pts, fill, 0);
     if (fill) paintShape(p.g, pts, light);
     p.poly(pts, null, w);
+  });
+}
+
+/** def.wobble / def.jelly as a warp of canvas points (a pure function of t): wobble swims every line like a marker
+ *  re-drawn each moment; jelly sways the upper body and face (more the higher above the ground, more while moving) */
+function warp(def, o) {
+  const W = def.wobble || 0, J = def.jelly || 0;
+  if (!W && !J) return (q) => q;
+  const t = o.t || 0, run = MOVING.has(o.action) ? 1.6 : 1;
+  return (pts) => pts.map(([x, y], i) => {
+    let dx = 0, dy = 0;
+    if (W) { dx += W * 2.5 * Math.sin(TAU * 1.9 * t + i * 0.5 + x / 37); dy += W * 2.5 * Math.cos(TAU * 2.3 * t + i * 0.4 + y / 41); }
+    if (J) {
+      const h = Math.max(0, Math.min(1, (FEET_Y - y) / 320));
+      dx += J * 16 * run * h * Math.sin(TAU * 2.2 * t + y / 50); dy += J * 11 * run * h * Math.sin(TAU * 2.7 * t + x / 60 + 1);
+    }
+    return [x + dx, y + dy];
   });
 }
 
@@ -327,7 +344,7 @@ export function drawCreature(canvas, def, o) {
   if (o.room) g.translate(0, o.room); // a ridden card: headroom on top, the ground stays FEET_Y below it
   const m = measure(def), k = creaturePose(def.rig, o, m.leg), parts = def.parts, J = def.joints;
   if (o.seated) g.translate(0, Math.min(0, -SEAT_LINE - m.bottom));
-  const p = new Pen(g, INK), boil = rng(o.seed, "boil", o.boil), cos = rng(o.seed, "costume", o.boil);
+  const fx = warp(def, o), p = new Pen(g, INK), boil = rng(o.seed, "boil", o.boil), cos = rng(o.seed, "costume", o.boil);
   const col = { main: (o.top && o.top.color) || o.color || "#888888", accent: (o.top && o.top.accent_color) || def.accent || "#3a2a1e" };
   // the body sinks by the sit amount and by the gait (the more upright leg stays on the ground)
   const plant = m.leg * (1 - Math.cos(deg(Math.min(...k.legs.slice(0, def.rig === "quadruped" ? 4 : 2).map(Math.abs)))));
@@ -371,22 +388,22 @@ export function drawCreature(canvas, def, o) {
     .map(([x, y], i) => [x + (i - (lvl.hoof - 1) / 2) * 20, y]), 0.7, key);
 
   if (W.length) wear(true); // behind layers (a cape's back) under everything
-  if (legsShown) for (const [part, i] of legs) far(() => drawShapes(p, parts[part], legAt(part, k.legs[i + 1], FAR.dx), col, boil, `${o.seed}:${part}`, lt));
+  if (legsShown) for (const [part, i] of legs) far(() => drawShapes(p, parts[part], legAt(part, k.legs[i + 1], FAR.dx), col, boil, `${o.seed}:${part}`, lt, fx));
   if (legsShown) for (const [part, i] of legs) hooves(part, legAt(part, k.legs[i + 1], FAR.dx), `${part}:far`);
   if (parts.arm) far(() => drawArm(1, FAR.dx));
-  if (parts.tail) drawShapes(p, parts.tail, at("tail", k.tail), col, boil, `${o.seed}:tail`, lt);
+  if (parts.tail) drawShapes(p, parts.tail, at("tail", k.tail), col, boil, `${o.seed}:tail`, lt, fx);
   if (lvl && parts.tail) fire(at("tail", k.tail), along(farthest(parts.tail), lvl.tail, 0.05, 1), 1, "tail");
-  if (legsShown) for (const [part, i] of legs) drawShapes(p, parts[part], legAt(part, k.legs[i]), col, boil, `${o.seed}:${part}`, lt);
+  if (legsShown) for (const [part, i] of legs) drawShapes(p, parts[part], legAt(part, k.legs[i]), col, boil, `${o.seed}:${part}`, lt, fx);
   if (legsShown) for (const [part, i] of legs) hooves(part, legAt(part, k.legs[i]), part);
   // head (or stump) before the body, so the body covers the base of the neck
   const head = o.headless ? parts.stump : parts.head;
-  if (head) drawShapes(p, head, at("head", k.head), col, boil, `${o.seed}:${o.headless ? "stump" : "head"}`, lt);
-  drawShapes(p, parts.body, body, col, boil, `${o.seed}:body`, lt);
+  if (head) drawShapes(p, head, at("head", k.head), col, boil, `${o.seed}:${o.headless ? "stump" : "head"}`, lt, fx);
+  drawShapes(p, parts.body, body, col, boil, `${o.seed}:body`, lt, fx);
   // mane: along the neck crest, from the withers up the back of the head (over the body's edge)
   if (lvl && head) fire(at("head", k.head), along(highest(head).map((v) => v * 0.75), lvl.mane), 1, "mane");
-  if (parts.wing) drawShapes(p, parts.wing, at("wing", k.wing), col, boil, `${o.seed}:wing`, lt);
+  if (parts.wing) drawShapes(p, parts.wing, at("wing", k.wing), col, boil, `${o.seed}:wing`, lt, fx);
   if (parts.arm) drawArm(0, 0);
-  if (!o.headless && def.face) face(parts.head ? at("head", k.head) : body);
+  if (!o.headless && def.face) face(parts.head && def.face.space !== "body" ? at("head", k.head) : body);
   if (W.length) wear(false);
   // rider (@ride; o.rider: drawStickman options): straddling the back, over the body and saddle, moving with the
   // gait. Drawn facing right on its own card (this card mirrors for "left"), hip on the back anchor.
@@ -400,21 +417,29 @@ export function drawCreature(canvas, def, o) {
 
   function drawArm(i, dx) {
     const T = at("arm", k.arms[i], dx);
-    drawShapes(p, parts.arm, T, col, boil, `${o.seed}:arm`, lt);
+    drawShapes(p, parts.arm, T, col, boil, `${o.seed}:arm`, lt, fx);
     const hand = T([0, m.arm]), fore = -deg(k.arms[i]); // fore: radians from straight down, + toward +x
     for (const pr of o.props || []) if ((pr.hand === "left" ? 1 : 0) === i) drawProp(p, cos, pr, hand, fore, 1);
   }
-  function face(T) {
-    const { eye, mouth } = def.face, open = Math.max(0, Math.min(1, o.mouth || 0));
-    if (eye) {
-      const [x, y] = T(eye);
-      if ((o.lid || 0) >= 0.5) p.stroke(jitter([[x - FACE.eye, y], [x + FACE.eye, y]], boil, 1), 6);
+  function face(T0) {
+    const { eye, eye2, mouth, eye_size: es, eye_fill: ef, mouth_size: ms } = def.face, open = Math.max(0, Math.min(1, o.mouth || 0));
+    const T = (q) => fx([T0(q)])[0]; // the face sways with the jelly
+    for (const [i, e] of [eye, eye2].entries()) {
+      if (!e) continue;
+      const [x, y] = T(e), lid = Math.max(0, Math.min(1, o.lid || 0));
+      if (es) { // a custom eye: an ellipse that a blink squashes flat
+        const ry = Math.max(2, es[1] * (1 - 0.9 * (lid >= 0.5 ? 1 : lid * 2)));
+        p.poly(wobble(x, y, es[0], ry, rng(o.seed, "eye", i), boil, 0.03, 0.01, 20), ef || INK, 3);
+      } else if (lid >= 0.5) p.stroke(jitter([[x - FACE.eye, y], [x + FACE.eye, y]], boil, 1), 6);
       else if (lvl) { p.dot(x, y, FACE.eye + 6); p.dot(x, y, FACE.eye + 2, pal[2]); } // glowing: a big flame-core dot, ink rim
       else {
         p.dot(x, y, FACE.eye);
         if (STYLE.creature?.eye) p.dot(x + FACE.eye * 0.3, y - FACE.eye * 0.35, FACE.eye * STYLE.creature.eye, "#ffffff"); // catchlight
       }
     }
-    if (mouth && open > 0.05) { const [x, y] = T(mouth); p.poly(wobble(x, y, FACE.mouth / 2, 3 + 12 * open, rng(o.seed, "mouth"), boil, 0.04, 0.02, 16), INK, 0); }
+    if (mouth && open > 0.05) {
+      const [x, y] = T(mouth), [mw, mh] = ms || [FACE.mouth, 15];
+      p.poly(wobble(x, y, mw / 2, 3 + (mh - 3) * open, rng(o.seed, "mouth"), boil, 0.04, 0.02, 16), INK, 0);
+    }
   }
 }

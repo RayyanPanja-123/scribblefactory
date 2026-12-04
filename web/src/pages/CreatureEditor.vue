@@ -11,14 +11,14 @@ import { useApi } from '../composables/useApi'
 import { DEFAULT_BUILD, RIG_LIST, RIG_NOTES, allCreatures, builtinCreatures, isBuiltinCreature, posesFor, rigParts, type CustomCreature, type Rig } from '../lib/creatures'
 
 // Create (/creatures/new, ?from=<id> copies one) or edit one custom creature: rig, colours and the drawing as JSON
-// (joints, face, parts), or for a humanoid (a stickman) its build: proportions and head colour. Previewed live in
+// (wobble, jelly, joints, face, parts), or for a humanoid (a stickman) its build: proportions and head colour. Previewed live in
 // every pose by the engine's own drawing code. The server (schema CustomCreature) has the final say on every field.
 const props = defineProps<{ id: string }>()
 const route = useRoute()
 const { data, error, loading, reload } = useApi(() => api.creatures())
 
 // one shape per line, points as [x, y]
-const drawingOf = (c: CustomCreature) => JSON.stringify({ joints: c.joints, face: c.face, parts: c.parts }, null, 2)
+const drawingOf = (c: CustomCreature) => JSON.stringify({ wobble: c.wobble, jelly: c.jelly, joints: c.joints, face: c.face, parts: c.parts }, null, 2)
   .replace(/\[\s+(-?[\d.]+),\s+(-?[\d.]+)\s+\]/g, '[$1, $2]')
 const form = reactive({ id: '', name: '', use_for: '', idEdited: false, rig: 'bird' as Rig, accent: '#3a2a1e', drawing: '', build: { ...DEFAULT_BUILD } })
 const load = (c: CustomCreature, keepId = false) => Object.assign(form, {
@@ -41,8 +41,8 @@ watch(data, (cat) => {
 
 const humanoid = computed(() => form.rig === 'humanoid')
 /** the drawing JSON -> joints / face / parts, or an error. A humanoid has none: it is a stickman with a build */
-const parsed = computed<{ value?: Pick<CustomCreature, 'joints' | 'face' | 'parts'>; err?: string }>(() => {
-  if (humanoid.value) return { value: { joints: {}, face: {}, parts: {} } }
+const parsed = computed<{ value?: Pick<CustomCreature, 'joints' | 'face' | 'parts' | 'wobble' | 'jelly'>; err?: string }>(() => {
+  if (humanoid.value) return { value: { joints: {}, face: {}, parts: {}, wobble: 0, jelly: 0 } }
   try {
     const j = JSON.parse(form.drawing)
     if (!j || typeof j !== 'object' || !j.parts?.body) return { err: 'needs "parts" with at least "body"' }
@@ -51,7 +51,7 @@ const parsed = computed<{ value?: Pick<CustomCreature, 'joints' | 'face' | 'part
     if (bad.length) return { err: `${bad.join(', ')}: not a ${form.rig} part (parts: ${Object.keys(spec).join(', ')})` }
     const missingParts = Object.entries(spec).filter(([p, need]) => need && !j.parts[p]?.length).map(([p]) => p)
     if (missingParts.length) return { err: `a ${form.rig} needs ${missingParts.join(', ')}` }
-    return { value: { joints: j.joints ?? {}, face: j.face ?? {}, parts: j.parts } }
+    return { value: { joints: j.joints ?? {}, face: j.face ?? {}, parts: j.parts, wobble: j.wobble ?? 0, jelly: j.jelly ?? 0 } }
   } catch (e) {
     return { err: `Not valid JSON: ${(e as Error).message}` }
   }

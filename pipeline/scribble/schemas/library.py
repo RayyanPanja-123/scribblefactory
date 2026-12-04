@@ -800,6 +800,13 @@ class CreatureFace(Strict):
     eye: Point | None = Field(default=None, description="eye centre (head space; body space without a head): a dot "
                                                         "that blinks")
     mouth: Point | None = Field(default=None, description="mouth centre: opens while talking, hidden when shut")
+    eye2: Point | None = Field(default=None, description="a second eye centre, same look as the first")
+    eye_size: Point | None = Field(default=None, description="eye x / y radius in px (default a 10 px dot): a tall "
+                                                             "eye is [14, 50]; a blink squashes it flat")
+    eye_fill: HexColor | None = Field(default=None, description="eye colour (default ink)")
+    mouth_size: Point | None = Field(default=None, description="mouth width, and height when fully open, in px")
+    space: Literal["head", "body"] = Field(default="head", description="where the face is drawn: with the head (it "
+                                                                       "nods) or on the body")
 
 
 class CustomCreature(Strict):
@@ -813,6 +820,10 @@ class CustomCreature(Strict):
     joints: dict[str, Point] = Field(default={}, description="where each part attaches, ground space: hip, shoulder, "
                                                              "neck, wing, tail (not for a humanoid)")
     face: CreatureFace = CreatureFace()
+    wobble: float = Field(default=0, ge=0, le=3, description="hand-drawn warp of every line as it moves (0 = the "
+                                                              "renderer's plain marker jitter)")
+    jelly: float = Field(default=0, ge=0, le=1, description="jelly: the upper body and face sway and lag, more while "
+                                                             "it moves")
     parts: dict[str, list[CreatureShape]] = Field(default={}, description="part -> shapes, drawn in order (later on "
                                                                           "top; not for a humanoid)")
     build: HumanoidBuild | None = Field(default=None, description="humanoid only: proportions and head colour")

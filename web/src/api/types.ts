@@ -1594,6 +1594,27 @@ export interface components {
                 number
             ] | null;
             /**
+             * Eye2
+             * @description a second eye centre, same look as the first
+             */
+            eye2?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Eye Fill
+             * @description eye colour (default ink)
+             */
+            eye_fill?: string | null;
+            /**
+             * Eye Size
+             * @description eye x / y radius in px (default a 10 px dot): a tall eye is [14, 50]; a blink squashes it flat
+             */
+            eye_size?: [
+                number,
+                number
+            ] | null;
+            /**
              * Mouth
              * @description mouth centre: opens while talking, hidden when shut
              */
@@ -1601,6 +1622,21 @@ export interface components {
                 number,
                 number
             ] | null;
+            /**
+             * Mouth Size
+             * @description mouth width, and height when fully open, in px
+             */
+            mouth_size?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Space
+             * @description where the face is drawn: with the head (it nods) or on the body
+             * @default head
+             * @enum {string}
+             */
+            space: "head" | "body";
         };
         /**
          * CreatureShape
@@ -1717,13 +1753,23 @@ export interface components {
             accent: string;
             /** @description humanoid only: proportions and head colour */
             build?: components["schemas"]["HumanoidBuild"] | null;
-            /** @default {} */
+            /**
+             * @default {
+             *       "space": "head"
+             *     }
+             */
             face: components["schemas"]["CreatureFace"];
             /**
              * Id
              * @description the body name used in series.json cast
              */
             id: string;
+            /**
+             * Jelly
+             * @description jelly: the upper body and face sway and lag, more while it moves
+             * @default 0
+             */
+            jelly: number;
             /**
              * Joints
              * @description where each part attaches, ground space: hip, shoulder, neck, wing, tail (not for a humanoid)
@@ -1756,6 +1802,12 @@ export interface components {
              * @description when a story should use it (shown to the story AI; never changes the drawing)
              */
             use_for?: string | null;
+            /**
+             * Wobble
+             * @description hand-drawn warp of every line as it moves (0 = the renderer's plain marker jitter)
+             * @default 0
+             */
+            wobble: number;
         };
         /** CustomProp */
         CustomProp: {
