@@ -54,6 +54,8 @@ class Camera(Strict):
                                                                  "(1 = the planner's usual creep)")
     on: str | None = Field(default=None, description="@cam on <cast | item tag | herd | crowd | world>: frame that instead of "
                                                       "the speaker (the object of attention)")
+    alone: bool = Field(default=False, description="@cam on <item tag> alone: only that item is drawn (no set, cast, "
+                                                   "other items or weather) on a plain background")
     path: list[CamPoint] | None = Field(default=None, min_length=2, max_length=4, description="@cam path a -> b -> c: "
                                         "the camera glides through these waypoints (replaces the angle's framing and move)")
     fov_to: float | None = Field(default=None, ge=20, le=90, description="@cam zoom N: the field of view eases to N "
@@ -65,7 +67,7 @@ class Camera(Strict):
     def _omit_cam_defaults(self, handler):
         d = handler(self)
         for k, v in (("dutch_deg", 0), ("shake", False), ("forced", False), ("pos", None), ("target", None), ("fov", None),
-                     ("amount", 1.0), ("on", None), ("path", None), ("fov_to", None), ("vertigo", False)):
+                     ("amount", 1.0), ("on", None), ("alone", False), ("path", None), ("fov_to", None), ("vertigo", False)):
             if d.get(k) == v:
                 d.pop(k, None)
         return d

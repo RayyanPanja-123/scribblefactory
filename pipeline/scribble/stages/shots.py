@@ -1461,6 +1461,10 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                         or any(ac.cast_id == want for ac in actors)):
                     raise StageError(f"story.md line {cam_here[0]}: @cam on {want}: not on stage in this shot (a cast member, an @item tag, herd or crowd)")
                 cam_extra["on"] = want
+                if cam_here[1].get("alone"):  # only that item is drawn: it has to be an item of this shot
+                    if want not in here:
+                        raise StageError(f"story.md line {cam_here[0]}: @cam on {want} alone: {want} is not an @item tag on stage in this shot")
+                    cam_extra["alone"] = True
             span0, span1 = go_span[go[0]] if go else (0, 1)  # @go: this shot's share of the line's walk
             go_obj = Go(to=go[1], route=go[2], p0=round((s0 - span0) / (span1 - span0), 4), p1=round((s1 - span0) / (span1 - span0), 4), army=go[4]) if go else None
             shots.append(Shot(id=sid, start_frame=s0, end_frame=s1, set=set_,

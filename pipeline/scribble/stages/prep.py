@@ -416,7 +416,7 @@ CAM_DUTCH = 25  # @cam dutch: at most this many degrees either way
 
 
 CAM_AMOUNTS = {"big": 2.0, "epic": 3.0}  # @cam big / epic: how many times further the move goes
-CAM_WORDS = ("fast", "shake", "dutch", "at", "look", "fov", "on", "zoom", "vertigo", "path", *CAM_AMOUNTS)
+CAM_WORDS = ("fast", "shake", "dutch", "at", "look", "fov", "on", "zoom", "vertigo", "path", "alone", *CAM_AMOUNTS)
 
 
 def _cam_point(toks: list[str], line: int, usage: str) -> dict:
@@ -437,13 +437,13 @@ def _cam_point(toks: list[str], line: int, usage: str) -> dict:
 
 
 def parse_cam(arg: str, line: int) -> dict:
-    """@cam [angle] [move | hold] [big | epic] [fast] [shake] [dutch <deg>] [on <target>] [zoom <fov>] [vertigo]
+    """@cam [angle] [move | hold] [big | epic] [fast] [shake] [dutch <deg>] [on <target> [alone]] [zoom <fov>] [vertigo]
     [at <x y z> look <x y z> [fov N] | path <point> -> <point> [-> <point>...]], in any order (path last), at least
     one -> only the parts given: {angle, move, fast: True, shake: True, dutch: degrees, amount, on, zoom, vertigo, path}.
     The shot planner applies them to the next line's first shot and keeps its own choice for the rest."""
     toks, out = arg.split(), {}
     usage = (f'expected "@cam [{" | ".join(CAM_ANGLES)}] [{" | ".join(CAM_MOVES)}] [big | epic] [fast] [shake] '
-             f'[dutch <-{CAM_DUTCH}..{CAM_DUTCH}>] [on <cast | item | herd | crowd>] [zoom <20..90>] [vertigo] '
+             f'[dutch <-{CAM_DUTCH}..{CAM_DUTCH}>] [on <cast | item | herd | crowd> [alone]] [zoom <20..90>] [vertigo] '
              f'[at <x> <y> <z> look <x> <y> <z> [fov <20..90>] | path <x y z look x y z> -> <x y z look x y z>]", '
              f'e.g. "@cam close push_in fast"')
     if not toks:
@@ -509,9 +509,12 @@ def parse_cam(arg: str, line: int) -> dict:
         i += 1
     if ("at" in out) != ("look" in out):
         raise StageError(f"story.md line {line}: @cam: at <x y z> and look <x y z> go together ({usage})")
+    if "alone" in out and ("on" not in out or out["on"] in ("herd", "crowd", "world")):
+        raise StageError(f"story.md line {line}: @cam: alone goes with an item: \"@cam macro push_in on <item tag> alone\" "
+                         f"shows only that item")
     if "fov" in out and "at" not in out:
         raise StageError(f"story.md line {line}: @cam: fov only goes with a free camera (at ... look ...)")
-    if "path" in out and ({"at", "look", "on"} & out.keys() or out.get("move", "hold") != "hold"):
+    if "path" in out and ({"at", "look", "on", "alone"} & out.keys() or out.get("move", "hold") != "hold"):
         raise StageError(f"story.md line {line}: @cam: a path is the whole move: leave out at / look / on and the move "
                          f"(or say hold)")
     if "vertigo" in out and out.get("move") not in (None, "push_in", "pull_out"):

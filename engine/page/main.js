@@ -487,6 +487,23 @@ function rimLight(cv, px, R = STYLE.light.rim, side = 1) { // side -1: the same 
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = R.alpha; g.drawImage(rimCv, 0, 0); g.restore();
 }
 
+/** a card item drawn from its own shapes (canvas px, y down, the base point at 0, 0; the card is 1024 px square and `size` world
+ *  units): where the drawing's middle is (dx sideways, cy up) and the distance scale k that makes it fill `fill` of the frame's
+ *  shorter side at this angle's distance and field of view. null for a built-in drawing or a 3D item (the card's own framing) */
+function drawnFit(def, angle, fill) {
+  const shapes = def?.look === "card" && !def.draw ? def.shapes : null, A = ANGLES[angle];
+  if (!shapes?.length || !A) return null;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const s of shapes) {
+    const rx = s.r || 0, ry = s.shape === "ellipse" ? s.ry : rx;
+    for (const [px, py] of s.pts) { x0 = Math.min(x0, px - rx); x1 = Math.max(x1, px + rx); y0 = Math.min(y0, py - ry); y1 = Math.max(y1, py + ry); }
+  }
+  const unit = (def.size || 1) / 1024, bw = (x1 - x0) * unit, bh = (y1 - y0) * unit;
+  const dist = Math.hypot(A.pos[0] - A.look[0], A.pos[1] - A.look[1], A.pos[2] - A.look[2]);
+  const visH = 2 * dist * Math.tan((A.fov * Math.PI) / 360), visW = visH * (W / H);
+  return { dx: ((x0 + x1) / 2) * unit, cy: (-(y0 + y1) / 2) * unit, k: Math.min(4, Math.max(0.15, bh / (fill * visH), bw / (fill * visW))) };
+}
+
 /** where @cam on <id> looks at shot fraction u: { x, y (null: the angle's own height), z, k (the angle's distance scale) }, or
  *  null when the id isn't in the shot (the usual framing then): a cast member, an @item tag, or the herd / crowd extras */
 function targetOf(shot, on, u, placeAt2) {
@@ -494,7 +511,9 @@ function targetOf(shot, on, u, placeAt2) {
   if (a) { const [x, z] = placeAt2(a, u); return { x, y: null, z, k: 1 }; }
   const it = (shot.items || []).find((i) => i.id === on);
   if (it) {
-    const size = lookup("objects", it.object)?.size || 1, [x, z] = itemPlace(it, u, 0);
+    const def = lookup("objects", it.object), size = def?.size || 1, [x, z] = itemPlace(it, u, 0);
+    const fit = drawnFit(def, shot.camera.angle, shot.camera.alone ? 0.8 : 0.6); // own shapes: frame what is drawn, not the card around it
+    if (fit) return { x: x + fit.dx * (it.facing === "left" ? -1 : 1), y: it.y + fit.cy, z, k: fit.k };
     return { x, y: it.y + 0.45 * size, z, k: Math.min(3, Math.max(0.5, size)) };
   }
   const group = (shot.extras || []).filter((e) => e.kind === on);
@@ -786,6 +805,7 @@ function useSet(shot) {
     nb.visible = !shot.travel || !!shot.travel.go; for (const m of sets[key].userData.far) { m.visible = true; if (m.userData.rest) { m.position.copy(m.userData.rest.p); m.rotation.y = m.userData.rest.r; } }
     placeMarkers(sets[key].userData, 0);
   }
+  sets[key].visible = true; // an @cam ... alone shot hides it
   sets[key].position.set(0, 0, 0); sets[key].rotation.y = 0; // an @go shot moves the whole map: every other shot starts from the stage's own frame
   scene = new THREE.Scene();
   scene.add(sets[key]);
@@ -982,10 +1002,18 @@ window.renderFrame = (n) => {
 
 /** render shot at frame n into the WebGL canvas. n may sit up to WIPE.half frames outside the shot (wipe): shot
  *  motion (actors, camera) holds at the shot's edge, while boil, blink and breath keep running on n. */
+/** @cam on <item> alone: the shot with only that item in it (no cast, animals, extras, weather, crowd, map line or travel; the item
+ *  sharp on the stage layer, nobody riding it) */
+const aloneOf = (s) => ({ ...s, actors: [], animals: [], extras: [], travel: null, weather: null, mob: null, hop: null,
+  items: (s.items || []).filter((i) => i.id === s.camera.on).map((i) => ({ ...i, layer: "stage", riders: [], driving: false })) });
+
 function drawShot(shot, n) {
+  const alone = !!shot.camera.alone;
+  if (alone) shot = aloneOf(shot);
   const kf = Math.min(Math.max(heldFrame(data.story, shot, n), shot.start_frame), shot.end_frame - 1); // held frame for shot motion (paused on a hit)
   const u = (kf - shot.start_frame) / (shot.end_frame - shot.start_frame), t = n / FPS;
   const group = useSet(shot);
+  if (alone) { group.visible = false; scene.background = new THREE.Color("#f4f1ea"); scene.fog = null; } // the plain sheet background
   mapPose = null;
   const outdoor = setKind(shot.set) === "outdoor";
   setInk(Math.floor(n / BOIL_FRAMES), group.userData.background, outdoor, shot.mood); // set outlines boil with the cast's lines

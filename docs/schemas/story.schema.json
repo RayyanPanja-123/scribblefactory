@@ -459,6 +459,12 @@
     "Camera": {
       "additionalProperties": false,
       "properties": {
+        "alone": {
+          "default": false,
+          "description": "@cam on <item tag> alone: only that item is drawn (no set, cast, other items or weather) on a plain background",
+          "title": "Alone",
+          "type": "boolean"
+        },
         "amount": {
           "default": 1.0,
           "description": "@cam big (2) / epic (3): how far the move goes (1 = the planner's usual creep)",
