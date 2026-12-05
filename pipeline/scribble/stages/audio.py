@@ -26,8 +26,8 @@ MUSIC_UNDER_DB = -6  # synth music loudness relative to the voice
 BACKGROUND_UNDER_DB = -16.5  # music at volume 0.15, relative to the voice; other volumes scale from it
 TRACK_LUFS = -17.0  # each @background-music file is matched to this before its volume (Darkling is ~7 dB hotter)
 SFX_UNDER_DB = -3    # SFX loudness relative to the voice
-TARGET_LUFS, TARGET_TP, LUFS_TOL = -14.0, -1.0, 0.5
-LOUDNORM_TP = -1.5   # aim under -1 dBTP: loudnorm's true peak lands a few tenths off its target
+TARGET_LUFS, TARGET_TP, LUFS_TOL = -14.0, -2.0, 0.5  # mix ceiling: the final AAC encode overshoots it by up to ~1 dB (QA wants <= -1.0)
+LOUDNORM_TP = -2.5   # aim under TARGET_TP: loudnorm's true peak lands a few tenths off its target
 # a mix whose peaks stop linear loudnorm short of the target (it then quietly falls back to its dynamic mode, which
 # undershoots on short parts) gets its peaks limited by these amounts in turn, until one lands on the target
 PEAK_ROOM_DB = (3.0, 6.0, 9.0)

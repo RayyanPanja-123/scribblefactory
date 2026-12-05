@@ -51,11 +51,11 @@ def test_save_world_checks_sets(tmp_path):
     assert io.world_of_set(tmp_path, "orchard") is None
     with pytest.raises(ValueError, match="unknown set 'nowhere'"):
         io.save_world(tmp_path, world(id="x", places=[{"set": "nowhere", "at": [0, 0]}]))
-    with pytest.raises(ValueError, match="already a place of world plains"):
-        io.save_world(tmp_path, world(id="other", places=[{"set": "dirt_road", "at": [0, 0]}]))
+    io.save_world(tmp_path, world(id="other", name="Other", places=[{"set": "dirt_road", "at": [40, 0]}]))  # shared across worlds
     io.save_world(tmp_path, world(name="Plains again"))  # the same id replaces
-    assert [w.name for w in io.load_worlds(tmp_path).worlds] == ["Plains again"]
+    assert sorted((w.id, w.name) for w in io.load_worlds(tmp_path).worlds) == [("other", "Other"), ("plains", "Plains again")]
     io.delete_world(tmp_path, "plains")
+    io.delete_world(tmp_path, "other")
     assert io.load_worlds(tmp_path).worlds == []
 
 

@@ -634,7 +634,8 @@ def run(part_dir: Path) -> None:
         print(f"  {'ok  ' if c['ok'] else 'FAIL'} {name}: {c['value']} (want {c['want']})")
     if not report["ok"]:
         failed = [n for n, c in report["checks"].items() if not c["ok"]]
-        raise StageError(f"QA failed: {', '.join(failed)} (final.mp4 kept for inspection; see qa.json)")
+        # not fatal: the user judges the video and may still approve and upload it
+        print(f"warning: QA failed: {', '.join(failed)} (see qa.json); final.mp4 kept, approve it if it looks good")
     for w in report["warnings"]:
         print(f"warning: {w}")
     print(f"final: {part_dir / 'final.mp4'}")

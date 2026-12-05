@@ -638,18 +638,16 @@ def load_worlds(library) -> WorldLibrary:
 
 
 def world_of_set(library, set_id: str) -> World | None:
-    """the world that places this set (a set is in at most one), or None"""
+    """the first world that places this set, or None (a set may be a place of several worlds)"""
     return next((w for w in load_worlds(library).worlds if any(p.set == set_id for p in w.places)), None)
 
 
 def save_world(library, world: World) -> None:
-    """add or replace a world; ValueError when a place's set is unknown or already a place of another world"""
+    """add or replace a world; ValueError when a place's set is unknown. The same set may be a place of other worlds;
+    the schema still rejects it twice inside this one."""
     known = set_kinds(library)
     if missing := [p.set for p in world.places if p.set not in known]:
         raise ValueError(f"unknown set {missing[0]!r} (sets: {', '.join(known)})")
-    for other in load_worlds(library).worlds:
-        if other.id != world.id and (clash := {p.set for p in other.places} & {p.set for p in world.places}):
-            raise ValueError(f"set {sorted(clash)[0]} is already a place of world {other.id} (a set is in one world only)")
     _put(library, "worlds.json", load_worlds(library), "worlds", world)
 
 

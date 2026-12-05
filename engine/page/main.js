@@ -537,7 +537,7 @@ function climbFog(group, near, far, t, tint = 0.7) {
 
 /** xs: x of every actor at the start and end of the shot. Wide centres on all of them and backs off until the
  *  whole cast fits for the entire shot, including where the move ends (push-in reach, truck shift). */
-function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null) {
+function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null, sz = 0) {
   const A = ANGLES[shot.camera.angle] || ANGLES.medium;
   let pos, look, far = 100; // far: the clip distance; a bird's-eye climb pushes it out with the fog
   const T = tgt && !shot.camera.path ? tgt(u) : null; // @cam on: the object of attention, where it is at u
@@ -631,8 +631,11 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null) {
     }
     case "orbit_left": case "orbit_right": { // arc around the framed point (look), keeping distance and height; left = the camera drifts to screen left
       const a = rad(Math.min(M.orbitMax * Math.max(1, amt), M.orbit * k)) * (shot.camera.move === "orbit_left" ? 1 : -1);
-      const dx = pos[0] - look[0], dz = pos[2] - look[2];
-      pos[0] = look[0] + dx * Math.cos(a) - dz * Math.sin(a); pos[2] = look[2] + dx * Math.sin(a) + dz * Math.cos(a);
+      // pivot on the subject's own depth (a seated subject at a desk 2.4 back swung out of frame when it pivoted at z 0): the rig turns rigidly about it
+      for (const v of [pos, look]) {
+        const dx = v[0] - look[0], dz = v[2] - sz;
+        v[0] = look[0] + dx * Math.cos(a) - dz * Math.sin(a); v[2] = sz + dx * Math.sin(a) + dz * Math.cos(a);
+      }
       break;
     }
   }
@@ -1062,7 +1065,7 @@ function drawShot(shot, n) {
   const drop = (kk) => (subject ? (lift ? -lift : Math.max(LIE.drop * lying(subject, kk, shot), wide ? 0 : creatureDrop(subject.cast_id))) : 0);
   const rise = (uu) => (subject ? heightAt(subject, uu) : 0); // the framing climbs with a climbing subject
   const camAt = (uu) => shotCamera(shot, subject ? focusX((a) => placeAt2(a, uu)) : 0, span, uu,
-    drop(shot.start_frame + uu * (shot.end_frame - shot.start_frame - 1)) - rise(uu), 0, targetAt);
+    drop(shot.start_frame + uu * (shot.end_frame - shot.start_frame - 1)) - rise(uu), 0, targetAt, subject ? placeAt2(subject, uu)[1] : 0);
   const placeAt2 = (a, uu) => heldPlace(a, shot.actors, placeAt, uu) || placeAt(a, uu);
   const targetAt = shot.camera.on ? (uu) => targetOf(shot, shot.camera.on, uu, placeAt2) : null;
   const clamp = fastClamp(shot, (s) => { shot = s; }, camAt, () => shot.actors.map((a) => placeAt2(a, 1)));
@@ -1072,7 +1075,7 @@ function drawShot(shot, n) {
   const extraShift = extrasFor(shot, camAt, placeAt2);
   const fg = foregroundFor(shot, subject, camAt, placeAt2);
   // the frame's camera: framing, fov punch, then drift and shake (the probes above use the framing alone)
-  shotCamera(shot, subject ? focusX(place) : 0, span, u, drop(kf) - rise(u), fovPunch(shot, (kf - shot.start_frame) / FPS) + hitFov(data.story, n), targetAt);
+  shotCamera(shot, subject ? focusX(place) : 0, span, u, drop(kf) - rise(u), fovPunch(shot, (kf - shot.start_frame) / FPS) + hitFov(data.story, n), targetAt, subject ? place(subject)[1] : 0);
   const shake = cameraLife(shot, n);
   if (sky) for (const c of group.userData.sky || []) c.root.position.y += sky(c.root.position.z); // anims set y afresh
   const lives = [];

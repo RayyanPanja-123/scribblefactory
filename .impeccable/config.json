@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "layout-transition",
+        "value": "*",
+        "files": [
+          "web/src/components/Tour.vue"
+        ],
+        "createdAt": "2026-12-03T05:38:21.984Z",
+        "reason": "agent: spotlight is one position:fixed element; its box must follow the target's width/height, and animating it does not reflow any other element. Not confirmed by user."
+      }
+    ]
+  }
+}
