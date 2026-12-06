@@ -143,7 +143,7 @@ async function remove(c: CastMember) {
   } catch (e) {
     if (!(e instanceof ApiError && e.status === 409 && e.message.startsWith('used in'))) return toast(e instanceof Error ? e.message : String(e), 'error')
     const ok = await confirm({ title: `${c.name} is still in the story`, confirm: 'Remove anyway', danger: true,
-      body: `${c.id} is ${e.message} (directives). Remove anyway? Check story then flags those lines to fix.` })
+      body: `${c.id} is ${e.message} (directives). Remove anyway? The Story Validator then flags those lines to fix.` })
     if (!ok || !(await act(() => api.deleteCast(p.series.slug, c.id, true), `${c.name} removed`))) return
     return emit('changed')
   }

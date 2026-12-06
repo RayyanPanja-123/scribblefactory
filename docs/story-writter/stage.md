@@ -40,7 +40,7 @@
 - Cutaway sets (`cutaway-street`): `@cam pull_out` or `crane_down` there is the reveal, gliding from the street to the whole slice (soil, tunnel, rooms). Use it once, on the line that shows the plan.
 - Per part: 30+ directives besides `@set`/`@cast`, a `@do` or `@face` on every line, 2-3 `@mood`, about 4 reaction actions, a new `@set`+`@weather` on every place/time jump. Never change narration words (the voice is already timed).
 
-## Required in every part (the Check enforces it: a thin script is a problem, not a warning)
+## Required in every part (the Story Validator enforces it: a thin script is a problem, not a warning)
 - A `@do` on at least every third narration line, and a `@face` or emotional `@do` on every emotional beat. No line is just people standing and talking.
 - 3 or 4 `@cam` beats on the key lines (reveal, power move, threat, fall, twist), never two in a row, never the same angle twice running.
 - 2 or 3 `@mood` changes on the story's turns (`tense`, `dark`, `flashback`, `bright`, back with `off`).

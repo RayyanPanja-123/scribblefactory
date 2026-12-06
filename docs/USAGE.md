@@ -89,9 +89,9 @@ Without `@do`, actions and expressions are guessed from the words (walked, ran, 
 
 To create a series, use **Series → Create series**. After the series exists, use the story guide when writing individual parts and paste the resulting `story.md` into the part editor.
 
-## 3. Check the story
+## 3. Story Validator
 
-Part detail → **Check story**, or `cli check-story <slug> <part>` (exit 0 = ready, 1 = problems).
+Part detail → **Story Validator**, or `cli check-story <slug> <part>` (exit 0 = ready, 1 = problems).
 It lists, with line numbers: unknown directives, cast ids, sets, actions and props; `@do` conflicts (actor not on
 stage, an `@do` with no line after it); cast not approved yet;
 and words changed since the voice was recorded. Fix everything before making the voice.
@@ -107,7 +107,7 @@ in their own voice). Cast voice acting needs a TTS voice; single narration works
 2. Paste it into freetts.ai with the series voice, download the mp3.
 3. Part detail → Voice → **Upload mp3** (or save it as `part-NN/voice.mp3`). An import check runs.
 
-Edited story.md after recording? Check story tells you which words no longer match: re-record, or undo the edit.
+Edited story.md after recording? The Story Validator tells you which words no longer match: re-record, or undo the edit.
 
 **TTS** (the in-house Kokoro server; set it once: `cli tts-settings --url http://192.168.1.6:8765`):
 1. Series page → **Narrator voice** (else the default, settings `tts_voice`). For cast voice acting, each speaking

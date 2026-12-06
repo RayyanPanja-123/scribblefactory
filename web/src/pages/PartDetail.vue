@@ -106,7 +106,7 @@ const checking = ref(false)
 async function checkStory() {
   checking.value = true
   try {
-    const r = await act(() => api.checkStory(props.slug, props.part), 'Story checked')
+    const r = await act(() => api.checkStory(props.slug, props.part), 'Story validated')
     if (r) {
       story.value = r
       goTo('story') // the result shows in the Story tab, next to the text its line numbers point at
@@ -514,7 +514,7 @@ watch(() => props.part, () => { chosen.value = null })
         </button>
         <template v-if="tab === 'story'">
           <button type="button" class="btn" :class="storyDirty ? 'btn-primary' : 'btn-secondary'" :disabled="!storyDirty || !!busy" :title="busy ?? undefined" @click="saveStory"><Save :size="16" aria-hidden="true" /> Save</button>
-          <button type="button" class="btn btn-secondary" :disabled="checking || storyDirty" :title="storyDirty ? 'Save first: the check reads the saved file' : undefined" @click="checkStory"><CircleCheck :size="16" aria-hidden="true" /> Check</button>
+          <button type="button" class="btn btn-secondary" :disabled="checking || storyDirty" :title="storyDirty ? 'Save first: the Story Validator reads the saved file' : undefined" @click="checkStory"><CircleCheck :size="16" aria-hidden="true" /> Story Validator</button>
         </template>
         <template v-for="a in APPROVALS.filter((x) => (tab === 'review' ? x.key === 'stills' : tab === 'performance' && x.key === 'final'))" :key="a.key">
           <span v-if="approved(a.key)" class="chip chip-green"><Check :size="14" aria-hidden="true" /> {{ a.label }} approved {{ shortDate(p.approvals[a.key].approved_at) }}</span>
@@ -532,7 +532,7 @@ watch(() => props.part, () => { chosen.value = null })
 
     <AddCastModal :open="addCastIds.length > 0" :slug="slug" :ids="addCastIds" :taken="series.cast.length" @close="addCastIds = []" @done="castAdded" />
     <AiStage :open="stageOpen" :slug="slug" :title="p.title ?? props.part" :story="storyText" @close="stageOpen = false"
-      @apply="(md) => { storyText = md; toast('Staged script in the story box: Save, then Check', 'ok') }" />
+      @apply="(md) => { storyText = md; toast('Staged script in the story box: Save, then run the Story Validator', 'ok') }" />
 
     <!-- the side drawer: everything that is not the one task. One panel at a time. -->
     <Teleport to="body">
@@ -671,7 +671,7 @@ watch(() => props.part, () => { chosen.value = null })
               </div>
             </li>
             <li v-if="grouped.groups.some((g) => AI_PAGES.includes(g.kind) || g.kind === 'look' || g.kind === 'unapproved')" class="flex justify-end">
-              <button class="btn btn-secondary" :disabled="checking" @click="checkStory"><CircleCheck :size="16" aria-hidden="true" /> Check again</button>
+              <button class="btn btn-secondary" :disabled="checking" @click="checkStory"><CircleCheck :size="16" aria-hidden="true" /> Validate again</button>
             </li>
           </ul>
           <ul v-if="grouped.rest.length || story.warnings.length" class="mt-3 space-y-1.5">

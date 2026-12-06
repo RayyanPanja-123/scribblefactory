@@ -647,8 +647,8 @@ def test_check_story(client, lib):
     (part_dir_of(lib / "database" / "storage" / "demo", "part-01") / "story.md").write_text("# Pilot\n\n@set moon\nBob waved.\n", encoding="utf-8")
     r = client.get(f"{P}/check-story").json()
     assert r["ok"] is False and r["words"] == 2
-    assert [(p["line"], p["message"].split(" (")[0]) for p in r["problems"]] == [
-        (3, "unknown set 'moon'"), (4, "cast bob is not approved yet")]
+    assert [(p["line"], p["message"].split(". ")[0]) for p in r["problems"]] == [
+        (3, "I don't know a place called 'moon'"), (4, "The character 'bob' is not approved yet")]
     assert client.get("/api/series/demo/parts/part-09/check-story").status_code == 404
 
 

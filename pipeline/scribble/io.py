@@ -10,6 +10,7 @@ from pathlib import Path
 
 
 from . import db
+from .directives import canon
 from .schemas import (ACTIONS, BUILTIN_CREATURES, BUILTIN_SETS, BUILTIN_WARDROBE, ActionLibrary, CastMember,
                       JOINT_OF, CreatureLibrary, CustomAction, CustomCreature, CustomProp, CustomSet, PartModel, PropLibrary,
                       SeriesModel, SetLibrary, VoicePreset, VoicePresetLibrary, WardrobeItem, WardrobeLibrary, World, WorldLibrary, WorldObject, WorldObjectLibrary, worn)
@@ -265,7 +266,7 @@ def all_parts(library) -> list[tuple[str, Path]]:
 def _stories_with(library, wants) -> list[str]:
     """"<slug>/<part id>" for every story.md in the library with a line (stripped) that wants(line)"""
     return [name for name, pdir in all_parts(library) if (f := pdir / "story.md").is_file()
-            and any(wants(line.strip()) for line in f.read_text(encoding="utf-8").splitlines())]
+            and any(wants(line.strip()) for line in canon(f.read_text(encoding="utf-8")).splitlines())]
 
 
 def load_props(library) -> PropLibrary:

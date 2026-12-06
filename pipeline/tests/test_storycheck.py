@@ -106,7 +106,7 @@ def test_problems_with_line_numbers(tmp_path, capsys):
     assert len(got) == 8 and not r["ok"] and r["words"] == 17
     assert cli(["check-story", "demo", "part-01", "--library", str(tmp_path)]) == 1
     out = capsys.readouterr().out
-    assert "problem: line 8: unknown set 'moon'" in out and out.rstrip().endswith("problems")
+    assert "problem: line 8: I don't know a place called 'moon'" in out and out.rstrip().endswith("problems")
 
 
 def test_missing_items_are_tagged(tmp_path):
@@ -452,3 +452,22 @@ Bob tried the sea.
     probs = {(p["line"], p["message"].split(":")[0]) for p in r["problems"]}
     # line 9: stadium is no place of this world; 14: nowhere; 16: no such route (and nothing follows line 6's @go but the @set: fine)
     assert (9, "@go") in probs and (14, "@go") in probs
+
+
+def test_new_directive_names_check_like_the_old(tmp_path):
+    old = "# T\n\n@set office\n@cast bob, amy\n@face bob: angry\n@do amy: wave\nBob sat.\n@face zed: sad\nAmy sat.\n"
+    new = old.replace("@set", "@place").replace("@face", "@expression").replace("@do", "@action")
+    a = check_story(setup(tmp_path / "a", old))
+    b = check_story(setup(tmp_path / "b", new))
+    assert (a["problems"], a["warnings"]) == (b["problems"], b["warnings"])
+
+
+def test_plain_messages(tmp_path):
+    from pipeline.scribble.storycheck import check_story_plain
+    pdir = setup(tmp_path, "# T\n\n@sett office\n@set mars\n@cast bob, zed\n@do bob: wave\n@face bob: sad\n")
+    msgs = [p["message"] for p in check_story_plain(pdir)["problems"]]
+    assert any(m.startswith("@sett is not a directive I know. Did you mean @set") or "Did you mean @place" in m for m in msgs)
+    assert any("I don't know a place called 'mars'" in m for m in msgs)
+    assert any("There is no character called 'zed'" in m for m in msgs)
+    assert any(m.startswith("@expression is the last thing in the story") for m in msgs)
+    assert not any(re.search(r"@(face|do)(?![\w-])", m) for m in msgs)

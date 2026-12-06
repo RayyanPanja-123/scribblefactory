@@ -44,7 +44,7 @@
    - Name every character by their cast `name` in the sentences where they are on stage; a character who is only in a `@beat` still appears.
    - `@beat` tags (space separated): a weather (`rain`, `snow`, `fog`, `wind`, `storm`), a mood (`tense`, `dark`, `flashback`, `bright`), a reaction action id from the library list (`shock-jump`, `double-take`, `facepalm`, `sigh-slump`, `smug-nod`...; never one that needs a held prop), and a cast id for who does it. Example: `@beat tense karen shock-jump`.
    - Asset sections stay `[]` unless the user asked for new items; CAST is required as always. VOICE is unchanged.
-   - Do not apologise for or pad the lack of directives: the Check does not ask for them here.
+   - Do not apologise for or pad the lack of directives: the Story Validator does not ask for them here.
 6. Full directive scripts only: stop after the library categories are concluded. Only after the user explicitly asks for directive scripts, write the staged `story.md` scripts and assemble the Story Package:
 
 ```text

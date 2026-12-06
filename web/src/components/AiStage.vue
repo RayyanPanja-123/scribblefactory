@@ -61,7 +61,7 @@ function apply() {
           <p v-if="result.changed" class="flex items-start gap-2 text-sm text-amber-ink">
             <CircleAlert :size="16" class="mt-0.5 shrink-0" aria-hidden="true" /> The AI changed narration words. Check them: a recorded voice must match.</p>
           <div v-if="result.missing.length" class="inset p-4 text-sm">
-            <p class="font-semibold">Missing from the library (make these, then Check again)</p>
+            <p class="font-semibold">Missing from the library (make these, then run the Story Validator again)</p>
             <ul class="mt-2 list-disc space-y-1 pl-5 text-muted"><li v-for="m in result.missing" :key="m">{{ m }}</li></ul>
           </div>
           <div class="flex justify-end gap-2">

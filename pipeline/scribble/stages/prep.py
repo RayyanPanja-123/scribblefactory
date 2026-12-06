@@ -38,6 +38,7 @@ from ..io import (CREATURE_HINT, CREATURE_SLOTS, LIBRARY_FILES, atomic_write_tex
                   prop_kinds)
 from ..schemas import (ITEM_ACTIONS, ITEM_KEYWORDS, CamAngle, CamMove, Expression, Intensity, ItemLayer, Mood, Weather, WeatherKind,
                        actions_with)
+from ..directives import canon
 from .runner import StageError
 
 INPUTS = ["story.md", *(f"../../{f}" for f in LIBRARY_FILES)]
@@ -915,7 +916,7 @@ def run(part_dir: Path) -> None:
     story = part_dir / "story.md"
     if not story.exists():
         raise StageError("story.md not found")
-    md = story.read_text(encoding="utf-8")
+    md = canon(story.read_text(encoding="utf-8"))
     check_do(md, prop_kinds(library_of(part_dir)), custom_actions(library_of(part_dir)))
     text = clean_markdown(strip_directives(md))
     if not text:

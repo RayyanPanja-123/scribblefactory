@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from .directives import canon
 from .stages.runner import StageError
 
 TRACKS = {
@@ -71,7 +72,7 @@ def score(md: str) -> str:
     """story.md with its @background-music lines replaced by mood cues: one before a line's directive block wherever
     the mood changes. A new mood needs two lines in a row, so one odd face never flips the music.
     ponytail: keyword rules from faces/actions; an AI pass over the text would read the story better."""
-    lines = [l for l in md.split("\n") if not l.startswith("@background-music")]
+    lines = [l for l in canon(md).split("\n") if not l.startswith("@background-music")]
     blocks, start = [], 0  # (block start, text line index) for each narration line
     for i, l in enumerate(lines):
         s = l.strip()

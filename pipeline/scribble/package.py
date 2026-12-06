@@ -15,6 +15,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from . import db
+from .directives import canon
 from .io import (atomic_write_json, part_dir_of, part_folder_name, part_folders_of, series_dirs, storage_root, cast_wardrobe_problems, creature_bodies, load_actions, load_creatures,
                  load_objects, load_part, load_props, load_series, load_sets, load_wardrobe, prop_kinds, save_part, save_series, set_kinds,
                  wardrobe_slots, world_object_kinds)
@@ -118,7 +119,7 @@ def _rewrite(md: str, renames: dict[str, dict[str, str]]) -> str:
     """point story.md at renamed assets: @set <set>, every word of an @do line (actions and props), an
     @fx lightning target (a prop) and the World Item an @item line places"""
     out = []
-    for ln in md.split("\n"):
+    for ln in canon(md).split("\n"):
         s = ln.strip()
         if s.startswith("@set ") and (new := renames["SETS"].get(s[5:].strip())):
             ln = f"@set {new}"

@@ -14,7 +14,7 @@ const TIPS: [string, string][] = [
   ['Don\'t overdo it', 'Use 5 sounds max (never two lines in a row) and 3 lightning bolts max. Use Pop when something suddenly shows up, and Shake when something hits or crashes.'],
   ['Numbers', 'Spell them out. Write "eighteen million", not "18 million".'],
   ['Changed any words?', 'Everything is read out loud. If a line was already recorded, you have to record it again.'],
-  ['Confused or stuck?', 'Hit Save, then hit Check. It tells you the exact line number for every mistake.'],
+  ['Confused or stuck?', 'Hit Save, then run the Story Validator. It tells you the exact line number for every mistake.'],
 ]
 const track = ref<HTMLElement>()
 // one card's width per click; the browser's scroll-snap lines the cards up

@@ -26,6 +26,7 @@ from ..validate import (CROWD_Z, DOG_RUN_SPEED, MAX_SHOT_FRAMES, MOODS, OUTDOOR_
 from .prep import (FX_STAGE, parse_stage_fx, parse_transition, ITEM_MOVES, item_state_ok, parse_item, parse_cam, parse_at, parse_go, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, speakers,
                    parse_chase, chase, parse_herd, parse_mob, herd, HERD_ACTIONS, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride, RIDE_ACTIONS)
 from .. import background_music
+from ..directives import canon
 from ..autodirect import autodirect
 from ..schemas import ACTIONS as BUILTIN_ACTIONS
 from .runner import StageError
@@ -1844,7 +1845,7 @@ def plan_part(part_dir: Path, notes=None):
         raise StageError(f"cast holds a prop that is not in library/props.json: {', '.join(unknown)}")
     if problems := cast_body_problems(series.cast, library):
         raise StageError(f"cast body: {'; '.join(problems)}")
-    story = plan(story_md.read_text(encoding="utf-8"), phrases, series, load_part(part_dir / "part.json").number,
+    story = plan(canon(story_md.read_text(encoding="utf-8")), phrases, series, load_part(part_dir / "part.json").number,
                  prop_kinds(library), outdoor_sets(library), creature_bodies(library), custom_actions(library),
                  set_weather(library), wardrobe_slots(library), creature_halves(library), world_object_kinds(library),
                  notes, set_trails(library), tuple(set_kinds(library)))

@@ -21,6 +21,7 @@ from . import background_music, settings
 from .io import (CREATURE_HINT, all_parts, library_of, part_id_of, storage_root, cast_body_problems, creature_bodies, creature_wardrobe, custom_actions, load_part, load_series,
                  part_exists, prop_kinds, set_kinds, unknown_cast_props, wardrobe_slots, world_object_kinds, load_worlds)
 from .autodirect import parse_beat
+from .directives import canon, plain_result
 from .schemas import ACTIONS, HAND_RIGS, ITEM_ACTIONS, actions_with
 from .stages.finish import MAX_RUNTIME_S, MIN_RUNTIME_S
 from .stages.prep import (FX_STAGE, parse_stage_fx, parse_transition, ITEM_MOVES, item_state_ok, parse_item, FX_LIGHTNING, FX_MODES, MAX_LIGHTNING, TWIST_PREFIX, clean_markdown, parse_do, spoken,
@@ -129,6 +130,11 @@ def tag_missing(issue: dict) -> dict:
     return issue
 
 
+def check_story_plain(part_dir: Path) -> dict:
+    """check_story with every message in plain words and the new directive names (what the app and the CLI show)"""
+    return plain_result(check_story(part_dir, strict=True), DIRECTIVES)
+
+
 def check_story(part_dir: Path, strict: bool = False) -> dict:
     """{"ok", "problems": [{"line", "message"}], "warnings": [...], "words", "seconds"}. strict is kept for the callers
     (the Check button, the CLI) and changes nothing: thin staging is only ever a "staging:" warning, and a plain or
@@ -139,7 +145,7 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
     if not story.is_file():
         bad(None, "story.md not found")
         return {"ok": False, "problems": problems, "warnings": warnings, "words": 0, "seconds": 0.0, "wps": FALLBACK_WPS}
-    md = story.read_text(encoding="utf-8")
+    md = canon(story.read_text(encoding="utf-8"))
     series = load_series(part_dir.parent / "series.json")
     library = library_of(part_dir)
     props, sets, actions = prop_kinds(library), list(set_kinds(library)), custom_actions(library)

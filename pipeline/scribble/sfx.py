@@ -18,6 +18,7 @@ from typing import Annotated, Literal
 from pydantic import Field, field_validator
 
 from . import ff
+from .directives import canon
 from .io import all_parts, atomic_write_json, library_of, storage_root
 from .schemas import Strict
 from .stages.prep import TWIST_PREFIX, clean_markdown, spoken
@@ -312,7 +313,7 @@ def clips(part_dir: Path, voice_peak: float) -> list[dict]:
     md_f, ph_f = part_dir / "story.md", part_dir / "phrases.json"
     if not md_f.is_file() or not ph_f.is_file():
         return []
-    md = md_f.read_text(encoding="utf-8")
+    md = canon(md_f.read_text(encoding="utf-8"))
     found = [d for d in directives(md) if d[3]]
     if not found:
         return []
