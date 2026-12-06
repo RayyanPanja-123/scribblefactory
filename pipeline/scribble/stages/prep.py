@@ -415,25 +415,46 @@ CAM_ANGLES, CAM_MOVES = get_args(CamAngle), (*get_args(CamMove), "hold")
 CAM_DUTCH = 25  # @cam dutch: at most this many degrees either way
 
 
+CAM_EASES = ("linear", "in-out", "back-out", "cubic-in-out", "quintic-out")  # engine actions.js EASES
 CAM_AMOUNTS = {"big": 2.0, "epic": 3.0}  # @cam big / epic: how many times further the move goes
 CAM_WORDS = ("fast", "shake", "dutch", "at", "look", "fov", "on", "zoom", "vertigo", "path", "alone", *CAM_AMOUNTS)
 
 
 def _cam_point(toks: list[str], line: int, usage: str) -> dict:
-    """one waypoint: x y z look x y z [fov N] -> {pos, look, fov}"""
+    """one waypoint: x y z look x y z [fov N] [t 0..1] [ease <name>] [cut] -> {pos, look, fov, [t, ease, cut]}"""
+    extra = {}
+    toks = list(toks)
     try:
+        k = 9 if toks[7:8] == ["fov"] else 7
+        tail, toks = toks[k:], toks[:k]
+        j = 0
+        while j < len(tail):
+            if tail[j] == "t" and "t" not in extra:
+                extra["t"] = float(tail[j + 1])
+                j += 2
+            elif tail[j] == "ease" and "ease" not in extra and tail[j + 1] in CAM_EASES:
+                extra["ease"] = tail[j + 1]
+                j += 2
+            elif tail[j] == "cut" and "cut" not in extra:
+                extra["cut"] = True
+                j += 1
+            else:
+                raise ValueError
         ok = len(toks) in (7, 9) and toks[3] == "look" and (len(toks) == 7 or toks[7] == "fov")
         nums = [float(x) for x in (toks[:3] + toks[4:7] + toks[8:9])] if ok else []
-    except ValueError:
+    except (ValueError, IndexError):
         ok, nums = False, []
     if not ok:
-        raise StageError(f"story.md line {line}: @cam: a path point is <x y z> look <x y z> [fov <20..90>] ({usage})")
+        raise StageError(f"story.md line {line}: @cam: a path point is <x y z> look <x y z> [fov <20..90>] "
+                         f"[t <0..1>] [ease {' | '.join(CAM_EASES)}] [cut] ({usage})")
     fov = nums[6] if len(nums) == 7 else None
     if fov is not None and not 20 <= fov <= 90:
         raise StageError(f"story.md line {line}: @cam: fov {fov:g} is outside 20..90")
     if any(abs(v) > 100 for v in nums[:6]):
         raise StageError(f"story.md line {line}: @cam: path coordinates stay within -100..100")
-    return {"pos": tuple(nums[:3]), "look": tuple(nums[3:6]), "fov": fov}
+    if "t" in extra and not 0 <= extra["t"] <= 1:
+        raise StageError(f"story.md line {line}: @cam: t is 0..1 of the shot")
+    return {"pos": tuple(nums[:3]), "look": tuple(nums[3:6]), "fov": fov, **extra}
 
 
 def parse_cam(arg: str, line: int) -> dict:
@@ -487,9 +508,15 @@ def parse_cam(arg: str, line: int) -> dict:
             pts = [[]]
             for x in toks[i + 1:]:
                 pts.append([]) if x == "->" else pts[-1].append(x)
-            if not 2 <= len(pts) <= 4:
-                raise StageError(f"story.md line {line}: @cam: a path has 2 to 4 points joined by -> ({usage})")
+            if not 2 <= len(pts) <= 8:
+                raise StageError(f"story.md line {line}: @cam: a path has 2 to 8 points joined by -> ({usage})")
             out["path"] = [_cam_point(p, line, usage) for p in pts]
+            ts = [p.get("t") for p in out["path"]]
+            if any(t is not None for t in ts):
+                if None in ts or ts[0] != 0 or ts[-1] != 1 or any(b <= a for a, b in zip(ts, ts[1:])):
+                    raise StageError(f"story.md line {line}: @cam: path t goes on every point, from t 0 to t 1, rising")
+            elif len(pts) > 4 or any(p.get("ease") or p.get("cut") for p in out["path"]):
+                raise StageError(f"story.md line {line}: @cam: more than 4 points, ease and cut need t on every point")
             i = len(toks)
             continue
         if key in ("at", "look", "fov"):  # a free camera: numbers follow
@@ -618,8 +645,20 @@ def parse_at(arg: str, line: int, cast_ids=None, name: str = "at") -> dict[str, 
     line: they stand there instead of where the planner would put them (spread several by giving each its own @at)."""
     who_txt, sep, rest = arg.partition(":")
     who, toks = [w.strip() for w in who_txt.split(",") if w.strip()], rest.split()
-    usage = ('expected "@at <cast>: <x> <z> [left|right|camera|away]", e.g. "@at kai: -1.2 0 right"' if name == "at"
+    usage = ('expected "@at <cast>: <x> <z> [left|right|camera|away] [y <n>] [scale <n>] [rot <deg>]", e.g. "@at kai: -1.2 0 right"' if name == "at"
              else f'expected "@{name} <cast>: <x> <z>", e.g. "@{name} kai: 1.2 0"')
+    extra = {}
+    if name == "at":  # optional tail: y <n> scale <n> rot <deg>, after the facing
+        for key, lo, hi in (("rot", -180, 180), ("scale", 0.2, 4), ("y", 0, 20)):
+            if key in toks[2:]:
+                k = toks.index(key, 2)
+                try:
+                    extra[key] = float(toks[k + 1])
+                except (IndexError, ValueError):
+                    raise StageError(f"story.md line {line}: @at: {key} needs a number ({lo:g}..{hi:g})") from None
+                if not lo <= extra[key] <= hi:
+                    raise StageError(f"story.md line {line}: @at: {key} {extra[key]:g} is outside {lo:g}..{hi:g}")
+                toks = toks[:k] + toks[k + 2:]
     try:
         x, z = float(toks[0]), float(toks[1])
     except (IndexError, ValueError):
@@ -632,7 +671,7 @@ def parse_at(arg: str, line: int, cast_ids=None, name: str = "at") -> dict[str, 
     for w in who if cast_ids is not None else ():
         if w not in cast_ids:
             raise StageError(f"story.md line {line}: @{name}: unknown cast id {w!r} (series cast: {', '.join(cast_ids)})")
-    return dict.fromkeys(who, (x, z, toks[2] if len(toks) == 3 else None))
+    return dict.fromkeys(who, (x, z, toks[2] if len(toks) == 3 else None, *([extra] if extra else [])))
 
 
 def parse_weather(arg: str, line: int) -> Weather | None:
@@ -687,7 +726,8 @@ def parse_lightning(arg: str, line: int, cast_ids=None, props=()) -> str | None:
 
 
 TRANSITIONS = {"dissolve": 10, "glitch": 10, "flash": 8, "smear": 14, "whip": 8}  # @transition <kind> [frames]: default frames
-FX_STAGE = {"hit": 12, "fire": 90, "smoke": 90, "sparks": 24, "explode": 45}        # @fx <kind>: default frames lasted
+FX_STAGE = {"hit": 12, "fire": 90, "smoke": 90, "sparks": 24, "explode": 45, "debris": 45,
+            "camshake": 18, "popin": 12}  # @fx <kind>: default frames lasted (camshake / popin: story.camshakes / popins)
 TRANSITION_FRAMES = (4, 24)
 
 
@@ -711,6 +751,8 @@ def parse_transition(arg: str, line: int) -> dict:
 def parse_stage_fx(arg: str, line: int, cast_ids=None) -> dict:
     """@fx <hit|fire|smoke|sparks|explode> [on <cast | item tag>] [at <x> <z>] [for <seconds>] -> {kind, on, at, frames}.
     A hit needs no place (it lands on the shot's subject); the others need `on` or `at`."""
+    if arg.split()[0] in ("camshake", "popin"):
+        return _parse_cam_fx(arg, line, cast_ids)
     toks, out = arg.split(), {"kind": arg.split()[0], "on": None, "at": None, "frames": FX_STAGE[arg.split()[0]]}
     usage = f'expected "@fx {out["kind"]} [on <cast | item>] [at <x> <z>] [for <seconds>]"'
     i = 1
@@ -726,10 +768,18 @@ def parse_stage_fx(arg: str, line: int, cast_ids=None) -> dict:
             elif t == "for":
                 out["frames"] = round(float(toks[i + 1]) * 30)
                 i += 2
+            elif t == "y" and out["kind"] == "debris" and "y" not in out:
+                out["y"] = float(toks[i + 1])
+                i += 2
+            elif t == "count" and out["kind"] == "debris" and "count" not in out:
+                out["count"] = int(toks[i + 1])
+                i += 2
             else:
                 raise ValueError
         except (ValueError, IndexError):
             raise StageError(f"story.md line {line}: @fx {out['kind']}: {usage}") from None
+    if not 0 <= out.get("y", 0) <= 40 or not 1 <= out.get("count", 1) <= 200:
+        raise StageError(f"story.md line {line}: @fx debris: y 0..40, count 1..200")
     if not 1 <= out["frames"] <= 300:
         raise StageError(f"story.md line {line}: @fx {out['kind']}: for 0.04..10 seconds")
     if out["on"] and out["at"]:
@@ -740,6 +790,36 @@ def parse_stage_fx(arg: str, line: int, cast_ids=None) -> dict:
         raise StageError(f"story.md line {line}: @fx {out['kind']}: at stays within -40..40")
     if out["on"] and cast_ids is not None and out["kind"] == "hit" and out["on"] not in cast_ids:
         raise StageError(f"story.md line {line}: @fx hit: {out['on']!r} is not a cast id ({', '.join(cast_ids)})")
+    return out
+
+
+def _parse_cam_fx(arg: str, line: int, cast_ids=None) -> dict:
+    """@fx camshake [<intensity 0.05..1>] [for <seconds>] -> {kind, intensity, frames};
+    @fx popin <cast> [for <seconds>] -> {kind, on, frames}"""
+    kind, *toks = arg.split()
+    out = {"kind": kind, "frames": FX_STAGE[kind]}
+    usage = ('expected "@fx camshake [<0.05..1>] [for <seconds>]"' if kind == "camshake"
+             else 'expected "@fx popin <cast id> [for <seconds>]"')
+    try:
+        if "for" in toks:
+            k = toks.index("for")
+            out["frames"] = round(float(toks[k + 1]) * 30)
+            toks = toks[:k] + toks[k + 2:]
+        if kind == "camshake":
+            out["intensity"] = float(toks.pop(0)) if toks else 0.6
+        else:
+            out["on"] = toks.pop(0)
+        if toks:
+            raise ValueError
+    except (ValueError, IndexError):
+        raise StageError(f"story.md line {line}: @fx {kind}: {usage}") from None
+    top = 300 if kind == "camshake" else 90
+    if not 1 <= out["frames"] <= top:
+        raise StageError(f"story.md line {line}: @fx {kind}: for 0.04..{top / 30:g} seconds")
+    if kind == "camshake" and not 0.05 <= out["intensity"] <= 1:
+        raise StageError(f"story.md line {line}: @fx camshake: intensity 0.05..1")
+    if kind == "popin" and cast_ids is not None and out["on"] not in cast_ids:
+        raise StageError(f"story.md line {line}: @fx popin: {out['on']!r} is not a cast id ({', '.join(cast_ids)})")
     return out
 
 

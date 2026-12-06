@@ -7,7 +7,7 @@ import { CRW, RIDE, creature, creatureAnchors, drawCreature, measure as creature
 import { all, find, lookup, setLibrary } from "./library.js";
 import { BUILTIN_WARDROBE } from "./wardrobe.js";
 import { DH, DOG_FEET, DW, barkAmount, drawDog, gallopPhase } from "./dog.js";
-import { onTarget, pathAt, vertigoFov, sliceFraming, attentionAt, flightU, isFlight, cameraProgress, isReactionClose, dofBlur, fovPunch, HIT, heldFrame, hitFov, moodLook, noise1, popAt, shakeTriggers, speechEnv, trauma, gestureAmount, idleLife, lookTarget, gesturePlan, mouthCurve, mouthCycles, pointAmount, stressBob, waveAmount } from "./motion.js";
+import { onTarget, pathAt, pathAtT, popinScale, vertigoFov, sliceFraming, attentionAt, flightU, isFlight, cameraProgress, isReactionClose, dofBlur, fovPunch, HIT, heldFrame, hitFov, moodLook, noise1, popAt, shakeTriggers, speechEnv, trauma, gestureAmount, idleLife, lookTarget, gesturePlan, mouthCurve, mouthCycles, pointAmount, stressBob, waveAmount } from "./motion.js";
 import { BUILTIN_ACTIONS, CARRIED_LIFT, GIVE, donDef, heightAt, wearOn, HELD_Z, HOLD_GAP, ITEM_REACH, LIE, REST, SIT, SIT_LAND, STAND_UP, actU, passBehind, poseMix, collapseAt, customPose, eatAt, gaitPhase, giveAt, handOf, heldPlace, itemSide,
   propsByShot, sideToward, staggerAt, withProp, zzzAt } from "./actions.js";
 import { HEAD_GROW, MOOD, MOOD_EXPRESSION, extraLook, fitCrowd, moodAt, placeExtras } from "./extras.js";
@@ -299,14 +299,14 @@ function drawFx(shot, n, place2) {
   list.forEach((e, ei) => {
     const dur = e.frames / FPS, t = (n - e.frame) / FPS;
     if (t < 0 || t > dur + tailOf(e.kind)) return;
-    const ay = ANCHOR_Y[e.kind];
+    const ay = ANCHOR_Y[e.kind] + (e.y || 0); // debris: y lifts the burst
     let origin = () => [e.at[0], ay, e.at[1]];
     const actor = e.on && shot.actors.find((a) => a.cast_id === e.on), item = e.on && (shot.items || []).find((i) => i.id === e.on);
     if (actor) origin = (tb) => { const [x, z] = place2(actor, uOf(e.frame + tb * FPS)); return [x, ay, z]; };
     else if (item) origin = (tb) => { const [x, z] = itemPlace(item, uOf(e.frame + tb * FPS), 0); return [x, item.y + ay, z]; };
     else if (!e.at) return;
     if (e.kind === "hit" && t < HIT.ring) drawRing(origin(0), t);
-    for (const q of emit(e.kind, [data.story.seed, "fx", ei], t, { dur, origin })) parts[q.add ? 0 : 1].push(q);
+    for (const q of emit(e.kind, [data.story.seed, "fx", ei], t, { dur, origin, count: e.count ?? null, floor: e.kind === "debris" ? 0.04 : null })) parts[q.add ? 0 : 1].push(q);
     if (GLOW[e.kind] && t <= dur) glowOf(e.kind, ei, t, origin(Math.max(0, t)), 1, parts, lamps);
   });
   setLamps(lamps);
@@ -575,7 +575,7 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null, sz = 0) {
   const prog = cameraProgress(shot, u), amt = shot.camera.amount ?? 1; // @cam big / epic: the move goes amt times as far
   const k = shot.camera.speed * prog * amt, d0 = Math.hypot(pos[0] - look[0], pos[1] - look[1], pos[2] - look[2]);
   const pts = shot.camera.path; // @cam path: the camera glides through the waypoints (no preset move)
-  const along = pts && pathAt(pts, prog * (pts.length - 1));
+  const along = pts && (pts[0].t != null ? pathAtT(pts, prog) : pathAt(pts, prog * (pts.length - 1))); // timed points (t, ease, cut) or evenly spaced
   if (along) { pos = along.pos; look = along.look; }
   // a cutaway set: pull_out / crane_down is the reveal, from the framing to the whole slice (street, soil, tunnel, rooms)
   const cut = find("sets", shot.set)?.cutaway && (shot.camera.move === "pull_out" || shot.camera.move === "crane_down");
@@ -1098,7 +1098,7 @@ function drawShot(shot, n) {
       lives.push(`${a.cast_id} lean ${o.velLean.toFixed(2)} squash ${o.squash.toFixed(3)} lid ${o.lid}`
         + `${o.faceK ? ` face ${o.faceFrom}->${o.expression} ${o.faceK}` : ""}${o.prev ? ` smears ${smearsOf(skeleton(figure(a.cast_id, o)), o.prev.k, o).length}` : ""}`);
     }
-    const mesh = drawCard(a.cast_id, o, outdoor && STYLE.light.outdoor), yaw = Math.atan2(camera.position.x - x, camera.position.z - z) + turn;
+    const mesh = drawCard(a.cast_id, o, outdoor && STYLE.light.outdoor), yaw = Math.atan2(camera.position.x - x, camera.position.z - z) + turn + rad(a.rot_y_deg || 0); // @at ... rot
     // lying (lie, the end of a collapse): the card rolls 90 degrees about the feet in its own plane and lifts so the
     // body rests on the floor; carried: lifted clear of the ground
     // the lying body is centred on the actor's spot (feet half a figure one way, head the other), so it stays in
@@ -1108,6 +1108,8 @@ function drawShot(shot, n) {
     const up = heightAt(a, u); // climbing a trail: the card (and its shadow) ride up it
     mesh.position.set(x - hx, (a.action === "carried" ? CARRIED_LIFT : LIE.lift * roll.k + hop) + up, z - hz);
     mesh.rotation.set(0, yaw, roll.sign * roll.k * Math.PI / 2);
+    const sc = (a.scale ?? 1) * popinScale(data.story, shot, a.cast_id, n); // @at ... scale, @fx popin
+    mesh.scale.setScalar(sc);
     // on a World Item's seat: the hips on the seat point, cut at its rim when inside, drawn between its layers
     if (perch) { const y = perch.y - (CARD_H * (FEET_Y - skeleton(figure(a.cast_id, o)).hipY)) / CH; mesh.position.y = perch.k == null ? y : y * perch.k; }
     if (perch?.clip != null) clipAt(mesh.material, perch.clip);
@@ -1116,9 +1118,9 @@ function drawShot(shot, n) {
     // contact shadow: follows the feet, a little wider when the stride lowers the body; under a lying body it
     // stretches along it
     const { shadow } = cards[a.cast_id], k = 1 + SHADOW.bounce * Math.abs(Math.sin(2 * Math.PI * phase));
-    const sw = SHADOW.w * k * (1 + 1.3 * roll.k) * (a.action === "carried" ? 0.7 : 1), sun = STYLE.mood[shot.mood]?.sun; // a low sun (dawn, dusk) stretches it away from the light
+    const sw = SHADOW.w * k * (1 + 1.3 * roll.k) * (a.action === "carried" ? 0.7 : 1) * sc, sun = STYLE.mood[shot.mood]?.sun; // a low sun (dawn, dusk) stretches it away from the light
     shadow.position.set(x + (sun ? sun.dx * sw : 0), SHADOW.y + up, z);
-    shadow.scale.set(sw * (sun ? sun.len : 1), 1, SHADOW.d * k * (1 + SHADOW.pitch * Math.max(0, Math.sin(camPitch)))); // seen from above the ground shadow opens up
+    shadow.scale.set(sw * (sun ? sun.len : 1), 1, SHADOW.d * k * sc * (1 + SHADOW.pitch * Math.max(0, Math.sin(camPitch)))); // seen from above the ground shadow opens up
     scene.add(mesh);
     if (perch?.mode !== "ride") scene.add(shadow); // inside: the item's own shadow
     if ((water || wet) && !roll.k && a.action !== "carried" && !perch) drawWater(cards[a.cast_id], x, z, yaw, t, key, water);

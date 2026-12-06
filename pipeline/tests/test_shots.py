@@ -1042,7 +1042,7 @@ def test_parse_cam_new_forms():
     assert parse_cam("macro push_in on pc alone", 3) == {"angle": "macro", "move": "push_in", "on": "pc", "alone": True}
     for bad, msg in [("alone", "alone goes with an item"), ("on herd alone", "alone goes with an item"), ("on world alone", "alone goes with an item"),
                      ("on", "on needs a target"), ("zoom 10", "outside 20..90"), ("close orbit_left vertigo", "vertigo goes with"),
-                     ("path 0 1 2 look 0 0 0", "2 to 4 points"), ("path 0 1 2 -> 1 1 1 look 0 0 0", "a path point"),
+                     ("path 0 1 2 look 0 0 0", "2 to 8 points"), ("path 0 1 2 -> 1 1 1 look 0 0 0", "a path point"),
                      ("path 0 1 2 look 0 0 0 -> 1 1 1 look 0 0 0 close", "a path point"),
                      ("push_in path 0 1 2 look 0 0 0 -> 1 1 1 look 0 0 0", "the whole move")]:
         with pytest.raises(StageError, match=re.escape(msg)):

@@ -1933,6 +1933,18 @@ export interface components {
              */
             pieces: components["schemas"]["SetPiece"][];
             /**
+             * Roads
+             * @description outdoor: road ribbons on the floor (curved)
+             * @default []
+             */
+            roads: components["schemas"]["SetRoad"][];
+            /**
+             * Scenery
+             * @description outdoor: trees, lampposts, buildings and barriers from the engine's low-poly kit
+             * @default []
+             */
+            scenery: components["schemas"]["SetScenery"][];
+            /**
              * Shafts
              * @description slanted light beams from windows and lamps
              * @default []
@@ -2956,6 +2968,66 @@ export interface components {
              * @description a surface pattern in the piece's colour (bricks, planks, tiles, marble, stone, strata: soil layers in fixed earth colours); none: a flat marker fill
              */
             texture?: ("bricks" | "planks" | "tiles" | "marble" | "stone" | "strata" | "wood" | "straw") | null;
+        };
+        /**
+         * SetRoad
+         * @description a road ribbon laid on the floor: a Catmull-Rom curve through `points` ([x, z]), `width` wide
+         */
+        SetRoad: {
+            /**
+             * Closed
+             * @default false
+             */
+            closed: boolean;
+            /**
+             * Color
+             * @default #727684
+             */
+            color: string;
+            /** Points */
+            points: [
+                number,
+                number
+            ][];
+            /**
+             * Width
+             * @default 3
+             */
+            width: number;
+        };
+        /**
+         * SetScenery
+         * @description a low-poly prop from a fixed kit (built from set pieces by the engine); `seed` varies trees and buildings
+         */
+        SetScenery: {
+            /**
+             * At
+             * @description [x, z]; the same stage clearance as pieces
+             */
+            at: [
+                number,
+                number
+            ];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "tree" | "lamppost" | "building" | "barrier";
+            /**
+             * Rot Y Deg
+             * @default 0
+             */
+            rot_y_deg: number;
+            /**
+             * Scale
+             * @default 1
+             */
+            scale: number;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
         };
         /**
          * SetShaft

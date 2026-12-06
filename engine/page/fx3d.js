@@ -15,13 +15,14 @@ export const FX = {
   explode: { life: 1.9, n: 120, burst: 0.1, add: true },
   hit: { life: 0.4, n: 22, burst: 0.04, add: true },
   trail: { life: 1.0, n: 48, burst: 0, add: true },
+  debris: { life: 1.3, n: 24, burst: 0.05, add: false }, // chunks thrown out, falling and settling on the floor
 };
 export const FX_KINDS = Object.keys(FX);
 /** how long after its emission window a kind still has particles alive (s) */
 export const tailOf = (kind) => FX[kind].life * 1.3;
 
 /** where on its target a kind sits (world y above the target's feet / an item's base) */
-export const ANCHOR_Y = { fire: 0.1, smoke: 1.5, sparks: 1.0, explode: 0.6, hit: 1.1, trail: 0.2 };
+export const ANCHOR_Y = { fire: 0.1, smoke: 1.5, sparks: 1.0, explode: 0.6, hit: 1.1, trail: 0.2, debris: 0.5 };
 
 const lerp = (a, b, u) => a + (b - a) * u;
 const ramp = (stops, f) => { // stops: [[f, [r, g, b]], ...] ascending
@@ -33,6 +34,7 @@ const ramp = (stops, f) => { // stops: [[f, [r, g, b]], ...] ascending
 };
 const FLAME = [[0, [1, 0.97, 0.7]], [0.25, [1, 0.72, 0.2]], [0.6, [0.95, 0.35, 0.08]], [1, [0.35, 0.1, 0.05]]];
 const SMOKE = [[0, [0.28, 0.27, 0.27]], [1, [0.62, 0.62, 0.64]]];
+const DIRT = [[0, [0.45, 0.36, 0.28]], [1, [0.3, 0.27, 0.25]]];
 const SPARK = [[0, [1, 1, 0.8]], [0.5, [1, 0.75, 0.25]], [1, [0.9, 0.3, 0.1]]];
 const HOT = [[0, [1, 1, 0.9]], [0.2, [1, 0.8, 0.3]], [0.55, [0.95, 0.4, 0.1]], [1, [0.3, 0.1, 0.06]]];
 
@@ -57,6 +59,11 @@ function one(kind, R, a, life) {
     case "hit": {
       const th = R() * Math.PI * 2, sp = 1.5 + 2.2 * R();
       return { p: [Math.cos(th) * sp * a, Math.sin(th) * sp * a * 0.8, (R() - 0.5) * 0.3 * a], size: 0.06 * sizeJ * (1 - 0.4 * f), a: 1 - f, c: ramp(SPARK, f * 0.6), add: true };
+    }
+    case "debris": {
+      const th = R() * Math.PI * 2, el = 0.35 + 1.0 * R(), sp = 2.2 + 3.4 * R(), k = R();
+      const vx = Math.cos(th) * Math.cos(el) * sp, vz = Math.sin(th) * Math.cos(el) * sp * 0.5, vy = Math.sin(el) * sp;
+      return { p: [vx * a, vy * a - 4.9 * a * a, vz * a], size: (0.09 + 0.1 * R()) * sizeJ, a: Math.min(1, 3 * (1 - f)), c: ramp(DIRT, k), add: false };
     }
     case "trail": {
       const vx = (R() - 0.5) * 0.2, vy = 0.1 + 0.3 * R();
@@ -85,12 +92,13 @@ function blast(R, a, life, i) {
  *   origin(tb)  [x, y, z] where the emitter is at time tb (a particle is born there and drifts from it: a trail stays
  *               behind a moving emitter)
  *   scale       size multiplier
+ *   count       particles per life (default: the kind's own); floor: a world y nothing falls below (debris settles on it)
  *  Returns [{ x, y, z, size, a, c: [r, g, b], add }] for the particles alive at t. Pure. */
-export function emit(kind, seed, t, { dur = 1, origin, scale = 1 } = {}) {
+export function emit(kind, seed, t, { dur = 1, origin, scale = 1, count = null, floor = null } = {}) {
   const K = FX[kind], out = [];
   if (!K || t < 0) return out;
   const stream = K.burst === 0, life = K.life;
-  const n = K.n;
+  const n = count ?? K.n;
   // stream: particle i is reborn every `life`, staggered, as long as its birth falls inside the emission window;
   // burst: one cycle, born over K.burst seconds
   const cycles = stream ? (Number.isFinite(dur) ? Math.ceil(dur / life) + 1 : Math.floor(t / life) + 2) : 1;
@@ -105,7 +113,8 @@ export function emit(kind, seed, t, { dur = 1, origin, scale = 1 } = {}) {
       const q = kind === "explode" ? blast(R, age, jl, i) : one(kind, R, age, jl);
       if (!q || q.a <= 0.003) continue;
       const o = origin ? origin(tb) : [0, 0, 0];
-      out.push({ x: o[0] + q.p[0] * scale, y: o[1] + q.p[1] * scale, z: o[2] + q.p[2] * scale, size: q.size * scale, a: Math.min(1, q.a) * (q.add ? 0.3 : 0.8), c: q.c, add: q.add });
+      const y = o[1] + q.p[1] * scale;
+      out.push({ x: o[0] + q.p[0] * scale, y: floor == null ? y : Math.max(floor, y), z: o[2] + q.p[2] * scale, size: q.size * scale, a: Math.min(1, q.a) * (q.add ? 0.3 : 0.8), c: q.c, add: q.add });
     }
   }
   return out;

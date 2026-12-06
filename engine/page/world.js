@@ -9,6 +9,7 @@ import { BOIL_FRAMES, itemCard, updateCard } from "./items.js";
 import { lookup } from "./library.js";
 import { extent, layout, routePoints, trimPath } from "./worldlayout.js";
 import { rng } from "./rng.js";
+import { roadStrip } from "./roads.js";
 import { INK, STYLE } from "./style.js";
 
 export const SETS = ["room", "office", "street", "dirt_road", "countryside", "orchard", "stadium"];
@@ -965,6 +966,42 @@ function shaft(b, L) {
   glow(b, { at: [landX, 0, L.at[2]], color: L.color ?? "#fff0c2", radius: (L.width ?? 0.8) * 1.3, strength: L.strength ?? 0.3 });
 }
 
+function roads(b, list) {
+  list.forEach((r) => {
+    const mat = b.mat(r.color, null, [1, 1], "flat");
+    mat.side = THREE.DoubleSide; mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -2;
+    b.place(new THREE.Mesh(roadStrip(r), mat), [0, 0, 0], { outline: false, floor: true, name: "road" });
+  });
+}
+
+/** the scenery kit (schema SetScenery): each kind is a few set primitives around its spot, turned by rot_y_deg about it.
+ *  Seeded (seed + position), so a part renders the same every time. Outlined like every other piece. */
+const TREE = ["#4f9d5d", "#3f8a55", "#6aa84f"], WALL = ["#e0b589", "#c9d6df", "#d98e73", "#e8d9a8"];
+function scenery(b, list) {
+  list.forEach((sc, i) => {
+    const R = rng(b.seed, "scenery", i, sc.seed), s = sc.scale, a = (sc.rot_y_deg * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a);
+    const at = (x, y, z) => [sc.at[0] + (x * c + z * sn) * s, y * s, sc.at[1] + (-x * sn + z * c) * s]; // local -> world, turned about y
+    const rot = [0, a, 0];
+    b.piece(() => {
+      if (sc.kind === "tree") {
+        b.cyl(0.12 * s, 0.17 * s, 1.3 * s, "#7a5230", at(0, 0.65, 0));
+        b.ball((0.65 + 0.25 * R()) * s, TREE[Math.floor(R() * TREE.length)], at(0, 1.7, 0));
+      } else if (sc.kind === "lamppost") {
+        b.cyl(0.05 * s, 0.06 * s, 3.2 * s, "#2f3a40", at(0, 1.6, 0));
+        b.ball(0.2 * s, "#fff3b0", at(0, 3.25, 0));
+      } else if (sc.kind === "building") {
+        const w = (2.4 + 1.2 * R()) * s, h = (2.5 + 2.5 * R()) * s, col = WALL[Math.floor(R() * WALL.length)];
+        b.box(w, h, 2 * s, col, [at(0, 0, 0)[0], h / 2, at(0, 0, 0)[2]], { rot });
+        b.box(w + 0.2 * s, 0.25 * s, 2.2 * s, "#8d5a4a", [at(0, 0, 0)[0], h + 0.125 * s, at(0, 0, 0)[2]], { rot });
+      } else { // barrier: a striped bar on two feet
+        b.box(1.6 * s, 0.25 * s, 0.12 * s, "#e63946", at(0, 0.75, 0), { rot });
+        b.box(0.8 * s, 0.25 * s, 0.13 * s, "#ffffff", at(0.4, 0.75, 0), { rot });
+        for (const x of [-0.7, 0.7]) b.box(0.1 * s, 0.75 * s, 0.1 * s, "#444b52", at(x, 0.375, 0), { rot });
+      }
+    });
+  });
+}
+
 const EARTH_EXTRA = 24; // a cutaway's earth runs this far below its slice: the reveal (main.js) never shows the void under it
 const DECAL_H = 0.05; // a box this flat (world units) is a floor decal: exempt from the stage clearance check
 function custom(b, spec, wide = false) {
@@ -992,6 +1029,8 @@ function custom(b, spec, wide = false) {
       if (p.label) label(m, p);
     });
   }
+  roads(b, spec.roads || []);
+  scenery(b, spec.scenery || []);
   for (const L of spec.lights || []) glow(b, L);
   for (const L of spec.shafts || []) shaft(b, L);
   // World Objects are reusable, named scene instances. They are deliberately separate from held props: their

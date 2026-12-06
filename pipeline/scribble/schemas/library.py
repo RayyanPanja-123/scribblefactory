@@ -393,6 +393,23 @@ class Ambience(Strict):
     volume: float = Field(default=0.5, ge=0, le=1)
 
 
+class SetRoad(Strict):
+    """a road ribbon laid on the floor: a Catmull-Rom curve through `points` ([x, z]), `width` wide"""
+    points: list[tuple[float, float]] = Field(min_length=2, max_length=16)
+    width: float = Field(default=3.0, gt=0, le=30)
+    color: HexColor = "#727684"
+    closed: bool = False
+
+
+class SetScenery(Strict):
+    """a low-poly prop from a fixed kit (built from set pieces by the engine); `seed` varies trees and buildings"""
+    kind: Literal["tree", "lamppost", "building", "barrier"]
+    at: tuple[float, float] = Field(description="[x, z]; the same stage clearance as pieces")
+    scale: float = Field(default=1.0, gt=0.1, le=10)
+    rot_y_deg: float = Field(default=0.0, ge=-180, le=180)
+    seed: int = 0
+
+
 class CustomSet(Strict):
     id: Slug = Field(description="the name used in @set")  # checked: _not_builtin
     name: str = Field(min_length=1, max_length=40)
@@ -421,15 +438,20 @@ class CustomSet(Strict):
     ambience: list[Ambience] = Field(default=[], max_length=4, description="sound beds looped under the voice while "
                                                                           "this set is on screen (a forge: fire crackle "
                                                                           "+ distant clanging); crossfaded at a set change")
+    roads: list[SetRoad] = Field(default=[], max_length=8, description="outdoor: road ribbons on the floor (curved)")
+    scenery: list[SetScenery] = Field(default=[], max_length=60, description="outdoor: trees, lampposts, buildings and "
+                                                                             "barriers from the engine's low-poly kit")
 
     @model_serializer(mode="wrap")
     def _omit_water(self, handler):
-        return omit_defaults(handler(self), type(self), ("water", "trail", "lights", "shafts", "cutaway", "ambience"))
+        return omit_defaults(handler(self), type(self), ("water", "trail", "lights", "shafts", "cutaway", "ambience", "roads", "scenery"))
 
     @model_validator(mode="after")
     def _water_outdoor(self):
         if self.water and self.kind != "outdoor":
             raise ValueError("water: only an outdoor set has a sea or lake floor")
+        if (self.roads or self.scenery) and self.kind != "outdoor":
+            raise ValueError("roads / scenery: only an outdoor set has them")
         return self
 
     @field_validator("id")

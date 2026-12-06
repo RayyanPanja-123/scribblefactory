@@ -17,6 +17,7 @@ Pos = tuple[float, float]  # [x, z] on the ground plane
 
 CamAngle = Literal["wide", "medium", "close", "low", "high", "over_shoulder", "macro"]
 CamMove = Literal["push_in", "pull_out", "truck_left", "truck_right", "crane_up", "crane_down", "orbit_left", "orbit_right", "ascend", "descend"]
+CamEase = Literal["linear", "in-out", "back-out", "cubic-in-out", "quintic-out"]  # engine actions.js EASES
 Mood = Literal["tense", "dark", "flashback", "bright", "dawn", "dusk", "night"]  # @mood: the engine shifts light, fog and colour tone (style.js mood)
 
 
@@ -25,12 +26,19 @@ class CamPoint(Strict):
     pos: tuple[float, float, float]
     look: tuple[float, float, float]
     fov: float | None = Field(default=None, ge=20, le=90)
+    t: float | None = Field(default=None, ge=0, le=1, description="when the camera reaches this point, 0..1 of the shot "
+                                                                  "(all points or none; none: evenly spaced)")
+    ease: CamEase | None = Field(default=None, description="how the camera eases from this point to the next "
+                                                           "(needs t; none: the spline's own glide)")
+    cut: bool = Field(default=False, description="whip-cut: the camera jumps to this point at its t, no glide from the "
+                                                 "point before (needs t)")
 
     @model_serializer(mode="wrap")
-    def _omit_fov(self, handler):
+    def _omit_defaults(self, handler):
         d = handler(self)
-        if d.get("fov") is None:
-            d.pop("fov", None)
+        for k, v in (("fov", None), ("t", None), ("ease", None), ("cut", False)):
+            if d.get(k) == v:
+                d.pop(k, None)
         return d
 
 
@@ -56,12 +64,27 @@ class Camera(Strict):
                                                       "the speaker (the object of attention)")
     alone: bool = Field(default=False, description="@cam on <item tag> alone: only that item is drawn (no set, cast, "
                                                    "other items or weather) on a plain background")
-    path: list[CamPoint] | None = Field(default=None, min_length=2, max_length=4, description="@cam path a -> b -> c: "
+    path: list[CamPoint] | None = Field(default=None, min_length=2, max_length=8, description="@cam path a -> b -> c: "
                                         "the camera glides through these waypoints (replaces the angle's framing and move)")
     fov_to: float | None = Field(default=None, ge=20, le=90, description="@cam zoom N: the field of view eases to N "
                                                                          "over the shot")
     vertigo: bool = Field(default=False, description="@cam vertigo: with push_in / pull_out the field of view counter-"
                                                       "moves so the subject keeps its size and the world stretches")
+
+    @model_validator(mode="after")
+    def _path_times(self):
+        pts = self.path or []
+        ts = [p.t for p in pts]
+        if any(t is not None for t in ts):
+            if any(t is None for t in ts):
+                raise ValueError("path: give t to every point or to none")
+            if ts[0] != 0 or ts[-1] != 1 or any(b <= a for a, b in zip(ts, ts[1:])):
+                raise ValueError("path: t runs from 0 to 1, rising")
+        elif any(p.ease or p.cut for p in pts):
+            raise ValueError("path: ease and cut need t on every point")
+        if len(pts) > 4 and not any(t is not None for t in ts):
+            raise ValueError("path: more than 4 points need t on each")
+        return self
 
     @model_serializer(mode="wrap")
     def _omit_cam_defaults(self, handler):
@@ -116,10 +139,13 @@ class Actor(Strict):
                                                          "(a dip in z around each; engine actions.js passBehind)")
     back: bool = Field(default=False, description="@at <cast>: <x> <z> away: seen from behind, facing into the set "
                                                   "(drawn without a face; facing stays camera)")
+    scale: float = Field(default=1.0, ge=0.2, le=4, description="@at ... scale N: the card's size (1 = as drawn)")
+    rot_y_deg: float = Field(default=0.0, ge=-180, le=180, description="@at ... rot N: extra yaw of the card on top of "
+                                                                         "its facing, degrees")
 
     @model_serializer(mode="wrap")
     def _omit_item(self, handler):
-        return omit_defaults(handler(self), type(self), ("item", "approach", "behind", "back"))
+        return omit_defaults(handler(self), type(self), ("item", "approach", "behind", "back", "scale", "rot_y_deg"))
 
 
 class Go(Strict):
@@ -209,7 +235,7 @@ class Extra(Strict):
 
 
 Transition = Literal["dissolve", "glitch", "flash", "smear", "whip"]
-StageFx = Literal["hit", "fire", "smoke", "sparks", "explode"]
+StageFx = Literal["hit", "fire", "smoke", "sparks", "explode", "debris"]
 
 
 class Mob(Strict):
@@ -234,14 +260,30 @@ class StageEffect(Strict):
     on: str | None = Field(default=None, description="a cast id or @item tag it sits on (follows it); none: `at`, or "
                                                       "for a hit the shot's subject")
     at: Pos | None = Field(default=None, description="[x, z] on the ground when it has no `on`")
+    y: float = Field(default=0.0, ge=0, le=40, description="debris: height the burst starts at (with at / on)")
+    count: int | None = Field(default=None, ge=1, le=200, description="debris: how many pieces (none: the engine's own)")
 
     @model_serializer(mode="wrap")
     def _omit(self, handler):
         d = handler(self)
-        for k in ("on", "at"):
-            if d.get(k) is None:
+        for k, v in (("on", None), ("at", None), ("y", 0.0), ("count", None)):
+            if d.get(k) == v:
                 d.pop(k, None)
         return d
+
+
+class CamShake(Strict):
+    """@fx camshake <intensity> [for s]: the camera shakes from `frame`, `intensity` 0..1 (trauma), over `frames`"""
+    frame: int = Field(ge=0)
+    frames: int = Field(ge=1, le=300)
+    intensity: float = Field(gt=0, le=1)
+
+
+class PopIn(Strict):
+    """@fx popin <cast> [for s]: the cast member's card bounces in (scale pop) from `frame`, over `frames`"""
+    frame: int = Field(ge=0)
+    frames: int = Field(ge=1, le=90)
+    on: str
 
 
 class Shot(Strict):
@@ -314,6 +356,10 @@ class StoryModel(Strict):
                                                                "(left out of story.json when there are none)")
     shakes: list[int] = Field(default=[], description="@fx shake: frames the camera (engine) and the captions (finish) "
                                                       "shake on; older story.json files have none")
+    camshakes: list[CamShake] = Field(default=[], description="@fx camshake: camera shakes with their own intensity and "
+                                                              "length (left out of story.json when there are none)")
+    popins: list[PopIn] = Field(default=[], description="@fx popin: pop-in bounces of a cast member's card (left out "
+                                                        "of story.json when there are none)")
     end_card: EndCard | None = Field(default=None, description="every part's closing screen (older story.json files "
                                                                "may have none)")
     speech: list[Speech] | None = Field(default=None, description="the cast's spoken lines, in order (every other word "
@@ -323,8 +369,9 @@ class StoryModel(Strict):
     @model_serializer(mode="wrap")
     def _no_null_speech(self, handler):
         d = handler(self)
-        if not d.get("effects"):
-            d.pop("effects", None)  # story.json as before
+        for k in ("effects", "camshakes", "popins"):
+            if not d.get(k):
+                d.pop(k, None)  # story.json as before
         if d.get("speech") is None:
             d.pop("speech", None)  # story.json as before
         return d

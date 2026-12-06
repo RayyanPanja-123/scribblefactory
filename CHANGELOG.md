@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- 2.5D stage additions (all optional; existing stories, series and sets validate and plan unchanged): a camera `path` may have up to 8 points when each carries `t` (0..1 of the shot), with an optional per-point `ease` and `cut` (whip-cut); `@at ... y / scale / rot` give a cast card a height, size and turn (Actor `scale`, `rot_y_deg`); custom outdoor sets take `roads` (Catmull-Rom ribbons) and `scenery` (low-poly tree, lamppost, building, barrier); new `@fx debris`, `@fx camshake <intensity> for <s>` and `@fx popin <cast>`. All pure functions of the frame (engine/page/motion.js, fx3d.js, roads.js), so renders stay deterministic.
 - Like & subscribe nudge: 2-3 times per video a small ghostly "LIKE & SUBSCRIBE" pops in at a random edge spot (pop, heartbeat pulse, bell wiggle, flicker, colour shine), clear of the captions and the Shorts buttons. On by default; `set-cta <slug> on|off` (rides the captions file, so needs captions on).
 - Write with Gemini: the YouTube title is now phrased as a question, and the description's first sentence uses every word of that title.
 - Builder guides for Wardrobe, Creatures and Actions (*Copy Wardrobe / Creature / Action Builder guide*), same flow as Sets, Props and World Items: paste once at the start of an AI chat, then it asks what to build and keeps building. The guides teach every wardrobe slot, every creature rig (plus humanoid builds) and the action keyframe rules; their dialogs are JSON-only (*Paste from AI*) too.

@@ -20,7 +20,7 @@ from ..io import (LIBRARY_FILES, atomic_write_json, library_of, load_part, load_
                   unknown_cast_props, world_object_kinds)
 from ..schemas import (Speech, ITEM_ACTIONS, ITEM_ASPECT, FRAME_SIZE, BUILTIN_CREATURES, BUILTIN_SETS, BUILTIN_WARDROBE, HAND_RIGS, Prop, Top, Headwear, Legwear,
                        actions_with, Actor, FaceChange, Animal, Camera, Cue, EndCard, Extra, PhrasesModel, SeriesModel,
-                       ItemSwitch, Shot, Mob, ShotItem, ShotTransition, StageEffect, StoryModel, Strike, Travel, Go)
+                       ItemSwitch, Shot, Mob, ShotItem, ShotTransition, StageEffect, CamShake, PopIn, StoryModel, Strike, Travel, Go)
 from ..validate import (CROWD_Z, DOG_RUN_SPEED, MAX_SHOT_FRAMES, MOODS, OUTDOOR_SETS, RUN_SPEED, SPEEDS,
                         custom_speeds, end_frame, validate)
 from .prep import (FX_STAGE, parse_stage_fx, parse_transition, ITEM_MOVES, item_state_ok, parse_item, parse_cam, parse_at, parse_go, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, speakers,
@@ -1432,6 +1432,10 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                         ac.end_pos = (round(ac.end_pos[0] + dx, 3), pin[1])
                     if pin[2]:
                         ac.facing, ac.back = ("camera", True) if pin[2] == "away" else (pin[2], False)  # away: seen from behind
+                    if len(pin) > 3:  # @at ... y / scale / rot
+                        ac.scale, ac.rot_y_deg = pin[3].get("scale", 1.0), pin[3].get("rot", 0.0)
+                        if "y" in pin[3]:
+                            ac.start_y, ac.end_y = pin[3]["y"], None
                     pos[ac.cast_id] = pin[0]
                 if (tg := tags[p.word_start].to) and (tp := tg[1].get(ac.cast_id)) and ac.cast_id not in elev:
                     _walk_to(ac, tg[0], tp, to_from, to_span[tg[0]], s0, s1, do, pos)
@@ -1498,18 +1502,27 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
         from ..sfx import line_words  # sfx imports the stages package
         speech = [Speech(word_start=a, word_end=b, cast_id=said[no]) for no, (a, b) in sorted(line_words(md).items())
                   if said.get(no) in by_id]
-    effects = []
-    for w, t in enumerate(tags):  # @fx hit / fire / smoke / sparks / explode: from the first word of the line after it
+    effects, camshakes, popins = [], [], []
+    for w, t in enumerate(tags):  # @fx hit / fire / smoke / sparks / explode / debris: from the first word of the line after it
         for line, fx in t.fxs:
             frame = min(round(phrases.words[w].start * FPS), total - 1)
             shot = next(s for s in shots if s.start_frame <= frame < s.end_frame)
+            if fx["kind"] == "camshake":
+                camshakes.append(CamShake(frame=frame, frames=fx["frames"], intensity=fx["intensity"]))
+                continue
+            if fx["kind"] == "popin":
+                if not any(a.cast_id == fx["on"] for a in shot.actors):
+                    raise StageError(f"story.md line {line}: @fx popin {fx['on']}: not on stage on the next line ({shot.id})")
+                popins.append(PopIn(frame=frame, frames=fx["frames"], on=fx["on"]))
+                continue
             want = fx["on"]
             if want and not (any(a.cast_id == want for a in shot.actors) or any(i.id == want for i in shot.items)):
                 raise StageError(f"story.md line {line}: @fx {fx['kind']} on {want}: not on stage on the next line (a cast "
                                  f"member or an @item tag in {shot.id})")
-            effects.append(StageEffect(kind=fx["kind"], frame=frame, frames=fx["frames"], on=want, at=fx["at"]))
+            effects.append(StageEffect(kind=fx["kind"], frame=frame, frames=fx["frames"], on=want, at=fx["at"],
+                                       y=fx.get("y", 0.0), count=fx.get("count")))
     return StoryModel(width=width, height=height, duration_frames=total, seed=seed, shots=shots, cues=cues, end_card=end_card, lightning=lightning,
-                      effects=effects, shakes=shakes, speech=speech or None)
+                      effects=effects, shakes=shakes, camshakes=camshakes, popins=popins, speech=speech or None)
 
 
 class ItemStage:

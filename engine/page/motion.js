@@ -189,7 +189,7 @@ export function noise1(x, ...keys) {
 /** 0..1 camera trauma at t s: each trigger { t0, strength } falls off linearly over decay s; summed, then clamped */
 export function trauma(t, triggers, decay) {
   let s = 0;
-  for (const g of triggers) if (t >= g.t0) s += g.strength * Math.max(0, 1 - (t - g.t0) / decay);
+  for (const g of triggers) if (t >= g.t0) s += g.strength * Math.max(0, 1 - (t - g.t0) / (g.decay ?? decay)); // g.decay: an @fx camshake's own length
   return Math.min(1, s);
 }
 
@@ -224,6 +224,7 @@ export function shakeTriggers(story) {
   for (const c of story.cues || []) if (c.kind === "low_hit" && !inTwist(c.frame)) at(c.frame, "impact");
   for (const l of story.lightning || []) at(l.frame, "lightning");
   for (const f of story.shakes || []) at(f, "fx");
+  for (const c of story.camshakes || []) out.push({ t0: c.frame / 30, strength: c.intensity, kind: "camshake", decay: c.frames / 30 }); // @fx camshake <intensity> for <s>
   for (const e of story.effects || []) if (e.kind === "hit" || e.kind === "explode") at(e.frame, "impact");
   return out;
 }
@@ -346,6 +347,33 @@ export function pathAt(points, s) {
   const fv = (k) => fovs[k] ?? first;
   const fov = first == null ? null : fv(i) + (fv(i + 1) - fv(i)) * f;
   return { pos: v3("pos"), look: v3("look"), fov };
+}
+
+/** pathAt for a timed path (every point has t, 0..1 of the shot, rising): the camera at progress u. The segment's own ease
+ *  (the point it leaves; unknown name: linear) shapes the glide; a point flagged cut is jumped to at its t, holding the
+ *  point before until then, and the spline never blends across a cut. Pure: u in, camera out. */
+export function pathAtT(points, u) {
+  const n = points.length, x = Math.min(1, Math.max(0, u));
+  let last = null;
+  const pts = points.map((p) => ({ ...p, fov: (last = p.fov ?? last) })); // fov carried forward, as pathAt does
+  let i = 0;
+  while (i < n - 2 && x >= pts[i + 1].t) i++;
+  const a = pts[i], b = pts[i + 1], span = b.t - a.t || 1;
+  if (b.cut && x < b.t) return pathAt([a, a], 0); // before the jump: held
+  const f = (EASES[a.ease] || EASES.linear)(Math.min(1, Math.max(0, (x - a.t) / span)));
+  const before = a.cut || !pts[i - 1] ? a : pts[i - 1], after = pts[i + 2] && !pts[i + 2].cut ? pts[i + 2] : b;
+  return pathAt([before, a, b, after], 1 + f);
+}
+
+/** scale factor of cast member `id` at frame n from the @fx popin of this shot (story.popins): hidden until the frame, then
+ *  a bounce in (easeOutBack, overshoots and settles) over its frames; 1 when none applies. Pure. */
+export function popinScale(story, shot, id, n) {
+  let s = 1;
+  for (const p of story.popins || []) {
+    if (p.on !== id || p.frame < shot.start_frame || p.frame >= shot.end_frame) continue;
+    s = n < p.frame ? 0.001 : n >= p.frame + p.frames ? 1 : Math.max(0.001, EASES["back-out"]((n - p.frame) / p.frames));
+  }
+  return s;
 }
 
 /** the field of view that keeps a subject the same size while the camera-to-subject distance goes d0 -> d1 (a dolly

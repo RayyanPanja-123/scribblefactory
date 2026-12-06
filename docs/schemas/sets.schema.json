@@ -127,6 +127,26 @@
           "title": "Pieces",
           "type": "array"
         },
+        "roads": {
+          "default": [],
+          "description": "outdoor: road ribbons on the floor (curved)",
+          "items": {
+            "$ref": "#/$defs/SetRoad"
+          },
+          "maxItems": 8,
+          "title": "Roads",
+          "type": "array"
+        },
+        "scenery": {
+          "default": [],
+          "description": "outdoor: trees, lampposts, buildings and barriers from the engine's low-poly kit",
+          "items": {
+            "$ref": "#/$defs/SetScenery"
+          },
+          "maxItems": 60,
+          "title": "Scenery",
+          "type": "array"
+        },
         "shafts": {
           "default": [],
           "description": "slanted light beams from windows and lamps",
@@ -384,6 +404,110 @@
         "color"
       ],
       "title": "SetPiece",
+      "type": "object"
+    },
+    "SetRoad": {
+      "additionalProperties": false,
+      "description": "a road ribbon laid on the floor: a Catmull-Rom curve through `points` ([x, z]), `width` wide",
+      "properties": {
+        "closed": {
+          "default": false,
+          "title": "Closed",
+          "type": "boolean"
+        },
+        "color": {
+          "default": "#727684",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Color",
+          "type": "string"
+        },
+        "points": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "maxItems": 16,
+          "minItems": 2,
+          "title": "Points",
+          "type": "array"
+        },
+        "width": {
+          "default": 3.0,
+          "exclusiveMinimum": 0,
+          "maximum": 30,
+          "title": "Width",
+          "type": "number"
+        }
+      },
+      "required": [
+        "points"
+      ],
+      "title": "SetRoad",
+      "type": "object"
+    },
+    "SetScenery": {
+      "additionalProperties": false,
+      "description": "a low-poly prop from a fixed kit (built from set pieces by the engine); `seed` varies trees and buildings",
+      "properties": {
+        "at": {
+          "description": "[x, z]; the same stage clearance as pieces",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "At",
+          "type": "array"
+        },
+        "kind": {
+          "enum": [
+            "tree",
+            "lamppost",
+            "building",
+            "barrier"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "rot_y_deg": {
+          "default": 0.0,
+          "maximum": 180,
+          "minimum": -180,
+          "title": "Rot Y Deg",
+          "type": "number"
+        },
+        "scale": {
+          "default": 1.0,
+          "exclusiveMinimum": 0.1,
+          "maximum": 10,
+          "title": "Scale",
+          "type": "number"
+        },
+        "seed": {
+          "default": 0,
+          "title": "Seed",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "at"
+      ],
+      "title": "SetScenery",
       "type": "object"
     },
     "SetShaft": {
