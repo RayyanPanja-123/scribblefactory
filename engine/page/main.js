@@ -263,7 +263,7 @@ const poseNow = () => ({ pos: camera.position.clone(), quat: camera.quaternion.c
 function blurCandidate(shot, n) {
   const B = STYLE.camera.blur, C = shot.camera;
   if (!B || C.alone) return false;
-  return (shot.flow && n - shot.start_frame < FLOW_FRAMES) || shot.twist || !!C.path || !!shot.hop
+  return shot.twist || !!C.path || !!shot.hop
     || (C.forced && C.speed * (C.amount ?? 1) >= STYLE.camera.life.punch.fastSpeed);
 }
 

@@ -66,7 +66,7 @@ export const STYLE = {
     // the subject's plane before the cast is drawn sharp on top. px: max blur radius at a 1920 px tall frame per angle
     // (missing or 0 = sharp, so wides stay sharp); aperture: how fast blur grows off the focus plane (|1 - focus/dist|
     // times it, clamped 0..1); taps: samples per pixel (golden-angle disk, no randomness). null = off.
-    // speed blur (main.js speedBlur): a frame whose camera moves fast (a flow glide, @cam fast, a path, a twist, a map hop) is
+    // speed blur (main.js speedBlur): a frame whose camera moves fast (@cam fast, a path, a twist, a map hop; not a @flow glide) is
     // smeared along the motion (pan / tilt / truck, and the world scrolling past in a fast travel shot) and outward from the centre (push / pull / zoom). shutter: share of the frame
     // interval the shutter is open; minPx: below this many px at 1920 tall nothing is done (no extra draw); maxPx / maxZoom cap
     // the smear; samples: ghosts averaged. null = off.
