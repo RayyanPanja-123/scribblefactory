@@ -1,5 +1,4 @@
 import contextlib
-from pipeline.scribble.io import part_dir_of
 import io
 import json
 import os
@@ -18,9 +17,10 @@ from fastapi.testclient import TestClient
 
 import api.main as m
 from api import jobs, settings_routes
+from pipeline.scribble import cli as cli_mod
 from pipeline.scribble import db
 from pipeline.scribble.cli import main as cli
-from pipeline.scribble.io import load_part, load_series, save_part
+from pipeline.scribble.io import load_part, load_series, part_dir_of, save_part
 from pipeline.scribble.stages import render as render_stage
 from pipeline.scribble.stages.render import pid_alive
 from pipeline.tests.helpers import rendered
@@ -688,7 +688,7 @@ def test_delete_series(client, lib):
         real(src, dst)
     m_replace = pytest.MonkeyPatch()
     m_replace.setattr(os, "replace", held)
-    m_replace.setattr(m.cli, "FOLDER_MOVE_TRIES", 1)
+    m_replace.setattr(cli_mod, "FOLDER_MOVE_TRIES", 1)
     r = client.delete("/api/series/demo")
     m_replace.undo()
     assert r.status_code == 409 and "in use by another program" in r.json()["detail"] and (lib / "database" / "storage" / "demo").exists()
@@ -906,6 +906,7 @@ def test_captions_gemini(client, lib, monkeypatch):
 
 def test_move_to_gallery(client, lib):
     from datetime import datetime, timezone
+
     from pipeline.scribble.schemas import Post
     assert "not marked posted to YouTube or Instagram" in client.post("/api/series/demo/gallery").json()["detail"]
     f = part_dir_of(lib / "database" / "storage" / "demo", "part-01") / "part.json"
@@ -920,7 +921,7 @@ def test_move_to_gallery(client, lib):
         real(src, dst)
     mp = pytest.MonkeyPatch()
     mp.setattr(os, "replace", held)
-    mp.setattr(m.cli, "FOLDER_MOVE_TRIES", 1)
+    mp.setattr(cli_mod, "FOLDER_MOVE_TRIES", 1)
     r = client.post("/api/series/demo/gallery")
     mp.undo()
     assert r.status_code == 409 and (part_dir_of(lib / "database" / "storage" / "demo", "part-01") / "final.mp4").exists() and client.get("/api/gallery").json() == []

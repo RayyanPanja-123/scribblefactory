@@ -1,0 +1,314 @@
+"""Parts: detail, story check, media and downloads, export, approvals, uploads, create / delete."""
+
+import json
+import os
+import re
+import shutil
+import socket
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, TypeAdapter, ValidationError
+
+from api.actions import cli_call, part_action
+from api.core import (
+    APPROVE_NEEDS,
+    MEDIA_TYPES,
+    PART_FILES,
+    du,
+    lib,
+    part_json,
+    part_path,
+    safe_folder_name,
+    series_json,
+    series_path,
+    waiting_approvals,
+    write_story,
+)
+from api.events import publish
+from api.jobs import JOBS, busy, check_free
+from api.models import PartDetail
+from pipeline.scribble import settings, storycheck
+from pipeline.scribble.io import (
+    atomic_write_text,
+    load_part,
+    load_series,
+    part_dir_of,
+    save_part,
+    storage_root,
+)
+from pipeline.scribble.schemas import PartModel, SeriesModel, Slug
+from pipeline.scribble.stages.import_check import probe_duration
+from pipeline.scribble.stages.runner import StageError
+
+router = APIRouter()
+
+
+@router.get("/api/series/{slug}/parts/{part}", response_model=PartDetail)
+def part_detail(slug: str, part: str, audio_notice: str | None = None):
+    pdir = part_path(slug, part)
+    files = {f: (pdir / f).is_file() for f in PART_FILES}
+    try:
+        voice = probe_duration(pdir / "voice.mp3") if files["voice.mp3"] else None
+    except StageError:
+        voice = None
+    qa, upload, story, tts = pdir / "qa.json", pdir / "upload.md", pdir / "story.md", pdir / "script-for-tts.txt"
+    versions = {rel: (pdir / rel).stat().st_mtime_ns for rel in PART_FILES if files[rel]}
+    return {"part": part_json(pdir), "files": files, "versions": versions,
+            "qa": json.loads(qa.read_bytes()) if qa.is_file() else None,
+            "upload_md": upload.read_text(encoding="utf-8") if upload.is_file() else None,
+            "story_md": story.read_text(encoding="utf-8") if story.is_file() else None,
+            "tts_script": tts.read_text(encoding="utf-8") if tts.is_file() else None,
+            "voice_duration": voice, "frames_bytes": du(pdir / "frames"), "part_bytes": du(pdir),
+            "busy": busy(slug, part), "audio_notice": audio_notice, "tts_lines": tts_lines(pdir)}
+
+
+def tts_lines(pdir: Path) -> list[dict] | None:
+    """voice-tts.json's lines (a TTS part's voice: each line's speaker, voice, clip and time), or None"""
+    m = pdir / "voice-tts.json"
+    try:
+        return json.loads(m.read_text(encoding="utf-8"))["lines"] if m.is_file() else None
+    except (ValueError, KeyError):
+        return None
+
+
+class MissingItem(BaseModel):
+    kind: Literal["cast", "set", "prop", "action", "look", "sound", "wardrobe", "unapproved"]
+    ids: list[str]
+    owner: str | None = None  # a look: the cast member who lacks it
+
+
+class StoryIssue(BaseModel):
+    line: int | None  # story.md line, None: the whole story
+    message: str
+    missing: MissingItem | None = None  # names something that does not exist yet (storycheck.MISSING)
+
+
+class StoryCheck(BaseModel):
+    ok: bool  # no problems: ready for voice and the pipeline
+    problems: list[StoryIssue]
+    warnings: list[StoryIssue]
+    words: int
+    seconds: float  # estimated video duration (speech at the measured words/s + end card)
+
+
+@router.get("/api/series/{slug}/parts/{part}/check-story", response_model=StoryCheck)
+def check_story(slug: str, part: str):
+    return storycheck.check_story_plain(part_path(slug, part))
+
+
+@router.get("/api/media/{slug}/{path:path}")
+def media(slug: str, path: str):
+    try:
+        TypeAdapter(Slug).validate_python(slug)
+    except ValidationError:
+        raise HTTPException(404, "not found")
+    root = (storage_root(lib()) / slug).resolve()
+    first, _, rest = path.partition("/")  # web urls name a part by its id (part-01/final.mp4): its folder on disk
+    if rest and first.startswith("part-"):
+        path = f"{part_dir_of(root, first).name}/{rest}"
+    f = (root / path).resolve()
+    if not f.is_relative_to(root) or f.suffix.lower() not in MEDIA_TYPES or not f.is_file():
+        raise HTTPException(404, "not found")
+    # no-cache: the browser may keep a copy but checks it first, so a re-rendered file never shows stale
+    return FileResponse(f, headers={"Cache-Control": "no-cache"})  # Starlette answers Range requests with 206
+
+
+@router.get("/api/download/{slug}/{part}/final.mp4")
+def download_final(slug: str, part: str):
+    """Download endpoint used by the mobile QR handoff for an approved/final render."""
+    pdir = part_path(slug, part)
+    f = pdir / "final.mp4"
+    if not f.is_file():
+        raise HTTPException(404, "final video not found")
+    filename = f"{slug}-{part}-instagram.mp4"
+    return FileResponse(f, filename=filename, media_type="video/mp4", headers={"Cache-Control": "no-cache"})
+
+
+@router.get("/api/mobile-download-url/{slug}/{part}")
+def mobile_download_url(slug: str, part: str, request: Request):
+    """Return a phone-reachable URL even when the desktop app was opened as localhost."""
+    part_path(slug, part)
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.connect(("192.0.2.1", 1))  # no packets are sent; this asks Windows for the LAN interface
+        lan_ip = sock.getsockname()[0]
+    except OSError:
+        lan_ip = request.url.hostname or "127.0.0.1"
+    finally:
+        try:
+            sock.close()
+        except UnboundLocalError:
+            pass
+    port = request.url.port or int(os.environ.get("PORT", "8765"))
+    host = f"{lan_ip}:{port}" if port not in (80, 443) else lan_ip
+    return {"url": f"http://{host}/api/download/{urllib.parse.quote(slug)}/{urllib.parse.quote(part)}/final.mp4"}
+
+
+@router.post("/api/series/{slug}/parts/{part}/export")
+def export_final(slug: str, part: str):
+    """Copy a completed final video into the user's reels export library."""
+    check_free(slug, part)
+    series_dir = series_path(slug)
+    part_dir = part_path(slug, part)
+    source = part_dir / "final.mp4"
+    if not source.is_file():
+        raise HTTPException(409, "final.mp4 is not ready to export")
+    series = load_series(series_dir / "series.json")
+    model = load_part(part_dir / "part.json")
+
+    export_root = Path(settings.load(lib())["export_directory"])
+    destination_dir = export_root / safe_folder_name(series.title, slug)
+    destination_dir.mkdir(parents=True, exist_ok=True)
+    destination = destination_dir / f"Part {model.number:02d} - {safe_folder_name(model.title, part)}.mp4"
+    shutil.copy2(source, destination)
+    return {"path": str(destination), "filename": destination.name}
+
+
+@router.post("/api/series/{slug}/parts/{part}/approve/{what}", response_model=PartModel)
+def approve(slug: str, part: str, what: Literal["stills", "final"]):
+    pdir = part_path(slug, part)
+    if what not in waiting_approvals(pdir, load_part(pdir / "part.json")) \
+            and not getattr(load_part(pdir / "part.json").approvals, what).approved_at:
+        raise HTTPException(409, f"nothing to approve: {APPROVE_NEEDS[what]} not ready yet"
+                                 + (" (finish not done)" if what == "final" else ""))
+    return part_action(slug, part, "approve", slug, part, what)
+
+
+class Posting(BaseModel):
+    platform: Literal["youtube", "instagram"]
+    url: str
+    date: str | None = None  # YYYY-MM-DD, default today (UTC)
+    force: bool = False
+
+
+@router.post("/api/series/{slug}/parts/{part}/mark-posted", response_model=PartModel)
+def mark_posted(slug: str, part: str, body: Posting):
+    argv = ["mark-posted", slug, part, body.platform, f"--url={body.url}"]
+    argv += [f"--date={body.date}"] * bool(body.date) + ["--force"] * body.force
+    return part_action(slug, part, *argv)
+
+
+@router.post("/api/series/{slug}/parts/{part}/reopen", response_model=PartModel)
+def reopen(slug: str, part: str):
+    """start a part over (taken down, or redone): clear its posts, approvals and stages; files stay"""
+    return part_action(slug, part, "reopen", slug, part)
+
+
+class UploadText(BaseModel):
+    text: str
+
+
+@router.put("/api/series/{slug}/parts/{part}/upload.md", response_model=PartDetail)
+def put_upload_md(slug: str, part: str, body: UploadText):
+    pdir = part_path(slug, part)
+    check_free(slug, part)
+    atomic_write_text(pdir / "upload.md", body.text)
+    publish("part-changed", {"slug": slug, "part": part})
+    return part_detail(slug, part)
+
+
+class NewPart(BaseModel):
+    title: str | None = None
+    story: str | None = None  # story.md body; default: the CLI's "# <title>" stub
+
+
+def auto_pick_part_audio(slug: str, part: str, title: str, number: int) -> str:
+    """Copy an unambiguous mp3 from the series audio folder into a new part, or explain what is missing."""
+    series_dir = series_path(slug)
+    series = load_series(series_dir / "series.json")
+    audio_dir = Path(settings.load(lib())["audio_directory"]) / safe_folder_name(series.title, slug)
+    if not audio_dir.is_dir():
+        return f"No audio folder found yet: {audio_dir}. Add an mp3 there and upload it in Voice."
+
+    def key(value: str) -> str:
+        return re.sub(r"[^a-z0-9]+", "", value.lower())
+
+    wanted = {key(part), key(f"part-{number:02d}"), key(f"part {number}"), key(f"{number:02d}"), key(title)}
+    matches = sorted(f for f in audio_dir.iterdir() if f.is_file() and f.suffix.lower() == ".mp3" and key(f.stem) in wanted)
+    if not matches:
+        return f"No matching mp3 found in {audio_dir}. Expected a file named {part}.mp3 or {title or f'Part {number}'}.mp3."
+    source = matches[0]
+    data = source.read_bytes()
+    if len(data) > MAX_VOICE_BYTES:
+        return f"Audio found ({source.name}) but it is over {MAX_VOICE_BYTES // 2**20} MB; upload it in Voice."
+    if not (data[:3] == b"ID3" or (len(data) > 1 and data[0] == 0xFF and data[1] & 0xE0 == 0xE0)):
+        return f"Audio found ({source.name}) but it is not a valid mp3; upload it in Voice."
+    destination = part_dir_of(series_dir, part) / "voice.mp3"
+    destination.write_bytes(data)
+    return f"Audio auto-selected: {source.name}"
+
+
+@router.put("/api/series/{slug}/parts/{part}/story.md", response_model=PartDetail)
+def put_story_md(slug: str, part: str, body: UploadText):
+    """replace story.md; the stages after it see the change on their next run (their inputs hash differently)"""
+    pdir = part_path(slug, part)
+    check_free(slug, part)
+    write_story(pdir, body.text)
+    publish("part-changed", {"slug": slug, "part": part})
+    return part_detail(slug, part)
+
+
+@router.post("/api/series/{slug}/parts", response_model=PartDetail)
+def create_part(slug: str, body: NewPart):
+    d = series_path(slug)
+    check_free(slug)
+    cli_call("new-part", slug, *([f"--title={body.title}"] if body.title else []))
+    part = load_series(d / "series.json").parts[-1]
+    model = load_part(part_dir_of(d, part) / "part.json")
+    audio_notice = auto_pick_part_audio(slug, part, model.title, model.number)
+    if body.story is not None:
+        write_story(part_dir_of(d, part), body.story)
+    publish("series-changed", {"slug": slug})
+    return part_detail(slug, part, audio_notice)
+
+
+@router.delete("/api/series/{slug}/parts/{part}", response_model=SeriesModel)
+def delete_part(slug: str, part: str):
+    """the whole part folder and its series.json entry; refused while a job or render runs on it"""
+    d = series_path(slug)
+    part_path(slug, part)
+    check_free(slug, part)
+    if any(j["status"] == "queued" and j["slug"] == slug and j["part"] == part for j in list(JOBS)):
+        raise HTTPException(409, f"a job is queued on {slug} {part}; cancel it first")
+    cli_call("delete-part", slug, part, "--yes")
+    publish("series-changed", {"slug": slug})
+    return series_json(d)
+
+
+MAX_VOICE_BYTES = 100 * 2**20
+
+
+@router.put("/api/series/{slug}/parts/{part}/voice.mp3", response_model=PartDetail)
+async def put_voice(slug: str, part: str, request: Request, replace: bool = False):
+    """Raw mp3 body (no multipart dep). voice.mp3 is protected: replacing it needs ?replace=true."""
+    pdir = part_path(slug, part)
+    check_free(slug, part)
+    if (pdir / "voice.mp3").exists() and not replace:
+        raise HTTPException(409, "voice.mp3 already exists; pass replace=true to overwrite it")
+    data = await request.body()
+    if len(data) > MAX_VOICE_BYTES:
+        raise HTTPException(413, f"voice.mp3 is over {MAX_VOICE_BYTES // 2**20} MB")
+    if not (data[:3] == b"ID3" or (len(data) > 1 and data[0] == 0xFF and data[1] & 0xE0 == 0xE0)):
+        raise HTTPException(415, "not an mp3 file (no ID3 tag or MPEG frame header)")
+    # user-owned file, so not via io.atomic_write_bytes (it refuses PROTECTED names on purpose)
+    tmp = pdir / ".voice.mp3.upload.tmp"
+    tmp.write_bytes(data)
+    os.replace(tmp, pdir / "voice.mp3")
+    # a new voice: Run next must redo import_check onward (it plans from statuses; Re-render alone keeps the old
+    # voice-tight.wav, so the old audio). Its later steps re-plan themselves once one step runs.
+    model = load_part(pdir / "part.json")
+    model.stages.import_check.status = "pending"
+    save_part(pdir / "part.json", model)
+    publish("part-changed", {"slug": slug, "part": part})
+    return part_detail(slug, part)
+
+
+@router.post("/api/series/{slug}/parts/{part}/clean-frames", response_model=PartModel)
+def clean_frames(slug: str, part: str):
+    return part_action(slug, part, "clean-frames", slug, part)
