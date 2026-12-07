@@ -4,8 +4,7 @@ never write. Tests needing real data take a copy (helpers.library_copy)."""
 import pytest
 
 from pipeline.scribble import db, validate
-from pipeline.scribble.stages import shots
-from pipeline.tests.helpers import REAL_LIBRARY
+from pipeline.tests.helpers import REAL_LIBRARY, patch_shots
 
 db.read_only(REAL_LIBRARY)
 
@@ -15,4 +14,4 @@ def long_shots(monkeypatch):
     """tests written for 3 s shots (a walk needs room, a fixture story has 2 s shots): the old 90-frame cap.
     The real cap (45) has its own tests in test_shots and test_validate."""
     monkeypatch.setattr(validate, "MAX_SHOT_FRAMES", 90)
-    monkeypatch.setattr(shots, "MAX_SHOT_FRAMES", 90)
+    patch_shots(monkeypatch, "MAX_SHOT_FRAMES", 90)

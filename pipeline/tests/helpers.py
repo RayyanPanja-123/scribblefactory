@@ -5,6 +5,19 @@ from pathlib import Path
 from pipeline.scribble.io import cast_files, cast_key, load_series
 
 
+def patch_shots(monkeypatch, name, value) -> None:
+    """set a planner constant everywhere it is read: shots.py and each shot_* module keep their own binding of it"""
+    import importlib
+    import pkgutil
+
+    from pipeline.scribble import stages
+    for m in pkgutil.iter_modules(stages.__path__):
+        if m.name.startswith("shot"):
+            mod = importlib.import_module(f"{stages.__name__}.{m.name}")
+            if hasattr(mod, name):
+                monkeypatch.setattr(mod, name, value)
+
+
 def rendered(series_dir) -> None:
     """what cast-sheet leaves behind, for every cast member's current look: approve-cast accepts them"""
     for c in load_series(Path(series_dir) / "series.json").cast:

@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from pipeline.tests.helpers import STARTER_PROPS, new_part
+from pipeline.tests.helpers import STARTER_PROPS, new_part, patch_shots
 from pipeline.scribble.io import atomic_write_json, load_part, save_part, save_series
 from pipeline.scribble.schemas import PartModel, PhrasesModel, SeriesModel
 from pipeline.scribble.stages import prep, shots
@@ -231,7 +231,7 @@ def test_stage_unknown_set_fails_before_render(part):
 
 
 def test_stage_invalid_plan_writes_nothing(part, monkeypatch, capsys):
-    monkeypatch.setattr(shots, "MOVE_SPEED", {"walk": 0.3, "run": 2.5})  # walk too slow for the validator: gliding
+    patch_shots(monkeypatch, "MOVE_SPEED", {"walk": 0.3, "run": 2.5})  # walk too slow for the validator: gliding
     assert run(part) == "failed"
     assert not (part / "story.json").exists()
     assert "gliding" in capsys.readouterr().out
@@ -314,8 +314,8 @@ def test_long_run_becomes_walk_and_validates():
 
 def test_move_that_cannot_fit_goes_idle(monkeypatch):
     # unreachable with real values (<= 3 s shots x 0.6 min walk speed < 2.0 of room); force it
-    monkeypatch.setattr(shots, "MOVE_SPEED", {"walk": 50.0, "run": 50.0})  # full move never fits
-    monkeypatch.setattr(shots, "MIN_SPEED", {"walk": 5.0, "run": 5.0})     # shortened move always too slow
+    patch_shots(monkeypatch, "MOVE_SPEED", {"walk": 50.0, "run": 50.0})  # full move never fits
+    patch_shots(monkeypatch, "MIN_SPEED", {"walk": 5.0, "run": 5.0})     # shortened move always too slow
     story, ph = plan("# R\n\n@cast bob, amy\nAmy ran away. Amy walked in.\n")
     assert [_amy(story, i).action for i in (0, 1)] == ["idle", "idle"]
     assert all(_amy(story, i).end_pos is None for i in (0, 1))
