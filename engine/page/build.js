@@ -154,7 +154,8 @@ export function addWorld(group, world, cur, seed, wide = false) {
   group.add(root);
   group.userData.neighbours = root;
   const box = extent(world, cur);
-  group.userData.worldBox = box; // what `@cam ... ascend on world` fits (main.js shotCamera)
+  group.userData.worldBox = box;
+  group.userData.worldFit = extent(world, cur, 30, false); // what `@cam ... ascend on world` fits (camera.js shotCamera): the places, not the far scenery (mountains stay at the frame's edge, the places fill it)
   // place markers for the bird's-eye: a banner at every place (the filmed one too), in the stage's frame; main.js swaps them for the neighbours' sets
   const flags = new THREE.Group(), c = Math.cos(L.root.rot), sn = Math.sin(L.root.rot);
   const spots = world.places.map((p) => (p.set === cur ? [0, 0] : [L.root.x + p.at[0] * c + p.at[1] * sn, L.root.z - p.at[0] * sn + p.at[1] * c]));

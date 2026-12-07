@@ -40,7 +40,7 @@ WALK_MIN, WALK_MAX = SPEEDS["walk"]; RUN_MAX = SPEEDS["run"][1]  # @do climb: th
 
 
 
-SPEED = (0.3, 0.6)         # a move covers this share of its full size (style.js camera.move): visible, not a creep
+SPEED = (0.15, 0.35)       # a move covers this share of its full size (style.js camera.move): a gentle creep, not a busy camera
 
 
 TWIST_ROLL = (6.0, 10.0)   # degrees, sign seeded

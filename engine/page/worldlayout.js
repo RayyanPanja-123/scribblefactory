@@ -18,13 +18,13 @@ export function layout(world, cur) {
 /** The part of the map a bird's-eye shot over the filmed place (`cur`) has to fit, in the stage's own frame: the middle
  *  { cx, cz } and the half-widths { hx, hz } of the box around every place centre and landmark (a landmark with its own
  *  radius), plus `margin` units all round (a place is a stage and some scenery, not a point). null: no such place. */
-export function extent(world, cur, margin = 30) {
+export function extent(world, cur, margin = 30, landmarks = true) {
   const L = layout(world, cur);
   if (!L) return null;
   const c = Math.cos(L.root.rot), s = Math.sin(L.root.rot), at = (x, z) => [L.root.x + x * c + z * s, L.root.z - x * s + z * c];
   const radius = (l) => (l.shape === "box" ? Math.max(l.size[0], l.size[2]) / 2 : l.shape === "cyl" ? Math.max(l.size[0], l.size[1]) : l.size[0]);
   const pts = [[0, 0, 0], ...L.places.map((p) => [...at(p.x, p.z), 0]),
-    ...(world.landmarks ?? []).map((l) => [...at(l.at[0], l.at[2]), radius(l)])];
+    ...(landmarks ? world.landmarks ?? [] : []).map((l) => [...at(l.at[0], l.at[2]), radius(l)])];
   const lo = (i) => Math.min(...pts.map((p) => p[i] - p[2])), hi = (i) => Math.max(...pts.map((p) => p[i] + p[2]));
   return { cx: (lo(0) + hi(0)) / 2, cz: (lo(1) + hi(1)) / 2, hx: (hi(0) - lo(0)) / 2 + margin, hz: (hi(1) - lo(1)) / 2 + margin };
 }

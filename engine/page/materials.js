@@ -31,6 +31,8 @@ export function setInk(boil, hazeColor, outdoor = false, mood = null) {
   const [top, side, under] = toneColors(outdoor);
   U.shadeTop.value.copy(top); U.shadeSide.value.copy(side); U.shadeUnder.value.copy(under);
 }
+/** the distance haze (by depth behind the stage) fades out as the camera climbs 6..20 up: a bird's-eye sees the far ground, not a pale wall of sky colour */
+export function setHazeAlt(y) { U.haze.value.z = D.max * (1 - Math.min(1, Math.max(0, (y - 6) / 14))); }
 /** the shade ramp as colours [top, side, under]: grey multipliers, warmed (key) and cooled (shadow side) outdoors when
  *  style.js light.outdoor is on. Pure colour ramp, no light objects. */
 export function toneColors(outdoor) {

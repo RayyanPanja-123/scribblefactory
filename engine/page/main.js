@@ -1,7 +1,7 @@
 // Frame renderer. Deterministic: frame n -> time n / FPS, every random value from rng(seed, keys).
 // render.mjs calls setup(data) once, then renderFrame(n) or renderCast(pose) per image (PNG data URL back).
 import * as THREE from "three";
-import { buildSet, addWorld, VARIANTS, setKind, setInk, scrollSet, loopExcess, SETS } from "./world.js";
+import { buildSet, addWorld, VARIANTS, setKind, setInk, setHazeAlt, scrollSet, loopExcess, SETS } from "./world.js";
 import { all, setLibrary, lookup } from "./library.js";
 import { usePreset, STYLE } from "./style.js";
 import { shakeTriggers, mouthCurve, mouthCycles, heldFrame, fovPunch, hitFov, dofBlur, moodLook, popinScale } from "./motion.js";
@@ -253,7 +253,8 @@ function flowFrom(shot, n) {
   const len = Math.min(FLOW_FRAMES, Math.floor((shot.end_frame - shot.start_frame) * 0.6));
   if (len < 2 || n - shot.start_frame >= len) return null;
   drawShot(prev, prev.end_frame - 1, false);
-  return { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov, p: (n - shot.start_frame) / len };
+  const f = scene.fog; // the old shot's clip distance and fog come along: a glide down from a bird's-eye climb would be fogged out / clipped at once
+  return { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov, far: camera.far, fog: f && { color: f.color.clone(), near: f.near, far: f.far }, p: (n - shot.start_frame) / len };
 }
 
 let pose = null; // the camera's pose after the last drawShot (position, rotation, fov)
@@ -368,8 +369,12 @@ function drawShot(shot, n, flow = true) {
     const e = glide(from.p);
     camera.position.lerpVectors(from.pos, camera.position, e); camera.quaternion.slerpQuaternions(from.quat, camera.quaternion, e);
     setFov(lerp(from.fov, camera.fov, e));
+    const far = lerp(from.far, camera.far, e), f = scene.fog;
+    if (far !== camera.far) { camera.far = far; camera.updateProjectionMatrix(); }
+    if (f && from.fog) scene.fog = new THREE.Fog(from.fog.color.clone().lerp(f.color, e), lerp(from.fog.near, f.near, e), lerp(from.fog.far, f.far, e));
   }
   pose = poseNow();
+  setHazeAlt(camera.position.y);
   if (sky) for (const c of group.userData.sky || []) c.root.position.y += sky(c.root.position.z); // anims set y afresh
   const lives = [];
   const gestures = [];

@@ -7,7 +7,7 @@
 
 
 export { SETS, VARIANTS } from './setlist.js';
-export { setInk, toneColors, setLamps, hullGeometry } from './materials.js';
+export { setInk, setHazeAlt, toneColors, setLamps, hullGeometry } from './materials.js';
 export { setKind, isWater, waterline, labelFit, shaftQuad } from './custom.js';
 export { buildSet, addWorld } from './build.js';
 export { parallaxOf, scrollSet, loopExcess } from './travel.js';
