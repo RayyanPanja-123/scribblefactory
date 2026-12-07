@@ -1,6 +1,6 @@
 // where things stand: item and map placement, hop / go paths, shot-relative frames, head and extras boxes.
 import { passBehind, actU, GIVE, STAND_UP, SIT_LAND, heldPlace } from "./actions.js";
-import { all, lookup } from "./library.js";
+import { all, itemDef, lookup } from "./library.js";
 import { goPath, hopLine, hopBox, goPose } from "./worldlayout.js";
 import { hopRibbon, hopArmy } from "./hop.js";
 import { isFlight, flightU, heldFrame } from "./motion.js";
@@ -112,9 +112,10 @@ export function itemPlace(it, u, shift) {
 function perchedAt(shot, u, n, shift) {
   const out = new Map(), t = n / FPS;
   for (const it of shot.items || []) {
-    const def = lookup("objects", it.object), [ix, iz] = itemPlace(it, u, shift), sgn = it.facing === "left" ? -1 : 1;
+    const def = itemDef(shot, it), [ix, iz] = itemPlace(it, u, shift), sgn = it.facing === "left" ? -1 : 1;
     const { state } = stateAt(it, n), A = animAt(def.anims, state ?? def.states?.[0] ?? null, t, phaseOf(data.story.seed, it.id));
-    const at = ([sx, sy]) => [ix + A.dx + sgn * sx, iz + 0.002, it.y + A.dy + sy];
+    // a head-on view (front / back): the seats sit across the view, along the item's z (screen right is -z seen from the front of a car facing +x)
+    const at = ([sx, sy]) => (def.view ? [ix + A.dx, iz + 0.002 + (def.view === "front" ? -sgn : sgn) * sx, it.y + A.dy + sy] : [ix + A.dx + sgn * sx, iz + 0.002, it.y + A.dy + sy]);
     const of = (act, when) => shot.actors.filter((a) => a.action === act && a.item === it.id && when(a)).map((a) => a.cast_id);
     const inside = [...(it.riders || []), ...of("enter", (a) => actU(a, u) >= GIVE.swap), ...of("exit", (a) => actU(a, u) < GIVE.swap)];
     inside.forEach((c, i) => {

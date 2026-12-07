@@ -261,3 +261,15 @@ def test_prop_angle_and_grip():
     c = CastMember.model_validate({"id": "bob", "name": "Bob", "top": {"style": "plain", "color": "#3a7bd5"}, "eyes": "dots",
                                    "props": [{"kind": "apple", "hand": "right"}]})
     assert '"angle"' not in c.look()
+
+
+def test_world_object_views_validate():
+    from pipeline.scribble.schemas import WorldObject
+    base = {"id": "car", "name": "Car", "look": "card", "states": ["ready"], "capabilities": ["enter"], "seats": [[0, 0.5]],
+            "shapes": [{"shape": "line", "pts": [[0, 0], [10, 0]]}]}
+    view = {"shapes": [{"shape": "line", "pts": [[0, 0], [10, 0]]}], "seats": [[0.3, 0.5], [-0.3, 0.5]]}
+    assert WorldObject.model_validate({**base, "views": {"front": view}}).views["front"].seats[0] == (0.3, 0.5)
+    with pytest.raises(ValidationError):  # a view shape names a state the object doesn't have
+        WorldObject.model_validate({**base, "views": {"back": {**view, "shapes": [{**view["shapes"][0], "when": ["gone"]}]}}})
+    with pytest.raises(ValidationError):  # only front / back
+        WorldObject.model_validate({**base, "views": {"side": view}})

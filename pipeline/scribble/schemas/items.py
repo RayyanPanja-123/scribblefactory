@@ -91,6 +91,16 @@ class ItemSound(Strict):
         return self
 
 
+class ItemView(Strict):
+    """a head-on drawing of a card item, for `@cam on <item> mount front | behind`: the camera rides the item and sees
+    its front or its back instead of the side drawing. Same canvas px as the item's shapes, but x runs across the view
+    (screen right is +), so the seats sit side by side."""
+    shapes: list["ItemShape"] = Field(min_length=1, max_length=60, description="ink shapes of this view (canvas px, base point at 0, 0)")
+    seats: list[Point] = Field(default_factory=list, max_length=4, description="where riders sit in this view (hips): x across (screen "
+                                                                              "right +), y up, in world units from the base point")
+    clip_y: float | None = Field(default=None, description="riders are drawn only above this height; none: the item's own")
+
+
 class WorldObject(Strict):
     """Reusable geometry and interaction capabilities for a large scene object (UI: World Items).
 
@@ -125,6 +135,8 @@ class WorldObject(Strict):
                                                                                "front to back")
     clip_y: float | None = Field(default=None, description="enter: riders are drawn only above this height (the "
                                                            "panel line): their legs are inside")
+    views: dict[Literal["front", "back"], ItemView] = Field(default_factory=dict, description="head-on drawings: front (camera ahead, "
+                                                                                              "looking back) and back (camera behind)")
     prop: Slug | None = Field(default=None, description="carry: the prop (library/props.json) held after "
                                                         "pickup")
     params: dict[str, float | str] = Field(default_factory=dict, description="the drawing's options: main / accent "
@@ -134,7 +146,7 @@ class WorldObject(Strict):
     @model_serializer(mode="wrap")
     def _omit_item_defaults(self, handler):
         return omit_defaults(handler(self), type(self), ("look", "draw", "shapes", "size", "layer", "states", "anims",
-                                                         "emitters", "sounds", "anchors", "seats", "clip_y", "prop", "params"))
+                                                         "emitters", "sounds", "anchors", "seats", "clip_y", "views", "prop", "params"))
 
     @model_validator(mode="after")
     def _capabilities(self):
@@ -168,10 +180,14 @@ class WorldObject(Strict):
         for s in self.shapes:
             if bad := sorted(set(s.when or []) - set(self.states)):
                 raise ValueError(f"shape: unknown state {', '.join(bad)}")
+        for side, v in self.views.items():
+            for s in v.shapes:
+                if bad := sorted(set(s.when or []) - set(self.states)):
+                    raise ValueError(f"views.{side}: shape: unknown state {', '.join(bad)}")
         for x in self.sounds:
             if bad := sorted(set(x.when or []) - set(self.states)):
                 raise ValueError(f"sound {x.sound}: unknown state {', '.join(bad)}")
-        if self.look == "pieces" and (self.anchors or self.seats or self.clip_y is not None or self.prop):
+        if self.look == "pieces" and (self.anchors or self.seats or self.clip_y is not None or self.prop or self.views):
             raise ValueError("anchors, seats, clip_y and prop are for a card (look: card)")
         for k, v in self.params.items():
             want = ITEM_PARAMS.get(k)

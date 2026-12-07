@@ -336,6 +336,59 @@
       "title": "ItemSound",
       "type": "object"
     },
+    "ItemView": {
+      "additionalProperties": false,
+      "description": "a head-on drawing of a card item, for `@cam on <item> mount front | behind`: the camera rides the item and sees\nits front or its back instead of the side drawing. Same canvas px as the item's shapes, but x runs across the view\n(screen right is +), so the seats sit side by side.",
+      "properties": {
+        "clip_y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "riders are drawn only above this height; none: the item's own",
+          "title": "Clip Y"
+        },
+        "seats": {
+          "description": "where riders sit in this view (hips): x across (screen right +), y up, in world units from the base point",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "maxItems": 4,
+          "title": "Seats",
+          "type": "array"
+        },
+        "shapes": {
+          "description": "ink shapes of this view (canvas px, base point at 0, 0)",
+          "items": {
+            "$ref": "#/$defs/ItemShape"
+          },
+          "maxItems": 60,
+          "minItems": 1,
+          "title": "Shapes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "shapes"
+      ],
+      "title": "ItemView",
+      "type": "object"
+    },
     "PieceLabel": {
       "additionalProperties": false,
       "description": "text drawn on a box piece: on its front face (a sign, a screen, a door plate), or across its top when the box is\na flat decal (a floor marking). The text is scaled down to fit the face; a plate is a filled, inked backing.",
@@ -735,6 +788,20 @@
           "maxItems": 8,
           "title": "States",
           "type": "array"
+        },
+        "views": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ItemView"
+          },
+          "description": "head-on drawings: front (camera ahead, looking back) and back (camera behind)",
+          "propertyNames": {
+            "enum": [
+              "front",
+              "back"
+            ]
+          },
+          "title": "Views",
+          "type": "object"
         }
       },
       "required": [

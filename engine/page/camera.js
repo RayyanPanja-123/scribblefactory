@@ -1,5 +1,5 @@
 // the shot camera: framing, moves, fast clamp, shake and camera life.
-import { lookup, find } from "./library.js";
+import { itemDef, lookup, find } from "./library.js";
 import * as THREE from "three";
 import { STYLE } from "./style.js";
 import { cameraProgress, pathAtT, pathAt, attentionAt, vertigoFov, onTarget, sliceFraming, trauma, noise1 } from "./motion.js";
@@ -18,9 +18,9 @@ export function targetOf(shot, on, u, placeAt2) {
   if (a) { const [x, z] = placeAt2(a, u); return { x, y: null, z, k: 1 }; }
   const it = (shot.items || []).find((i) => i.id === on);
   if (it) {
-    const def = lookup("objects", it.object), size = def?.size || 1, [x, z] = itemPlace(it, u, 0);
+    const def = itemDef(shot, it), size = def?.size || 1, [x, z] = itemPlace(it, u, 0);
     const fit = drawnFit(def, shot.camera.angle, shot.camera.alone ? 0.8 : 0.6); // own shapes: frame what is drawn, not the card around it
-    const veh = { x, z, sgn: it.facing === "left" ? -1 : 1, size, base: it.y, seats: (def?.seats || []).slice(0, Math.max(1, (it.riders || []).length)) }; // @cam mount rides this
+    const veh = { x, z, sgn: it.facing === "left" ? -1 : 1, size, base: it.y, view: def?.view, seats: (def?.seats || []).slice(0, Math.max(1, (it.riders || []).length)) }; // @cam mount rides this
     if (fit) return { x: x + fit.dx * veh.sgn, y: it.y + fit.cy, z, k: fit.k, veh };
     return { x, y: it.y + 0.45 * size, z, k: Math.min(3, Math.max(0.5, size)), veh };
   }
@@ -53,6 +53,10 @@ function climbFog(group, near, far, t, tint = 0.7) {
 function mountPose(v, side) {
   const n = v.seats.length || 1, sx = v.seats.reduce((s, p) => s + v.sgn * p[0], 0) / n, head = v.base + (v.seats.reduce((s, p) => s + p[1] + 0.5, 0) / n || 0.55 * v.size);
   const d = Math.max(1.5, 1.7 * v.size);
+  if (v.view) { // a head-on drawing: straight along the item's axis, the riders side by side across the view
+    const lo = v.base + 0.3 * v.size + 0.2, mid = v.x;
+    return side === "front" ? { pos: [mid + v.sgn * d, lo, v.z], look: [mid, head, v.z] } : { pos: [mid - v.sgn * d, head + 0.3 * v.size, v.z], look: [mid + v.sgn * 3, head - 0.1 * v.size, v.z] };
+  }
   if (side === "front") return { pos: [v.x + v.sgn * 0.8 * d, v.base + 0.3 * v.size + 0.2, v.z + 0.8 * d], look: [v.x + sx, head, v.z] };
   return { pos: [v.x + sx - v.sgn * 0.7 * d, head + 0.45 * v.size, v.z + 0.8 * d], look: [v.x + sx + v.sgn * 3, head - 0.1 * v.size, v.z] };
 }

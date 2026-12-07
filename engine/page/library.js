@@ -23,3 +23,12 @@ export function lookup(kind, id) {
   if (v === undefined) throw new Error(`unknown ${kind.endsWith("s") ? kind.slice(0, -1) : kind} "${id}": not built in and not in library/${kind}.json`);
   return v;
 }
+
+/** the World Item an @item row draws in this shot: its object, or, for the item `@cam on <item> mount front | behind` rides,
+ *  the object with that head-on view laid over it (shapes, seats, clip_y) and `view: "front" | "back"` set; the side drawing
+ *  when the object has no view of that side */
+export function itemDef(shot, it) {
+  const def = lookup("objects", it.object), side = shot.camera?.on === it.id && shot.camera.mount === "front" ? "front" : shot.camera?.on === it.id && shot.camera.mount === "behind" ? "back" : null;
+  const v = side && def.views?.[side];
+  return v ? { ...def, ...v, clip_y: v.clip_y ?? def.clip_y, view: side } : def;
+}

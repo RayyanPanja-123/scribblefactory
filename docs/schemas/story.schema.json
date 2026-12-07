@@ -412,6 +412,46 @@
       "title": "Animal",
       "type": "object"
     },
+    "Build": {
+      "additionalProperties": false,
+      "description": "@fx build <road | tree | lamppost | building | barrier> [for s]: while `set` is on screen, that kind of the set's roads /\nscenery is hidden until `frame`, then builds up one by one (a road draws itself along its length) over `frames`",
+      "properties": {
+        "frame": {
+          "minimum": 0,
+          "title": "Frame",
+          "type": "integer"
+        },
+        "frames": {
+          "maximum": 300,
+          "minimum": 1,
+          "title": "Frames",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "road",
+            "tree",
+            "lamppost",
+            "building",
+            "barrier"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "set": {
+          "title": "Set",
+          "type": "string"
+        }
+      },
+      "required": [
+        "set",
+        "kind",
+        "frame",
+        "frames"
+      ],
+      "title": "Build",
+      "type": "object"
+    },
     "CamPoint": {
       "additionalProperties": false,
       "description": "one waypoint of a camera path: where the camera is, what it looks at, optionally its field of view",
@@ -616,6 +656,23 @@
           "default": null,
           "description": "@cam zoom N: the field of view eases to N over the shot",
           "title": "Fov To"
+        },
+        "mount": {
+          "anyOf": [
+            {
+              "enum": [
+                "front",
+                "behind"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "@cam on <item> mount front | behind: the camera rides the item (front: ahead of it looking back at the driver; behind: down the road over it)",
+          "title": "Mount"
         },
         "move": {
           "anyOf": [
@@ -1451,6 +1508,12 @@
           "title": "Extras",
           "type": "array"
         },
+        "flow": {
+          "default": false,
+          "description": "@flow on: the camera glides in from the previous shot's last pose instead of cutting (engine; left out when off)",
+          "title": "Flow",
+          "type": "boolean"
+        },
         "hop": {
           "anyOf": [
             {
@@ -1742,7 +1805,8 @@
             "flash",
             "redflash",
             "smear",
-            "whip"
+            "whip",
+            "zoom"
           ],
           "title": "Kind",
           "type": "string"
@@ -1843,7 +1907,8 @@
             "smoke",
             "sparks",
             "explode",
-            "debris"
+            "debris",
+            "dust"
           ],
           "title": "Kind",
           "type": "string"
@@ -2026,6 +2091,15 @@
   },
   "additionalProperties": false,
   "properties": {
+    "builds": {
+      "default": [],
+      "description": "@fx build: a set's roads / scenery building up (left out of story.json when there are none)",
+      "items": {
+        "$ref": "#/$defs/Build"
+      },
+      "title": "Builds",
+      "type": "array"
+    },
     "camshakes": {
       "default": [],
       "description": "@fx camshake: camera shakes with their own intensity and length (left out of story.json when there are none)",
