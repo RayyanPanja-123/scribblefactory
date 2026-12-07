@@ -1,7 +1,9 @@
 // post-processing: the colour grade and the depth-of-field pass.
 import * as THREE from "three";
 import { STYLE } from "./style.js";
-import { H, W, camera, flatCam, renderer, scene } from "./state.js";
+import { cloudCanvas } from "./borrowed.js";
+import { rng } from "./rng.js";
+import { H, W, camera, data, flatCam, renderer, scene } from "./state.js";
 
 // colour grade (STYLE.grade, from the series preset): the finished frame is copied off the canvas and drawn back
 // through this shader. Works on the sRGB bytes as they are (raw shader: no colour space or tone mapping step).
@@ -93,4 +95,20 @@ export function dofPass(group, maxPx, focus) {
   const blurred = scene.children.filter((c) => keep(c) && c.visible);
   blurred.forEach((c) => { c.visible = false; }); scene.add(dofQuad);
   return () => blurred.forEach((c) => { c.visible = true; });
+}
+
+let puffs = null; // the painted cloud sprites, made once
+/** the cloud bank a world climb / dive passes through (motion.js cloudWash), drawn over the finished frame into g: k how thick, h how
+ *  high the camera is. The clouds sweep down the frame as it rises and back up as it dives; a pale haze fills the gaps at the thickest. */
+export function drawCloudWash(g, k, h) {
+  const C = STYLE.camera.cloud, seed = data.story.seed;
+  puffs ??= Array.from({ length: C.puffs }, (_, i) => cloudCanvas(rng(seed, "cloudwash", i), STYLE.clouds));
+  g.save();
+  g.fillStyle = STYLE.clouds.lit; g.globalAlpha = 0.6 * k * C.alpha; g.fillRect(0, 0, W, H);
+  puffs.forEach((p, i) => {
+    const R = rng(seed, "cloudwash-at", i), w = W * (1.1 + 0.9 * R()), x = W * R() - w / 2, y = H * (-0.1 + 1.1 * R());
+    g.globalAlpha = Math.min(1, 1.4 * k * C.alpha);
+    g.drawImage(p, x, y + (h - C.at) * H * 1.6 * (0.6 + R()) - w / 4, w, w / 2);
+  });
+  g.restore();
 }

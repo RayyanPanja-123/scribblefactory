@@ -351,3 +351,17 @@ test("mouth: the opening follows the vowels (a wide, e half, i thin) and changes
   const curve = mouthCurve([{ start: 0, open: 6, len: 10, v: [1, 0.55] }], 12);
   assert.deepEqual([...curve].slice(0, 7).map((x) => +x.toFixed(3)), [0.5, 1, 1, 0.55, 0.55, 0.275, 0]);
 });
+
+test("climb: an ascend takes share of its shot (at most max s) then rests up; a descend rests first; clouds only on a world climb, thickest mid-climb", async () => {
+  const { cameraProgress, cloudWash } = await import("../page/motion.js");
+  const shot = (move, on, secs) => ({ start_frame: 0, end_frame: Math.round(secs * 30), camera: { angle: "wide", move, on }, actors: [] });
+  const up = shot("ascend", "world", 4), down = shot("descend", "world", 4);
+  assert.equal(cameraProgress(up, 0), 0);
+  assert.equal(cameraProgress(up, 0.7), 1, "10/4 s climb done at 2.5 s (max), resting after");
+  assert.equal(cameraProgress(down, 0.3), 0, "a descend rests at the top first");
+  assert.equal(cameraProgress(down, 1), 1);
+  assert.equal(cloudWash(shot("ascend", null, 4), 0.3), null, "no clouds off the world climb");
+  assert.equal(cloudWash(up, 0), null); assert.equal(cloudWash(up, 0.95), null);
+  const mid = cloudWash(up, 0.31);
+  assert.ok(mid && mid.k > 0.9, JSON.stringify(mid));
+});

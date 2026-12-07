@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { buildSet, addWorld, VARIANTS, setKind, setInk, setHazeAlt, scrollSet, loopExcess, SETS } from "./world.js";
 import { all, setLibrary, lookup } from "./library.js";
 import { usePreset, STYLE } from "./style.js";
-import { shakeTriggers, mouthCurve, mouthCycles, heldFrame, fovPunch, hitFov, dofBlur, moodLook, popinScale } from "./motion.js";
+import { cloudWash, shakeTriggers, mouthCurve, mouthCycles, heldFrame, fovPunch, hitFov, dofBlur, moodLook, popinScale } from "./motion.js";
 import { fadePlan, layersAt } from "./weather.js";
 import { propsByShot, LIE, heightAt, heldPlace, SIT, poseMix, REST, CARRIED_LIFT, HELD_Z, withProp, HOLD_GAP } from "./actions.js";
 import { setVariant, rng } from "./rng.js";
@@ -18,7 +18,7 @@ import { applyBuilds, bodyLife, bodyOf, card, castOf, charSeed, creatureDrop, cr
 import { buildDust, drawDust, drawFx, drawWater } from "./fx.js";
 import { clipAt, drawAnimals, drawBackWeather, drawExtras, drawFog, drawForeground, drawItems, drawMob, drawPopups, drawWeather, extrasFor, fgByShot, fgTex, foregroundFor, skyLift } from "./layers.js";
 import { MOOD_HOP, goOf, hopOf, overlap, pinFar, placeAt, placeMarkers, rect, setMapPose, shotFrame, travelOf } from "./layout.js";
-import { dofPass, grade } from "./post.js";
+import { dofPass, drawCloudWash, grade } from "./post.js";
 import { BACK_K, BODY_CARD_W, CARD_H, FIG_H, FPS, FRONT_ORDER, FRONT_Z, H, SHADOW, SUBJECT_MARGIN, W, WIPE, bcv, btex, camera, canvas, cards, cg, comp, data, extrasByShot, fadeByShot, fogTex, hiddenByShot, itemCards, lerp, rad, renderer, scene, setData, setFadeByShot, setFogTex, setH, setOwnedProps, setScene, setW, sets, shotIdx, variantByShot, wcv, wtex } from "./state.js";
 
 
@@ -224,6 +224,12 @@ window.renderFrame = (n) => {
     } else window.lastInfo = drawShot(s, n);
     if (v) {
       speedBlur(v);
+      if ((story.popups || []).some((p) => n >= p.frame && n < p.frame + p.frames)) drawPopups(n, cg);
+      return comp.toDataURL("image/png");
+    }
+    const cw = cloudWash(s, (n - s.start_frame) / (s.end_frame - s.start_frame)); // a world climb / dive passes through a cloud bank
+    if (cw) {
+      cg.clearRect(0, 0, W, H); cg.drawImage(canvas, 0, 0); drawCloudWash(cg, cw.k, cw.h);
       if ((story.popups || []).some((p) => n >= p.frame && n < p.frame + p.frames)) drawPopups(n, cg);
       return comp.toDataURL("image/png");
     }

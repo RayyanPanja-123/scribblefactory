@@ -133,12 +133,23 @@ export const isReactionClose = (shot) => shot.camera.angle === "close"
 export function cameraProgress(shot, u) {
   const secs = (shot.end_frame - shot.start_frame) / 30, hold = isReactionClose(shot) ? Math.min(STYLE.camera.reactionHold, secs / 2) : 0;
   let v = hold ? Math.max(0, (u * secs - hold) / (secs - hold)) : u;
-  // a bird's-eye climb arrives early and rests up there for the last ascendHold seconds (at most half the shot)
-  const tail = shot.camera.move === "ascend" ? Math.min(STYLE.camera.ascendHold, secs / 2) : 0;
-  if (tail) v = Math.min(1, v * secs / (secs - tail));
+  // a bird's-eye climb or dive takes `climb.share` of its shot, at most `climb.max` s (not rushed, not dragged out); the rest of the
+  // shot the camera rests up there: after an ascend, before a descend
+  const cl = STYLE.camera.climb, climbS = shot.camera.move === "ascend" || shot.camera.move === "descend" ? Math.min(cl.max, cl.share * secs) : 0;
+  if (climbS) v = shot.camera.move === "ascend" ? Math.min(1, v * secs / climbS) : Math.max(0, (v * secs - (secs - climbS)) / climbS);
   if (!STYLE.camera.ease) return Math.min(1, Math.max(0, v));
   if (STYLE.camera.life.legacyEase) return glide(v);
   return EASES[isFastPush(shot) ? "quintic-out" : "cubic-in-out"](Math.min(1, Math.max(0, v)));
+}
+
+/** the cloud bank a world climb or dive passes through (style.js camera.cloud), at shot fraction u: { k 0..1 how thick, h 0..1 how high
+ *  up the camera is (0 on the stage, 1 over the whole map) } or null for any other shot. Thickest as it rises through the middle of the
+ *  climb (`at`), clear at both ends. Pure. */
+export function cloudWash(shot, u) {
+  const C = STYLE.camera.cloud;
+  if (!C || shot.camera.on !== "world" || (shot.camera.move !== "ascend" && shot.camera.move !== "descend")) return null;
+  const p = cameraProgress(shot, u), h = shot.camera.move === "descend" ? 1 - p : p, x = (h - C.at) / C.width, k = Math.max(0, 1 - x * x);
+  return k > 0 ? { k: k * k * (3 - 2 * k), h } : null;
 }
 
 /** a far-flying stage / mid item (not a drive, not sky): the camera's Object of Attention for its shot */

@@ -123,7 +123,7 @@ import re  # noqa: F401
 import zlib  # noqa: F401
 from typing import (NamedTuple)  # noqa: F401
 from ..schemas import (ITEM_ACTIONS, ITEM_ASPECT, BUILTIN_WARDROBE, Prop, Top, Headwear, Legwear, actions_with, Animal, Extra, ItemSwitch, ShotItem, StageEffect, CamShake)  # noqa: F401
-from ..validate import (CROWD_Z, DOG_RUN_SPEED, MAX_SHOT_FRAMES, MOODS, RUN_SPEED, SPEEDS, custom_speeds)  # noqa: F401
+from ..validate import (CLIMB_SHOT_FRAMES, CROWD_Z, DOG_RUN_SPEED, MAX_SHOT_FRAMES, MOODS, RUN_SPEED, SPEEDS, custom_speeds)  # noqa: F401
 from .prep import (FX_STAGE, parse_stage_fx, parse_transition, parse_flow, item_state_ok, parse_item, parse_cam, parse_at, parse_go, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, parse_chase, chase, parse_herd, parse_mob, herd, HERD_ACTIONS, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride, RIDE_ACTIONS)  # noqa: F401
 from .. import (background_music)  # noqa: F401
 
@@ -219,7 +219,8 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
         twist, pw, mentioned, subject, action, sp, go, talk, mood, expression = phrase_focus(
             p, tags, heard, names, cast, subject, stage.sitting, inside, said, outdoor, set_, moods, puncts)
         a, b = starts[i], ends[i]
-        cuts = beat_cuts(a, b, [round(phrases.words[j].start * FPS) for j in range(p.word_start, p.word_end + 1)])
+        climb = (c0 := tags[p.word_start].cam) and c0[0] != cam_used and c0[1].get("move") in ("ascend", "descend") and b - a <= CLIMB_SHOT_FRAMES  # the phrase that takes the @cam
+        cuts = [a, b] if climb else beat_cuts(a, b, [round(phrases.words[j].start * FPS) for j in range(p.word_start, p.word_end + 1)])  # a climb / dive is one shot over its whole line
         parts = len(cuts) - 1
         for k in range(parts):
             s0, s1 = cuts[k], cuts[k + 1]

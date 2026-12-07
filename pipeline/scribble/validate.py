@@ -13,6 +13,7 @@ from typing import NamedTuple
 from .schemas import BUILTIN_SETS, PhrasesModel, StoryModel
 
 MAX_SHOT_FRAMES = 45  # 1.5 s: the planner cuts at least this often (docs/brief.md)
+CLIMB_SHOT_FRAMES = 135  # 4.5 s: a bird's-eye climb (@cam ascend / descend) is one unbroken shot over its whole line
 WALK_SPEED = (0.6, 1.8)   # units/s, inclusive
 RUN_SPEED = (1.8, 4.0)
 DOG_RUN_SPEED = (2.0, 5.0)
@@ -87,8 +88,9 @@ def validate(story: StoryModel, phrases: PhrasesModel, cast_ids: set[str], outdo
             err(s.id, "contiguous", f"starts at {s.start_frame}, expected {expected_start}")
         expected_start = s.end_frame
         n = s.end_frame - s.start_frame
-        if not 1 <= n <= MAX_SHOT_FRAMES:
-            err(s.id, "shot_length", f"{n} frames, must be 1..{MAX_SHOT_FRAMES}")
+        top = CLIMB_SHOT_FRAMES if s.camera.move in ("ascend", "descend") and s.camera.forced else MAX_SHOT_FRAMES
+        if not 1 <= n <= top:
+            err(s.id, "shot_length", f"{n} frames, must be 1..{top}")
         if prev and prev.camera.angle == s.camera.angle and not s.camera.forced:  # @cam may repeat an angle
             err(s.id, "repeated_angle", f"same camera angle {s.camera.angle!r} as {prev.id}")
         if not s.camera.speed > 0:

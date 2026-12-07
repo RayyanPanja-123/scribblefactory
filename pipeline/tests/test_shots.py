@@ -849,6 +849,19 @@ def test_cam_overrides_only_what_it_gives_on_the_first_shot():
     assert c[1].angle == a[1].angle and c[1].angle != "over_shoulder" and c[1].forced
 
 
+def test_a_climb_is_one_unbroken_shot_over_its_line(monkeypatch):
+    from pipeline.scribble import validate as validate_mod
+    monkeypatch.setattr(validate_mod, "MAX_SHOT_FRAMES", 20); patch_shots(monkeypatch, "MAX_SHOT_FRAMES", 20)  # a normal shot is cut at 20 frames
+    line = "Bob talked about the weather and the news and the town and the long winter"
+    base = f"# T\n\n@cast bob, amy\nAmy sat down.\n{line}\n"
+    plain, _ = _cams(base, 0.2)
+    climb, _ = _cams(base.replace(line, f"@cam wide ascend\n{line}"), 0.2)
+    count = lambda st: sum(1 for s in st.shots if s.phrase_range[0] == 1)
+    assert count(plain) > 1 and count(climb) == 1, (count(plain), count(climb))
+    shot = next(s for s in climb.shots if s.phrase_range[0] == 1)
+    assert shot.camera.move == "ascend" and shot.end_frame - shot.start_frame > 20  # longer than a normal shot may be
+
+
 def test_cam_mount_parses_and_needs_an_item():
     from pipeline.scribble.stages.prep import parse_cam
     assert parse_cam("on car mount front fast", 3) == {"on": "car", "mount": "front", "fast": True}
