@@ -1478,6 +1478,10 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                     if want not in here:
                         raise StageError(f"story.md line {cam_here[0]}: @cam on {want} mount: {want} is not an @item tag on stage in this shot")
                     cam_extra["mount"] = cam_here[1]["mount"]
+            cont = tags[p.word_start].cam  # a mount keeps riding for every later shot of its line (a drive is several shots)
+            if not cam_here and cont and cont[0] == cam_used and cont[1].get("mount") and cont[1]["on"] in here:
+                angle, move = "medium", ("pull_out" if prev_move == "push_in" else "push_in")  # the ride creeps in, then out
+                cam_extra.update(on=cont[1]["on"], mount=cont[1]["mount"], forced=True)
             span0, span1 = go_span[go[0]] if go else (0, 1)  # @go: this shot's share of the line's walk
             go_obj = Go(to=go[1], route=go[2], p0=round((s0 - span0) / (span1 - span0), 4), p1=round((s1 - span0) / (span1 - span0), 4), army=go[4]) if go else None
             shots.append(Shot(id=sid, start_frame=s0, end_frame=s1, set=set_,
