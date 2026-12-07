@@ -1474,6 +1474,10 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                     if want not in here:
                         raise StageError(f"story.md line {cam_here[0]}: @cam on {want} alone: {want} is not an @item tag on stage in this shot")
                     cam_extra["alone"] = True
+                if cam_here[1].get("mount"):  # the camera rides that item: front (looking back at the driver) or behind (down the road)
+                    if want not in here:
+                        raise StageError(f"story.md line {cam_here[0]}: @cam on {want} mount: {want} is not an @item tag on stage in this shot")
+                    cam_extra["mount"] = cam_here[1]["mount"]
             span0, span1 = go_span[go[0]] if go else (0, 1)  # @go: this shot's share of the line's walk
             go_obj = Go(to=go[1], route=go[2], p0=round((s0 - span0) / (span1 - span0), 4), p1=round((s1 - span0) / (span1 - span0), 4), army=go[4]) if go else None
             shots.append(Shot(id=sid, start_frame=s0, end_frame=s1, set=set_,

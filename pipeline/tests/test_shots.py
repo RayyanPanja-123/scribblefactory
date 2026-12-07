@@ -849,6 +849,14 @@ def test_cam_overrides_only_what_it_gives_on_the_first_shot():
     assert c[1].angle == a[1].angle and c[1].angle != "over_shoulder" and c[1].forced
 
 
+def test_cam_mount_parses_and_needs_an_item():
+    from pipeline.scribble.stages.prep import parse_cam
+    assert parse_cam("on car mount front fast", 3) == {"on": "car", "mount": "front", "fast": True}
+    for bad in ("mount front", "on car mount", "on car mount left", "on herd mount front", "on car alone mount front"):
+        with pytest.raises(StageError, match="@cam"):
+            parse_cam(bad, 3)
+
+
 def test_cam_on_a_twist_line():
     md = "# T\n\n@cast bob, amy\nBob walked in.\n{cam}!! Bob was a spy.\nAmy gasped.\n"
     _, t = _cams(md.format(cam=""))

@@ -418,7 +418,7 @@ CAM_DUTCH = 25  # @cam dutch: at most this many degrees either way
 
 CAM_EASES = ("linear", "in-out", "back-out", "cubic-in-out", "quintic-out")  # engine actions.js EASES
 CAM_AMOUNTS = {"big": 2.0, "epic": 3.0}  # @cam big / epic: how many times further the move goes
-CAM_WORDS = ("fast", "shake", "dutch", "at", "look", "fov", "on", "zoom", "vertigo", "path", "alone", *CAM_AMOUNTS)
+CAM_WORDS = ("fast", "shake", "dutch", "at", "look", "fov", "on", "zoom", "vertigo", "path", "alone", "mount", *CAM_AMOUNTS)
 
 
 def _cam_point(toks: list[str], line: int, usage: str) -> dict:
@@ -496,6 +496,12 @@ def parse_cam(arg: str, line: int) -> dict:
             out["on"] = toks[i + 1]
             i += 2
             continue
+        if key == "mount":
+            if toks[i + 1:i + 2] not in (["front"], ["behind"]):
+                raise StageError(f'story.md line {line}: @cam: mount needs front or behind, e.g. "@cam on car mount front"')
+            out["mount"] = toks[i + 1]
+            i += 2
+            continue
         if key == "zoom":
             try:
                 out["zoom"] = float(toks[i + 1])
@@ -540,6 +546,8 @@ def parse_cam(arg: str, line: int) -> dict:
     if "alone" in out and ("on" not in out or out["on"] in ("herd", "crowd", "world")):
         raise StageError(f"story.md line {line}: @cam: alone goes with an item: \"@cam macro push_in on <item tag> alone\" "
                          f"shows only that item")
+    if "mount" in out and ("on" not in out or out["on"] in ("herd", "crowd", "world") or "alone" in out):
+        raise StageError(f"story.md line {line}: @cam: mount rides a vehicle item: \"@cam on <item tag> mount front|behind\"")
     if "fov" in out and "at" not in out:
         raise StageError(f"story.md line {line}: @cam: fov only goes with a free camera (at ... look ...)")
     if "path" in out and ({"at", "look", "on", "alone"} & out.keys() or out.get("move", "hold") != "hold"):

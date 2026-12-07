@@ -564,8 +564,9 @@ function targetOf(shot, on, u, placeAt2) {
   if (it) {
     const def = lookup("objects", it.object), size = def?.size || 1, [x, z] = itemPlace(it, u, 0);
     const fit = drawnFit(def, shot.camera.angle, shot.camera.alone ? 0.8 : 0.6); // own shapes: frame what is drawn, not the card around it
-    if (fit) return { x: x + fit.dx * (it.facing === "left" ? -1 : 1), y: it.y + fit.cy, z, k: fit.k };
-    return { x, y: it.y + 0.45 * size, z, k: Math.min(3, Math.max(0.5, size)) };
+    const veh = { x, z, sgn: it.facing === "left" ? -1 : 1, size, base: it.y, seat: def?.seats?.[0] }; // @cam mount rides this
+    if (fit) return { x: x + fit.dx * veh.sgn, y: it.y + fit.cy, z, k: fit.k, veh };
+    return { x, y: it.y + 0.45 * size, z, k: Math.min(3, Math.max(0.5, size)), veh };
   }
   const group = (shot.extras || []).filter((e) => e.kind === on);
   if (!group.length) return null;
@@ -588,6 +589,16 @@ function climbFog(group, near, far, t, tint = 0.7) {
 
 /** xs: x of every actor at the start and end of the shot. Wide centres on all of them and backs off until the
  *  whole cast fits for the entire shot, including where the move ends (push-in reach, truck shift). */
+/** @cam on <item> mount front | behind: the camera rides the vehicle item v (x, z, facing sgn, size, base height, first seat).
+ *  front: just ahead of the bonnet and low, looking back at the driver, the road converging behind the car (the set's road
+ *  runs along x). behind: over the rear, looking down the road ahead. The look point is the driver's head (seat) or the
+ *  middle of the item. */
+function mountPose(v, side) {
+  const sx = v.seat ? v.sgn * v.seat[0] : 0, head = v.base + (v.seat ? v.seat[1] + 0.5 : 0.55 * v.size), d = Math.max(1.5, 1.7 * v.size);
+  if (side === "front") return { pos: [v.x + v.sgn * d, v.base + 0.3 * v.size + 0.2, v.z + 0.1], look: [v.x + sx, head, v.z] };
+  return { pos: [v.x + sx - v.sgn * 0.9 * d, head + 0.45 * v.size, v.z], look: [v.x + sx + v.sgn * 6, head - 0.15 * v.size, v.z] };
+}
+
 function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null, sz = 0) {
   const A = ANGLES[shot.camera.angle] || ANGLES.medium;
   let pos, look, far = 100; // far: the clip distance; a bird's-eye climb pushes it out with the fog
@@ -595,7 +606,9 @@ function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null, sz = 0) {
   // chase (travel shot with dogs): every angle fits actors + pack like wide, at the angle's own camera height
   const wide = shot.camera.angle === "wide", chase = !!(shot.travel && shot.animals?.length);
   const C = STYLE.camera, M = C.move; // move sizes at speed 1 (style.js camera.move)
-  if (T) {
+  if (T?.veh && shot.camera.mount) {
+    ({ pos, look } = mountPose(T.veh, shot.camera.mount)); // @cam on <item> mount: riding the vehicle
+  } else if (T) {
     ({ pos, look } = onTarget(A, T)); // the angle's framing, on the target instead of the speaker
   } else if ((wide || chase) && xs.length) {
     // outdoor wides (style.js camera.wide): lower and closer, the cast filling the middle third; indoor as before
