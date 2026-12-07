@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 
 import api.main as m
 from api import jobs, settings_routes
-from pipeline.scribble import cli as cli_mod
+from pipeline.scribble import cli_series as cli_mod
 from pipeline.scribble import db
 from pipeline.scribble.cli import main as cli
 from pipeline.scribble.io import load_part, load_series, part_dir_of, save_part
@@ -936,7 +936,7 @@ def test_move_to_gallery(client, lib):
 
 def test_folder_move_waits_out_a_short_lock(tmp_path, monkeypatch):
     """antivirus / indexer: a folder held for a moment after to-gallery read it still moves"""
-    import pipeline.scribble.cli as c
+    import pipeline.scribble.cli_series as c
     src = tmp_path / "s"
     src.mkdir()
     real, held = os.replace, {"n": 0}

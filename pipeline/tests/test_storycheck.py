@@ -58,8 +58,8 @@ def setup(tmp_path, story, approve=("bob", "amy")):
     return pdir
 
 
-def test_builtin_sets_match_world_js():
-    js = (Path(__file__).resolve().parents[2] / "engine" / "page" / "world.js").read_text(encoding="utf-8")
+def test_builtin_sets_match_setlist_js():
+    js = (Path(__file__).resolve().parents[2] / "engine" / "page" / "setlist.js").read_text(encoding="utf-8")
     assert re.findall(r'"([a-z_]+)"', re.search(r"export const SETS = \[([^\]]*)\]", js)[1]) == list(BUILTIN_SETS)
 
 

@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from pipeline.scribble import cli, sheet
+from pipeline.scribble import cli_pipeline, sheet
 from pipeline.scribble.cli import main
 from pipeline.scribble.io import load_part, load_series
 from pipeline.tests.helpers import rendered
@@ -44,7 +44,7 @@ def engine_calls(monkeypatch):
                 frames(Path(job[1]) / "cast-frames" / job[4], f"{job[4]}-idle.png")
         else:
             frames(Path(args[1]) / "frames/stills", "a.png")
-    monkeypatch.setattr(cli, "run_engine", fake)
+    monkeypatch.setattr(cli_pipeline, "run_engine", fake)
     return calls
 
 
