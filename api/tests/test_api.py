@@ -301,19 +301,19 @@ def test_story_md(client, lib):
     assert client.put("/api/series/demo/parts/part-99/story.md", json={"text": "x"}).status_code == 404
 
 
-def test_step_approvals(client, lib):
-    """story / voice / plan are approved by hand once their stages are done; a story edit clears them all"""
+def test_voice_approval(client, lib):
+    """the voice is approved by hand once checked and timed; a story edit or a new voice clears it"""
     pj = part_dir_of(lib / "database" / "storage" / "demo", "part-01") / "part.json"
+    (pj.parent / "voice.mp3").write_bytes(b"ID3 a recording")
+    assert client.post(f"{P}/approve/voice").status_code == 409  # not checked and timed yet
     p = load_part(pj)
-    p.stages.prep.status = "pending"
+    p.stages.import_check.status = p.stages.timing.status = "done"
     save_part(pj, p)
-    assert client.post(f"{P}/approve/story").status_code == 409  # prep not done
-    p.stages.prep.status = "done"
-    save_part(pj, p)
-    assert client.post(f"{P}/approve/story").status_code == 200
-    assert load_part(pj).approvals.story.approved_at
+    assert client.post(f"{P}/approve/voice").status_code == 200
+    assert load_part(pj).approvals.voice.approved_at
     client.put(f"{P}/story.md", json={"text": "# Changed\n\nHello again.\n"})
-    assert load_part(pj).approvals.story.approved_at is None
+    assert load_part(pj).approvals.voice.approved_at is None
+    assert client.post(f"{P}/approve/story").status_code == 422  # no such approval any more
 
 
 def test_create_series_and_part(client, lib):

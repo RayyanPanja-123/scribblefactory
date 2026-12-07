@@ -46,11 +46,14 @@ class Approval(Strict):
 
 
 class Approvals(Strict):
-    story: Approval = Approval()  # the first three: a human OK after each pipeline step (never automatic)
-    voice: Approval = Approval()
-    plan: Approval = Approval()
+    voice: Approval = Approval()  # the three human OKs: the voice files, the stills, the final video (never automatic)
     stills: Approval = Approval()
     final: Approval = Approval()
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_retired(cls, v):  # story / plan approvals existed for a day: parts saved with them still load
+        return {k: x for k, x in v.items() if k not in ("story", "plan")} if isinstance(v, dict) else v
 
 
 class Post(Strict):

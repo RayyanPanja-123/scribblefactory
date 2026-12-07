@@ -67,12 +67,10 @@ const failedStage = computed(() => {
   const st = Object.keys(stages.value).find((k) => stages.value[k] === 'failed' && (k !== 'tts' || tts.value)) // an old tts failure means nothing on a recorded part
   return st ? { stage: st, error: errors.value[st] } : null
 })
-// the step approvals, each also counting as given when anything after it is (parts made before these gates existed)
+// the voice approval also counts as given when anything after it is (parts made before this gate existed)
 const gates = computed(() => {
   const posted = !!(p.value?.posted.youtube || p.value?.posted.instagram)
-  const final = approved('final') || posted, stills = approved('stills') || final, plan = approved('plan') || stills
-  const voice = approved('voice') || plan
-  return { story: approved('story') || voice, voice, plan, stills, final: approved('final') }
+  return { voice: approved('voice') || approved('stills') || approved('final') || posted, stills: approved('stills'), final: approved('final') }
 })
 const state = computed<PartState>(() => ({
   stages: stages.value as never,
@@ -297,8 +295,8 @@ function approvalReason(a: (typeof APPROVALS)[number]): string | null {
   if (a.key === 'final' && stages.value.finish !== 'done') return 'finish not done yet'
   return busy.value
 }
-async function approveStep(what: 'story' | 'voice' | 'plan') {
-  if (await act(() => api.approve(props.slug, props.part, what), `${what === 'plan' ? 'Shot plan' : what[0].toUpperCase() + what.slice(1)} approved`)) refresh()
+async function approveVoice() {
+  if (await act(() => api.approve(props.slug, props.part, 'voice'), 'Voice approved')) refresh()
 }
 async function approve(a: (typeof APPROVALS)[number]) {
   if (a.key === 'stills') {
@@ -528,8 +526,8 @@ watch(() => props.part, () => { chosen.value = null })
           <button type="button" class="btn btn-secondary" :disabled="checking || storyDirty" :title="storyDirty ? 'Save first: the Story Validator reads the saved file' : undefined" @click="checkStory"><CircleCheck :size="16" aria-hidden="true" /> Story Validator</button>
           <button type="button" class="btn btn-secondary" :disabled="!!busy" @click="resetToStory"><RotateCcw :size="16" aria-hidden="true" /> Reset to story</button>
         </template>
-        <button v-if="next.kind === 'approve' && next.approval !== 'stills' && next.approval !== 'final'" class="btn btn-primary" :disabled="!!busy" :title="busy ?? undefined" @click="approveStep(next.approval)">
-          <Check :size="16" aria-hidden="true" /> Approve {{ next.approval === 'plan' ? 'shot plan' : next.approval }}
+        <button v-if="next.kind === 'approve' && next.approval === 'voice'" class="btn btn-primary" :disabled="!!busy" :title="busy ?? undefined" @click="approveVoice">
+          <Check :size="16" aria-hidden="true" /> Approve voice
         </button>
         <template v-for="a in APPROVALS.filter((x) => (tab === 'review' ? x.key === 'stills' : tab === 'performance' && x.key === 'final'))" :key="a.key">
           <span v-if="approved(a.key)" class="chip chip-green"><Check :size="14" aria-hidden="true" /> {{ a.label }} approved {{ shortDate(p.approvals[a.key].approved_at) }}</span>

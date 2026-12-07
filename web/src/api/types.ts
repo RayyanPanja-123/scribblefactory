@@ -1322,11 +1322,7 @@ export interface components {
             /** @default {} */
             final: components["schemas"]["Approval"];
             /** @default {} */
-            plan: components["schemas"]["Approval"];
-            /** @default {} */
             stills: components["schemas"]["Approval"];
-            /** @default {} */
-            story: components["schemas"]["Approval"];
             /** @default {} */
             voice: components["schemas"]["Approval"];
         };
@@ -2605,9 +2601,7 @@ export interface components {
             /**
              * @default {
              *       "final": {},
-             *       "plan": {},
              *       "stills": {},
-             *       "story": {},
              *       "voice": {}
              *     }
              */
@@ -5515,7 +5509,7 @@ export interface operations {
             path: {
                 slug: string;
                 part: string;
-                what: "story" | "voice" | "plan" | "stills" | "final";
+                what: "voice" | "stills" | "final";
             };
             cookie?: never;
         };

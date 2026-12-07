@@ -275,15 +275,7 @@
             "$ref": "#/components/schemas/Approval",
             "default": {}
           },
-          "plan": {
-            "$ref": "#/components/schemas/Approval",
-            "default": {}
-          },
           "stills": {
-            "$ref": "#/components/schemas/Approval",
-            "default": {}
-          },
-          "story": {
             "$ref": "#/components/schemas/Approval",
             "default": {}
           },
@@ -3604,9 +3596,7 @@
             "$ref": "#/components/schemas/Approvals",
             "default": {
               "final": {},
-              "plan": {},
               "stills": {},
-              "story": {},
               "voice": {}
             }
           },
@@ -8686,9 +8676,7 @@
             "required": true,
             "schema": {
               "enum": [
-                "story",
                 "voice",
-                "plan",
                 "stills",
                 "final"
               ],

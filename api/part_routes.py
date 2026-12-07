@@ -48,8 +48,8 @@ from pipeline.scribble.stages.runner import StageError
 
 router = APIRouter()
 
-# the pipeline steps a human approves before the next one may run, and the stages each one needs done
-GATE_STAGES = {"story": ["prep"], "voice": ["import_check", "timing"], "plan": ["shots", "validate_"]}
+# the voice is approved by hand once its stages are done (stills and final: once their file is ready)
+GATE_STAGES = {"voice": ["import_check", "timing"]}
 
 
 @router.get("/api/series/{slug}/parts/{part}", response_model=PartDetail)
@@ -174,7 +174,7 @@ def export_final(slug: str, part: str):
 
 
 @router.post("/api/series/{slug}/parts/{part}/approve/{what}", response_model=PartModel)
-def approve(slug: str, part: str, what: Literal["story", "voice", "plan", "stills", "final"]):
+def approve(slug: str, part: str, what: Literal["voice", "stills", "final"]):
     pdir = part_path(slug, part)
     m = load_part(pdir / "part.json")
     if what in GATE_STAGES:  # a step's approval needs its stages done (and the voice its file)
@@ -331,8 +331,7 @@ async def put_voice(slug: str, part: str, request: Request, replace: bool = Fals
     # voice-tight.wav, so the old audio). Its later steps re-plan themselves once one step runs.
     model = load_part(pdir / "part.json")
     model.stages.import_check.status = "pending"
-    old = model.approvals  # a new voice: the story's OK stands, every step after it is approved again
-    model.approvals = Approvals(story=old.story)
+    model.approvals = Approvals()  # a new voice: it and everything after it is approved again
     save_part(pdir / "part.json", model, drop_approvals=True)
     (pdir / "stills-sheet.png").unlink(missing_ok=True)
     publish("part-changed", {"slug": slug, "part": part})

@@ -17,10 +17,10 @@ type Def = { key: string; label: string; href: string; stages: string[]; done: (
 
 const ok = (s: PartState, ...st: string[]) => st.every((x) => s.stages[x] === 'done')
 const DEFS: Def[] = [
-  { key: 'story', label: 'Story', href: '#story', stages: ['prep'], done: (s) => s.approvals.story && ok(s, 'prep'), review: (s) => ok(s, 'prep') },
+  { key: 'story', label: 'Story', href: '#story', stages: ['prep'], done: (s) => ok(s, 'prep') },
   { key: 'voice', label: 'Voice', href: '#voice', stages: ['import_check', 'timing'], done: (s) => s.approvals.voice && s.files.voice && ok(s, 'import_check', 'timing'),
     review: (s) => s.files.voice && ok(s, 'import_check', 'timing') },
-  { key: 'plan', label: 'Plan shots', href: '#run', stages: ['shots', 'validate'], done: (s) => s.approvals.plan && ok(s, 'shots', 'validate'), review: (s) => ok(s, 'shots', 'validate') },
+  { key: 'plan', label: 'Plan shots', href: '#run', stages: ['shots', 'validate'], done: (s) => ok(s, 'shots', 'validate') },
   { key: 'stills', label: 'Stills', href: '#review', stages: [], done: (s) => s.approvals.stills, review: (s) => s.files.stillsSheet },
   { key: 'final', label: 'Final', href: '#approvals', stages: ['render', 'audio', 'finish'], done: (s) => s.approvals.final,
     review: (s) => ok(s, 'render', 'audio', 'finish') },

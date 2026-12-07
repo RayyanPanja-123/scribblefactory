@@ -189,10 +189,10 @@ def _pipeline_commands(sub, common, cmds) -> None:
 
 def _review_commands(sub, common, cmds) -> None:
     """approvals, series settings, posting, cleanup"""
-    c = sub.add_parser("approve", parents=[common], help="approve a pipeline step of a part: story, voice, plan, stills or final")
+    c = sub.add_parser("approve", parents=[common], help="approve a part's voice, stills or final")
     c.add_argument("slug")
     c.add_argument("part")
-    c.add_argument("what", choices=["story", "voice", "plan", "stills", "final"])
+    c.add_argument("what", choices=["voice", "stills", "final"])
     c.set_defaults(func=cmds.cmd_approve)
 
     c = sub.add_parser("cleanup", parents=[common],
