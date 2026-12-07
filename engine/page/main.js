@@ -1085,7 +1085,8 @@ window.renderFrame = (n) => {
       drawShot(s, n > s.start_frame ? n - 1 : Math.min(n + 1, s.end_frame - 1));
       const a = pose;
       window.lastInfo = drawShot(s, n);
-      v = camVelocity(a, pose);
+      const { shift } = travelOf(s, n), { shift: before } = travelOf(s, n > s.start_frame ? n - 1 : n + 1);
+      v = camVelocity(a, pose, s.travel && !s.travel.go ? shift - before : null); // the scroll between the two frames
     } else window.lastInfo = drawShot(s, n);
     if (v) {
       speedBlur(v);
@@ -1129,15 +1130,16 @@ function blurCandidate(shot, n) {
   const B = STYLE.camera.blur, C = shot.camera;
   if (!B || C.alone) return false;
   return (shot.flow && n - shot.start_frame < FLOW_FRAMES) || shot.twist || !!C.path || !!shot.hop
+    || (!!shot.travel && !shot.travel.go && shot.travel.speed >= B.travelSpeed)
     || (C.forced && C.speed * (C.amount ?? 1) >= STYLE.camera.life.punch.fastSpeed);
 }
 
 /** camera motion between pose a (frame before) and b (this frame) as screen px per frame at the frame's height:
  *  { x, y, z }: pan / tilt / truck in px, z the zoom (dolly or fov) as a scale change; null when under minPx */
-function camVelocity(a, b) {
+function camVelocity(a, b, scroll = null) { // scroll: world units per frame the set slides along x (a travel shot): the same as the camera moving the other way
   const B = STYLE.camera.blur, f = H / (2 * Math.tan(rad(b.fov / 2))); // px per unit at distance 1
   const q = a.quat.clone().invert().multiply(b.quat), e = new THREE.Euler().setFromQuaternion(q, "YXZ");
-  const d = b.pos.clone().sub(a.pos).applyQuaternion(b.quat.clone().invert()), D = Math.max(2, Math.abs(b.pos.z));
+  const d = b.pos.clone().sub(a.pos).add(new THREE.Vector3(-(scroll ?? 0), 0, 0)).applyQuaternion(b.quat.clone().invert()), D = Math.max(2, Math.abs(b.pos.z));
   const x = -f * Math.tan(e.y) - (f * d.x) / D, y = f * Math.tan(e.x) + (f * d.y) / D;
   const z = (Math.tan(rad(a.fov / 2)) / Math.tan(rad(b.fov / 2))) * (1 - d.z / D) - 1; // forward = -z in camera space
   const k = H / 1920, m = Math.hypot(x, y) * B.shutter, zs = z * B.shutter;
