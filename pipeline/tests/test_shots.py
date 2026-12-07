@@ -1006,11 +1006,11 @@ def test_plain_story_casts_named_people_and_picks_sets():
     assert [s.set for s in story.shots][0] == "office" and story.shots[-1].set == "street"
 
 
-def test_plain_story_gets_weather_mood_and_reaction():
+def test_plain_story_gets_weather_and_mood_but_no_guessed_reaction():
     from pipeline.scribble.autodirect import autodirect
     md = "# T\n\nIt rained all night. Bob walked on.\n\nSuddenly Karen gasped. Silence.\n\nBob left.\n\nAmy laughed.\n"
     out = autodirect(md, {"bob": "bob", "karen": "karen", "amy": "amy"}, {"shock-jump"})
-    assert "@weather rain" in out and "@mood tense" in out and "@do karen: shock-jump" in out
+    assert "@weather rain" in out and "@mood tense" in out and "@do" not in out  # keywords never pick an action
     assert out.index("@mood tense") < out.index("Suddenly") and "@mood off" in out
     assert autodirect("# T\n\n@weather fog\nIt rained.\n", {}, set()).count("@weather") == 1  # the story's own wins
 

@@ -1,10 +1,10 @@
 """autodirect: a plain story gets the directives its words (and its @beat tags) imply. Rule-based, no AI.
 
 Per kind of directive the story has none of (no @weather / @mood / @do anywhere), the matching lines are inserted before
-the narration line that earns them: @weather, @mood (it lasts two lines, then off) and a reaction @do for a cast member
-on the line. Words earn them by keyword (WEATHER, MOOD, REACT, at most one reaction every REACT_GAP lines); a
-`@beat <tags>` line before a narration line says them outright (a weather kind, a mood, an action id, a cast id as the
-subject) and is removed here: the AI that writes the story adds beats, the rest of the pipeline never sees them.
+the narration line that earns them: @weather and @mood (it lasts two lines, then off) by keyword (WEATHER, MOOD). An
+action is never guessed from words: @do is added only when a `@beat <tags>` line names one. A `@beat` line before a
+narration line says things outright (a weather kind, a mood, an action id, a cast id as the subject) and is removed
+here: the AI that writes the story adds beats, the rest of the pipeline never sees them.
 A story that uses a kind itself is left alone for that kind. Inserted lines shift later story.md line numbers.
 """
 
@@ -19,12 +19,7 @@ MOOD = {**dict.fromkeys("suddenly afraid fear danger dangerous trapped panic sil
         **dict.fromkeys("death dead died killed blood grave funeral murder darkness".split(), "dark"),
         **dict.fromkeys("remembered remember flashback childhood".split(), "flashback"),
         **dict.fromkeys("cheered celebrated victory triumph joy party won".split(), "bright")}
-REACT = {**dict.fromkeys("gasped shocked stunned startled".split(), "shock-jump"), "sighed": "sigh-slump",
-         **dict.fromkeys("smirked smugly".split(), "smug-nod"), **dict.fromkeys("nervous nervously".split(), "nervous-fidget"),
-         **dict.fromkeys("pointed pointing".split(), "point-quick"), **dict.fromkeys("realized realised".split(), "double-take"),
-         "facepalmed": "facepalm", "leaned": "lean-in"}
 MOOD_LINES = 2   # a mood lasts this many narration lines
-REACT_GAP = 3    # a keyword reaction at most every this many narration lines (a @beat one always counts)
 
 
 def parse_beat(arg: str, cast_names: dict[str, str], actions) -> tuple[dict, list[str]]:
@@ -49,7 +44,7 @@ def autodirect(md: str, cast_names: dict[str, str], actions) -> str:
     lines = md.replace("\r\n", "\n").split("\n")
     used = {n for ln in lines if _is_directive(ln) and (n := ln.strip()[1:].partition(" ")[0]) != "beat"}
     cast: tuple | None = None  # the current @cast, when the story sets one
-    out, weather, mood, left, since, beat = [], None, None, 0, REACT_GAP, {}
+    out, weather, mood, left, beat = [], None, None, 0, {}
     for ln in lines:
         if _is_directive(ln):
             name, _, arg = ln.strip()[1:].partition(" ")
@@ -78,13 +73,10 @@ def autodirect(md: str, cast_names: dict[str, str], actions) -> str:
             elif mood and (left := left - 1) <= 0:
                 mood = None
                 out.append("@mood off")
-        since += 1
-        if "do" not in used and (beat.get("do") or since >= REACT_GAP):
+        if "do" not in used and beat.get("do"):  # only an action the author named in a @beat
             who = beat.get("who") or next((cast_names[x] for x in words if x in cast_names), None)
-            act = beat.get("do") or next((REACT[x] for x in words if x in REACT and REACT[x] in actions), None)
-            if who and act and (cast is None or who in cast):
-                out.append(f"@do {who}: {act}")
-                since = 0
+            if who and (cast is None or who in cast):
+                out.append(f"@do {who}: {beat['do']}")
         beat = {}
         out.append(ln)
     return "\n".join(out)
