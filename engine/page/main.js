@@ -936,9 +936,9 @@ function blend(w, n) {
       if (w.kind === "smear") cg.filter = `blur(${(28 * mid).toFixed(1)}px)`;
       cg.drawImage(fromCv, 0, 0); cg.globalAlpha = e; cg.drawImage(canvas, 0, 0);
       break;
-    case "flash": // through white: the old shot to a peak, the new one from it
+    case "flash": case "redflash": // through white (redflash: an anime-red glare): the old shot to a peak, the new one from it
       cg.drawImage(e < 0.5 ? fromCv : canvas, 0, 0);
-      cg.globalAlpha = Math.min(1, 1.25 * (1 - Math.abs(2 * e - 1))); cg.fillStyle = "#fff"; cg.fillRect(0, 0, W, H);
+      cg.globalAlpha = Math.min(1, 1.25 * (1 - Math.abs(2 * e - 1))); cg.fillStyle = w.kind === "redflash" ? "#e01020" : "#fff"; cg.fillRect(0, 0, W, H);
       break;
     case "whip": // both shots slide left, blurred at the middle
       cg.filter = `blur(${(36 * mid).toFixed(1)}px)`;
@@ -990,16 +990,39 @@ function composite(w, n) {
   return info;
 }
 
+const POPUP = { red: "#d6322c", green: "#2e9e4f", yellow: "#e0a800", blue: "#2f6fd6", white: "#444444" };
+/** @fx popup: UI windows (title bar + text) over the finished frame, bouncing in; drawn with the frame, so cuts and wipes carry them */
+function drawPopups(n, ctx) {
+  const live = (data.story.popups || []).filter((p) => n >= p.frame && n < p.frame + p.frames);
+  live.forEach((p, i) => {
+    const k = n - p.frame, s = k < 8 ? 1 + 0.25 * Math.sin((Math.PI * k) / 8) * (1 - k / 8) + (k / 8 - 1) * 0.6 : 1, R = rng(data.story.seed, "popup", p.frame, p.text);
+    const fs = Math.round(W * 0.062), w = Math.min(W * 0.92, Math.max(W * 0.5, p.text.length * fs * 0.62 + 90)), h = fs * 2.5;
+    const cx = W / 2 + (R() - 0.5) * W * 0.12, base = { top: 0.2, middle: 0.46, bottom: 0.56 }[p.pos] * H, cy = base + i * h * 0.4, col = POPUP[p.color];
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate((R() - 0.5) * 0.08); ctx.scale(Math.max(s, 0.05), Math.max(s, 0.05));
+    ctx.fillStyle = "#fffdf6"; ctx.strokeStyle = "#111"; ctx.lineWidth = 7; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.rect(-w / 2, -h / 2, w, h); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = col; ctx.fillRect(-w / 2, -h / 2, w, h * 0.3); ctx.strokeRect(-w / 2, -h / 2, w, h * 0.3);
+    ctx.fillStyle = "#fff"; for (let d = 0; d < 3; d++) { ctx.beginPath(); ctx.arc(w / 2 - h * 0.15 - d * h * 0.14, -h / 2 + h * 0.15, h * 0.04, 0, 7); ctx.fill(); }
+    ctx.fillStyle = col === POPUP.white ? "#111" : col; ctx.font = `bold ${fs}px "Arial Black", Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(p.text, 0, h * 0.18, w - 40);
+    ctx.restore();
+  });
+  return live.length > 0;
+}
+
 window.renderFrame = (n) => {
   const { story } = data;
   if (!(n >= 0 && n < story.duration_frames)) throw new Error(`frame ${n} outside 0..${story.duration_frames - 1}`);
   const i = story.shots.findIndex((s) => n >= s.start_frame && n < s.end_frame), w = wipeAt(i, n);
   if (!w) {
     window.lastInfo = drawShot(story.shots[i], n);
-    return png();
+    if (!(story.popups || []).some((p) => n >= p.frame && n < p.frame + p.frames)) return png();
+    cg.drawImage(canvas, 0, 0); drawPopups(n, cg);
+    return comp.toDataURL("image/png");
   }
   const info = composite(w, n);
   window.lastInfo = { ...info, wipe: `${w.kind === "wipe" ? "" : w.kind + " "}${w.from.set}->${w.to.set} ${Math.round(w.p * 100)}%` };
+  drawPopups(n, cg);
   return comp.toDataURL("image/png");
 };
 

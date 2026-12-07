@@ -79,7 +79,7 @@ export const FIGURE_PX = figurePx();
 export const hipPx = (build) => FEET_Y - sizes(build).leg * Math.cos(deg(IDLE_LEG)) * fitOf(build);
 
 // brows per expression: [outer dy, inner dy, arch] (negative = up)
-const BROWS = {
+export const BROWS = {
   neutral: [0, 0, 8], happy: [-6, -8, 12], cheer: [-8, -10, 14], sad: [10, -16, 4],
   angry: [-8, 16, 0], surprised: [-12, -12, 14], sleepy: [5, 5, 2],
   cheeky: [[4, 4, 3], [-12, -8, 12]], // [left brow, right brow]: one brow up

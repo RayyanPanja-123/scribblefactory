@@ -142,3 +142,18 @@ test("creature anchors: worked out from the shapes; skull top for hats, body top
   assert.ok(Math.abs(cat.head[0][2] - 52 / 150) < 1e-9);                // skull radius / the human's 150
   assert.equal(creatureAnchors(creature("snake")).feet, undefined);      // no legs, no feet anchor
 });
+
+test("creature faces change with the expression and never throw", () => {
+  const base = { seed: "s", boil: 0, lid: 0, breath: 0, mouth: 0, t: 0.3, phase: 0, action: "idle", facing: "right", eyes: "dots" };
+  for (const def of BUILTIN) {
+    const neutral = record(def, { ...base, expression: "neutral" }).length;
+    for (const e of ["happy", "angry", "surprised", "sad", "smug", "dead", "terrified"]) {
+      assert.notEqual(record(def, { ...base, expression: e }).length, neutral, `${def.id} ${e}`);
+    }
+  }
+});
+
+test("a glaring creature still blinks", () => {
+  const base = { seed: "s", boil: 0, breath: 0, mouth: 0, t: 0.3, phase: 0, action: "idle", facing: "right", eyes: "dots", expression: "angry" };
+  for (const def of BUILTIN) assert.notDeepEqual(record(def, { ...base, lid: 0 }), record(def, { ...base, lid: 1 }), def.id);
+});

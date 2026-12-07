@@ -8,13 +8,14 @@
 // Any rig may add a stump: drawn in place of the head when the cast member is headless.
 // Coordinates: canvas px, facing right, origin on the ground under the creature, y down (up is negative). The body
 // is drawn in that ground space; every other part around its joint (joints[JOINT_OF[part]], ground space), at rest.
-// Faces are only eyes (dot, blinks) and a mouth (opens while talking), at face.eye / face.mouth in head space.
+// Faces are eyes (dot, blinks), a mouth (opens while talking) and, for any expression but neutral, brows, an eye look and a
+// mouth curve, at face.eye / face.mouth in head space.
 // Drawn on a CRW x CH card (twice the stickman's width, same height and world scale), ground at (CRW/2, FEET_Y).
 // Pure function of its options, like drawStickman.
 import { Pen } from "./borrowed.js";
 import { lookup } from "./library.js";
 import { rng } from "./rng.js";
-import { CH, CW, FEET_Y, drawProp, drawStickman, jitter, paintVolume, skeleton, wobble } from "./stickman.js";
+import { BROWS, CH, CW, FEET_Y, drawProp, drawStickman, jitter, paintVolume, skeleton, wobble } from "./stickman.js";
 import { INK, STYLE } from "./style.js";
 import { layerFill, layerPoints, wearing } from "./wardrobe.js";
 
@@ -33,6 +34,23 @@ const MOVING = new Set(["walk", "run", "stagger", "carry", "support", "supported
 const SEAT_LINE = 338;   // seated in a car: the body's lowest point is lifted to this height (clears the side panel)
 const FAR = { dx: -14, shade: "brightness(0.8)" }; // far limbs: a little behind and darker
 const FACE = { eye: 10, mouth: 18 };
+
+// Creature faces beyond neutral (the human 62-face set, same names): brows from stickman's BROWS, an eye look and a
+// mouth curve per expression. Neutral draws nothing extra, so herds and default faces are unchanged.
+const SMILE = { happy: .6, cheer: 1, grin: .9, laughing: 1, giggle: .8, excited: .8, proud: .5, smug: .5, smirk: .5, cool: .5, cheeky: .5,
+  cheeky_grin: .9, wink: .6, love: .7, smitten: .6, starstruck: .8, content: .5, relieved: .3, sly: .4, evil: .7, crazy: .6, shy: .2 };
+const FROWN = { sad: .7, crying: 1, sobbing: 1, heartbroken: 1, pleading: .6, pout: .7, worried: .4, nervous: .3, scared: .5, terrified: .6,
+  guilty: .5, angry: .6, furious: .9, gritted: .8, grumpy: .7, annoyed: .4, disgusted: .5, jealous: .4, defeated: .6, exhausted: .3, sick: .5,
+  confused: .2, suspicious: .3, dizzy: .2 };
+const GAPE = { surprised: [.6, .8], shocked: [.8, 1.2], startled: [.6, .8], terrified: [.8, 1], scared: [.5, .6], laughing: [1, .6], cheer: [.9, .5],
+  excited: [.7, .5], starstruck: [.6, .6], sobbing: [.8, .6], crying: [.6, .5], exhausted: [.4, .4], knocked_out: [.6, .8] };
+const WIDE = new Set(["surprised", "shocked", "startled", "terrified", "scared", "starstruck", "excited", "crazy", "pleading"]);
+const SLIT = new Set(["angry", "furious", "suspicious", "annoyed", "bored", "unimpressed", "smug", "sly", "evil", "determined", "deadpan",
+  "sleepy", "gritted", "grumpy", "exhausted", "defeated", "smirk", "cool"]);
+const ARCH = new Set(["happy", "cheer", "grin", "laughing", "giggle", "love", "smitten", "content", "relieved", "cheeky_grin"]);
+const CROSS = new Set(["dead", "knocked_out"]);
+export const creatureLook = (e) => CROSS.has(e) ? "x" : ARCH.has(e) ? "arch" : WIDE.has(e) ? "wide" : SLIT.has(e) ? "slit" : "round";
+
 /** a rider (@ride): its hip sits this far (px) below the mount's back anchor (into the saddle / onto the back); room:
  *  px of headroom a ridden card adds above the plain creature card (main.js) */
 export const RIDE = { sink: 14, room: 420 };
@@ -424,22 +442,40 @@ export function drawCreature(canvas, def, o) {
   function face(T0) {
     const { eye, eye2, mouth, eye_size: es, eye_fill: ef, mouth_size: ms } = def.face, open = Math.max(0, Math.min(1, o.mouth || 0));
     const T = (q) => fx([T0(q)])[0]; // the face sways with the jelly
+    const ex = o.expression && o.expression !== "neutral" ? o.expression : null, look = ex ? creatureLook(ex) : "round";
     for (const [i, e] of [eye, eye2].entries()) {
       if (!e) continue;
-      const [x, y] = T(e), lid = Math.max(0, Math.min(1, o.lid || 0));
-      if (es) { // a custom eye: an ellipse that a blink squashes flat
-        const ry = Math.max(2, es[1] * (1 - 0.9 * (lid >= 0.5 ? 1 : lid * 2)));
-        p.poly(wobble(x, y, es[0], ry, rng(o.seed, "eye", i), boil, 0.03, 0.01, 20), ef || INK, 3);
+      const [x, y] = T(e), lid = Math.max(0, Math.min(1, o.lid || 0)), r = FACE.eye;
+      if (look === "x") { for (const d of [-1, 1]) p.stroke([[x - r, y - d * r], [x + r, y + d * r]], 6); }
+      else if (look === "arch") p.stroke(jitter(Array.from({ length: 9 }, (_, k) => { const a = Math.PI * (1.1 + 0.8 * k / 8); return [x + r * 1.3 * Math.cos(a), y + r * 0.6 + r * 1.1 * Math.sin(a)]; }), boil, 1), 6);
+      else if ((look === "slit" || look === "wide") && lid >= 0.5 && !es) p.stroke(jitter([[x - r, y], [x + r, y]], boil, 1), 6); // a blink wins over a glare
+      else if (look === "slit" && !es) p.poly(wobble(x, y, r * 1.2, r * 0.45, rng(o.seed, "eye", i), boil, 0.03, 0.01, 16), INK, 3);
+      else if (look === "wide" && !es && !lvl) { p.dot(x, y, r * 1.7 + 3); p.dot(x, y, r * 1.7, "#ffffff"); p.dot(x, y, r * 0.7); }
+      else if (es) { // a custom eye: an ellipse that a blink squashes flat
+        const k = look === "slit" ? 0.5 : look === "wide" ? 1.3 : 1;
+        const ry = Math.max(2, es[1] * k * (1 - 0.9 * (lid >= 0.5 ? 1 : lid * 2)));
+        p.poly(wobble(x, y, es[0] * (look === "wide" ? 1.2 : 1), ry, rng(o.seed, "eye", i), boil, 0.03, 0.01, 20), ef || INK, 3);
       } else if (lid >= 0.5) p.stroke(jitter([[x - FACE.eye, y], [x + FACE.eye, y]], boil, 1), 6);
       else if (lvl) { p.dot(x, y, FACE.eye + 6); p.dot(x, y, FACE.eye + 2, pal[2]); } // glowing: a big flame-core dot, ink rim
       else {
         p.dot(x, y, FACE.eye);
         if (STYLE.creature?.eye) p.dot(x + FACE.eye * 0.3, y - FACE.eye * 0.35, FACE.eye * STYLE.creature.eye, "#ffffff"); // catchlight
       }
+      if (ex && BROWS[ex] && look !== "x") { // a brow over this eye: inner end toward the other eye (a profile eye: toward the front)
+        const B = BROWS[ex], [ob, ib, arch] = Array.isArray(B[0]) ? B[i] || B[0] : B;
+        const inner = eye2 ? Math.sign((i ? eye : eye2)[0] - e[0]) || 1 : 1, bw = r * 1.6, by = (es ? es[1] : r) * -1.9 - 6;
+        const a = T([e[0] - inner * bw, e[1] + by + ob * 0.5]), m = T([e[0], e[1] + by - arch * 0.3 + (ob + ib) * 0.25]), b = T([e[0] + inner * bw, e[1] + by + ib * 0.5]);
+        p.stroke(jitter([a, [(a[0] + m[0]) / 2, (a[1] + m[1]) / 2 - 1], m, [(m[0] + b[0]) / 2, (m[1] + b[1]) / 2 - 1], b], boil, 1), 6);
+      }
     }
-    if (mouth && open > 0.05) {
+    if (mouth) {
       const [x, y] = T(mouth), [mw, mh] = ms || [FACE.mouth, 15];
-      p.poly(wobble(x, y, mw / 2, 3 + (mh - 3) * open, rng(o.seed, "mouth"), boil, 0.04, 0.02, 16), INK, 0);
+      const gape = ex && GAPE[ex] ? Math.max(open, GAPE[ex][0]) : open;
+      if (gape > 0.05) p.poly(wobble(x, y, mw / 2 * (ex && GAPE[ex] ? GAPE[ex][1] + 0.4 : 1), 3 + (mh - 3) * gape, rng(o.seed, "mouth"), boil, 0.04, 0.02, 16), INK, 0);
+      if (ex && !GAPE[ex] && (SMILE[ex] || FROWN[ex])) { // a closed smile / frown curve under the mouth point
+        const c = (SMILE[ex] || -FROWN[ex]) * 9, hw = mw * 0.7;
+        p.stroke(jitter([[x - hw, y - c * 0.5], [x - hw / 2, y + c * 0.4], [x, y + c * 0.6], [x + hw / 2, y + c * 0.4], [x + hw, y - c * 0.5]], boil, 1), 5);
+      }
     }
   }
 }

@@ -726,14 +726,14 @@ def parse_lightning(arg: str, line: int, cast_ids=None, props=()) -> str | None:
     return target
 
 
-TRANSITIONS = {"dissolve": 10, "glitch": 10, "flash": 8, "smear": 14, "whip": 8}  # @transition <kind> [frames]: default frames
+TRANSITIONS = {"dissolve": 10, "glitch": 10, "flash": 8, "redflash": 8, "smear": 14, "whip": 8}  # @transition <kind> [frames]: default frames
 FX_STAGE = {"hit": 12, "fire": 90, "smoke": 90, "sparks": 24, "explode": 45, "debris": 45,
-            "camshake": 18, "popin": 12}  # @fx <kind>: default frames lasted (camshake / popin: story.camshakes / popins)
+            "camshake": 18, "popin": 12, "popup": 45}  # @fx <kind>: default frames lasted (camshake / popin: story.camshakes / popins)
 TRANSITION_FRAMES = (4, 24)
 
 
 def parse_transition(arg: str, line: int) -> dict:
-    """@transition <dissolve|glitch|flash|smear|whip> [frames 4-24] -> {kind, frames}"""
+    """@transition <dissolve|glitch|flash|redflash|smear|whip> [frames 4-24] -> {kind, frames}"""
     words = arg.split()
     usage = f'expected "@transition <{" | ".join(TRANSITIONS)}> [frames {TRANSITION_FRAMES[0]}-{TRANSITION_FRAMES[1]}]"'
     if not words or len(words) > 2 or words[0] not in TRANSITIONS:
@@ -752,6 +752,8 @@ def parse_transition(arg: str, line: int) -> dict:
 def parse_stage_fx(arg: str, line: int, cast_ids=None) -> dict:
     """@fx <hit|fire|smoke|sparks|explode> [on <cast | item tag>] [at <x> <z>] [for <seconds>] -> {kind, on, at, frames}.
     A hit needs no place (it lands on the shot's subject); the others need `on` or `at`."""
+    if arg.split()[0] == "popup":
+        return _parse_popup(arg, line)
     if arg.split()[0] in ("camshake", "popin"):
         return _parse_cam_fx(arg, line, cast_ids)
     toks, out = arg.split(), {"kind": arg.split()[0], "on": None, "at": None, "frames": FX_STAGE[arg.split()[0]]}
@@ -791,6 +793,35 @@ def parse_stage_fx(arg: str, line: int, cast_ids=None) -> dict:
         raise StageError(f"story.md line {line}: @fx {out['kind']}: at stays within -40..40")
     if out["on"] and cast_ids is not None and out["kind"] == "hit" and out["on"] not in cast_ids:
         raise StageError(f"story.md line {line}: @fx hit: {out['on']!r} is not a cast id ({', '.join(cast_ids)})")
+    return out
+
+
+POPUP_COLORS = ("red", "green", "yellow", "blue", "white")
+POPUP_POS = ("top", "middle", "bottom")
+
+
+def _parse_popup(arg: str, line: int) -> dict:
+    """@fx popup [red|green|yellow|blue|white] [top|middle|bottom] <text> [for <seconds>] -> {kind, text, color, pos, frames}"""
+    toks = arg.split()[1:]
+    out = {"kind": "popup", "frames": FX_STAGE["popup"], "color": "red", "pos": "middle"}
+    usage = 'expected "@fx popup [red|green|yellow|blue|white] [top|middle|bottom] <text> [for <seconds>]"'
+    try:
+        if "for" in toks:
+            k = toks.index("for")
+            out["frames"] = round(float(toks[k + 1]) * 30)
+            if toks[k + 2:]:
+                raise ValueError
+            toks = toks[:k]
+        while toks and (toks[0] in POPUP_COLORS or toks[0] in POPUP_POS):
+            word = toks.pop(0)
+            out["color" if word in POPUP_COLORS else "pos"] = word
+    except (ValueError, IndexError):
+        raise StageError(f"story.md line {line}: @fx popup: {usage}") from None
+    out["text"] = " ".join(toks)
+    if not out["text"] or len(out["text"]) > 60:
+        raise StageError(f"story.md line {line}: @fx popup: the text is 1-60 characters ({usage})")
+    if not 1 <= out["frames"] <= 300:
+        raise StageError(f"story.md line {line}: @fx popup: for 0.04..10 seconds")
     return out
 
 

@@ -1323,6 +1323,58 @@
       "title": "PopIn",
       "type": "object"
     },
+    "Popup": {
+      "additionalProperties": false,
+      "description": "@fx popup [color] [top|middle|bottom] <text> [for s]: an on-screen UI window with `text` from `frame`, over `frames`",
+      "properties": {
+        "color": {
+          "default": "red",
+          "enum": [
+            "red",
+            "green",
+            "yellow",
+            "blue",
+            "white"
+          ],
+          "title": "Color",
+          "type": "string"
+        },
+        "frame": {
+          "minimum": 0,
+          "title": "Frame",
+          "type": "integer"
+        },
+        "frames": {
+          "maximum": 300,
+          "minimum": 1,
+          "title": "Frames",
+          "type": "integer"
+        },
+        "pos": {
+          "default": "middle",
+          "enum": [
+            "top",
+            "middle",
+            "bottom"
+          ],
+          "title": "Pos",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "frame",
+        "frames",
+        "text"
+      ],
+      "title": "Popup",
+      "type": "object"
+    },
     "Prop": {
       "additionalProperties": false,
       "properties": {
@@ -1688,6 +1740,7 @@
             "dissolve",
             "glitch",
             "flash",
+            "redflash",
             "smear",
             "whip"
           ],
@@ -2048,6 +2101,15 @@
         "$ref": "#/$defs/PopIn"
       },
       "title": "Popins",
+      "type": "array"
+    },
+    "popups": {
+      "default": [],
+      "description": "@fx popup: on-screen UI windows with text (left out of story.json when there are none)",
+      "items": {
+        "$ref": "#/$defs/Popup"
+      },
+      "title": "Popups",
       "type": "array"
     },
     "schema_version": {

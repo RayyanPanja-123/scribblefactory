@@ -234,7 +234,7 @@ class Extra(Strict):
         return omit_defaults(handler(self), type(self), ("body",))
 
 
-Transition = Literal["dissolve", "glitch", "flash", "smear", "whip"]
+Transition = Literal["dissolve", "glitch", "flash", "redflash", "smear", "whip"]
 StageFx = Literal["hit", "fire", "smoke", "sparks", "explode", "debris"]
 
 
@@ -277,6 +277,18 @@ class CamShake(Strict):
     frame: int = Field(ge=0)
     frames: int = Field(ge=1, le=300)
     intensity: float = Field(gt=0, le=1)
+
+
+PopupColor = Literal["red", "green", "yellow", "blue", "white"]
+
+
+class Popup(Strict):
+    """@fx popup [color] [top|middle|bottom] <text> [for s]: an on-screen UI window with `text` from `frame`, over `frames`"""
+    frame: int = Field(ge=0)
+    frames: int = Field(ge=1, le=300)
+    text: str = Field(min_length=1, max_length=60)
+    color: PopupColor = "red"
+    pos: Literal["top", "middle", "bottom"] = "middle"
 
 
 class PopIn(Strict):
@@ -360,6 +372,8 @@ class StoryModel(Strict):
                                                               "length (left out of story.json when there are none)")
     popins: list[PopIn] = Field(default=[], description="@fx popin: pop-in bounces of a cast member's card (left out "
                                                         "of story.json when there are none)")
+    popups: list[Popup] = Field(default=[], description="@fx popup: on-screen UI windows with text (left out of "
+                                                        "story.json when there are none)")
     end_card: EndCard | None = Field(default=None, description="every part's closing screen (older story.json files "
                                                                "may have none)")
     speech: list[Speech] | None = Field(default=None, description="the cast's spoken lines, in order (every other word "
@@ -369,7 +383,7 @@ class StoryModel(Strict):
     @model_serializer(mode="wrap")
     def _no_null_speech(self, handler):
         d = handler(self)
-        for k in ("effects", "camshakes", "popins"):
+        for k in ("effects", "camshakes", "popins", "popups"):
             if not d.get(k):
                 d.pop(k, None)  # story.json as before
         if d.get("speech") is None:

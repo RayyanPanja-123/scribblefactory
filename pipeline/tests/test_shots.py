@@ -1163,3 +1163,9 @@ def test_go_map_army():
     for bad in ("army 5", "map army", "map army 0", "map army x"):
         with pytest.raises(Exception, match="@go"):
             plan(f"@set countryside\n@cast bob\n@go orchard {bad}\nBob set out.\n")
+
+
+def test_popup_text_survives_the_story_md_path():
+    story, _ = plan("# T\n\nBob sat down.\n@fx popup green top BANK BALANCE: $0.00 for 1\nThe floor broke.\n")
+    p = story.popups[0]
+    assert (p.text, p.color, p.pos, p.frames) == ("BANK BALANCE: $0.00", "green", "top", 30)

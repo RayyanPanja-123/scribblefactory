@@ -186,6 +186,7 @@
     "dissolve": 10,
     "glitch": 10,
     "flash": 8,
+    "redflash": 8,
     "smear": 14,
     "whip": 8
   },
@@ -194,7 +195,11 @@
     "fire": 90,
     "smoke": 90,
     "sparks": 24,
-    "explode": 45
+    "explode": 45,
+    "debris": 45,
+    "camshake": 18,
+    "popin": 12,
+    "popup": 45
   },
   "expressions": [
     "neutral",

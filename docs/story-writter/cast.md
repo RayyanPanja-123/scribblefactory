@@ -31,7 +31,7 @@
 - Built-in tops: `plain suit tank shirt dress`.
 - Built-in headwear: `flat_cap postman_cap bowler straw_hat wide_hat`.
 - Built-in legwear: `shorts ragged_shorts trousers`.
-- Creatures (cat, horse, etc.) support only custom `headwear`, `face`, `accessory`, `back` items. No humanoid clothing, hair, facial hair, or built-in hats. Fit items roughly to head/body.
+- Creatures (cat, horse, pigeon, etc.) show every `@face` expression (brows, eye shape, mouth curve; they blink and talk too) and support only custom `headwear`, `face`, `accessory`, `back` items. No humanoid clothing, hair, facial hair, or built-in hats. Fit items roughly to head/body.
 - Creatures only: `flame` (`off`, `low`, `high`) and optional hex `flame_color` (default fire). Flames affect mane, tail, hooves and eyes. Both work in `looks`, e.g. `"looks": {"blazing": {"flame": "high"}}`.
 - Optional `default_expression`: `neutral happy grin cheer laughing giggle excited proud smug smirk cool cheeky cheeky_grin wink love smitten starstruck content relieved sad crying sobbing heartbroken pleading pout worried nervous scared terrified guilty embarrassed shy surprised startled shocked angry furious gritted grumpy annoyed unimpressed jealous disgusted sick evil sly crazy suspicious confused thinking determined deadpan bored sleepy exhausted defeated facepalm_ready dizzy drunk knocked_out dead blank`.
 - Optional `eyes`: `dots`, `half_closed`.
