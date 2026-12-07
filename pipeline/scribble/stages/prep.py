@@ -106,6 +106,26 @@ def parse_pace(arg: str, line: int) -> float:
     return PACE[arg]
 
 
+VOICE_SPEED = (0.6, 1.25)  # @voice-speed: the whole voice's speed, times 1 (below 1: slower)
+
+
+def voice_speed(md: str) -> float:
+    """@voice-speed <0.6..1.25>: the whole part's voice slowed (or sped up); 1.0 without it. The last one wins. A TTS voice
+    is made at that speed (times each line's @pace); a recorded voice is stretched in the timing stage, pitch kept."""
+    speed = 1.0
+    for no, line in enumerate(md.replace("\r\n", "\n").split("\n"), 1):
+        name, _, arg = line.strip()[1:].partition(" ") if line.strip().startswith("@") else ("", "", "")
+        if name == "voice-speed":
+            try:
+                speed = float(arg)
+            except ValueError:
+                speed = 0.0
+            if not VOICE_SPEED[0] <= speed <= VOICE_SPEED[1]:
+                raise StageError(f"story.md line {no}: bad directive @voice-speed {arg} (use @voice-speed "
+                                 f"{VOICE_SPEED[0]}-{VOICE_SPEED[1]}, e.g. 0.85: the whole voice 15% slower)")
+    return speed
+
+
 def voice_marks(md: str) -> dict[int, dict]:
     """story.md line number -> {"pause": s, "pace": x} from the @pause / @pace lines before it (text lines with words
     that have any)"""

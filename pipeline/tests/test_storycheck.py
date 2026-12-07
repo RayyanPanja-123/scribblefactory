@@ -265,6 +265,16 @@ def test_staging_pacing_flags_a_long_still_run(tmp_path):
     assert not any("pacing" in w["message"] for w in staging(lively, s, tmp_path, "part-01"))
 
 
+def test_voice_speed_directive():
+    from pipeline.scribble.stages.prep import voice_speed
+    from pipeline.scribble.stages.runner import StageError
+    assert voice_speed("# T\n\nBob sat.\n") == 1.0
+    assert voice_speed("# T\n\n@voice-speed 0.85\nBob sat.\n@voice-speed 0.9\nAmy ran.\n") == 0.9  # the last one wins
+    for bad in ("0.3", "2", "slow", ""):
+        with pytest.raises(StageError, match="@voice-speed"):
+            voice_speed(f"# T\n\n@voice-speed {bad}\nBob sat.\n")
+
+
 def test_spoken_sign_off_warns(tmp_path):
     from pipeline.scribble.storycheck import spoken_sign_off
     pdir = setup(tmp_path, "# T\n\nBob met Amy.\nPart two is on my profile.\n")

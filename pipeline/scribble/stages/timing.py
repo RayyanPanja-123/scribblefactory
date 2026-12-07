@@ -13,11 +13,12 @@ from .. import ff
 from ..io import atomic_write_json
 from ..schemas import PhrasesModel
 from .import_check import silences
-from .prep import WPM, clean_markdown, strip_directives
+from .prep import WPM, clean_markdown, strip_directives, voice_speed
 from .runner import StageError
+from .tts import is_tts
 from ..validate import SENTENCE_END
 
-INPUTS = ["voice.mp3", "script-for-tts.txt"]
+INPUTS = ["voice.mp3", "script-for-tts.txt", "story.md"]  # story.md: @voice-speed
 VOICE = "voice-tight.wav"   # the voice every later stage uses
 OUTPUTS = ["phrases.json", VOICE]
 MODEL_DIR = Path(__file__).resolve().parents[3] / "models" / "faster-whisper-base.en"
@@ -303,6 +304,20 @@ def run(part_dir: Path) -> None:
     if not script_words:
         raise StageError("script-for-tts.txt is empty")
 
+    slow = None
+    speed = voice_speed((part_dir / "story.md").read_text(encoding="utf-8")) if (part_dir / "story.md").exists() else 1.0
+    if speed != 1.0 and not is_tts(part_dir):  # a recorded voice: stretched here, pitch kept (a TTS voice is made at that speed)
+        slow = part_dir / "voice-speed.tmp.wav"
+        ff.run("ffmpeg", "-v", "error", "-y", "-i", voice, "-filter:a", f"atempo={speed}", slow, fail="ffmpeg could not change the voice speed")
+        voice = slow
+    try:
+        _run(part_dir, voice, script_words)
+    finally:
+        if slow:
+            slow.unlink(missing_ok=True)
+
+
+def _run(part_dir: Path, voice: Path, script_words: list[str]) -> None:
     heard, duration = transcribe(voice)
     words, matched = align(script_words, heard, duration)
     words = pin_to_lines(words, part_dir)
