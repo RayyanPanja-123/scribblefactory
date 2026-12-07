@@ -26,7 +26,7 @@ needs touching, and no story, set or series file changes: every style feature de
 ## Presets (per series)
 
 `series.json` → `style.preset` picks an entry of `PRESETS` in style.js, applied over `STYLE` when a part renders:
-`default` (no grade), `cinematic` (punchier contrast and colour, warm highlights, a vignette), `painted` (the glossy, rounded cast: lit spot and shade in heads, bodies and creatures, eye catchlights, the warm rim; off by default, the cast is flat ink and fill), `storybook` (softer,
+`default` (no grade), `cinematic` (punchier contrast and colour, warm highlights, a vignette), `painted` (the glossy, rounded cast: lit spot and shade in heads, bodies and creatures, eye catchlights, the warm rim; off by default, the cast is flat ink and fill), `vivid` (the bright world look: saturated blue / yellow / green, bigger whiter clouds, softer surface blotches, flat thick-ink cast; keep one accent colour, e.g. red, in the set), `storybook` (softer,
 warmer, lifted shadows). Set it with `set-style <slug> --preset cinematic` (refused once the style is locked); the
 render stage re-runs because series.json is one of its inputs. An unknown name fails the render instead of rendering
 plain. A preset replaces keys inside the sections it names; add a preset by adding an entry there.

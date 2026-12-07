@@ -62,3 +62,12 @@ test("lighting accent: warm tops and cool undersides outdoors, neutral indoors, 
   const shadow = new THREE.Color(STYLE.light.shadow);
   assert.ok(shadow.getHSL({}, THREE.SRGBColorSpace).l > 0.1 && shadow.b > shadow.r, "contact shadows are a cool dark, not black");
 });
+
+test("vivid preset: a saturated grade and bold clouds, every cloud key still set, resets cleanly", () => {
+  const keys = Object.keys(STYLE.clouds);
+  usePreset("vivid");
+  assert.ok(STYLE.grade.saturation > 1.2 && STYLE.clouds.count > 5);
+  assert.deepEqual(Object.keys(STYLE.clouds).sort(), keys.sort());
+  usePreset();
+  assert.equal(STYLE.grade, null);
+});

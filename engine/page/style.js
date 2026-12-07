@@ -204,6 +204,14 @@ export const PRESETS = {
     creature: { minSize: 30, lit: { color: "#fff4dc", alpha: 0.32, x: 0.18, y: 0.28, r: 0.55 }, shade: { from: 0.4, alpha: 0.3 }, eye: 0.35 },
     figure: { minSize: 30, lit: { color: "#fff4dc", alpha: 0.35, x: 0.2, y: 0.25, r: 0.6 }, shade: { from: 0.3, alpha: 0.26, side: 0.7 } },
   },
+  // the bright world look of the viral road explainer: saturated sky blue, wheat yellow and grass green (the grade pushes
+  // colour and contrast, a light warm cast, a thin vignette), big white clouds, softly blotched surfaces, a little haze
+  // for depth; the cast stays flat thick ink. Keep one accent colour (red) in the set and props for the look to land.
+  vivid: {
+    grade: { contrast: 1.1, saturation: 1.32, warmth: 0.04, lift: 0.02, vignette: 0.1, soft: 0.5 },
+    clouds: { count: 7, minLight: 0.45, lit: "#ffffff", mid: "#e8eefb", shade: "#c6d4f2", alpha: 1, drift: 0.8 },
+    blotch: { count: 7, alpha: 0.1, r0: 0.25, r1: 0.5, floor: 0 },
+  },
   storybook: { grade: { contrast: 0.95, saturation: 0.9, warmth: 0.08, lift: 0.06, vignette: 0.18, soft: 0.55 } },
 };
 
