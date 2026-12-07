@@ -57,7 +57,7 @@ export const STYLE = {
   // degrees per shot (0 = level; capped at 2; a twist shot's roll_deg wins).
   camera: {
     wide: { margin: 0.6, maxFill: 0.33, camY: 1.35, lookY: 0.85 },
-    move: { push: 0.35, pull: 0.5, truck: 0.9, crane: 1.0, ascend: 60, orbit: 140, orbitMax: 45 }, // ascend: bird's-eye climb in world units (15 up, 10 back at the usual speed 0.25; epic x3)
+    move: { push: 0.35, pull: 0.5, truck: 0.9, crane: 1.0, ascend: 60, orbit: 140, orbitMax: 15 }, // ascend: bird's-eye climb in world units (15 up, 10 back at the usual speed 0.25; epic x3)
     // cutaway sets (set JSON `cutaway`): a pull_out or crane_down shot there glides from its framing to the whole slice
     // (motion.js sliceFraming) over the shot. margin: world units of room left and right of the underground rooms.
     cutaway: { margin: 1.2 },
@@ -70,7 +70,7 @@ export const STYLE = {
     // smeared along the motion (pan / tilt / truck, and the world scrolling past in a fast travel shot) and outward from the centre (push / pull / zoom). shutter: share of the frame
     // interval the shutter is open; minPx: below this many px at 1920 tall nothing is done (no extra draw); maxPx / maxZoom cap
     // the smear; samples: ghosts averaged. null = off.
-    blur: { shutter: 0.8, minPx: 6, maxPx: 120, maxZoom: 0.18, samples: 9, travelSpeed: 1.8 }, // travelSpeed: a travel shot (the world scrolls past) at least this fast, units/s, smears too
+    blur: { shutter: 0.5, minPx: 8, maxPx: 40, maxZoom: 0.06, samples: 13 }, // a travel shot's scroll no longer smears (the riders sit still on screen)
     dof: { px: { close: 10, over_shoulder: 8, medium: 5, low: 5, high: 5 }, aperture: 2, taps: 24 },
     // attention (motion.js attentionAt): a stage / mid item flying >= minFlight world units (x and z) becomes the
     // Object of Attention: the camera leaves the subject over the first `lead` of the shot, rides the item from

@@ -20,7 +20,7 @@ export function targetOf(shot, on, u, placeAt2) {
   if (it) {
     const def = lookup("objects", it.object), size = def?.size || 1, [x, z] = itemPlace(it, u, 0);
     const fit = drawnFit(def, shot.camera.angle, shot.camera.alone ? 0.8 : 0.6); // own shapes: frame what is drawn, not the card around it
-    const veh = { x, z, sgn: it.facing === "left" ? -1 : 1, size, base: it.y, seat: def?.seats?.[0] }; // @cam mount rides this
+    const veh = { x, z, sgn: it.facing === "left" ? -1 : 1, size, base: it.y, seats: (def?.seats || []).slice(0, Math.max(1, (it.riders || []).length)) }; // @cam mount rides this
     if (fit) return { x: x + fit.dx * veh.sgn, y: it.y + fit.cy, z, k: fit.k, veh };
     return { x, y: it.y + 0.45 * size, z, k: Math.min(3, Math.max(0.5, size)), veh };
   }
@@ -45,14 +45,16 @@ function climbFog(group, near, far, t, tint = 0.7) {
 
 /** xs: x of every actor at the start and end of the shot. Wide centres on all of them and backs off until the
  *  whole cast fits for the entire shot, including where the move ends (push-in reach, truck shift). */
-/** @cam on <item> mount front | behind: the camera rides the vehicle item v (x, z, facing sgn, size, base height, first seat).
- *  front: just ahead of the bonnet and low, looking back at the driver, the road converging behind the car (the set's road
- *  runs along x). behind: over the rear, looking down the road ahead. The look point is the driver's head (seat) or the
- *  middle of the item. */
+/** @cam on <item> mount front | behind: the camera rides the vehicle item v (x, z, facing sgn, size, base height, the riders' seats).
+ *  front: just ahead of the bonnet and low, looking back at the riders, the road converging behind the car (the set's road
+ *  runs along x). behind: over the rear, looking down the road ahead. Both stand off to the side (45 degrees to the road): cast
+ *  are cards that face the camera, so straight on the seats line up and the near rider hides the other. The look point is the
+ *  middle of the riders' seats (head height), so every rider is in frame. */
 function mountPose(v, side) {
-  const sx = v.seat ? v.sgn * v.seat[0] : 0, head = v.base + (v.seat ? v.seat[1] + 0.5 : 0.55 * v.size), d = Math.max(1.5, 1.7 * v.size);
-  if (side === "front") return { pos: [v.x + v.sgn * d, v.base + 0.3 * v.size + 0.2, v.z + 0.1], look: [v.x + sx, head, v.z] };
-  return { pos: [v.x + sx - v.sgn * 0.9 * d, head + 0.45 * v.size, v.z], look: [v.x + sx + v.sgn * 6, head - 0.15 * v.size, v.z] };
+  const n = v.seats.length || 1, sx = v.seats.reduce((s, p) => s + v.sgn * p[0], 0) / n, head = v.base + (v.seats.reduce((s, p) => s + p[1] + 0.5, 0) / n || 0.55 * v.size);
+  const d = Math.max(1.5, 1.7 * v.size);
+  if (side === "front") return { pos: [v.x + v.sgn * 0.8 * d, v.base + 0.3 * v.size + 0.2, v.z + 0.8 * d], look: [v.x + sx, head, v.z] };
+  return { pos: [v.x + sx - v.sgn * 0.7 * d, head + 0.45 * v.size, v.z + 0.8 * d], look: [v.x + sx + v.sgn * 3, head - 0.1 * v.size, v.z] };
 }
 
 export function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null, sz = 0) {
@@ -177,16 +179,16 @@ export function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null, sz 
 }
 
 export const clampByShot = new Map(); // shot id -> clamped speed (fastClamp), or null when the shot's own speed fits
-const PLANNER_MAX_SPEED = 0.35;  // the shot planner's top move speed (pipeline shots.SPEED): keep in step
+const PLANNER_MAX_SPEED = 0.6;  // the shot planner's top move speed (pipeline shot_base.SPEED): keep in step
 
-/** an @cam fast truck / crane may carry the cast out of frame: the fastest speed (up to the shot's own) at which every
+/** a fast truck / crane (@cam or the planner's) may carry the cast out of frame: the fastest speed (up to the shot's own) at which every
  *  head on screen with the camera all but still (speed 0.05) is still wholly on screen at the move's end (headRect:
  *  a close-up never shows the feet, so heads are what a sideways or vertical move must keep), found once per shot by
  *  bisection. Sets the shot (use: (s) => reassigns drawShot's shot, so camAt sees it) and returns a log note, or
  *  null when nothing is clamped. */
 export function fastClamp(shot, use, camAt, spots) {
   const C = shot.camera;
-  if (!C.forced || C.speed < STYLE.camera.life.punch.fastSpeed || !/^(truck|crane)_/.test(C.move)) return null;
+  if (!/^(truck|crane)_/.test(C.move)) return null; // the planner's own trucks and cranes too (speeds up to SPEED in shot_base.py)
   const at = (speed) => ({ ...shot, camera: { ...C, speed } });
   if (!clampByShot.has(shot.id)) {
     const inside = (r) => r[0] >= -1 && r[2] <= 1 && r[1] >= -1 && r[3] <= 1;
