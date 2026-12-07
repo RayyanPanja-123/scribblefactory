@@ -947,7 +947,7 @@ def test_folder_move_waits_out_a_short_lock(tmp_path, monkeypatch):
         real(a, b)
     monkeypatch.setattr(os, "replace", flaky)
     monkeypatch.setattr(c.time, "sleep", lambda s: None)
-    monkeypatch.setattr("pipeline.scribble.io.time.sleep", lambda s: None)
+    monkeypatch.setattr("time.sleep", lambda s: None)
     c.move_aside(src, tmp_path / "t")
     assert (tmp_path / "t").is_dir() and not src.exists()
 

@@ -1,4 +1,6 @@
 import json
+import os
+import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -94,7 +96,7 @@ def test_atomic_write_keeps_original_on_failure(tmp_path, monkeypatch):
     def boom(fd):
         raise OSError("disk died mid-write")
 
-    monkeypatch.setattr(io.os, "fsync", boom)
+    monkeypatch.setattr(os, "fsync", boom)
     with pytest.raises(OSError):
         io.atomic_write_json(p, part_data(title="New"))
     assert p.read_bytes() == before
@@ -164,8 +166,8 @@ def test_replace_retries_then_raises(tmp_path, monkeypatch):
         calls.append(1)
         raise PermissionError("file in use")
 
-    monkeypatch.setattr(io.os, "replace", locked)
-    monkeypatch.setattr(io.time, "sleep", lambda s: None)
+    monkeypatch.setattr(os, "replace", locked)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
     with pytest.raises(PermissionError):
         io.atomic_write_json(p, part_data(title="New"))
     assert len(calls) == 1 + io.REPLACE_RETRIES
@@ -176,7 +178,7 @@ def test_replace_retries_then_raises(tmp_path, monkeypatch):
 def test_replace_retry_succeeds(tmp_path, monkeypatch):
     p = tmp_path / "part.json"
     io.atomic_write_json(p, part_data())
-    real, calls = io.os.replace, []
+    real, calls = os.replace, []
 
     def flaky(src, dst):
         calls.append(1)
@@ -184,8 +186,8 @@ def test_replace_retry_succeeds(tmp_path, monkeypatch):
             raise PermissionError("file in use")
         real(src, dst)
 
-    monkeypatch.setattr(io.os, "replace", flaky)
-    monkeypatch.setattr(io.time, "sleep", lambda s: None)
+    monkeypatch.setattr(os, "replace", flaky)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
     io.atomic_write_json(p, part_data(title="New"))
     assert json.loads(p.read_text())["title"] == "New"
 
