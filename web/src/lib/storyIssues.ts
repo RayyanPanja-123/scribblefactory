@@ -7,10 +7,10 @@ export type Kind = NonNullable<Issue['missing']>['kind']
 export type Group = { kind: Kind; owner: string | null; ids: string[]; issues: Issue[] }
 
 export const KIND_LABEL: Record<Kind, string> = {
-  cast: 'Characters not in the cast', set: 'Missing sets', prop: 'Missing props', action: 'Missing actions',
+  cast: 'Characters not in the cast', set: 'Missing sets', prop: 'Missing props', item: 'Missing World Items', action: 'Missing actions',
   look: 'Missing looks', sound: 'Missing sounds', wardrobe: 'Missing wardrobe', unapproved: 'Characters not approved yet',
 }
-const ORDER: Kind[] = ['cast', 'unapproved', 'look', 'set', 'prop', 'action', 'wardrobe', 'sound']
+const ORDER: Kind[] = ['cast', 'unapproved', 'look', 'set', 'prop', 'item', 'action', 'wardrobe', 'sound']
 
 export function groupIssues(problems: Issue[]): { groups: Group[]; rest: Issue[] } {
   const groups: Group[] = []

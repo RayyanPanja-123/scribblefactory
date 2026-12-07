@@ -78,7 +78,7 @@ def tts_lines(pdir: Path) -> list[dict] | None:
 
 
 class MissingItem(BaseModel):
-    kind: Literal["cast", "set", "prop", "action", "look", "sound", "wardrobe", "unapproved"]
+    kind: Literal["cast", "set", "prop", "item", "action", "look", "sound", "wardrobe", "unapproved"]
     ids: list[str]
     owner: str | None = None  # a look: the cast member who lacks it
 

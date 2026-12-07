@@ -42,6 +42,8 @@ _TOKEN = re.compile(r"@([a-z][a-z-]*)(?![\w-])")
 _RULES = [  # (regex on the terse message, plain template); first match wins
     (r"unknown set '?([^'(]+?)'? \(sets: (.*)\)$",
      "I don't know a place called '{0}'. Places you can use: {1}. You can build your own on the Sets page."),
+    (r"unknown World Item '?([^'(]+?)'? \(items: (.*)\)$",
+     "There is no World Item called '{0}' in your library. Items you have: {1}. Make it on the World Items page."),
     (r"unknown cast id '?([^'(]+?)'? \(series cast: (.*)\)$",
      "There is no character called '{0}' in this series. Your characters: {1}."),
     (r"unknown cast id '?([^'(]+?)'? \(a line starting.*$",

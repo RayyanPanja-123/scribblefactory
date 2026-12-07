@@ -113,6 +113,7 @@ MISSING = [
     ("set", re.compile(r"unknown set '([^']+)'")),
     ("prop", re.compile(r"unknown prop '([^']+)'")),
     ("prop", re.compile(r"bad directive @crowd-weapon [a-z0-9_-]+: ([a-z0-9_-]+) \(")),
+    ("item", re.compile(r"unknown World Item '([^']+)'")),
     ("action", re.compile(r"unknown action '([^']+)'")),
     ("look", re.compile(r"^@look: ([a-z0-9_-]+) has no look '([^']+)'")),
     ("sound", re.compile(r"unknown sound '([^']+)'")),

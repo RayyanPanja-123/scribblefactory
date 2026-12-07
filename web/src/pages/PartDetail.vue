@@ -118,7 +118,7 @@ async function checkStory() {
 watch(() => props.part, () => { story.value = null })
 // problems grouped by what is missing, each group with its fix (lib/storyIssues)
 const grouped = computed(() => groupIssues(story.value?.problems ?? []))
-const LIB_PAGE: Partial<Record<Group['kind'], string>> = { set: '/sets', prop: '/props', action: '/actions', wardrobe: '/wardrobe', sound: '/sounds' }
+const LIB_PAGE: Partial<Record<Group['kind'], string>> = { set: '/sets', prop: '/props', item: '/objects', action: '/actions', wardrobe: '/wardrobe', sound: '/sounds' }
 const AI_PAGES = ['set', 'prop', 'action'] // these open their AI generator with the story's id (?ai=<id>)
 const lines = (g: Group) => g.issues.map((i) => i.line).filter(Boolean).join(', ')
 const addCastIds = ref<string[]>([])

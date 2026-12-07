@@ -2354,7 +2354,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "cast" | "set" | "prop" | "action" | "look" | "sound" | "wardrobe" | "unapproved";
+            kind: "cast" | "set" | "prop" | "item" | "action" | "look" | "sound" | "wardrobe" | "unapproved";
             /** Owner */
             owner?: string | null;
         };
