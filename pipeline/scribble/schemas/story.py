@@ -237,7 +237,7 @@ class Extra(Strict):
         return omit_defaults(handler(self), type(self), ("body",))
 
 
-Transition = Literal["dissolve", "glitch", "flash", "redflash", "smear", "whip"]
+Transition = Literal["dissolve", "glitch", "flash", "redflash", "smear", "whip", "zoom"]
 StageFx = Literal["hit", "fire", "smoke", "sparks", "explode", "debris", "dust"]
 
 

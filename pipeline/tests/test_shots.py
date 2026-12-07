@@ -1080,6 +1080,7 @@ def test_transition_and_stage_fx_parse():
     from pipeline.scribble.stages.prep import parse_stage_fx, parse_transition
     assert parse_transition("glitch 12", 3) == {"kind": "glitch", "frames": 12}
     assert parse_transition("flash", 3) == {"kind": "flash", "frames": 8}
+    assert parse_transition("zoom", 3) == {"kind": "zoom", "frames": 14}
     assert parse_stage_fx("dust at 1 -2", 3)["kind"] == "dust" and parse_stage_fx("dust on bob for 2", 3)["frames"] == 60
     for bad, msg in [("", "expected"), ("spin", "expected"), ("glitch x", "whole number"), ("glitch 30", "outside 4..24"), ("glitch 4 5", "expected")]:
         with pytest.raises(StageError, match=re.escape(msg)):

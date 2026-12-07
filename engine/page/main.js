@@ -1004,6 +1004,14 @@ function blend(w, n) {
       cg.drawImage(e < 0.5 ? fromCv : canvas, 0, 0);
       cg.globalAlpha = Math.min(1, 1.25 * (1 - Math.abs(2 * e - 1))); cg.fillStyle = w.kind === "redflash" ? "#e01020" : "#fff"; cg.fillRect(0, 0, W, H);
       break;
+    case "zoom": { // a dive through the old shot into the new one: the old swells about the centre as it fades, the new one settles in from
+      // a close framing (a push into a tabletop map that lands on the world below it)
+      const at = (s) => [W / 2 - (W * s) / 2, H / 2 - (H * s) / 2, W * s, H * s];
+      cg.filter = `blur(${(16 * mid).toFixed(1)}px)`;
+      cg.drawImage(fromCv, ...at(1 + 1.6 * e));
+      cg.globalAlpha = e; cg.drawImage(canvas, ...at(1 + 0.9 * (1 - e)));
+      break;
+    }
     case "whip": // both shots slide left, blurred at the middle
       cg.filter = `blur(${(36 * mid).toFixed(1)}px)`;
       cg.drawImage(fromCv, -e * W, 0); cg.drawImage(canvas, (1 - e) * W, 0);

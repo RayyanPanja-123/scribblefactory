@@ -734,7 +734,7 @@ def parse_lightning(arg: str, line: int, cast_ids=None, props=()) -> str | None:
     return target
 
 
-TRANSITIONS = {"dissolve": 10, "glitch": 10, "flash": 8, "redflash": 8, "smear": 14, "whip": 8}  # @transition <kind> [frames]: default frames
+TRANSITIONS = {"dissolve": 10, "glitch": 10, "flash": 8, "redflash": 8, "smear": 14, "whip": 8, "zoom": 14}  # @transition <kind> [frames]: default frames
 FX_STAGE = {"hit": 12, "fire": 90, "smoke": 90, "sparks": 24, "explode": 45, "debris": 45, "dust": 45, "build": 90,
             "camshake": 18, "popin": 12, "popup": 45}  # @fx <kind>: default frames lasted (camshake / popin: story.camshakes / popins)
 TRANSITION_FRAMES = (4, 24)
@@ -742,7 +742,7 @@ BUILD_KINDS = ("road", "tree", "lamppost", "building", "barrier")  # @fx build <
 
 
 def parse_transition(arg: str, line: int) -> dict:
-    """@transition <dissolve|glitch|flash|redflash|smear|whip> [frames 4-24] -> {kind, frames}"""
+    """@transition <dissolve|glitch|flash|redflash|smear|whip|zoom> [frames 4-24] -> {kind, frames}"""
     words = arg.split()
     usage = f'expected "@transition <{" | ".join(TRANSITIONS)}> [frames {TRANSITION_FRAMES[0]}-{TRANSITION_FRAMES[1]}]"'
     if not words or len(words) > 2 or words[0] not in TRANSITIONS:
