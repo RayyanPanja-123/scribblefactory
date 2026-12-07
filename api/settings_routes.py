@@ -3,7 +3,7 @@
 import re
 from typing import Literal
 
-from fastapi import HTTPException, APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from api.core import lib

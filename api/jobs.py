@@ -14,19 +14,32 @@ import sys
 import threading
 import time
 from collections import deque
-from pathlib import Path
 from datetime import date, datetime
+from pathlib import Path
 
-from fastapi import HTTPException, APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-
-from api.core import JOB_COMMANDS, KEEP_JOBS, OUTPUT_LINES, ROOT, lib, part_path, series_path
-from api.events import publish
-from api.models import Job
 from sqlalchemy.exc import SQLAlchemyError
 
+from api.core import (
+    JOB_COMMANDS,
+    KEEP_JOBS,
+    OUTPUT_LINES,
+    ROOT,
+    lib,
+    part_path,
+    series_path,
+)
+from api.events import publish
+from api.models import Job
 from pipeline.scribble import cli, db
-from pipeline.scribble.io import load_part, load_series, part_dir_of, storage_root, sync_files
+from pipeline.scribble.io import (
+    load_part,
+    load_series,
+    part_dir_of,
+    storage_root,
+    sync_files,
+)
 from pipeline.scribble.schemas import utcnow
 from pipeline.scribble.stages import render as render_stage
 from pipeline.scribble.stages.runner import recover_stuck

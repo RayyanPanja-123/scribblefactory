@@ -15,7 +15,13 @@ from api.events import publish
 from api.jobs import check_free
 from pipeline.scribble import settings, tts, voicefx
 from pipeline.scribble.io import load_part, load_series, save_part, save_series
-from pipeline.scribble.schemas import PartModel, SeriesModel, TtsVoice, VoiceFx, VoicePreset
+from pipeline.scribble.schemas import (
+    PartModel,
+    SeriesModel,
+    TtsVoice,
+    VoiceFx,
+    VoicePreset,
+)
 from pipeline.scribble.stages.runner import StageError
 
 router = APIRouter()

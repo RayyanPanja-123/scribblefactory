@@ -8,7 +8,14 @@ from pathlib import Path
 from fastapi import HTTPException
 
 from pipeline.scribble import cli
-from pipeline.scribble.io import load_part, load_series, save_part, part_dir_of, part_folders_of, series_dirs, series_exists, storage_root
+from pipeline.scribble.io import (
+    load_part,
+    load_series,
+    part_folders_of,
+    save_part,
+    series_dirs,
+    series_exists,
+)
 from pipeline.scribble.schemas import Stages
 
 ROOT = Path(__file__).resolve().parents[1]
