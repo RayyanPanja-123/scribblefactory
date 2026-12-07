@@ -1,4 +1,4 @@
-// Particle effects (@fx fire | smoke | sparks | explode | hit, and a World Item's `emitters`): fire, smoke, sparks, an
+// Particle effects (@fx fire | smoke | sparks | explode | hit | dust | debris, and a World Item's `emitters`): fire, smoke, sparks, an
 // explosion's fireball and column, a trail behind a flying item. Pure and stateless like the rest of the engine: every
 // particle is a function of (seed, kind, emitter time t, which particle, which cycle), so any frame renders alone and
 // every chunk, still and the final video agree. No THREE here (main.js draws the list as soft points).
@@ -15,6 +15,7 @@ export const FX = {
   explode: { life: 1.9, n: 120, burst: 0.1, add: true },
   hit: { life: 0.4, n: 22, burst: 0.04, add: true },
   trail: { life: 1.0, n: 48, burst: 0, add: true },
+  dust: { life: 1.8, n: 34, burst: 0.15, add: false }, // a low tan cloud rolling out along the ground (impacts, collapses, landings)
   debris: { life: 1.3, n: 24, burst: 0.05, add: false }, // chunks thrown out, falling and settling on the floor
 };
 export const FX_KINDS = Object.keys(FX);
@@ -22,7 +23,7 @@ export const FX_KINDS = Object.keys(FX);
 export const tailOf = (kind) => FX[kind].life * 1.3;
 
 /** where on its target a kind sits (world y above the target's feet / an item's base) */
-export const ANCHOR_Y = { fire: 0.1, smoke: 1.5, sparks: 1.0, explode: 0.6, hit: 1.1, trail: 0.2, debris: 0.5 };
+export const ANCHOR_Y = { fire: 0.1, smoke: 1.5, sparks: 1.0, explode: 0.6, hit: 1.1, trail: 0.2, debris: 0.5, dust: 0.15 };
 
 const lerp = (a, b, u) => a + (b - a) * u;
 const ramp = (stops, f) => { // stops: [[f, [r, g, b]], ...] ascending
@@ -35,6 +36,7 @@ const ramp = (stops, f) => { // stops: [[f, [r, g, b]], ...] ascending
 const FLAME = [[0, [1, 0.97, 0.7]], [0.25, [1, 0.72, 0.2]], [0.6, [0.95, 0.35, 0.08]], [1, [0.35, 0.1, 0.05]]];
 const SMOKE = [[0, [0.28, 0.27, 0.27]], [1, [0.62, 0.62, 0.64]]];
 const DIRT = [[0, [0.45, 0.36, 0.28]], [1, [0.3, 0.27, 0.25]]];
+const DUST = [[0, [0.82, 0.72, 0.55]], [1, [0.72, 0.68, 0.62]]];
 const SPARK = [[0, [1, 1, 0.8]], [0.5, [1, 0.75, 0.25]], [1, [0.9, 0.3, 0.1]]];
 const HOT = [[0, [1, 1, 0.9]], [0.2, [1, 0.8, 0.3]], [0.55, [0.95, 0.4, 0.1]], [1, [0.3, 0.1, 0.06]]];
 
@@ -59,6 +61,11 @@ function one(kind, R, a, life) {
     case "hit": {
       const th = R() * Math.PI * 2, sp = 1.5 + 2.2 * R();
       return { p: [Math.cos(th) * sp * a, Math.sin(th) * sp * a * 0.8, (R() - 0.5) * 0.3 * a], size: 0.06 * sizeJ * (1 - 0.4 * f), a: 1 - f, c: ramp(SPARK, f * 0.6), add: true };
+    }
+    case "dust": { // puffs thrown out fast along the ground, braking as they swell, then thinning while they drift up
+      const th = R() * Math.PI * 2, sp = 1.2 + 2.2 * R(), r = (sp * (1 - Math.exp(-2.5 * a))) / 2.5;
+      return { p: [Math.cos(th) * r, 0.05 + 0.35 * f * (0.6 + R() * 0.8) + 0.25 * Math.sin(Math.PI * Math.min(1, f)) * R(), Math.sin(th) * r * 0.5],
+        size: (0.35 + 1.0 * Math.sqrt(f)) * sizeJ, a: 0.9 * Math.min(1, 6 * f + 0.15) * Math.pow(1 - f, 1.4), c: ramp(DUST, f), add: false };
     }
     case "debris": {
       const th = R() * Math.PI * 2, el = 0.35 + 1.0 * R(), sp = 2.2 + 3.4 * R(), k = R();

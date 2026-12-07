@@ -77,3 +77,10 @@ test("a road ribbon is a flat strip of the given width, just above the floor", (
     assert.ok(Math.abs(d - 3) < 1e-6, `${d}`);
   }
 });
+
+test("dust is a low non-additive cloud that spreads, then is gone by its tail", () => {
+  const at = (t) => emit("dust", ["s"], t, { dur: 1.5, origin: () => [0, 0.15, 0] });
+  assert.ok(at(0.5).length > 10 && at(0.5).every((q) => !q.add && q.y < 1.5));
+  assert.ok(Math.max(...at(1.2).map((q) => Math.abs(q.x))) > Math.max(...at(0.2).map((q) => Math.abs(q.x))));
+  assert.equal(at(1.5 + 1.8 * 1.3 + 0.1).length, 0);
+});

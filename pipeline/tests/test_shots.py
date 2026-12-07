@@ -1072,6 +1072,7 @@ def test_transition_and_stage_fx_parse():
     from pipeline.scribble.stages.prep import parse_stage_fx, parse_transition
     assert parse_transition("glitch 12", 3) == {"kind": "glitch", "frames": 12}
     assert parse_transition("flash", 3) == {"kind": "flash", "frames": 8}
+    assert parse_stage_fx("dust at 1 -2", 3)["kind"] == "dust" and parse_stage_fx("dust on bob for 2", 3)["frames"] == 60
     for bad, msg in [("", "expected"), ("spin", "expected"), ("glitch x", "whole number"), ("glitch 30", "outside 4..24"), ("glitch 4 5", "expected")]:
         with pytest.raises(StageError, match=re.escape(msg)):
             parse_transition(bad, 3)
@@ -1081,6 +1082,26 @@ def test_transition_and_stage_fx_parse():
                      ("smoke at 90 0", "within -40..40"), ("fire on a for 99", "0.04..10")]:
         with pytest.raises(StageError, match=re.escape(msg)):
             parse_stage_fx(bad, 3, ["bob"])
+
+
+def test_fx_build_reaches_the_plan():
+    from pipeline.scribble.stages.prep import parse_stage_fx
+    assert parse_stage_fx("build lamppost for 4", 3) == {"kind": "build", "frames": 120, "what": "lamppost"}
+    for bad in ("build", "build sofa", "build tree for 99"):
+        with pytest.raises(StageError, match="@fx build"):
+            parse_stage_fx(bad, 3)
+    base = "# T\n\n@cast bob, amy\nBob walked in.\nAmy sat down.\nBob talked about the weather and the news.\n"
+    story, _ = plan(base.replace("Amy sat", "@fx build road for 2\nAmy sat"))
+    assert [(b.kind, b.frames) for b in story.builds] == [("road", 60)] and story.builds[0].frame == story.shots[1].start_frame
+    assert "builds" not in plan(base)[0].model_dump(mode="json")
+
+
+def test_flow_directive_marks_shots_until_off():
+    base = "# T\n\n@cast bob, amy\nBob walked in.\nAmy sat down.\nBob talked about the weather and the news.\n"
+    story, _ = plan(base.replace("Amy sat", "@flow on\nAmy sat").replace("Bob talked", "@flow off\nBob talked"))
+    assert [s.flow for s in story.shots[:3]] == [False, True, False] and "flow" not in story.shots[0].model_dump()
+    with pytest.raises(StageError, match="@flow"):
+        plan(base.replace("Amy sat", "@flow maybe\nAmy sat"))
 
 
 def test_transition_and_effects_reach_the_plan():

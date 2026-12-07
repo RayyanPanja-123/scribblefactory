@@ -461,11 +461,62 @@ const RIDDEN_GEO = new THREE.PlaneGeometry(CARD_W * (CRW / CW), RIDDEN_H)
 const mountedTop = (mountId, riderId) => -creatureAnchors(creatureOf(mountId)).back[0][1][1] - RIDE.sink
   + figurePx(bodyOf(riderId).build) - (FEET_Y - hipPx(bodyOf(riderId).build));
 
+/** @fx dust | debris | explode on <cast> leaves them dusty from that frame to the part's end: 0 clean .. 1 filthy (two hits).
+ *  A pure function of (story, frame), so any frame renders alone. */
+const DIRTIES = new Set(["dust", "debris", "explode"]);
+const dirtOf = (id, n) => Math.min(1, 0.5 * (data.story.effects || []).filter((e) => e.on === id && e.frame <= n && DIRTIES.has(e.kind)).length);
+
+/** dust on a drawn card: a tan haze up the legs and seeded smudges on the body, only where the card is already drawn
+ *  (source-atop: ink and fill take the dirt, the transparent card does not) */
+function dirtStains(cv, id, k) {
+  const g = cv.getContext("2d"), R = rng(data.story.seed, "dirt", id), top = FEET_Y - FIGURE_PX;
+  g.save();
+  g.globalCompositeOperation = "source-atop";
+  const haze = g.createLinearGradient(0, FEET_Y, 0, FEET_Y - 0.4 * FIGURE_PX);
+  haze.addColorStop(0, `rgba(150,118,76,${0.6 * k})`); haze.addColorStop(1, "rgba(150,118,76,0)");
+  g.fillStyle = haze; g.fillRect(0, FEET_Y - 0.4 * FIGURE_PX, cv.width, 0.4 * FIGURE_PX + 24);
+  for (let i = 0, n = Math.round(16 * k); i < n; i++) {
+    const x = cv.width / 2 + (R() - 0.5) * 0.34 * FIGURE_PX, y = top + (0.1 + 0.9 * R() ** 0.8) * FIGURE_PX, r = (0.012 + 0.03 * R()) * FIGURE_PX;
+    g.globalAlpha = (0.35 + 0.4 * R()) * k; g.fillStyle = R() < 0.3 ? "#4a3a2a" : "#a88a5c";
+    g.beginPath(); g.ellipse(x, y, r * (1 + R()), r, R() * 3, 0, 7); g.fill();
+  }
+  g.restore();
+}
+
+/** @fx build <kind>: the set's roads and scenery of that kind are hidden until the effect's frame, then come in one by one over
+ *  its length (a road draws itself along its length; a prop pops up from its own spot), in the order the set lists them.
+ *  A pure function of (story, frame); props are scaled about their own spot, so a travel shot (scrolling props) is left alone. */
+const POP_FRAMES = 10, easeBack = (u) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2;
+function applyBuilds(group, shot, n) {
+  const list = group.userData.buildable, builds = (data.story.builds || []).filter((b) => b.set === shot.set);
+  if (!list || !builds.length || shot.travel) return;
+  const pieces = group.userData.pieces, seen = {};
+  for (const it of list) {
+    const e = builds.find((b) => b.kind === it.kind), peers = list.filter((x) => x.kind === it.kind);
+    if (!e) continue;
+    const i = (seen[it.kind] = (seen[it.kind] ?? -1) + 1), N = peers.length;
+    const meshes = it.piece == null ? it.meshes : pieces.get(it.piece).meshes;
+    if (it.kind === "road") {
+      const k = Math.min(1, Math.max(0, (n - e.frame) / e.frames)), idx = meshes[0].geometry.index.count;
+      meshes[0].geometry.setDrawRange(0, Math.floor((idx / 6) * k) * 6); meshes[0].visible = k > 0;
+      continue;
+    }
+    const start = e.frame + (i / N) * Math.max(0, e.frames - POP_FRAMES), k = n < start ? 0 : easeBack(Math.min(1, (n - start) / POP_FRAMES));
+    for (const m of meshes) {
+      const b0 = (m.userData.b0 ??= { p: m.position.clone(), s: m.scale.clone() });
+      m.visible = m.visible && k > 0;
+      m.position.set(it.at[0] + (b0.p.x - it.at[0]) * k, b0.p.y * k, it.at[1] + (b0.p.z - it.at[1]) * k);
+      m.scale.copy(b0.s).multiplyScalar(Math.max(k, 0.0001));
+    }
+  }
+}
+
 function drawCard(id, o, rim = false) {
   const d = creatureOf(id), ridden = d && o.rider;
   const c = ridden ? card(`${id}:ridden`, RIDDEN_GEO, CRW, CH + RIDE.room) : d ? card(id, CREATURE_GEO, CRW, CH) : card(id);
   if (ridden) card(id, CREATURE_GEO, CRW, CH); // its shadow lives on the plain card
   if (d) drawCreature(c.cv, d, { ...figure(id, o), room: ridden ? RIDE.room : 0 }); else drawStickman(c.cv, figure(id, o));
+  if (o.dirt) dirtStains(c.cv, id, o.dirt);
   if (rim && STYLE.light.form) rimLight(c.cv, o.px || 1, STYLE.light.form, -1); // the shaded side: a figure reads as a rounded body, not a cut-out
   if (rim && STYLE.light.rim) rimLight(c.cv, o.px || 1); // off by default (the "painted" preset turns it on)
   c.tex.needsUpdate = true;
@@ -1015,7 +1066,19 @@ window.renderFrame = (n) => {
   if (!(n >= 0 && n < story.duration_frames)) throw new Error(`frame ${n} outside 0..${story.duration_frames - 1}`);
   const i = story.shots.findIndex((s) => n >= s.start_frame && n < s.end_frame), w = wipeAt(i, n);
   if (!w) {
-    window.lastInfo = drawShot(story.shots[i], n);
+    const s = story.shots[i];
+    let v = null;
+    if (blurCandidate(s, n)) { // the frame before (after it on a shot's first frame) gives the camera's speed
+      drawShot(s, n > s.start_frame ? n - 1 : Math.min(n + 1, s.end_frame - 1));
+      const a = pose;
+      window.lastInfo = drawShot(s, n);
+      v = camVelocity(a, pose);
+    } else window.lastInfo = drawShot(s, n);
+    if (v) {
+      speedBlur(v);
+      if ((story.popups || []).some((p) => n >= p.frame && n < p.frame + p.frames)) drawPopups(n, cg);
+      return comp.toDataURL("image/png");
+    }
     if (!(story.popups || []).some((p) => n >= p.frame && n < p.frame + p.frames)) return png();
     cg.drawImage(canvas, 0, 0); drawPopups(n, cg);
     return comp.toDataURL("image/png");
@@ -1033,7 +1096,59 @@ window.renderFrame = (n) => {
 const aloneOf = (s) => ({ ...s, actors: [], animals: [], extras: [], travel: null, weather: null, mob: null, hop: null,
   items: (s.items || []).filter((i) => i.id === s.camera.on).map((i) => ({ ...i, layer: "stage", riders: [], driving: false })) });
 
-function drawShot(shot, n) {
+/** @flow on: the previous shot's last camera pose, when frame n is in the first FLOW_FRAMES of a shot that continues it
+ *  (same set, no @transition, neither a lone item); else null. Drawn here, so the caller's own draw must come after. */
+const FLOW_FRAMES = 12;
+function flowFrom(shot, n) {
+  const sh = data.story.shots, i = sh.findIndex((s) => s.id === shot.id), prev = sh[i - 1];
+  if (!shot.flow || !prev || prev.set !== shot.set || shot.transition || shot.camera.alone || prev.camera.alone) return null;
+  const len = Math.min(FLOW_FRAMES, Math.floor((shot.end_frame - shot.start_frame) * 0.6));
+  if (len < 2 || n - shot.start_frame >= len) return null;
+  drawShot(prev, prev.end_frame - 1, false);
+  return { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov, p: (n - shot.start_frame) / len };
+}
+
+let pose = null; // the camera's pose after the last drawShot (position, rotation, fov)
+const poseNow = () => ({ pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov });
+
+/** frames whose camera may move fast enough to smear (a probe draw of the frame before is only paid for these) */
+function blurCandidate(shot, n) {
+  const B = STYLE.camera.blur, C = shot.camera;
+  if (!B || C.alone) return false;
+  return (shot.flow && n - shot.start_frame < FLOW_FRAMES) || shot.twist || !!C.path || !!shot.hop
+    || (C.forced && C.speed * (C.amount ?? 1) >= STYLE.camera.life.punch.fastSpeed);
+}
+
+/** camera motion between pose a (frame before) and b (this frame) as screen px per frame at the frame's height:
+ *  { x, y, z }: pan / tilt / truck in px, z the zoom (dolly or fov) as a scale change; null when under minPx */
+function camVelocity(a, b) {
+  const B = STYLE.camera.blur, f = H / (2 * Math.tan(rad(b.fov / 2))); // px per unit at distance 1
+  const q = a.quat.clone().invert().multiply(b.quat), e = new THREE.Euler().setFromQuaternion(q, "YXZ");
+  const d = b.pos.clone().sub(a.pos).applyQuaternion(b.quat.clone().invert()), D = Math.max(2, Math.abs(b.pos.z));
+  const x = -f * Math.tan(e.y) - (f * d.x) / D, y = f * Math.tan(e.x) + (f * d.y) / D;
+  const z = (Math.tan(rad(a.fov / 2)) / Math.tan(rad(b.fov / 2))) * (1 - d.z / D) - 1; // forward = -z in camera space
+  const k = H / 1920, m = Math.hypot(x, y) * B.shutter, zs = z * B.shutter;
+  if (m / k < B.minPx && (Math.abs(zs) * H) / 2 / k < B.minPx) return null;
+  const c = Math.min(1, (B.maxPx * k) / Math.max(m, 1e-6));
+  return { x: x * B.shutter * c, y: y * B.shutter * c, z: Math.max(-B.maxZoom, Math.min(B.maxZoom, zs)) };
+}
+
+/** the WebGL frame averaged over `samples` ghosts spread along the motion (and about the centre for zoom), into cg */
+function speedBlur(v) {
+  const N = STYLE.camera.blur.samples;
+  cg.save();
+  cg.clearRect(0, 0, W, H);
+  cg.drawImage(canvas, 0, 0); // the unmoved frame underneath: ghosts that slide off an edge leave it, not a hole
+  for (let k = 1; k < N; k++) {
+    const t = k / (N - 1) - 0.5, sc = 1 + v.z * t;
+    cg.globalAlpha = 1 / (k + 1);
+    cg.drawImage(canvas, W / 2 + v.x * t - (W / 2) * sc, H / 2 + v.y * t - (H / 2) * sc, W * sc, H * sc);
+  }
+  cg.restore();
+}
+
+function drawShot(shot, n, flow = true) {
+  const from = flow ? flowFrom(shot, n) : null; // the old pose first: the scene is then drawn afresh for this shot
   const alone = !!shot.camera.alone;
   if (alone) shot = aloneOf(shot);
   const kf = Math.min(Math.max(heldFrame(data.story, shot, n), shot.start_frame), shot.end_frame - 1); // held frame for shot motion (paused on a hit)
@@ -1095,11 +1210,18 @@ function drawShot(shot, n) {
   const sky = group.userData.sky?.length || shot.items?.some((it) => it.layer === "sky") ? skyLift(camAt) : null;
   const hidden = shot.travel && !go ? travelHidden : hiddenFor(shot, subject, span, group);
   for (const [id, pc] of group.userData.pieces) for (const m of pc.meshes) m.visible = !hidden.has(id);
+  applyBuilds(group, shot, n);
   const extraShift = extrasFor(shot, camAt, placeAt2);
   const fg = foregroundFor(shot, subject, camAt, placeAt2);
   // the frame's camera: framing, fov punch, then drift and shake (the probes above use the framing alone)
   shotCamera(shot, subject ? focusX(place) : 0, span, u, drop(kf) - rise(u), fovPunch(shot, (kf - shot.start_frame) / FPS) + hitFov(data.story, n), targetAt, subject ? place(subject)[1] : 0);
   const shake = cameraLife(shot, n);
+  if (from) { // glide from the previous shot's end pose, so the camera never jumps at the boundary
+    const e = glide(from.p);
+    camera.position.lerpVectors(from.pos, camera.position, e); camera.quaternion.slerpQuaternions(from.quat, camera.quaternion, e);
+    setFov(lerp(from.fov, camera.fov, e));
+  }
+  pose = poseNow();
   if (sky) for (const c of group.userData.sky || []) c.root.position.y += sky(c.root.position.z); // anims set y afresh
   const lives = [];
   const gestures = [];
@@ -1121,6 +1243,7 @@ function drawShot(shot, n) {
       lives.push(`${a.cast_id} lean ${o.velLean.toFixed(2)} squash ${o.squash.toFixed(3)} lid ${o.lid}`
         + `${o.faceK ? ` face ${o.faceFrom}->${o.expression} ${o.faceK}` : ""}${o.prev ? ` smears ${smearsOf(skeleton(figure(a.cast_id, o)), o.prev.k, o).length}` : ""}`);
     }
+    o.dirt = dirtOf(a.cast_id, n);
     const mesh = drawCard(a.cast_id, o, outdoor && STYLE.light.outdoor), yaw = Math.atan2(camera.position.x - x, camera.position.z - z) + turn + rad(a.rot_y_deg || 0); // @at ... rot
     // lying (lie, the end of a collapse): the card rolls 90 degrees about the feet in its own plane and lifts so the
     // body rests on the floor; carried: lifted clear of the ground

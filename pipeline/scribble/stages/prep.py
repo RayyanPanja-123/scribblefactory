@@ -727,9 +727,10 @@ def parse_lightning(arg: str, line: int, cast_ids=None, props=()) -> str | None:
 
 
 TRANSITIONS = {"dissolve": 10, "glitch": 10, "flash": 8, "redflash": 8, "smear": 14, "whip": 8}  # @transition <kind> [frames]: default frames
-FX_STAGE = {"hit": 12, "fire": 90, "smoke": 90, "sparks": 24, "explode": 45, "debris": 45,
+FX_STAGE = {"hit": 12, "fire": 90, "smoke": 90, "sparks": 24, "explode": 45, "debris": 45, "dust": 45, "build": 90,
             "camshake": 18, "popin": 12, "popup": 45}  # @fx <kind>: default frames lasted (camshake / popin: story.camshakes / popins)
 TRANSITION_FRAMES = (4, 24)
+BUILD_KINDS = ("road", "tree", "lamppost", "building", "barrier")  # @fx build <kind>: what a set's road / scenery list builds up
 
 
 def parse_transition(arg: str, line: int) -> dict:
@@ -749,12 +750,19 @@ def parse_transition(arg: str, line: int) -> dict:
     return {"kind": words[0], "frames": frames}
 
 
+def parse_flow(arg: str, line: int) -> bool:
+    """@flow <on|off>: the camera glides across shot boundaries (on) or cuts as usual (off); lasts until changed"""
+    if arg not in ("on", "off"):
+        raise StageError(f"story.md line {line}: @flow: expected \"@flow on\" or \"@flow off\", got {arg!r}")
+    return arg == "on"
+
+
 def parse_stage_fx(arg: str, line: int, cast_ids=None) -> dict:
     """@fx <hit|fire|smoke|sparks|explode> [on <cast | item tag>] [at <x> <z>] [for <seconds>] -> {kind, on, at, frames}.
     A hit needs no place (it lands on the shot's subject); the others need `on` or `at`."""
     if arg.split()[0] == "popup":
         return _parse_popup(arg, line)
-    if arg.split()[0] in ("camshake", "popin"):
+    if arg.split()[0] in ("camshake", "popin", "build"):
         return _parse_cam_fx(arg, line, cast_ids)
     toks, out = arg.split(), {"kind": arg.split()[0], "on": None, "at": None, "frames": FX_STAGE[arg.split()[0]]}
     usage = f'expected "@fx {out["kind"]} [on <cast | item>] [at <x> <z>] [for <seconds>]"'
@@ -830,8 +838,8 @@ def _parse_cam_fx(arg: str, line: int, cast_ids=None) -> dict:
     @fx popin <cast> [for <seconds>] -> {kind, on, frames}"""
     kind, *toks = arg.split()
     out = {"kind": kind, "frames": FX_STAGE[kind]}
-    usage = ('expected "@fx camshake [<0.05..1>] [for <seconds>]"' if kind == "camshake"
-             else 'expected "@fx popin <cast id> [for <seconds>]"')
+    usage = {"camshake": 'expected "@fx camshake [<0.05..1>] [for <seconds>]"',
+             "build": f'expected "@fx build <{" | ".join(BUILD_KINDS)}> [for <seconds>]"'}.get(kind, 'expected "@fx popin <cast id> [for <seconds>]"')
     try:
         if "for" in toks:
             k = toks.index("for")
@@ -839,13 +847,17 @@ def _parse_cam_fx(arg: str, line: int, cast_ids=None) -> dict:
             toks = toks[:k] + toks[k + 2:]
         if kind == "camshake":
             out["intensity"] = float(toks.pop(0)) if toks else 0.6
+        elif kind == "build":
+            out["what"] = toks.pop(0)
+            if out["what"] not in BUILD_KINDS:
+                raise ValueError
         else:
             out["on"] = toks.pop(0)
         if toks:
             raise ValueError
     except (ValueError, IndexError):
         raise StageError(f"story.md line {line}: @fx {kind}: {usage}") from None
-    top = 300 if kind == "camshake" else 90
+    top = 300 if kind in ("camshake", "build") else 90
     if not 1 <= out["frames"] <= top:
         raise StageError(f"story.md line {line}: @fx {kind}: for 0.04..{top / 30:g} seconds")
     if kind == "camshake" and not 0.05 <= out["intensity"] <= 1:

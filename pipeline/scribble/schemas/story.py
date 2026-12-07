@@ -235,7 +235,7 @@ class Extra(Strict):
 
 
 Transition = Literal["dissolve", "glitch", "flash", "redflash", "smear", "whip"]
-StageFx = Literal["hit", "fire", "smoke", "sparks", "explode", "debris"]
+StageFx = Literal["hit", "fire", "smoke", "sparks", "explode", "debris", "dust"]
 
 
 class Mob(Strict):
@@ -291,6 +291,15 @@ class Popup(Strict):
     pos: Literal["top", "middle", "bottom"] = "middle"
 
 
+class Build(Strict):
+    """@fx build <road | tree | lamppost | building | barrier> [for s]: while `set` is on screen, that kind of the set's roads /
+    scenery is hidden until `frame`, then builds up one by one (a road draws itself along its length) over `frames`"""
+    set: str
+    kind: Literal["road", "tree", "lamppost", "building", "barrier"]
+    frame: int = Field(ge=0)
+    frames: int = Field(ge=1, le=300)
+
+
 class PopIn(Strict):
     """@fx popin <cast> [for s]: the cast member's card bounces in (scale pop) from `frame`, over `frames`"""
     frame: int = Field(ge=0)
@@ -320,12 +329,14 @@ class Shot(Strict):
     transition: ShotTransition | None = Field(default=None, description="@transition: the look of the cut into this "
                                                "shot (left out when there is none: the set-change wipe, else a hard cut)")
 
+    flow: bool = Field(default=False, description="@flow on: the camera glides in from the previous shot's last pose "
+                                                  "instead of cutting (engine; left out when off)")
     hop: Go | None = Field(default=None, description="@go <place> map: seen from the sky, a red line between the banners of this "
                                                      "place and that one (left out when there is none)")
 
     @model_serializer(mode="wrap")
     def _omit_items(self, handler):
-        return omit_defaults(handler(self), type(self), ("items", "mood", "transition", "mob", "hop"))
+        return omit_defaults(handler(self), type(self), ("items", "mood", "transition", "mob", "hop", "flow"))
 
 
 class Cue(Strict):
@@ -372,6 +383,8 @@ class StoryModel(Strict):
                                                               "length (left out of story.json when there are none)")
     popins: list[PopIn] = Field(default=[], description="@fx popin: pop-in bounces of a cast member's card (left out "
                                                         "of story.json when there are none)")
+    builds: list[Build] = Field(default=[], description="@fx build: a set's roads / scenery building up (left out of "
+                                                        "story.json when there are none)")
     popups: list[Popup] = Field(default=[], description="@fx popup: on-screen UI windows with text (left out of "
                                                         "story.json when there are none)")
     end_card: EndCard | None = Field(default=None, description="every part's closing screen (older story.json files "
@@ -383,7 +396,7 @@ class StoryModel(Strict):
     @model_serializer(mode="wrap")
     def _no_null_speech(self, handler):
         d = handler(self)
-        for k in ("effects", "camshakes", "popins", "popups"):
+        for k in ("effects", "camshakes", "popins", "popups", "builds"):
             if not d.get(k):
                 d.pop(k, None)  # story.json as before
         if d.get("speech") is None:

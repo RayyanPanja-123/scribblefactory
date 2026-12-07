@@ -66,6 +66,11 @@ export const STYLE = {
     // the subject's plane before the cast is drawn sharp on top. px: max blur radius at a 1920 px tall frame per angle
     // (missing or 0 = sharp, so wides stay sharp); aperture: how fast blur grows off the focus plane (|1 - focus/dist|
     // times it, clamped 0..1); taps: samples per pixel (golden-angle disk, no randomness). null = off.
+    // speed blur (main.js speedBlur): a frame whose camera moves fast (a flow glide, @cam fast, a path, a twist, a map hop) is
+    // smeared along the motion (pan / tilt / truck) and outward from the centre (push / pull / zoom). shutter: share of the frame
+    // interval the shutter is open; minPx: below this many px at 1920 tall nothing is done (no extra draw); maxPx / maxZoom cap
+    // the smear; samples: ghosts averaged. null = off.
+    blur: { shutter: 0.8, minPx: 6, maxPx: 120, maxZoom: 0.18, samples: 9 },
     dof: { px: { close: 10, over_shoulder: 8, medium: 5, low: 5, high: 5 }, aperture: 2, taps: 24 },
     // attention (motion.js attentionAt): a stage / mid item flying >= minFlight world units (x and z) becomes the
     // Object of Attention: the camera leaves the subject over the first `lead` of the shot, rides the item from

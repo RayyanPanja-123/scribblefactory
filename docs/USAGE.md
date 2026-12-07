@@ -47,6 +47,8 @@ One per line. A directive holds until it is changed, except `@do` and `!!`, whic
 | `@runners N` | Background runners (0-6): run along in travel shots, cross the background otherwise. | `@runners 4` |
 | `@cam [angle] [move] [fast] [shake] [dutch <deg>]` | The camera for the next line's first shot; only what is given, the planner picks the rest. Key beats only. | `@cam close push_in fast` |
 | `@fx <effect>` | Caption effect for the next line: drop, shake, pop or none. | `@fx shake` |
+| `@fx build <road\|tree\|lamppost\|building\|barrier> [for s]` | The set's roads / scenery of that kind build up one by one (custom outdoor sets). | `@fx build lamppost for 3` |
+| `@fx dust [on <id>] [at x z] [for s]` | A low tan cloud rolling out along the ground (crashes, collapses, landings). | `@fx dust at 1 -2` |
 | `@fx debris [on <id>] [at x z] [y h] [count n] [for s]` | Chunks thrown out and settling on the floor (impacts, crashes). | `@fx debris at 1 -2 count 30` |
 | `@fx camshake [0.05-1] [for s]` | A camera shake with its own strength and length, from the next line's first word. | `@fx camshake 0.8 for 0.5` |
 | `@fx popin <cast> [for s]` | The cast member is hidden until the line's first word, then bounces in. | `@fx popin kai` |

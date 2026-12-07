@@ -970,7 +970,8 @@ function roads(b, list) {
   list.forEach((r) => {
     const mat = b.mat(r.color, null, [1, 1], "flat");
     mat.side = THREE.DoubleSide; mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -2;
-    b.place(new THREE.Mesh(roadStrip(r), mat), [0, 0, 0], { outline: false, floor: true, name: "road" });
+    const m = b.place(new THREE.Mesh(roadStrip(r), mat), [0, 0, 0], { outline: false, floor: true, name: "road" });
+    (b.group.userData.buildable ??= []).push({ kind: "road", meshes: [m] }); // @fx build: drawn along its length
   });
 }
 
@@ -981,7 +982,8 @@ function scenery(b, list) {
   list.forEach((sc, i) => {
     const R = rng(b.seed, "scenery", i, sc.seed), s = sc.scale, a = (sc.rot_y_deg * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a);
     const at = (x, y, z) => [sc.at[0] + (x * c + z * sn) * s, y * s, sc.at[1] + (-x * sn + z * c) * s]; // local -> world, turned about y
-    const rot = [0, a, 0];
+    const rot = [0, a, 0], id = b.pieces.size;
+    (b.group.userData.buildable ??= []).push({ kind: sc.kind, piece: id, at: sc.at }); // @fx build: pops in, in list order
     b.piece(() => {
       if (sc.kind === "tree") {
         b.cyl(0.12 * s, 0.17 * s, 1.3 * s, "#7a5230", at(0, 0.65, 0));
