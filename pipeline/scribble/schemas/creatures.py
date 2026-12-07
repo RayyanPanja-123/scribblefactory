@@ -28,6 +28,7 @@ JOINT_OF = {"head": "neck", "stump": "neck", "wing": "wing", "tail": "tail", "le
 
 
 HAND_RIGS = {"humanoid", "biped"}  # the rigs that hold props, give, carry and support
+BEAK_RIGS = {"bird"}  # no hands, but a beak: can still be handed a prop and hand it on (give / receive), nothing else
 
 
 # engine/page/creatures.js BUILTIN: id -> (rig, has a stump)

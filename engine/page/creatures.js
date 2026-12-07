@@ -220,6 +220,7 @@ export function creaturePose(rig, o, legLen = 120) {
     else if (rig === "biped") p.arms[0] = -128 * k; // the food held up in front of the face
   }
   if (rig === "biped" && o.reach && ["give", "receive", "carry", "support"].includes(act)) p.arms[0] = -75 * (o.reach.k ?? 1);
+  if (rig === "bird" && o.reach && (act === "give" || act === "receive")) { p.head = -12 * (o.reach.k ?? 1); p.pitch = 6 * (o.reach.k ?? 1); } // beak out toward the other
   if (rig !== "biped") p.sit = act === "lie" ? 1 : act === "collapse" ? o.buckle || 0 : 0;
   else if (o.buckle) p.legs = [-16 * o.buckle, 16 * o.buckle, 0, 0];
   return p;
@@ -422,6 +423,10 @@ export function drawCreature(canvas, def, o) {
   if (parts.wing) drawShapes(p, parts.wing, at("wing", k.wing), col, boil, `${o.seed}:wing`, lt, fx);
   if (parts.arm) drawArm(0, 0);
   if (!o.headless && def.face) face(parts.head && def.face.space !== "body" ? at("head", k.head) : body);
+  if (def.rig === "bird" && !o.headless && def.face && def.face.mouth) { // a bird holds a handed prop in its beak (no hands)
+    const beak = at("head", k.head)(def.face.mouth);
+    for (const pr of o.props || []) drawProp(p, cos, pr, beak, Math.PI / 2 - deg(k.head + k.pitch), 1);
+  }
   if (W.length) wear(false);
   // rider (@ride; o.rider: drawStickman options): straddling the back, over the body and saddle, moving with the
   // gait. Drawn facing right on its own card (this card mirrors for "left"), hip on the back anchor.

@@ -647,9 +647,11 @@ def test_chicken_takes_moves_but_has_no_hands():
                     series=CHICKEN)
     acts = {(a.cast_id, a.action) for s in story.shots for a in s.actors}
     assert ("mike", "stagger") in acts and ("mike", "supported") in acts  # a chicken can be held up
-    for do in ("mike: give medal bob", "bob: give medal mike", "mike: support bob"):
-        with pytest.raises(StageError, match="mike is a bird"):
-            plan(f"# C\n\n@cast bob, mike\n@do {do}\nHere.\n", series=CHICKEN)
+    with pytest.raises(StageError, match="mike is a bird"):  # carrying needs hands
+        plan("# C\n\n@cast bob, mike\n@do mike: support bob\nHere.\n", series=CHICKEN)
+    for do in ("mike: give medal bob", "bob: give medal mike"):  # but a beak can hand a prop on and take one
+        story, _ = plan(f"# C\n\n@cast bob, mike\n@do {do}\nHere.\n", series=CHICKEN)
+        assert {"give", "receive"} <= {a.action for s in story.shots for a in s.actors}
 
 
 def test_only_a_creature_is_headless():

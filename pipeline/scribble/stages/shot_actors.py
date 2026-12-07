@@ -9,6 +9,7 @@ from .prep import (RIDE_ACTIONS)
 from .runner import StageError
 from .shot_parts import (FAST_SPEED, FPS, MIN_GAP, apply_cam, apply_looks, cam_focus, check_prop_needs,  # noqa: F401
                          line_spans, music_cues, settle_elevation, stage_effects)  # FAST_SPEED: tests read shots.FAST_SPEED
+from ..schemas.creatures import BEAK_RIGS
 from .shot_base import (ACTION_FACE, BOUNDS, CHASE_CLOSE, CHASE_GAP, CHASE_JITTER, CHASE_MARGIN, CHASE_STEP, DIRECTIONS, DOG_CLOSE, DOG_EDGE_GAP, DOG_EDGE_X, DOG_GAP, DOG_STEP, DOG_VARIANTS, DOG_Z, EXPRESSIONS, GROUP_SPEED, HOLD_GAP, HUMAN_HALF, MIN_SPEED, MOVE_SPEED, NEEDS_HANDS, RUN_MAX, WALK_MAX, WALK_MIN, action_word)
 from .shot_layout import _free, fit_move, place
 
@@ -118,6 +119,8 @@ def _climb(c, cid, line, trail, seconds, old, pos, elev, bad) -> Actor:
                  end_pos=(round(b[0], 3), round(b[2], 3)), facing="camera" if abs(dx) < 0.05 else ("left" if dx < 0 else "right"),
                  expression=old.expression, start_y=round(a[1], 3), end_y=round(b[1], 3), steps=trail.steps)
 
+BEAK = {f"a {r}" for r in BEAK_RIGS}  # handless[...] text of the rigs that give and take with a beak
+
 
 def _apply_do(clauses, line, cast, pos, actors, seconds, fallen, handless=None, actions=None,
               halves=None, dirs=None, trail=None, elev=None) -> list[Actor]:
@@ -139,7 +142,7 @@ def _apply_do(clauses, line, cast, pos, actors, seconds, fallen, handless=None, 
             bad(f"{c.target} is the target of {c.action} and has its own action too")
         if c.action in NEEDS_HANDS:
             hands = c.who + ((c.target,) if c.action == "give" else ())
-            for w in (w for w in hands if w in handless):
+            for w in (w for w in hands if w in handless and not (c.action == "give" and handless[w] in BEAK)):  # a beak can give / take
                 bad(f"{w} is {handless[w]} (no hands) and cannot {c.action}" + (" or be given things" if c.action == "give" else ""))
     for cid in named & set(by):  # undo the planner's move for every actor @do takes over
         pos[cid] = by[cid].start_pos[0]

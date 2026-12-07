@@ -85,6 +85,7 @@ test("rig poses: legs follow the gait phase only; startled birds flap; only bipe
   assert.notDeepEqual(walk("quadruped", 0.3, 0), walk("quadruped", 0.4, 0));
   assert.ok(creaturePose("bird", { action: "react", t: 0.06 }).wing < -30);
   assert.equal(creaturePose("bird", { action: "idle", t: 0.06 }).wing, 0);
+  assert.ok(creaturePose("bird", { action: "give", t: 0, reach: { side: 1, k: 1 } }).head < 0); // beak reaches out
   assert.ok(creaturePose("biped", { action: "wave", t: 0 }).arms[0] < -120);
   assert.equal(creaturePose("bird", { action: "lie" }).sit, 1);
   assert.equal(creaturePose("biped", { action: "lie" }).sit, 0);
