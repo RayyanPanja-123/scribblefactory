@@ -46,6 +46,9 @@ class Approval(Strict):
 
 
 class Approvals(Strict):
+    story: Approval = Approval()  # the first three: a human OK after each pipeline step (never automatic)
+    voice: Approval = Approval()
+    plan: Approval = Approval()
     stills: Approval = Approval()
     final: Approval = Approval()
 

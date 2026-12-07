@@ -6,7 +6,8 @@ import { buildPrompt, importProp } from './propPrompt'
 import { seriesNext, type SeriesState } from './seriesNext'
 
 const ALL = ['prep', 'import_check', 'timing', 'shots', 'validate', 'render', 'audio', 'finish']
-const NONE = { stills: false, final: false }
+const NONE = { story: false, voice: false, plan: false, stills: false, final: false }
+const GATES = { ...NONE, story: true, voice: true, plan: true } // the three step approvals given
 function state(doneUpto: number, over: Partial<PipelineState> = {}): PipelineState {
   return {
     stages: Object.fromEntries(ALL.map((s, i) => [s, i < doneUpto ? 'done' : 'pending'])),
@@ -18,43 +19,50 @@ function state(doneUpto: number, over: Partial<PipelineState> = {}): PipelineSta
 }
 
 describe('nextSteps', () => {
-  it('fresh part with voice: prep stretch, then stills, stops at the stills gate', () => {
-    expect(nextSteps(state(0))).toEqual({
-      steps: ['run --stage prep', 'run --stage import_check', 'run --stage timing', 'run --stage shots',
-        'run --stage validate', 'render-stills'],
-      stop: 'stills approval',
-    })
+  const S = { ...NONE, story: true }
+  const V = { ...S, voice: true }
+  it('fresh part: reads the story and stops for its approval (nothing chains)', () => {
+    expect(nextSteps(state(0))).toEqual({ steps: ['run --stage prep'], stop: 'story approval' })
+    expect(nextSteps(state(1))).toEqual({ steps: [], stop: 'story approval' })
   })
-  it('no voice yet: only prep, then stops for the voice', () => {
-    const p = nextSteps(state(0, { files: { voice: false, stillsSheet: false } }))
-    expect(p.steps).toEqual(['run --stage prep'])
+  it('story approved, no voice yet: waits for the voice', () => {
+    const p = nextSteps(state(1, { approvals: S, files: { voice: false, stillsSheet: false } }))
+    expect(p.steps).toEqual([])
     expect(p.stop).toMatch(/voice\.mp3/)
   })
-  it('a failed stage restarts there and re-plans everything after it', () => {
-    const s = state(5)
+  it('voice step: check and time the voice, then its own approval', () => {
+    expect(nextSteps(state(1, { approvals: S }))).toEqual({ steps: ['run --stage import_check', 'run --stage timing'], stop: 'voice approval' })
+    expect(nextSteps(state(3, { approvals: S }))).toEqual({ steps: [], stop: 'voice approval' })
+  })
+  it('a failed stage restarts only its own step', () => {
+    const s = state(3, { approvals: S })
     s.stages.timing = 'failed'
-    expect(nextSteps(s).steps.slice(0, 3)).toEqual(['run --stage timing', 'run --stage shots', 'run --stage validate'])
+    expect(nextSteps(s)).toEqual({ steps: ['run --stage timing'], stop: 'voice approval' })
+  })
+  it('plan step: shots and validate, then its own approval', () => {
+    expect(nextSteps(state(3, { approvals: V }))).toEqual({ steps: ['run --stage shots', 'run --stage validate'], stop: 'plan approval' })
+    expect(nextSteps(state(5, { approvals: V }))).toEqual({ steps: [], stop: 'plan approval' })
   })
   it('unapproved cast stops before the stills render', () => {
-    expect(nextSteps(state(5, { castApproved: false }))).toEqual({ steps: [], stop: 'cast approval: check the cast sheet' })
+    expect(nextSteps(state(5, { approvals: GATES, castApproved: false }))).toEqual({ steps: [], stop: 'cast approval: check the cast sheet' })
   })
-  it('stills sheet waiting: nothing to run, stops at the gate', () => {
+  it('stills: rendered once, then waits at the gate', () => {
+    expect(nextSteps(state(5, { approvals: GATES }))).toEqual({ steps: ['render-stills'], stop: 'stills approval' })
     const files = { voice: true, stillsSheet: true }
-    expect(nextSteps(state(5, { files }))).toEqual({ steps: [], stop: 'stills approval' })
+    expect(nextSteps(state(5, { approvals: GATES, files }))).toEqual({ steps: [], stop: 'stills approval' })
   })
-  it('stills approved: full render to finish, stops at final approval', () => {
-    const p = nextSteps(state(5, { approvals: { ...NONE, stills: true } }))
-    expect(p).toEqual({
+  it('stills approved: the final step, stops at final approval', () => {
+    expect(nextSteps(state(5, { approvals: { ...GATES, stills: true } }))).toEqual({
       steps: ['render', 'run --stage audio', 'run --stage finish'], stop: 'final approval',
     })
   })
   it('render done, audio failed: resumes at audio', () => {
-    const s = state(6, { approvals: { ...NONE, stills: true } })
+    const s = state(6, { approvals: { ...GATES, stills: true } })
     s.stages.audio = 'failed'
     expect(nextSteps(s).steps).toEqual(['run --stage audio', 'run --stage finish'])
   })
   it('everything done and approved: nothing left', () => {
-    expect(nextSteps(state(8, { approvals: { stills: true, final: true } }))).toEqual({ steps: [], stop: null })
+    expect(nextSteps(state(8, { approvals: { ...GATES, stills: true, final: true } }))).toEqual({ steps: [], stop: null })
   })
   it('a running stage blocks planning', () => {
     const s = state(3)
@@ -208,33 +216,39 @@ describe('seriesNext', () => {
 import { partNext, type PartState } from './partNext'
 
 describe('partNext', () => {
-  const ALL_OK = { stills: true, final: true }
+  const ALL_OK = { ...GATES, stills: true, final: true }
   const p = (doneUpto: number, over: Partial<PartState> = {}): PartState => ({
     ...state(doneUpto), busy: null, failed: null, posted: { youtube: false, instagram: false }, ...over,
   })
-  it('walks the part from story to posted', () => {
+  it('walks the part from story to posted, one approval at a time', () => {
     expect(partNext(p(0, { busy: 'job 3 is running' })).kind).toBe('wait')
-    expect(partNext(p(0))).toMatchObject({ kind: 'run', steps: ['run --stage prep', 'run --stage import_check', 'run --stage timing', 'run --stage shots', 'run --stage validate', 'render-stills'] })
-    expect(partNext(p(1, { files: { voice: false, stillsSheet: false } })).kind).toBe('voice')
-    expect(partNext(p(5, { castApproved: false })).kind).toBe('cast')
-    expect(partNext(p(5, { files: { voice: true, stillsSheet: true } }))).toMatchObject({ kind: 'approve', approval: 'stills' })
-    expect(partNext(p(5, { approvals: { ...NONE, stills: true }, files: { voice: true, stillsSheet: true } }))).toMatchObject({ kind: 'run', steps: ['render', 'run --stage audio', 'run --stage finish'] })
+    expect(partNext(p(0))).toMatchObject({ kind: 'run', steps: ['run --stage prep'] })
+    expect(partNext(p(1))).toMatchObject({ kind: 'approve', approval: 'story' })
+    expect(partNext(p(1, { approvals: { ...NONE, story: true }, files: { voice: false, stillsSheet: false } })).kind).toBe('voice')
+    expect(partNext(p(1, { approvals: { ...NONE, story: true } }))).toMatchObject({ kind: 'run', steps: ['run --stage import_check', 'run --stage timing'] })
+    expect(partNext(p(3, { approvals: { ...NONE, story: true } }))).toMatchObject({ kind: 'approve', approval: 'voice' })
+    expect(partNext(p(5, { approvals: { ...NONE, story: true, voice: true } }))).toMatchObject({ kind: 'approve', approval: 'plan' })
+    expect(partNext(p(5, { approvals: GATES, castApproved: false })).kind).toBe('cast')
+    expect(partNext(p(5, { approvals: GATES }))).toMatchObject({ kind: 'run', steps: ['render-stills'] })
+    expect(partNext(p(5, { approvals: GATES, files: { voice: true, stillsSheet: true } }))).toMatchObject({ kind: 'approve', approval: 'stills' })
+    expect(partNext(p(5, { approvals: { ...GATES, stills: true }, files: { voice: true, stillsSheet: true } }))).toMatchObject({ kind: 'run', steps: ['render', 'run --stage audio', 'run --stage finish'] })
     expect(partNext(p(8, { approvals: { ...ALL_OK, final: false } }))).toMatchObject({ approval: 'final' })
     expect(partNext(p(8, { approvals: ALL_OK })).kind).toBe('post')
     expect(partNext(p(8, { approvals: ALL_OK, posted: { youtube: true, instagram: false } })))
       .toEqual({ kind: 'done', text: 'Posted. Add the Instagram link if it goes up there too.' })
   })
   it('a failed stage says so and offers the re-run', () => {
-    const s = p(2, { failed: { stage: 'timing', error: 'no phrases' } })
+    const s = p(2, { approvals: { ...NONE, story: true }, failed: { stage: 'timing', error: 'no phrases' } })
     expect(partNext(s)).toMatchObject({ kind: 'run', text: expect.stringMatching(/^timing failed: no phrases\./) })
   })
   it('stepper: done steps, one current step, the rest to do', () => {
     const at = (s: PartState) => partSteps(s).map((x) => `${x.key}:${x.status}`).join(' ')
     expect(at(p(0))).toMatch(/^story:current voice:todo/)
-    expect(at(p(5))).toMatch(/^story:done voice:done plan:done stills:current final:todo/)
-    expect(at(p(5, { files: { voice: true, stillsSheet: true } }))).toContain('stills:review')
-    expect(at(p(5, { busy: 'job 1' }))).toContain('stills:running')
-    expect(at(p(2, { stages: { ...state(2).stages, timing: 'failed' } }))).toContain('voice:failed')
+    expect(at(p(1))).toMatch(/^story:review/)
+    expect(at(p(5, { approvals: GATES }))).toMatch(/^story:done voice:done plan:done stills:current final:todo/)
+    expect(at(p(5, { approvals: GATES, files: { voice: true, stillsSheet: true } }))).toContain('stills:review')
+    expect(at(p(5, { approvals: GATES, busy: 'job 1' }))).toContain('stills:running')
+    expect(at(p(2, { approvals: { ...NONE, story: true }, stages: { ...state(2).stages, timing: 'failed' } }))).toContain('voice:failed')
     expect(at(p(8, { approvals: ALL_OK, posted: { youtube: true, instagram: false } })))
       .not.toMatch(/current|todo/)
   })
@@ -347,18 +361,14 @@ describe('slugify', () => {
 })
 
 describe('nextSteps with a TTS voice', () => {
-  const base = { stages: {}, approvals: { stills: false, final: false }, files: { voice: false, stillsSheet: false }, castApproved: true }
-  it('makes the voice instead of waiting for an upload', () => {
-    expect(nextSteps({ ...base, tts: true })).toEqual({
-      steps: ['run --stage prep', 'run --stage tts', 'run --stage import_check', 'run --stage timing', 'run --stage shots',
-        'run --stage validate', 'render-stills'], stop: 'stills approval' })
+  const base = { stages: {}, approvals: { ...NONE, story: true }, files: { voice: false, stillsSheet: false }, castApproved: true }
+  it('never makes the voice by itself: it waits for the Generate voice button', () => {
+    expect(nextSteps({ ...base, tts: true })).toEqual({ steps: [], stop: expect.stringMatching(/Generate voice/) })
     expect(nextSteps(base).stop).toMatch(/^voice\.mp3/)
   })
-  it('makes it again after the story changed (prep to redo)', () => {
-    const done = { prep: 'done', tts: 'done', import_check: 'done', timing: 'done', shots: 'done', validate: 'done' } as const
-    expect(nextSteps({ ...base, tts: true, files: { voice: true, stillsSheet: true }, stages: { ...done, prep: 'pending' } }).steps.slice(0, 2))
-      .toEqual(['run --stage prep', 'run --stage tts'])
-    expect(nextSteps({ ...base, tts: true, files: { voice: true, stillsSheet: true }, stages: done }).steps).toEqual([])
+  it('a voice that exists is checked and timed, and tts is never planned', () => {
+    const p = nextSteps({ ...base, tts: true, files: { voice: true, stillsSheet: false } })
+    expect(p.steps).toEqual(['run --stage import_check', 'run --stage timing'])
   })
 })
 

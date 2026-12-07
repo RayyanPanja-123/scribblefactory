@@ -219,7 +219,7 @@ def save_part(path, model: PartModel, *, drop_approvals: bool = False) -> None:
     library, slug = series_where(pdir.parent)
     if part_exists(pdir) and not drop_approvals:
         old = load_part(path).approvals
-        for name in ("stills", "final"):
+        for name in ("story", "voice", "plan", "stills", "final"):
             kept = getattr(old, name).approved_at
             if kept and getattr(model.approvals, name).approved_at is None:
                 getattr(model.approvals, name).approved_at = kept

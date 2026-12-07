@@ -13,7 +13,7 @@ import { useApi } from '../composables/useApi'
 import { partSteps } from '../lib/partSteps'
 
 // the whole journey, so it is clear what follows the story (no links: those sections live on the part page)
-const steps = partSteps({ stages: {}, approvals: { stills: false, final: false },
+const steps = partSteps({ stages: {}, approvals: { story: false, voice: false, plan: false, stills: false, final: false },
   files: { voice: false, stillsSheet: false }, castApproved: false, busy: null, failed: null, posted: { youtube: false, instagram: false } }).map((s) => ({ ...s, href: '' }))
 
 const props = defineProps<{ slug: string }>()

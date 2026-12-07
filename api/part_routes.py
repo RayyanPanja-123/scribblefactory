@@ -42,11 +42,14 @@ from pipeline.scribble.io import (
     save_part,
     storage_root,
 )
-from pipeline.scribble.schemas import PartModel, SeriesModel, Slug
+from pipeline.scribble.schemas import Approvals, PartModel, SeriesModel, Slug, Stages
 from pipeline.scribble.stages.import_check import probe_duration
 from pipeline.scribble.stages.runner import StageError
 
 router = APIRouter()
+
+# the pipeline steps a human approves before the next one may run, and the stages each one needs done
+GATE_STAGES = {"story": ["prep"], "voice": ["import_check", "timing"], "plan": ["shots", "validate_"]}
 
 
 @router.get("/api/series/{slug}/parts/{part}", response_model=PartDetail)
@@ -171,10 +174,13 @@ def export_final(slug: str, part: str):
 
 
 @router.post("/api/series/{slug}/parts/{part}/approve/{what}", response_model=PartModel)
-def approve(slug: str, part: str, what: Literal["stills", "final"]):
+def approve(slug: str, part: str, what: Literal["story", "voice", "plan", "stills", "final"]):
     pdir = part_path(slug, part)
-    if what not in waiting_approvals(pdir, load_part(pdir / "part.json")) \
-            and not getattr(load_part(pdir / "part.json").approvals, what).approved_at:
+    m = load_part(pdir / "part.json")
+    if what in GATE_STAGES:  # a step's approval needs its stages done (and the voice its file)
+        if not all(getattr(m.stages, st).status == "done" for st in GATE_STAGES[what])                 or (what == "voice" and not (pdir / "voice.mp3").is_file()):
+            raise HTTPException(409, f"nothing to approve: the {what} step has not finished yet")
+    elif what not in waiting_approvals(pdir, m) and not getattr(m.approvals, what).approved_at:
         raise HTTPException(409, f"nothing to approve: {APPROVE_NEEDS[what]} not ready yet"
                                  + (" (finish not done)" if what == "final" else ""))
     return part_action(slug, part, "approve", slug, part, what)
@@ -244,12 +250,33 @@ def auto_pick_part_audio(slug: str, part: str, title: str, number: int) -> str:
     return f"Audio auto-selected: {source.name}"
 
 
-@router.put("/api/series/{slug}/parts/{part}/story.md", response_model=PartDetail)
-def put_story_md(slug: str, part: str, body: UploadText):
-    """replace story.md; the stages after it see the change on their next run (their inputs hash differently)"""
+def reset_after_story(pdir: Path) -> None:
+    """every step after the story starts over: stages and approvals cleared, the stills sheet deleted (it shows the old story); other files and posts stay"""
+    model = load_part(pdir / "part.json")
+    model.stages, model.approvals = Stages(), Approvals()
+    save_part(pdir / "part.json", model, drop_approvals=True)
+    (pdir / "stills-sheet.png").unlink(missing_ok=True)  # made from the old story: render it again
+
+
+@router.post("/api/series/{slug}/parts/{part}/reset-to-story", response_model=PartDetail)
+def reset_to_story(slug: str, part: str):
     pdir = part_path(slug, part)
     check_free(slug, part)
+    reset_after_story(pdir)
+    publish("part-changed", {"slug": slug, "part": part})
+    return part_detail(slug, part)
+
+
+@router.put("/api/series/{slug}/parts/{part}/story.md", response_model=PartDetail)
+def put_story_md(slug: str, part: str, body: UploadText):
+    """replace story.md; a real change resets every step after the story (stages and approvals; files and posts stay)"""
+    pdir = part_path(slug, part)
+    check_free(slug, part)
+    f = pdir / "story.md"
+    changed = not f.is_file() or f.read_text(encoding="utf-8") != body.text
     write_story(pdir, body.text)
+    if changed:
+        reset_after_story(pdir)
     publish("part-changed", {"slug": slug, "part": part})
     return part_detail(slug, part)
 
@@ -304,7 +331,10 @@ async def put_voice(slug: str, part: str, request: Request, replace: bool = Fals
     # voice-tight.wav, so the old audio). Its later steps re-plan themselves once one step runs.
     model = load_part(pdir / "part.json")
     model.stages.import_check.status = "pending"
-    save_part(pdir / "part.json", model)
+    old = model.approvals  # a new voice: the story's OK stands, every step after it is approved again
+    model.approvals = Approvals(story=old.story)
+    save_part(pdir / "part.json", model, drop_approvals=True)
+    (pdir / "stills-sheet.png").unlink(missing_ok=True)
     publish("part-changed", {"slug": slug, "part": part})
     return part_detail(slug, part)
 

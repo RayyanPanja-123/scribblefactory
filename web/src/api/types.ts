@@ -734,6 +734,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/series/{slug}/parts/{part}/reset-to-story": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset To Story */
+        post: operations["reset_to_story_api_series__slug__parts__part__reset_to_story_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/series/{slug}/parts/{part}/sfx-suggestions": {
         parameters: {
             query?: never;
@@ -765,7 +782,7 @@ export interface paths {
         get?: never;
         /**
          * Put Story Md
-         * @description replace story.md; the stages after it see the change on their next run (their inputs hash differently)
+         * @description replace story.md; a real change resets every step after the story (stages and approvals; files and posts stay)
          */
         put: operations["put_story_md_api_series__slug__parts__part__story_md_put"];
         post?: never;
@@ -1305,7 +1322,13 @@ export interface components {
             /** @default {} */
             final: components["schemas"]["Approval"];
             /** @default {} */
+            plan: components["schemas"]["Approval"];
+            /** @default {} */
             stills: components["schemas"]["Approval"];
+            /** @default {} */
+            story: components["schemas"]["Approval"];
+            /** @default {} */
+            voice: components["schemas"]["Approval"];
         };
         /** BuiltinCreature */
         BuiltinCreature: {
@@ -2227,6 +2250,32 @@ export interface components {
              */
             when?: string[] | null;
         };
+        /**
+         * ItemView
+         * @description a head-on drawing of a card item, for `@cam on <item> mount front | behind`: the camera rides the item and sees
+         *     its front or its back instead of the side drawing. Same canvas px as the item's shapes, but x runs across the view
+         *     (screen right is +), so the seats sit side by side.
+         */
+        ItemView: {
+            /**
+             * Clip Y
+             * @description riders are drawn only above this height; none: the item's own
+             */
+            clip_y?: number | null;
+            /**
+             * Seats
+             * @description where riders sit in this view (hips): x across (screen right +), y up, in world units from the base point
+             */
+            seats?: [
+                number,
+                number
+            ][];
+            /**
+             * Shapes
+             * @description ink shapes of this view (canvas px, base point at 0, 0)
+             */
+            shapes: components["schemas"]["ItemShape"][];
+        };
         /** Job */
         Job: {
             /** Current Step */
@@ -2556,7 +2605,10 @@ export interface components {
             /**
              * @default {
              *       "final": {},
-             *       "stills": {}
+             *       "plan": {},
+             *       "stills": {},
+             *       "story": {},
+             *       "voice": {}
              *     }
              */
             approvals: components["schemas"]["Approvals"];
@@ -4062,6 +4114,13 @@ export interface components {
              * @description the first is the default state
              */
             states?: string[];
+            /**
+             * Views
+             * @description head-on drawings: front (camera ahead, looking back) and back (camera behind)
+             */
+            views?: {
+                [key: string]: components["schemas"]["ItemView"];
+            };
         };
         /** WorldObjectCatalog */
         WorldObjectCatalog: {
@@ -5456,7 +5515,7 @@ export interface operations {
             path: {
                 slug: string;
                 part: string;
-                what: "stills" | "final";
+                what: "story" | "voice" | "plan" | "stills" | "final";
             };
             cookie?: never;
         };
@@ -5665,6 +5724,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PartModel"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_to_story_api_series__slug__parts__part__reset_to_story_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartDetail"];
                 };
             };
             /** @description Validation Error */

@@ -286,7 +286,34 @@ def test_story_md(client, lib):
     assert r.status_code == 200 and r.json()["story_md"] == story
     assert (pj.parent / "story.md").read_bytes() == story.encode()
     assert load_part(pj).stages.prep.status == "pending"  # Run next redoes prep onward
+    p = load_part(pj)
+    p.stages.shots.status = "done"
+    save_part(pj, p)
+    client.put(f"{P}/story.md", json={"text": story})  # same text saved again: nothing resets
+    assert load_part(pj).stages.shots.status == "done"
+    client.put(f"{P}/story.md", json={"text": story + "More.\n"})  # a real edit resets every later step
+    assert load_part(pj).stages.shots.status == "pending"
+    p = load_part(pj)
+    p.stages.shots.status = "done"
+    save_part(pj, p)
+    assert client.post(f"{P}/reset-to-story").status_code == 200  # the button: reset without editing
+    assert load_part(pj).stages.shots.status == "pending"
     assert client.put("/api/series/demo/parts/part-99/story.md", json={"text": "x"}).status_code == 404
+
+
+def test_step_approvals(client, lib):
+    """story / voice / plan are approved by hand once their stages are done; a story edit clears them all"""
+    pj = part_dir_of(lib / "database" / "storage" / "demo", "part-01") / "part.json"
+    p = load_part(pj)
+    p.stages.prep.status = "pending"
+    save_part(pj, p)
+    assert client.post(f"{P}/approve/story").status_code == 409  # prep not done
+    p.stages.prep.status = "done"
+    save_part(pj, p)
+    assert client.post(f"{P}/approve/story").status_code == 200
+    assert load_part(pj).approvals.story.approved_at
+    client.put(f"{P}/story.md", json={"text": "# Changed\n\nHello again.\n"})
+    assert load_part(pj).approvals.story.approved_at is None
 
 
 def test_create_series_and_part(client, lib):

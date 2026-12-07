@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, AudioLines, Check, ChevronDown, ChevronUp,CircleAlert, CircleCheck, CircleX, Copy, Download, Ellipsis, ExternalLink, HardDrive, Mic, Minus, Music, Pause, Play, Plus, RefreshCw, Save, Sparkles, Trash2, Upload, X } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, AudioLines, Check, ChevronDown, ChevronUp,CircleAlert, CircleCheck, CircleX, Copy, Download, Ellipsis, ExternalLink, HardDrive, Mic, Minus, Music, Pause, Play, Plus, RefreshCw, RotateCcw, Save, Sparkles, Trash2, Upload, X } from 'lucide-vue-next'
 import { animate, motion } from 'motion-v'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -64,12 +64,19 @@ const gate = computed<Record<string, string | null>>(() => ({
 const why = (cmd: string) => busy.value ?? gate.value[cmd]
 
 const failedStage = computed(() => {
-  const st = Object.keys(stages.value).find((k) => stages.value[k] === 'failed')
+  const st = Object.keys(stages.value).find((k) => stages.value[k] === 'failed' && (k !== 'tts' || tts.value)) // an old tts failure means nothing on a recorded part
   return st ? { stage: st, error: errors.value[st] } : null
+})
+// the step approvals, each also counting as given when anything after it is (parts made before these gates existed)
+const gates = computed(() => {
+  const posted = !!(p.value?.posted.youtube || p.value?.posted.instagram)
+  const final = approved('final') || posted, stills = approved('stills') || final, plan = approved('plan') || stills
+  const voice = approved('voice') || plan
+  return { story: approved('story') || voice, voice, plan, stills, final: approved('final') }
 })
 const state = computed<PartState>(() => ({
   stages: stages.value as never,
-  approvals: { stills: approved('stills'), final: approved('final') },
+  approvals: gates.value,
   files: { voice: has('voice.mp3'), stillsSheet: has('stills-sheet.png') },
   tts: tts.value,
   castApproved: !unapprovedCast.value.length,
@@ -153,6 +160,11 @@ async function saveStory() {
     story.value = null // an old check result no longer applies
   }
 }
+async function resetToStory() {
+  const ok = await confirm({ title: 'Reset to the story?', body: 'Clears every step after the story (stages and approvals). Files and posted links stay; Run next redoes the pipeline from the story.', confirm: 'Reset', danger: true })
+  if (ok) await act(() => api.resetToStory(props.slug, props.part), 'Reset to the story')
+  await refresh()
+}
 // The story is edited inline (or staged with AI).
 const stageOpen = ref(false)
 const closePanel = () => { toolsOpen.value = false; linesOpen.value = false; story.value = null }
@@ -180,8 +192,7 @@ async function uploadVoice(e: Event) {
   uploading.value = true
   try {
     if (await act(() => api.uploadVoice(props.slug, props.part, file, replace), 'voice.mp3 uploaded')) {
-      refresh()
-      await run([`run --stage import_check${replace ? ' --force' : ''}`])
+      refresh() // no auto-run: checking the voice is the next step, started by Run
     }
   } finally {
     uploading.value = false
@@ -195,7 +206,7 @@ async function setSource(source: 'recorded' | 'tts') {
     source === 'tts' ? 'Voice: made with TTS from now on' : 'Voice: recorded from now on')
   if (ok) refresh()
 }
-const generate = () => run(['run --stage prep', 'run --stage tts', 'run --stage import_check', 'run --stage timing'])
+const generate = () => run(['run --stage tts']) // the voice is only ever made on this click, never as part of Run
 const speakerName = (id: string | null) => (id ? (series.value?.cast.find((c) => c.id === id)?.name ?? id) : 'Narrator')
 const pace = (x: number | null | undefined) => (x == null ? null : x < 1 ? 'slow' : 'fast')
 const linePlayer = ref<HTMLAudioElement | null>(null)
@@ -276,7 +287,8 @@ function onTabKey(e: KeyboardEvent) { // arrow keys move between tabs (WAI-ARIA 
 }
 
 // ---- approvals ----
-const APPROVALS: { key: Approval; label: string; file: string }[] = [
+type Review = 'stills' | 'final'
+const APPROVALS: { key: Review; label: string; file: string }[] = [
   { key: 'stills', label: 'Stills', file: 'stills-sheet.png' },
   { key: 'final', label: 'Final', file: 'final.mp4' },
 ]
@@ -284,6 +296,9 @@ function approvalReason(a: (typeof APPROVALS)[number]): string | null {
   if (!has(a.file)) return `no ${a.file} yet`
   if (a.key === 'final' && stages.value.finish !== 'done') return 'finish not done yet'
   return busy.value
+}
+async function approveStep(what: 'story' | 'voice' | 'plan') {
+  if (await act(() => api.approve(props.slug, props.part, what), `${what === 'plan' ? 'Shot plan' : what[0].toUpperCase() + what.slice(1)} approved`)) refresh()
 }
 async function approve(a: (typeof APPROVALS)[number]) {
   if (a.key === 'stills') {
@@ -297,21 +312,17 @@ async function approve(a: (typeof APPROVALS)[number]) {
 }
 
 // ---- reject: render a waiting item again (approvals are kept for good, so only before approving) ----
-// every reject forces every step from the story on: nothing stale survives, whatever the hashes say
-const FROM_STORY = ['prep', 'import_check', 'timing', 'shots', 'validate'].map((s) => `run --stage ${s} --force`)
-const REDO: Record<Approval, { steps: string[]; body: string }> = {
-  stills: { steps: [...FROM_STORY, 'render-stills'],
-    body: 'Redoes every step from story.md and voice.mp3, plans the shots again, then renders a new stills sheet. Change the story, cast, sets or props first if something in it was wrong.' },
-  final: { steps: [...FROM_STORY, 'render-stills', 'render --force', 'run --stage audio --force', 'run --stage finish --force'],
-    body: 'Redoes every step from story.md and voice.mp3 (save the new story and upload the new voice first), renders new stills, deletes every frame and renders the whole video again, then the sound and final.mp4. This is the slow one.' },
+// a reject redoes only that one step (the steps before it stay approved): no chain, nothing runs past a gate
+const REDO: Record<Review, { steps: string[]; body: string }> = {
+  stills: { steps: ['render-stills'],
+    body: 'Renders a new stills sheet from the approved shot plan. To change the shots, fix the story, cast, sets or props and reset to the story first.' },
+  final: { steps: ['render --force', 'run --stage audio --force', 'run --stage finish --force'],
+    body: 'Deletes every frame and renders the whole video again, then the sound and final.mp4. This is the slow one.' },
 }
-// Full render: everything from nothing, story to stills. Every step forced (nothing stale survives, whatever the hashes say), the voice
-// made again when it comes from the TTS server (an uploaded voice.mp3 is yours: never touched). Stops at the stills: the slow video render needs the stills approved.
-async function fullRender() {
-  const ok = await confirm({ title: 'Render everything from scratch?', body: `Redoes every step from story.md with no saved results${tts.value ? ', makes the voice again' : ' (your uploaded voice is kept)'}, renders new stills, then stops so you can check and approve them. After approving, the video render (every frame again), sound and final.mp4 follow from the Render step.`,
-    confirm: 'Render from scratch', danger: true })
-  if (!ok) return
-  await run([FROM_STORY[0], ...(tts.value ? ['run --stage tts --force'] : []), ...FROM_STORY.slice(1), 'render-stills'])
+// Render video: the Final step on demand (every frame again, then the sound and final.mp4). Needs the stills approved.
+async function renderVideo() {
+  const ok = await confirm({ title: 'Render the whole video again?', body: 'Deletes every frame and renders them again, then the sound and final.mp4. Nothing before it is redone.', confirm: 'Render video', danger: true })
+  if (ok) await run([`render --force --workers ${workers.value}`, 'run --stage audio --force', 'run --stage finish --force'])
 }
 async function reject(a: (typeof APPROVALS)[number]) {
   const ok = await confirm({ title: `Reject the ${a.label.toLowerCase()} and render again?`, body: REDO[a.key].body,
@@ -515,7 +526,11 @@ watch(() => props.part, () => { chosen.value = null })
         <template v-if="tab === 'story'">
           <button type="button" class="btn" :class="storyDirty ? 'btn-primary' : 'btn-secondary'" :disabled="!storyDirty || !!busy" :title="busy ?? undefined" @click="saveStory"><Save :size="16" aria-hidden="true" /> Save</button>
           <button type="button" class="btn btn-secondary" :disabled="checking || storyDirty" :title="storyDirty ? 'Save first: the Story Validator reads the saved file' : undefined" @click="checkStory"><CircleCheck :size="16" aria-hidden="true" /> Story Validator</button>
+          <button type="button" class="btn btn-secondary" :disabled="!!busy" @click="resetToStory"><RotateCcw :size="16" aria-hidden="true" /> Reset to story</button>
         </template>
+        <button v-if="next.kind === 'approve' && next.approval !== 'stills' && next.approval !== 'final'" class="btn btn-primary" :disabled="!!busy" :title="busy ?? undefined" @click="approveStep(next.approval)">
+          <Check :size="16" aria-hidden="true" /> Approve {{ next.approval === 'plan' ? 'shot plan' : next.approval }}
+        </button>
         <template v-for="a in APPROVALS.filter((x) => (tab === 'review' ? x.key === 'stills' : tab === 'performance' && x.key === 'final'))" :key="a.key">
           <span v-if="approved(a.key)" class="chip chip-green"><Check :size="14" aria-hidden="true" /> {{ a.label }} approved {{ shortDate(p.approvals[a.key].approved_at) }}</span>
           <template v-else-if="has(a.file)">
@@ -558,7 +573,7 @@ watch(() => props.part, () => { chosen.value = null })
                   </div>
                   <div class="flex flex-col">
                     <div class="flex gap-2">
-                      <button class="btn btn-secondary flex-1 justify-center" :disabled="!!why('render-stills')" :title="why('render-stills') ?? undefined" @click="closePanel(); fullRender()">Full render</button>
+                      <button class="btn btn-secondary flex-1 justify-center" :disabled="!!why('render')" :title="why('render') ?? undefined" @click="closePanel(); renderVideo()">Render video</button>
                       <div class="inset flex items-center px-1" role="group" aria-label="Render workers">
                         <button class="grid size-7 place-items-center rounded-sm hover:bg-panel disabled:opacity-40" aria-label="Fewer workers" :disabled="workers <= 1" @click="workers--"><Minus :size="14" aria-hidden="true" /></button>
                         <span class="num w-5 text-center" role="status" :aria-label="`${workers} workers`">{{ workers }}</span>
