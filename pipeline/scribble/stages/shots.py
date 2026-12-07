@@ -6,6 +6,8 @@ word. @do overrides the named actors for every shot of the one line after it.
 The output must pass the validator, otherwise nothing is written.
 """
 
+# ruff: noqa: F401  (this module re-exports the names it and its shot_* modules define; other code imports them from here)
+
 import math
 import random
 from pathlib import Path
@@ -22,6 +24,9 @@ from ..directives import canon
 from ..autodirect import autodirect
 from ..schemas import ACTIONS as BUILTIN_ACTIONS
 from .runner import StageError
+from .shot_steps import (aim_camera, cast_name_map, check_words, face_switches, frame_starts, go_object, lane_and_back_row,
+                         note_keyword_walk, phrase_focus, pick_camera, pin_actors, scene_rows, settle_positions,
+                         shot_extras, travel_setup)
 from .shot_parts import (FAST_SPEED, FPS, MIN_GAP, apply_cam, apply_looks, cam_focus, check_prop_needs,  # noqa: F401
                          line_spans, music_cues, settle_elevation, stage_effects)  # FAST_SPEED: tests read shots.FAST_SPEED
 from .validate import load_model
@@ -153,47 +158,20 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
     heard = [w.text for w in phrases.words]
     moods = line_moods(md, words)
     puncts = punct_faces(md, words, tags)
-    if words != heard:
-        i = next((i for i, (a, b) in enumerate(zip(words, heard)) if a != b), min(len(words), len(heard)))
-        at = lambda ws: repr(ws[i]) if i < len(ws) else "(end)"
-        raise StageError(f"story.md and phrases.json differ at word {i + 1}: story {at(words)}, phrases {at(heard)} "
-                         f"({len(words)} vs {len(heard)} words). Re-run prep and timing after editing story.md.")
+    check_words(words, heard)
 
     seed = seed_for(series.slug, part_number)
     rng = random.Random(seed)
     total = end_frame(phrases, FPS)
     end_card = EndCard(start_frame=total, text=END_TEXT)  # every part: finish appends the silent end screen after it
-    starts = []
-    for i, p in enumerate(phrases.phrases):  # strictly increasing so every phrase keeps >= 1 frame
-        starts.append(0 if i == 0 else max(round(p.start * FPS), starts[-1] + 1))
-    if starts[-1] >= total:
-        raise StageError("phrases are too close together to give each one a frame")
-    ends = starts[1:] + [total]
+    starts, ends = frame_starts(phrases.phrases, total)
     do_span = line_spans(phrases.phrases, tags, starts, ends, "do")  # @do story.md line -> [first frame, end frame] of the line it applies to
     to_span = line_spans(phrases.phrases, tags, starts, ends, "to")  # @to story.md line -> [first frame, end frame] of the line it applies to
     go_span = line_spans(phrases.phrases, tags, starts, ends, "go")  # @go: likewise
     to_from: dict = {}  # (@to line, cast id) -> where it starts: the same for every shot of the line
-    names = {}
-    for c in series.cast:
-        names.setdefault(token(c.name), c.id)
-        names[token(c.id)] = c.id
-        names.setdefault(token(c.id) + "s", c.id)  # plural: "the runners" -> runner
+    names = cast_name_map(series.cast)
 
-    # scenes: runs of phrases on one set with one @cast. Each scene's rows are fixed for all its shots.
-    rows, scene, featured, key = {}, [], set(), None
-    for i, p in enumerate(phrases.phrases + [None]):
-        t = tags[p.word_start] if p else None
-        if scene and (p is None or (t.set, t.cast) != key):
-            for j in scene:
-                rows[j] = split_rows(key[1], featured)
-            scene, featured = [], set()
-        if p is None:
-            break
-        key = (t.set, t.cast)
-        scene.append(i)
-        featured |= {names[w] for w in (token(x) for x in heard[p.word_start:p.word_end + 1]) if names.get(w) in key[1]}
-        if t.do:  # @do: everyone named in it, actors and targets
-            featured |= {w for c in t.do[1] for w in c.who + ((c.target,) if c.target else ()) if w in key[1]}
+    rows = scene_rows(phrases.phrases, tags, names, heard)  # each scene's front / back rows, fixed for all its shots
 
     shots, cues = [], [Cue(frame=0, kind="music_start")]
     prev_angle = prev_set = subject = cam_used = prev_move = trans_used = None
@@ -214,8 +192,8 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
     walk_note: set = set()  # story.md lines already noted for a keyword walk
     for i, p in enumerate(phrases.phrases):
         t = tags[p.word_start]
-        set_, cast, dogs, do, crowd, crowd_wardrobe, runners, looks, holds, weather, face = (
-            t.set, t.cast, t.dogs, t.do, t.crowd, t.crowd_wardrobe, t.runners, t.looks, t.holds, t.weather, t.face)
+        set_, cast, dogs, do, looks, holds, weather, face = (
+            t.set, t.cast, t.dogs, t.do, t.looks, t.holds, t.weather, t.face)
         if (set_, cast) != scene_key:
             scene_key, back_pos = (set_, cast), {}
         cast, back = rows[i]  # from here on, cast is the front row
@@ -233,66 +211,19 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
         sitters = stage.sitters_on(t.items, cast)  # cast sitting on an item from an earlier line: likewise
         spacers = tuple(c for c in cast if c not in rides and c not in inside and c not in sitters)
         home, placed = spread(spacers), stage.obstacles(t.items)
-        # actors on stage last shot stay put; newcomers (start, set change, @cast change) and returners take the
-        # free spot nearest their even-spread one, clear of everyone already placed (_free: by body width)
-        try:
-            # a rider who just got off steps down last, beside its mount (the mount keeps its spot)
-            off = {r for r, m in prev_rides.items() if r not in rides and r in pos}
-            for cid in sorted(spacers, key=lambda c: (c in off, c not in prev_cast or c not in pos)):
-                if cid in off or cid not in pos or cid not in prev_cast or (cid not in elev and not _free(pos[cid], placed, halves[cid])):
-                    pos[cid] = place(pos[cid] if cid in off else home[cid], placed, halves[cid])
-                placed.append((pos[cid], halves[cid]))
-        except StageError:  # where earlier moves left people splits the free room into gaps too small for a
-            pos.update(home)  # newcomer: everyone takes their even-spread spot (fits up to MAX_ON_STAGE)
-        for r, m in rides.items():
-            pos[r] = pos[m]
+        settle_positions(spacers, rides, prev_rides, prev_cast, pos, elev, placed, halves, home)
         prev_rides = rides
         if back and not back_pos:
             back_pos = back_spots(back, [pos[c] for c in cast])
         prev_cast = cast
-        twist = any(x.twist for x in tags[p.word_start:p.word_end + 1])
-        pw = [token(w) for w in heard[p.word_start:p.word_end + 1]]
-        mentioned = next((names[w] for w in pw if names.get(w) in cast), None)
-        subject = mentioned or (subject if subject in cast else cast[0])
-        action = action_word(pw)
-        if action and (subject in stage.sitting or subject in inside):
-            action = None  # seated on or inside an item: a walk word in the line moves nobody
-        if tags[p.word_start].to:
-            action = None  # @to moves its people itself: no keyword walk or travel shot on its line
-        if action in MOVE_SPEED and not mentioned and not PRONOUNS.intersection(pw):
-            action = None  # "the saucer came back": a walk word moves only a character the phrase names (or a pronoun)
-        sp = said.get(tags[p.word_start].line)
-        if sp in cast:  # a cast line: its speaker is the subject and talks (its words are no stage directions)
-            subject, action = sp, None
-        go = tags[p.word_start].go
-        if go and set_ not in outdoor:
-            raise StageError(f"story.md line {go[0]}: @go: {set_} is not an outdoor set (the cast walks between outdoor places)")
-        if go and not go[3]:  # the cast walks in place while the map slides past (a travel shot that faces right)
-            action = action if action in MOVE_SPEED else "walk"
-        talk = "talk" if not said or sp in cast else "idle"  # a story with cast lines: the narrator moves no mouth
-        mood = moods[p.word_start] if p.word_start < len(moods) else None
-        expression = mood or next((EXPRESSIONS[w] for w in pw if w in EXPRESSIONS), None) or (
-            puncts[p.word_start] if p.word_start < len(puncts) else None) or "neutral"
-        mood = mood or (expression if expression != "neutral" else None)  # _actors gives the subject this face
+        twist, pw, mentioned, subject, action, sp, go, talk, mood, expression = phrase_focus(
+            p, tags, heard, names, cast, subject, stage.sitting, inside, said, outdoor, set_, moods, puncts)
         a, b = starts[i], ends[i]
         cuts = beat_cuts(a, b, [round(phrases.words[j].start * FPS) for j in range(p.word_start, p.word_end + 1)])
         parts = len(cuts) - 1
         for k in range(parts):
             s0, s1 = cuts[k], cuts[k + 1]
-            angle = rng.choice([x for x in ANGLES if x != prev_angle])
-            if set_ != prev_set:  # first shot of the part or of a new set: establish it
-                angle = ESTABLISHING if prev_angle != ESTABLISHING else next(x for x in ANGLES if x != prev_angle)
-            if angle == "low" and sitters:  # a low camera loses a seated actor behind the seat
-                angle = next(x for x in ("medium", "close", "wide") if x != prev_angle)
-            move, speed, roll = rng.choice(MOVES), round(rng.uniform(*SPEED), 3), 0.0
-            if move.startswith("truck") and angle in ORBIT_ANGLES:  # a sideways drift on a subject shot arcs around them instead
-                move = move.replace("truck", "orbit")  # (no extra randomness: same plan otherwise; @cam below still wins)
-            if move.startswith("crane") and angle in ("close", "low") and sitters:  # a crane on a seated subject slides down off them to the empty seat
-                move = "push_in"
-            if MOVE_FAMILY.get(move) == MOVE_FAMILY.get(prev_move) and prev_move:  # never the same kind of move twice running
-                move = next(m for m in MOVES if MOVE_FAMILY[m] != MOVE_FAMILY[prev_move])
-                if move.startswith("truck") and angle in ORBIT_ANGLES:
-                    move = move.replace("truck", "orbit")
+            angle, move, speed, roll = pick_camera(rng, set_, prev_set, prev_angle, prev_move, sitters)
             is_twist = twist and k == 0
             # @cam: the line's first shot only, drawn after the planner's own choices (same randomness either way)
             cam_here = tags[p.word_start].cam if k == 0 else None
@@ -313,26 +244,9 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                 angle, move = "wide", "hold"
             if prev_set is not None and set_ != prev_set or (trans_here and trans_here[1]["kind"] == "whip"):
                 cues.append(Cue(frame=s0, kind="whoosh"))  # a set change's wipe, or a whip pan
-            sid, tdir, zs = f"s{len(shots) + 1:02d}", 0, None
-            # "@do <item>: drive left" with riders inside, outdoors: a travel shot, the item keeps pace with the camera
-            driven = next((m for m in moves if m.action == "drive" and m.who[0] in inside.values()), None) if set_ in outdoor else None
-            if driven and spacers:
-                raise StageError(f"story.md line {tags[p.word_start].line}: @do: {driven.who[0]} drives off with "
-                                 f"{', '.join(inside)} inside, but {', '.join(spacers)} stand outside it (get in with "
-                                 f"\"enter {driven.who[0]}\" or leave the cast first)")
-            if driven:  # riders sit facing the way it drives (stage.seat reads the item's facing)
-                x_, _, op_ = stage.at[driven.who[0]]
-                stage.at[driven.who[0]] = (x_, driven.target, op_)
-            travel = set_ in outdoor and (bool(driven) or bool(go and not go[3]) or (action in MOVE_SPEED and not do))
-            tspeed = DRIVE_TRAVEL_SPEED if driven else MOVE_SPEED.get(action)
-            if travel:  # direction and z stagger seeded once per run of travel shots, so the run keeps them
-                if travel_run is None or set_ != prev_set:
-                    travel_run = sid
-                tdir = 1 if go and not go[3] else (1 if driven.target == "right" else -1) if driven else random.Random(f"{seed}:travel:{travel_run}").choice((-1, 1))
-                zs = {c: round(random.Random(f"{seed}:travel:{travel_run}:{c}").uniform(-TRAVEL_Z, TRAVEL_Z), 2)
-                      for c in cast}
-            else:
-                travel_run = None
+            sid = f"s{len(shots) + 1:02d}"
+            driven, travel, tspeed, tdir, zs, travel_run = travel_setup(
+                set_, outdoor, moves, inside, spacers, tags[p.word_start].line, stage, go, action, do, travel_run, prev_set, sid, seed, cast)
             seconds = (s1 - s0) / FPS
             # a mounted subject: the mount does the moving, the rider the talking / gesturing (_seat_riders)
             actors = _actors(spacers, pos, rides.get(subject, subject), pw, seconds, tdir, zs, mood, halves,
@@ -348,40 +262,14 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
             if t.chases:
                 actors = _chasers(actors, t.chases, spacers, {w for c in do[1] for w in c.who} if do else (), pos,
                                   tdir if travel else 0, tspeed if travel else 0.0, seconds, halves, seed, sid)
-            if not travel and not back:  # (a crowded scene's back row is its depth) depth: each actor stands in its lane; a targeted @do (attack, give...) shares one lane so contact lines up
-                lane = depth_lanes(spacers)
-                tied = [c for cl in do[1] for c in (*cl.who, cl.target) if c in lane] if do else []
-                for ac in actors:
-                    if ac.cast_id in lane and ac.start_pos[1] == 0.0:
-                        z = lane[tied[0]] if ac.cast_id in tied else lane[ac.cast_id]
-                        ac.start_pos = (ac.start_pos[0], z)
-                        if ac.end_pos:
-                            ac.end_pos = (ac.end_pos[0], z)
-            if back and not travel:  # the back row: idle, looking at the subject (not in travel shots:
-                sx = next(ac.start_pos[0] for ac in actors if ac.cast_id == subject)  # the world scrolls past them)
-                actors = list(actors) + [
-                    Actor(cast_id=c, action="idle", start_pos=(back_pos[c], BACK_Z), expression="neutral",
-                          facing="camera" if back_pos[c] == sx else "left" if sx < back_pos[c] else "right")
-                    for c in back]
+            actors = lane_and_back_row(actors, spacers, travel, back, do, subject, back_pos)  # depth lanes, the back row
             xs = [x for ac in actors for x in (ac.start_pos[0], (ac.end_pos or ac.start_pos)[0])]
             way = (1 if actors[0].facing == "right" else -1) if travel else 0
             animals, bark = _dogs(dogs, xs, way, s0, s1, seed, sid, tspeed if travel else None)
-            # no crowd in a travel shot: the world scrolls past and a standing crowd would seem to keep pace
-            groups = list(crowd.items())
-            herd_set = herd_extras(t.herds, seed, sid, set_, seconds, actors, way, tspeed if travel else 0.0,
-                                   set_ not in outdoor, widths or {}, series.cast, bool(go and not go[3]))
-            extras = ([e for gi, (group, spec) in enumerate(groups)
-                       for e in crowd_extras(group, spec, seed, set_, set_ not in outdoor, gi, len(groups),
-                                             crowd_wardrobe.get(group))] if crowd and not travel else []) + runner_extras(
-                runners, seed, sid, seconds, actors, way, tspeed if travel else 0.0, set_ not in outdoor) + herd_set
+            extras, herd_set = shot_extras(t, seed, sid, set_, seconds, actors, way, tspeed, travel, outdoor, widths, series.cast, go)
             if bark:
                 cues.append(bark)
-            # a mood word later in the phrase switches the subject's face on that word (a phrase split into several
-            # shots: a later shot opens with the face switched to before it)
-            turns = [(round(phrases.words[j].start * FPS), moods[j]) for j in range(p.word_start + 1, p.word_end + 1)
-                     if j < len(moods) and moods[j] and moods[j] != moods[j - 1]]
-            opened = [e for f, e in turns if f <= s0]
-            switches = [FaceChange(frame=f, expression=e) for f, e in turns if s0 < f < s1]
+            opened, switches = face_switches(phrases.words, moods, p, s0, s1)
             below = settle_elevation(actors, elev, elev_new, below, pos, (trails or {}).get(set_))
             apply_looks(actors, looks, holds, face, by_id, donned, subject, expression, opened, switches)
             cam_extra = {"forced": True} if group else {}  # a held, repeated wide: meant
@@ -390,55 +278,21 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                 angle, move, speed, roll = apply_cam(cam_here, angle, move, speed, roll, cam_extra, actors, is_twist)
             line_no = tags[p.word_start].line
             check_prop_needs(actors, actions, by_id, line_no)
-            moved = next((ac for ac in actors if ac.cast_id == subject and ac.action in MOVE_SPEED), None)
-            if notes is not None and action in MOVE_SPEED and not mentioned and line_no not in walk_note and (travel or moved) and not (
-                    do and subject in {w for c in do[1] for w in c.who}):
-                word = next(w for w in heard[p.word_start:p.word_end + 1] if ACTIONS.get(token(w)) == action)
-                walk_note.add(line_no)
-                notes.append((line_no, f"'{word.strip('.,!?;:')}' starts a {'travel shot' if travel else action} for "
-                                       f"{subject}; add @do {subject}: idle to stop it"))
-            for ac in actors:  # @at: this spot for the whole line (and from then on: pos), the planner's own for the rest
-                if (pin := (tags[p.word_start].at or {}).get(ac.cast_id)) and ac.cast_id not in elev:
-                    dx = pin[0] - ac.start_pos[0]
-                    ac.start_pos = (pin[0], pin[1])
-                    if ac.end_pos:  # a walk keeps its length, from the pinned spot
-                        ac.end_pos = (round(ac.end_pos[0] + dx, 3), pin[1])
-                    if pin[2]:
-                        ac.facing, ac.back = ("camera", True) if pin[2] == "away" else (pin[2], False)  # away: seen from behind
-                    if len(pin) > 3:  # @at ... y / scale / rot
-                        ac.scale, ac.rot_y_deg = pin[3].get("scale", 1.0), pin[3].get("rot", 0.0)
-                        if "y" in pin[3]:
-                            ac.start_y, ac.end_y = pin[3]["y"], None
-                    pos[ac.cast_id] = pin[0]
-                if (tg := tags[p.word_start].to) and (tp := tg[1].get(ac.cast_id)) and ac.cast_id not in elev:
-                    _walk_to(ac, tg[0], tp, to_from, to_span[tg[0]], s0, s1, do, pos)
+            note_keyword_walk(notes, walk_note, actors, subject, action, mentioned, line_no, travel, do, heard, p)
+            pin_actors(actors, t.at, t.to, elev, pos, to_from, to_span, s0, s1, do)  # @at / @to
             if said:  # the engine frames the first actor that is not idle, else the first: on a narrator line
                 actors = sorted(actors, key=lambda ac: ac.cast_id != subject)  # (nobody talks) that is the subject
             shot_items = stage.shot(t.items, actors, subject, moves, t.do, do_span, s0, s1, pos, driven.who[0] if driven else None)
             here = {it.id: it for it in shot_items}
             if not (cam_here or group or is_twist) and k == 0 and subject:  # object of attention: the planner cuts away from the speaker
-                changed = [tag for tag, op in t.items.items() if prev_items.get(tag) != (op.object, op.state)
-                           and tag in here and here[tag].layer in ("stage", "mid") and not here[tag].end_pos]
-                listener = next((ac.cast_id for ac in actors if ac.cast_id != subject), None) if len(actors) > 1 else None
-                aim = None
-                if changed:  # a new or changed World Item: its reveal
-                    aim = (changed[0], ("macro", "medium"))
-                elif herd_set and not travel and len(shots) % 3 == 1:  # the herd is the story: look up at it
-                    aim = ("herd", ("low", "medium"))
-                elif listener and angle != "wide" and len(shots) % 3 == 2:  # cut to the one being spoken to
-                    aim = (listener, ("medium", "close"))
-                if aim:
-                    on_, cands = aim
-                    angle = next(a for a in (*cands, "close", "high") if a != prev_angle)
-                    cam_extra["on"] = on_
+                angle = aim_camera(t.items, prev_items, here, actors, subject, herd_set, travel, len(shots), angle, prev_angle, cam_extra)
             if cam_here and "on" in cam_here[1]:
                 cam_focus(cam_here, here, herd_set, extras, actors, cam_extra)
             cont = tags[p.word_start].cam  # a mount keeps riding for every later shot of its line (a drive is several shots)
             if not cam_here and cont and cont[0] == cam_used and cont[1].get("mount") and cont[1]["on"] in here:
                 angle, move = "medium", ("pull_out" if prev_move == "push_in" else "push_in")  # the ride creeps in, then out
                 cam_extra.update(on=cont[1]["on"], mount=cont[1]["mount"], forced=True)
-            span0, span1 = go_span[go[0]] if go else (0, 1)  # @go: this shot's share of the line's walk
-            go_obj = Go(to=go[1], route=go[2], p0=round((s0 - span0) / (span1 - span0), 4), p1=round((s1 - span0) / (span1 - span0), 4), army=go[4]) if go else None
+            go_obj = go_object(go, go_span, s0, s1)  # @go: this shot's share of the line's walk
             shots.append(Shot(id=sid, start_frame=s0, end_frame=s1, set=set_,
                               phrase_range=(i, i), camera=Camera(angle=angle, move=move, speed=speed, roll_deg=roll, **cam_extra),
                               actors=actors, animals=animals, extras=extras, twist=is_twist,
