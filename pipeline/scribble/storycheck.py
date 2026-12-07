@@ -541,6 +541,10 @@ STAGING = ("do", "look", "hold", "ride", "chase", "herd", "mob", "face", "fx", "
 REACTIONS = {"shock-jump", "double-take", "facepalm", "sigh-slump", "smug-nod", "nervous-fidget", "lean-in", "point-quick"}  # the planner snaps the camera in on a reaction
 MIN_CAM, MIN_MOOD, MIN_SFX = 3, 2, 2  # per part (camera and mood: a part of 8+ narration lines)
 MIN_REACTIONS = 2  # per part of 8+ narration lines
+# directives that change what is on screen: a text line after one starts a new visual beat (the pacing check)
+BEATS = ("do", "face", "cam", "fx", "item", "set", "cast", "look", "hold", "ride", "chase", "herd", "mob", "crowd", "at", "to", "go",
+         "weather", "mood", "transition", "flow")
+MAX_STATIC_S = 6  # seconds of narration with no authored visual change before the pacing note (a cut or move every 1-2 s is the look)
 MIN_STAGING = 10  # directives besides @set and @cast (docs/story-writter/script.md, Directives)
 
 
@@ -553,6 +557,7 @@ def staging(md: str, series, library: Path, part: str) -> list[dict]:
     names = {token(c.name): c for c in series.cast}
     used = {d: 0 for d in STAGING}
     reactions = 0
+    wps, run, runs, changed = measured_wps(library), None, [], True  # pacing: run = [first line no, last line no, seconds]
     narration, pending, flat = 0, {}, []  # pending: cast id -> face set by @do / @face for the next line
     for no, line in enumerate(lines, 1):
         s = line.strip()
@@ -560,6 +565,7 @@ def staging(md: str, series, library: Path, part: str) -> list[dict]:
             name, _, arg = s[1:].partition(" ")
             if name in used:
                 used[name] += 1
+            changed = changed or name in BEATS
             who, _, what = arg.partition(":")
             if name == "do":
                 reactions += sum(c.split()[:1] == [r] for c in what.split(",") for r in REACTIONS)
@@ -571,12 +577,21 @@ def staging(md: str, series, library: Path, part: str) -> list[dict]:
         if not text:
             continue
         narration += 1
+        if changed or run is None:
+            run = [no, no, 0.0]
+            runs.append(run)
+        run[1], run[2], changed = no, run[2] + len(text.split()) / wps, False
         toks = [token(w) for w in text.split()]
         subject = next((names[t] for t in toks if t in names), None)
         if subject and subject.default_expression != "neutral" and subject.id not in pending \
                 and not any(t in EXPRESSIONS for t in toks):
             flat.append((no, subject))
         pending = {}
+    long = [r for r in runs if r[2] > MAX_STATIC_S]
+    if long:
+        note(long[0][0], "pacing: " + "; ".join(f"lines {a}-{b} (about {s:.0f} s)" if a != b else f"line {a} (about {s:.0f} s)" for a, b, s in long[:4])
+             + f"{' ...' if len(long) > 4 else ''} run with no @do, @face, @cam, @item or scene change: the picture sits still "
+             f"for over {MAX_STATIC_S} s. Add a beat, or split the line")
     rich = sum(used.values())
     if rich < MIN_STAGING:
         note(None, f"{rich} directives besides @set and @cast; aim for {MIN_STAGING} or more (@do, @look, @face, "

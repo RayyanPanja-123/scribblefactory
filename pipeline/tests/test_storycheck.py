@@ -253,6 +253,18 @@ def test_staging_wants_reactions_and_props(tmp_path):
     assert not any("reaction actions" in m or "no @hold or @item" in m for m in msgs)
 
 
+def test_staging_pacing_flags_a_long_still_run(tmp_path):
+    from pipeline.scribble.storycheck import staging
+    from pipeline.scribble.io import load_series
+    setup(tmp_path, "# T\n\nBob sat.\n")
+    s = load_series(tmp_path / "database" / "storage" / "demo" / "series.json")
+    still = "# T\n\n@cast bob\n" + "Bob sat down and thought about the weather again today.\n" * 6
+    msgs = [w["message"] for w in staging(still, s, tmp_path, "part-01")]
+    assert any(m.startswith("staging: pacing: lines 4-9") for m in msgs)
+    lively = "# T\n\n@cast bob\n" + "@do bob: shock-jump\nBob sat down and thought about the weather again today.\n" * 6
+    assert not any("pacing" in w["message"] for w in staging(lively, s, tmp_path, "part-01"))
+
+
 def test_spoken_sign_off_warns(tmp_path):
     from pipeline.scribble.storycheck import spoken_sign_off
     pdir = setup(tmp_path, "# T\n\nBob met Amy.\nPart two is on my profile.\n")

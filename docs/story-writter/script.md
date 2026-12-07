@@ -336,7 +336,7 @@ Camera (`@cam [angle] [move] [fast] [shake] [dutch deg]`, three or four key beat
 
 Tone and scene shape: a new `@set` + `@weather` for every place or time jump; `@mood` two or three times a part on the turns (`flashback` for a memory, `tense` into the strike, `bright` for relief); a crowd (`@crowd`) wherever a public scene needs one; keep weather rising toward the twist.
 
-Required every part (the Story Validator enforces it): a `@do` on at least every third line, 3 or 4 `@cam` beats (never two in a row), 2 or 3 `@mood` changes, 2 to 4 `@sfx`, 10+ directives besides `@set`/`@cast`, a `@face` or emotional `@do` on every emotional beat. A thinly staged script fails the Check.
+Required every part (the Story Validator enforces it): a `@do` on at least every third line, 3 or 4 `@cam` beats (never two in a row), 2 or 3 `@mood` changes, 2 to 4 `@sfx`, 10+ directives besides `@set`/`@cast`, a `@face` or emotional `@do` on every emotional beat. A thinly staged script fails the Check. Pacing: the Check also warns (never fails) when narration runs more than about 6 s with no `@do`, `@face`, `@cam`, `@item`, `@look`, `@hold`, `@fx`, `@at`, `@to`, `@set`, `@mood`, `@weather` or other on-screen change before it: split the line or add a beat.
 
 Budget per part: 30 or more directives besides `@set` and `@cast`; every line with a `@do` or `@face`; one reaction action on each emotional turn (about four a part, never on every line); at most one `don` / `@look` change per character per beat; props and looks always switched on at the line where they are first seen.
 
