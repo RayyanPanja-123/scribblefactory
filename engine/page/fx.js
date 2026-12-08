@@ -58,16 +58,21 @@ const fxMat = (additive) => new THREE.ShaderMaterial({
   fragmentShader: "uniform sampler2D map; varying vec4 vc; void main(){ float a = texture2D(map, gl_PointCoord).a * vc.a; gl_FragColor = vec4(vc.rgb * (a > 0.0 ? 1.0 : 0.0), a); }",
 });
 const fxClouds = [true, false].map((add) => Object.assign(new THREE.Points(new THREE.BufferGeometry(), fxMat(add)), { renderOrder: 1.5, frustumCulled: false }));
-// the impact ring of @fx hit: a billboard of three arcs that grows and fades over HIT.ring seconds
+// the impact ring of @fx hit: a billboard of five stars that spin, grow and fade over HIT.ring seconds
 let ringTex; // built on first use (canvasTex is defined further down)
 const ringTexture = () => (ringTex ??= canvasTex(256, (g, s) => {
-  g.strokeStyle = "#ff4f8b"; g.lineWidth = 14; g.lineCap = "round";
-  for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(s / 2, s / 2, s * 0.4, i * 2.094 + 0.25, i * 2.094 + 1.6); g.stroke(); }
+  g.fillStyle = "#ffd93b"; g.strokeStyle = "#3a2a10"; g.lineWidth = 6; g.lineJoin = "round";
+  for (let i = 0; i < 5; i++) {
+    const a = (i * 2 * Math.PI) / 5 - Math.PI / 2, cx = s / 2 + Math.cos(a) * s * 0.33, cy = s / 2 + Math.sin(a) * s * 0.33;
+    g.beginPath();
+    for (let j = 0; j < 10; j++) { const r = j % 2 ? s * 0.045 : s * 0.1, t = (j * Math.PI) / 5 - Math.PI / 2; g[j ? "lineTo" : "moveTo"](cx + Math.cos(t) * r, cy + Math.sin(t) * r); }
+    g.closePath(); g.fill(); g.stroke();
+  }
 }));
 function drawRing(at, t) {
   const k = t / HIT.ring, mat = new THREE.MeshBasicMaterial({ map: ringTexture(), transparent: true, opacity: 1 - k, depthTest: false, depthWrite: false, fog: false });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
-  m.position.set(...at); m.quaternion.copy(camera.quaternion); m.scale.setScalar(0.5 + 1.3 * (1 - (1 - k) ** 2)); m.renderOrder = 1.6;
+  m.position.set(...at); m.quaternion.copy(camera.quaternion); m.rotateZ(2.5 * k); m.scale.setScalar(0.5 + 1.3 * (1 - (1 - k) ** 2)); m.renderOrder = 1.6;
   scene.add(m);
 }
 
