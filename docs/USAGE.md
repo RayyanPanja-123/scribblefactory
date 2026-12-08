@@ -178,3 +178,24 @@ A later re-render needs the frames again (it re-renders them all).
 - The API was stopped mid-job: on restart, queued jobs resume, the interrupted job and stage are marked failed
   ("interrupted"), and leftover render browsers are stopped. Run next continues from there.
 - `cli status <slug>` prints every part's stages, approvals and posts (and fixes stages stuck at running).
+
+## Connect your AI console (MCP)
+
+An AI with MCP support can read the guide and the live library and stage a part itself, with no copy and paste. It never
+saves anything: its script waits on the part page as **From AI**, and you put it in the story box, run the Story Validator
+and save.
+
+1. Create the series and the part in the dashboard first; the AI cannot create them.
+2. Start the app (`bash scripts/serve.sh`), then register the bridge in your AI client. Claude Code reads `.mcp.json` in
+   this repo (server `scribble-story`). Claude Desktop and Cursor take the same entry in their MCP settings:
+
+```json
+{ "mcpServers": { "scribble-story": { "command": "python", "args": ["D:/path/to/scribblefactory/tools/mcp/scribble_story.py"],
+  "env": { "SCRIBBLE_API": "http://127.0.0.1:8765" } } } }
+```
+
+3. Ask the AI to run the `stage_part` prompt (or: "stage part-01 of <series>"). Tools: `get_story_guide`, `get_library_list`,
+   `list_series`, `get_series`, `get_part`, `check_part`, `submit_part_draft`.
+
+Local only for now: the endpoint is `POST /mcp` on the API, with no auth, so do not expose the port. Remote consoles
+(ChatGPT, claude.ai web) need a tunnel and a token first; see `docs/plans/mcp-connectors.md`.

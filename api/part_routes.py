@@ -68,7 +68,8 @@ def part_detail(slug: str, part: str, audio_notice: str | None = None):
             "story_md": story.read_text(encoding="utf-8") if story.is_file() else None,
             "tts_script": tts.read_text(encoding="utf-8") if tts.is_file() else None,
             "voice_duration": voice, "frames_bytes": du(pdir / "frames"), "part_bytes": du(pdir),
-            "busy": busy(slug, part), "audio_notice": audio_notice, "tts_lines": tts_lines(pdir)}
+            "busy": busy(slug, part), "audio_notice": audio_notice, "tts_lines": tts_lines(pdir),
+            "ai_draft": (f.read_text(encoding="utf-8") if (f := draft_file(slug, part)).is_file() else None)}
 
 
 def tts_lines(pdir: Path) -> list[dict] | None:
@@ -208,6 +209,34 @@ def reopen(slug: str, part: str):
 
 class UploadText(BaseModel):
     text: str
+
+
+MAX_DRAFT_CHARS = 200_000
+
+
+def draft_file(slug: str, part: str) -> Path:
+    return lib() / "inbox" / slug / f"{part}.md"  # ponytail: one plain file per part; the part id comes from part_path, never from the caller
+
+
+@router.put("/api/series/{slug}/parts/{part}/ai-draft", response_model=PartDetail)
+def put_ai_draft(slug: str, part: str, body: UploadText):
+    """an AI's script for this part waits here (the MCP submit_part_draft): story.md is untouched until the writer applies it"""
+    pdir = part_path(slug, part)
+    if not body.text.strip() or len(body.text) > MAX_DRAFT_CHARS:
+        raise HTTPException(409, "draft is empty or too large")
+    f = draft_file(slug, part)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write_text(f, body.text)
+    publish("part-changed", {"slug": slug, "part": part})
+    return part_detail(slug, part)
+
+
+@router.delete("/api/series/{slug}/parts/{part}/ai-draft", response_model=PartDetail)
+def drop_ai_draft(slug: str, part: str):
+    pdir = part_path(slug, part)
+    draft_file(slug, part).unlink(missing_ok=True)
+    publish("part-changed", {"slug": slug, "part": part})
+    return part_detail(slug, part)
 
 
 @router.put("/api/series/{slug}/parts/{part}/upload.md", response_model=PartDetail)

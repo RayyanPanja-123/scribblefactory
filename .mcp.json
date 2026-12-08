@@ -2,8 +2,21 @@
   "mcpServers": {
     "scribble-api": {
       "command": "python",
-      "args": ["tools/mcp/scribble_api.py"],
-      "env": { "SCRIBBLE_API": "http://127.0.0.1:8765" }
+      "args": [
+        "tools/mcp/scribble_api.py"
+      ],
+      "env": {
+        "SCRIBBLE_API": "http://127.0.0.1:8765"
+      }
+    },
+    "scribble-story": {
+      "command": "python",
+      "args": [
+        "tools/mcp/scribble_story.py"
+      ],
+      "env": {
+        "SCRIBBLE_API": "http://127.0.0.1:8765"
+      }
     }
   }
 }

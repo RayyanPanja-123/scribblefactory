@@ -45,11 +45,13 @@ def startup() -> None:
 
 
 from api import (  # noqa: E402
+    ai_routes,
     captions,
     cast_routes,
     catalogs,
     events,
     jobs,
+    mcp_http,
     overview_routes,
     package_routes,
     part_routes,
@@ -59,8 +61,8 @@ from api import (  # noqa: E402
     tts_routes,
 )
 
-for _module in (overview_routes, series_routes, part_routes, cast_routes, package_routes, catalogs, sounds,
-                settings_routes, captions, jobs, events, tts_routes):
+for _module in (ai_routes, overview_routes, series_routes, part_routes, cast_routes, package_routes, catalogs, sounds,
+                settings_routes, captions, jobs, events, tts_routes, mcp_http):
     app.include_router(_module.router)
 
 

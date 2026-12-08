@@ -3455,6 +3455,17 @@
       },
       "PartDetail": {
         "properties": {
+          "ai_draft": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Draft"
+          },
           "audio_notice": {
             "anyOf": [
               {
@@ -6514,7 +6525,7 @@
               ],
               "type": "array"
             },
-            "description": "handle: what open / close / push reach for; seat: where sit puts the hips; pickup: what pickup reaches for",
+            "description": "WORLD UNITS from the base point (not canvas px, unlike shapes) - handle: what open / close / push reach for; seat: where sit puts the hips; pickup: what pickup reaches for",
             "propertyNames": {
               "enum": [
                 "handle",
@@ -6634,7 +6645,8 @@
               "sky",
               "back",
               "mid",
-              "stage"
+              "stage",
+              "front"
             ],
             "title": "Layer",
             "type": "string"
@@ -6691,7 +6703,7 @@
             "title": "Prop"
           },
           "seats": {
-            "description": "enter: where riders sit (hips), front to back",
+            "description": "WORLD UNITS (not canvas px) - enter: where riders sit (hips), front to back",
             "items": {
               "maxItems": 2,
               "minItems": 2,
@@ -7128,6 +7140,88 @@
           }
         },
         "summary": "Put Action"
+      }
+    },
+    "/api/ai/guide": {
+      "get": {
+        "description": "the story guide for a chat AI: topic full (everything), story, tts, library, cast, script, stage, package or schemas",
+        "operationId": "get_guide_api_ai_guide_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "topic",
+            "required": false,
+            "schema": {
+              "default": "full",
+              "title": "Topic",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Guide"
+      }
+    },
+    "/api/ai/library-list": {
+      "get": {
+        "description": "every set, prop, creature, action, wardrobe item, sound, world item, cast member and TTS voice by id",
+        "operationId": "get_library_list_api_ai_library_list_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "standalone",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Standalone",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Library List"
       }
     },
     "/api/captions": {
@@ -8646,6 +8740,111 @@
           }
         },
         "summary": "Part Detail"
+      }
+    },
+    "/api/series/{slug}/parts/{part}/ai-draft": {
+      "delete": {
+        "operationId": "drop_ai_draft_api_series__slug__parts__part__ai_draft_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "part",
+            "required": true,
+            "schema": {
+              "title": "Part",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Drop Ai Draft"
+      },
+      "put": {
+        "description": "an AI's script for this part waits here (the MCP submit_part_draft): story.md is untouched until the writer applies it",
+        "operationId": "put_ai_draft_api_series__slug__parts__part__ai_draft_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "part",
+            "required": true,
+            "schema": {
+              "title": "Part",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadText"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Ai Draft"
       }
     },
     "/api/series/{slug}/parts/{part}/approve/{what}": {

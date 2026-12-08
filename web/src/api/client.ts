@@ -169,6 +169,7 @@ export const api = {
   decideSfx: (slug: string, p: string, s: SfxSuggestion, accept: boolean) =>
     call<SfxSuggestions>('POST', `${part(slug, p)}/sfx-suggestions`, { ...s, accept }),
   attachBackgroundMusic: (slug: string, p: string) => call<{ cues: number }>('POST', `${part(slug, p)}/background-music`),
+  dropAiDraft: (slug: string, p: string) => call<PartDetail>('DELETE', `${part(slug, p)}/ai-draft`),
   validatePackage: (text: string) => call<PackageResult>('POST', '/api/packages/validate', { text }),
   importPackage: (text: string) => call<PackageResult>('POST', '/api/packages/import', { text }),
 }

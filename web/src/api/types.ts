@@ -39,6 +39,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Guide
+         * @description the story guide for a chat AI: topic full (everything), story, tts, library, cast, script, stage, package or schemas
+         */
+        get: operations["get_guide_api_ai_guide_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/library-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Library List
+         * @description every set, prop, creature, action, wardrobe item, sound, world item, cast member and TTS voice by id
+         */
+        get: operations["get_library_list_api_ai_library_list_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/captions": {
         parameters: {
             query?: never;
@@ -600,6 +640,27 @@ export interface paths {
          * @description the whole part folder and its series.json entry; refused while a job or render runs on it
          */
         delete: operations["delete_part_api_series__slug__parts__part__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/series/{slug}/parts/{part}/ai-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Ai Draft
+         * @description an AI's script for this part waits here (the MCP submit_part_draft): story.md is untouched until the writer applies it
+         */
+        put: operations["put_ai_draft_api_series__slug__parts__part__ai_draft_put"];
+        post?: never;
+        /** Drop Ai Draft */
+        delete: operations["drop_ai_draft_api_series__slug__parts__part__ai_draft_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2564,6 +2625,8 @@ export interface components {
         };
         /** PartDetail */
         PartDetail: {
+            /** Ai Draft */
+            ai_draft?: string | null;
             /** Audio Notice */
             audio_notice?: string | null;
             /** Busy */
@@ -4010,7 +4073,7 @@ export interface components {
         WorldObject: {
             /**
              * Anchors
-             * @description handle: what open / close / push reach for; seat: where sit puts the hips; pickup: what pickup reaches for
+             * @description WORLD UNITS from the base point (not canvas px, unlike shapes) - handle: what open / close / push reach for; seat: where sit puts the hips; pickup: what pickup reaches for
              */
             anchors?: {
                 [key: string]: [
@@ -4081,7 +4144,7 @@ export interface components {
             prop?: string | null;
             /**
              * Seats
-             * @description enter: where riders sit (hips), front to back
+             * @description WORLD UNITS (not canvas px) - enter: where riders sit (hips), front to back
              */
             seats?: [
                 number,
@@ -4309,6 +4372,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActionCatalog"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_guide_api_ai_guide_get: {
+        parameters: {
+            query?: {
+                topic?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_library_list_api_ai_library_list_get: {
+        parameters: {
+            query?: {
+                standalone?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
             /** @description Validation Error */
@@ -5489,6 +5614,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeriesModel"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_ai_draft_api_series__slug__parts__part__ai_draft_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadText"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drop_ai_draft_api_series__slug__parts__part__ai_draft_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartDetail"];
                 };
             };
             /** @description Validation Error */

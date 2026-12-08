@@ -127,6 +127,7 @@ class PartDetail(BaseModel):
     part_bytes: int  # the whole part folder, frames included
     busy: str | None
     audio_notice: str | None = None
+    ai_draft: str | None = None  # a script an AI handed over through the MCP (PUT .../ai-draft): the writer puts it in the story box or drops it
     tts_lines: list["TtsLine"] | None = None  # a TTS part's voice, line by line (voice-tts.json)
 
 

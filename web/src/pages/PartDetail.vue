@@ -164,6 +164,19 @@ async function resetToStory() {
 }
 // The story is edited inline (or staged with AI).
 const stageOpen = ref(false)
+// A script an AI handed over through the MCP: it goes in the story box unsaved, like Stage with AI.
+async function useAiDraft() {
+  const md = d.value?.ai_draft
+  if (md == null) return
+  storyText.value = md
+  toast('AI script in the story box: Save, then run the Story Validator', 'ok')
+  await api.dropAiDraft(props.slug, props.part).catch(() => null) // the text is in the box already
+  await refresh()
+}
+async function dismissAiDraft() {
+  await act(() => api.dropAiDraft(props.slug, props.part), 'AI script dismissed')
+  await refresh()
+}
 const closePanel = () => { toolsOpen.value = false; linesOpen.value = false; story.value = null }
 const toolsOpen = ref(false) // the full-size tools modal: cast, redo a step, sound, QA, disk (as tabs)
 const toolTab = ref('cast')
@@ -448,6 +461,15 @@ watch(() => props.part, () => { chosen.value = null })
           <span v-if="storyDirty" class="size-2.5 rounded-full bg-amber" title="Unsaved changes" aria-label="Unsaved changes" />
           <div class="ml-auto flex gap-2">
             <button type="button" class="btn btn-secondary" :disabled="!series" @click="stageOpen = true"><Sparkles :size="16" aria-hidden="true" /> Stage with AI</button>
+          </div>
+        </div>
+        <div v-if="d?.ai_draft" class="inset mx-5 mb-3 flex flex-wrap items-center gap-2 p-3 text-sm" role="status">
+          <Sparkles :size="16" aria-hidden="true" />
+          <span class="font-semibold">From AI</span>
+          <span class="text-muted">A script is waiting ({{ d.ai_draft.split('\n').length }} lines). Nothing is saved yet.</span>
+          <div class="ml-auto flex gap-2">
+            <button type="button" class="btn btn-secondary" @click="dismissAiDraft">Dismiss</button>
+            <button type="button" class="btn btn-primary" @click="useAiDraft">Put in story box</button>
           </div>
         </div>
         <label class="sr-only" for="story-md">story.md</label>
