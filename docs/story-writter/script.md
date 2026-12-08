@@ -233,8 +233,8 @@ fit the story's period or design.
     `fluffing-a-duck`, `scheming-weasel-faster`, `funny-comedy-quirky`, `darkling` and `hus-hus-hus-numbers`.
 - `@pause <seconds>` (0-3): silence before the next line, for comic timing (a beat before the punchline). `@pace
 - `@voice-speed <0.6-1.25>`: the whole part's voice at that speed (0.85 = 15% slower; once per part, the last one wins). A TTS voice is made at that speed (times each line's `@pace`); a recorded `voice.mp3` is stretched in the timing stage with the pitch kept, and the shots, captions and sound cues follow the slower audio. Use it when the voice races; the Story Validator's runtime estimate already counts it.
-  slow | fast`: the next line spoken slower or faster. Both only shape a TTS voice (a recorded one keeps its own
-    timing); the narrator and the cast still never overlap.
+  slow | fast | <0.5-2>` (0.8: a fifth slower): the next line spoken slower or faster. Both work for a TTS voice and for a
+    recorded one (the timing stage cuts it into its lines, stretches or pads each, pitch kept); the narrator and the cast still never overlap.
 - `!! <line>`: the twist line. The line is read aloud and gets a push-in, roll, and low hit. Use it for the
     final reversal, not for ordinary emphasis.
   `@do` actions:
