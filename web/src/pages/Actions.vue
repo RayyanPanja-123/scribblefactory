@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 import HintBanner from '../components/HintBanner.vue'
 import { Sparkles } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
@@ -46,7 +47,7 @@ async function remove(a: { id: string; name: string }) {
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
-  <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading actions" />
+  <PageSkeleton v-else-if="loading" kind="grid" label="Loading actions" />
   <div v-else-if="data">
     <PageHero title="Actions" label="Library">
       {{ data.do.length }} built in · {{ custom.length }} custom

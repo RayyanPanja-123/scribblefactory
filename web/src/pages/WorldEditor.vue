@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 import { Plus, Trash2, X } from 'lucide-vue-next'
 import { computed, reactive, watch } from 'vue'
 import { api } from '../api/client'
@@ -96,7 +97,7 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
 <template>
   <div>
     <ErrorCard v-if="error" :message="error" @retry="reload" />
-    <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading world" />
+    <PageSkeleton v-else-if="loading" kind="editor" label="Loading world" />
     <ErrorCard v-else-if="missing" :message="`No world “${id}”.`" @retry="reload" />
     <form v-else @submit.prevent="save">
       <PageHero :title="isNew ? 'New world' : form.name || id" label="World" :back="{ to: '/worlds', label: 'All worlds' }">

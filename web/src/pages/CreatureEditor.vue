@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 import { Trash2 } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -79,7 +80,7 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
 <template>
   <div>
     <ErrorCard v-if="error" :message="error" @retry="reload" />
-    <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading creature" />
+    <PageSkeleton v-else-if="loading" kind="editor" label="Loading creature" />
     <ErrorCard v-else-if="missing" :message="`No custom creature “${id}”.`" @retry="reload" />
     <form v-else @submit.prevent="save">
       <PageHero :title="isNew ? 'New creature' : form.name || id" label="Creature" :back="{ to: '/creatures', label: 'All creatures' }">

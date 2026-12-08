@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 import { Pause, Play, Trash2 } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { api } from '../api/client'
@@ -60,7 +61,7 @@ const num = 'inset mt-1 block h-9 w-full rounded-md px-2 text-sm text-ink outlin
 <template>
   <div>
     <ErrorCard v-if="error" :message="error" @retry="reload" />
-    <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading voice preset" />
+    <PageSkeleton v-else-if="loading" kind="editor" label="Loading voice preset" />
     <ErrorCard v-else-if="missing" :message="`No voice preset “${id}”.`" @retry="reload" />
     <form v-else @submit.prevent="save">
       <PageHero :title="isNew ? 'New voice preset' : form.name || id" label="Voice preset" :back="{ to: '/voices', label: 'All voice presets' }">

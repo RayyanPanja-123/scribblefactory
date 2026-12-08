@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 import { Globe2, Plus, Sparkles } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { api } from '../api/client'
@@ -37,7 +38,7 @@ async function remove(w: { id: string; name: string }) {
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
-  <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading worlds" />
+  <PageSkeleton v-else-if="loading" kind="grid" label="Loading worlds" />
   <div v-else>
     <PageHero title="Worlds" label="Library">
       {{ data?.worlds.length }} maps of connected places

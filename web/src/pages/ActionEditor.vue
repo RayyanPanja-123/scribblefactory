@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
 import { api, type CustomAction } from '../api/client'
@@ -76,7 +77,7 @@ const ARM_SLIDERS = [[0, 0, 'Left arm'], [0, 1, 'Left bend'], [1, 0, 'Right arm'
 <template>
   <div>
     <ErrorCard v-if="error" :message="error" @retry="reload" />
-    <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading action" />
+    <PageSkeleton v-else-if="loading" kind="editor" label="Loading action" />
     <ErrorCard v-else-if="missing" :message="`No custom action “${id}”.`" @retry="reload" />
     <form v-else @submit.prevent="save">
       <PageHero :title="isNew ? 'New action' : form.name || id" label="Action" :back="{ to: '/actions', label: 'All actions' }">

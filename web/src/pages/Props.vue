@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 import HintBanner from '../components/HintBanner.vue'
 import { Backpack, SearchX, Sparkles } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
@@ -54,7 +55,7 @@ async function remove(o: { id: string; name: string }) {
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
-  <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading props" />
+  <PageSkeleton v-else-if="loading" kind="grid" label="Loading props" />
   <div v-else>
     <PageHero title="Props" label="Library">
       {{ custom.length }} things a cast member can hold, one per hand

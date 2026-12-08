@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 import HintBanner from '../components/HintBanner.vue'
 import { DEFAULT_TOP_COLOR } from '../lib/wardrobe'
 import { Maximize2, PawPrint, Sparkles } from 'lucide-vue-next'
@@ -64,7 +65,7 @@ async function remove(o: { id: string; name: string }) {
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
-  <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading creatures" />
+  <PageSkeleton v-else-if="loading" kind="grid" label="Loading creatures" />
   <div v-else>
     <PageHero title="Creatures" label="Library">
       {{ creatures.length }} bodies for cast members · {{ custom }} custom

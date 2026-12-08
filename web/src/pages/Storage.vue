@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 import { HardDrive, RotateCw } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { api } from '../api/client'
@@ -45,7 +46,7 @@ const KIND_LABEL = Object.fromEntries(KINDS.map((k) => [k.key, k.label]))
     </PageHero>
 
     <ErrorCard v-if="error" :message="error" @retry="reload" />
-    <div v-else-if="loading" class="skeleton h-72" aria-busy="true" aria-label="Loading storage" />
+    <PageSkeleton v-else-if="loading" kind="grid" label="Loading storage" />
 
     <template v-else-if="data">
       <EmptyState v-if="!rows.length" :icon="HardDrive" title="Nothing on disk" text="Create a series: its story, voice and renders show here as they are made." />

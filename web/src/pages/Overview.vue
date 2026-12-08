@@ -68,9 +68,12 @@ const day = computed(() => now.value.toLocaleDateString(undefined, { weekday: 'l
   <SkyScene />
   <ErrorCard v-if="error" :message="error" @retry="reload" />
 
-  <div v-else-if="loading" class="space-y-6" aria-busy="true" aria-label="Loading overview">
-    <div class="skeleton mx-auto h-40 max-w-md" />
-    <div class="skeleton h-72" />
+  <div v-else-if="loading" class="flex flex-col items-center justify-center gap-[clamp(1.5rem,6vh,3.5rem)]" style="height: calc(100dvh - 6rem)" aria-busy="true" aria-label="Loading overview">
+    <div class="flex flex-col items-center gap-3">
+      <div class="skeleton h-24 w-72 sm:h-32 sm:w-96" />
+      <div class="skeleton h-5 w-48" />
+    </div>
+    <div class="flex gap-4"><div v-for="i in 3" :key="i" class="skeleton h-24 w-28" /></div>
   </div>
 
   <!-- one screen, no scroll: the clock, the best time to post, what needs you, and the series folders -->

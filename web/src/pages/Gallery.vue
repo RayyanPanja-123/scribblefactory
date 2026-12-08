@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 // The gallery: series posted everywhere and moved out of the working library (the series page's Move to gallery).
 // Each series is an X-sheet title block, then its parts as ruled rows: number, title and its YouTube and Instagram
 // posts. Everything else of the series was deleted to free the disk.
@@ -33,7 +34,7 @@ const label = (p: Part) => `Part ${p.number}: ${p.title}`
     <PageHero title="Gallery" label="Posted everywhere">Series posted everywhere: their titles and links stay, the heavy files are gone.</PageHero>
 
     <ErrorCard v-if="error" :message="error" @retry="reload" />
-    <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading the gallery" />
+    <PageSkeleton v-else-if="loading" kind="grid" label="Loading the gallery" />
     <EmptyState v-else-if="!data?.length" :icon="Images" title="Nothing in the gallery yet"
       text="Once every part of a series is posted to YouTube or Instagram, Move to gallery on the series page keeps its titles and links here and frees the disk." />
 

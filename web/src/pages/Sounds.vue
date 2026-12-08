@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 import HintBanner from '../components/HintBanner.vue'
 import { AudioLines, Pause, Play, Save, Trash2, TriangleAlert, Upload } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
@@ -65,7 +66,7 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
-  <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading sounds" />
+  <PageSkeleton v-else-if="loading" kind="grid" label="Loading sounds" />
   <div v-else>
     <PageHero title="Sounds" label="Library">
       {{ sounds.length }} sound effects · {{ sounds.filter((s) => s.missing).length }} missing a file

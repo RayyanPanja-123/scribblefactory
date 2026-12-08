@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 import LibraryCard from '../components/LibraryCard.vue'
 import { Box, Package, Pencil, SearchX, Sparkles, Truck } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
@@ -26,7 +27,7 @@ const aiSave = async (value: unknown) => { const result = await api.saveObject(v
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
-  <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading World Items" />
+  <PageSkeleton v-else-if="loading" kind="grid" label="Loading World Items" />
   <div v-else class="space-y-5">
       <PageHero title="World Items" label="Library">
         {{ data?.objects.length ?? 0 }} reusable scene items

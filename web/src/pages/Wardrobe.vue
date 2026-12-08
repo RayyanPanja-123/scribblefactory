@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 import HintBanner from '../components/HintBanner.vue'
 import { Shirt, Sparkles } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
@@ -45,7 +46,7 @@ async function remove(o: { id: string; name: string }) {
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
-  <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading wardrobe" />
+  <PageSkeleton v-else-if="loading" kind="grid" label="Loading wardrobe" />
   <div v-else>
     <PageHero :title="slot ? SLOT_LABEL[slot as Slot] ?? 'Wardrobe' : 'Wardrobe'" label="Library" :back="slot ? { to: '/wardrobe', label: 'All types' } : undefined">
       <template v-if="slot"> · {{ bySlot[0]?.items.length ?? 0 }} items</template>

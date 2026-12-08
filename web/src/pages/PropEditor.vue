@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronUp, Plus, Trash2, ZoomIn, ZoomOut } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -129,7 +130,7 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-4 text-sm text-ink out
 <template>
   <div>
     <ErrorCard v-if="error" :message="error" @retry="reload" />
-    <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading prop" />
+    <PageSkeleton v-else-if="loading" kind="editor" label="Loading prop" />
     <ErrorCard v-else-if="missing" :message="`No custom prop “${id}”.`" @retry="reload" />
     <form v-else @submit.prevent="save">
       <PageHero :title="isNew ? 'New prop' : form.name || id" label="Prop" :back="{ to: '/props', label: 'All props' }">

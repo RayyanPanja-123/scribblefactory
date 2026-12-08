@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 import { ExternalLink, Instagram, Send, Youtube } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { api, type PartSummary, type Platform } from '../api/client'
@@ -30,7 +31,7 @@ const PLATFORMS: { key: Platform; name: string; icon: typeof Youtube; color: str
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
-  <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading posted" />
+  <PageSkeleton v-else-if="loading" kind="grid" label="Loading posted" />
   <div v-else>
     <PageHero title="Posted" label="Every part and where it went live" />
     <EmptyState v-if="!rows.length" :icon="Send" title="No parts yet" text="Parts show up here once a series has some." />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 import { Mic, Plus, SearchX } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { api } from '../api/client'
@@ -19,7 +20,7 @@ const { page, pages, shown, size } = usePaged(() => items.value)
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
-  <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading voice presets" />
+  <PageSkeleton v-else-if="loading" kind="grid" label="Loading voice presets" />
   <div v-else class="space-y-5">
     <PageHero title="Voice presets" label="Library">
       {{ data?.presets.length ?? 0 }} voice effects

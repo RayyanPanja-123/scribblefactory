@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -99,7 +100,7 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
 <template>
   <div>
     <ErrorCard v-if="error" :message="error" @retry="reload" />
-    <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading wardrobe item" />
+    <PageSkeleton v-else-if="loading" kind="editor" label="Loading wardrobe item" />
     <ErrorCard v-else-if="missing" :message="`No custom wardrobe item “${id}”.`" @retry="reload" />
     <form v-else @submit.prevent="save">
       <PageHero :title="isNew ? 'New wardrobe item' : form.name || id" label="Wardrobe" :back="{ to: '/wardrobe', label: 'Wardrobe' }">

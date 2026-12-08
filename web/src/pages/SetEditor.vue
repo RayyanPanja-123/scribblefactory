@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -79,7 +80,7 @@ const num = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink outli
 <template>
   <div>
     <ErrorCard v-if="error" :message="error" @retry="reload" />
-    <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading set" />
+    <PageSkeleton v-else-if="loading" kind="editor" label="Loading set" />
     <ErrorCard v-else-if="missing" :message="`No custom set “${id}”.`" @retry="reload" />
     <form v-else @submit.prevent="save">
       <PageHero :title="isNew ? 'New set' : form.name || id" label="Set" :back="{ to: '/sets', label: 'All sets' }">

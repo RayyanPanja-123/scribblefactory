@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 import HintBanner from '../components/HintBanner.vue'
 import { Eye, Sparkles, X } from 'lucide-vue-next'
 import { computed, reactive, ref } from 'vue'
@@ -54,7 +55,7 @@ async function remove(s: { id: string; name: string }) {
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
-  <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading sets" />
+  <PageSkeleton v-else-if="loading" kind="grid" label="Loading sets" />
   <div v-else>
     <PageHero :title="kind ? (groups[0]?.title ?? 'Sets') + ' sets' : 'Sets'" label="Library" :back="kind ? { to: '/sets', label: 'All types' } : undefined">
       <template v-if="kind"> · {{ groups[0]?.items.length ?? 0 }} sets</template>

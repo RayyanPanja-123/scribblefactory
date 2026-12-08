@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageSkeleton from '../components/PageSkeleton.vue'
 // Edit one cast member (/series/:slug/cast/:id), tab by tab (character, head, body, arms, legs, looks), previewed live
 // by the engine's own drawing code (humanoid bodies). The tabs edit the base outfit or a named look (@look <cast>:
 // <name>); a look is saved as only what differs from the base (pipeline CastMember.with_look merges it back), so later
@@ -244,7 +245,7 @@ const swatch = 'mt-1 block h-10 w-14 shrink-0 cursor-pointer rounded-md'
 <template>
   <div>
     <ErrorCard v-if="error" :message="error" @retry="reload" />
-    <div v-else-if="loading" class="skeleton h-96" aria-busy="true" aria-label="Loading cast member" />
+    <PageSkeleton v-else-if="loading" kind="editor" label="Loading cast member" />
     <ErrorCard v-else-if="!member" :message="`No ${slug ? 'cast member' : 'character'} “${id}”${slug ? ` in ${slug}` : ''}.`" @retry="reload" />
     <form v-else-if="base && draft" @submit.prevent="save(true)">
       <PageHero :title="base.name || (isNew ? 'New character' : id)" :label="slug ? 'Cast member' : 'Character'" :back="{ to: back, label: slug ? 'Back' : 'All characters' }">
