@@ -1,13 +1,23 @@
 """MCP server for story-writing AIs: POST /mcp, stateless JSON-RPC (MCP streamable HTTP, plain JSON replies).
 Tools read the guide, library and a part, and hand a script to the user as a draft on the part page. Nothing here saves,
-imports, deletes or renders: the user approves in the dashboard. tools/mcp/scribble_story.py bridges stdio clients to this route."""
+imports, deletes or renders: the user approves in the dashboard. Only with SCRIBBLE_MCP_WRITE=1 (set on the API process) do
+the WRITE_TOOLS exist: create a part, add cast, add library items, save a story. Never delete, overwrite or render. tools/mcp/scribble_story.py bridges stdio clients to this route."""
 
-from fastapi import APIRouter, Request, Response
+import json
+import os
+
+from fastapi import APIRouter, HTTPException, Request, Response
+from pydantic import ValidationError
 
 from api import ai_routes
+from api.cast_routes import NewCast, add_cast
+from api.core import lib
+from api.events import publish
+from api.jobs import check_no_jobs
 from api.overview_routes import series_list
-from api.part_routes import check_story, part_detail, put_ai_draft, UploadText
+from api.part_routes import NewPart, check_story, create_part, part_detail, put_ai_draft, put_story_md, UploadText
 from api.series_routes import series_detail
+from pipeline.scribble import db, package
 
 router = APIRouter()
 
@@ -35,6 +45,66 @@ TOOLS = [
          "ask the user to create them in the dashboard first.", {"slug": S, "part": S, "text": S}, ["slug", "part", "text"],
          {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True}),
 ]
+
+WRITE = {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False}
+KINDS = ["props", "sets", "creatures", "actions", "wardrobe", "objects"]
+WRITE_TOOLS = [
+    tool("create_part", "Add a new, empty part to an existing series (never touches existing parts).", {"slug": S, "title": S}, ["slug"], WRITE),
+    tool("add_cast", "Append new cast members to a series (same entries as the cast JSON in the cast guide). An id already in the series is refused; "
+         "nothing is replaced. They still need their sheet rendered and approved in the dashboard.",
+         {"slug": S, "cast": {"type": "array", "items": {"type": "object"}}}, ["slug", "cast"], WRITE),
+    tool("add_library_items", "Add NEW library items of one kind (props, sets, creatures, actions, wardrobe or objects) in the shapes of the library guide. "
+         "An id already in the library is refused; nothing is overwritten. Refused while a render job runs.",
+         {"kind": {"type": "string", "enum": KINDS}, "items": {"type": "array", "items": {"type": "object"}}}, ["kind", "items"], WRITE),
+    tool("save_part_story", "Save the part's story.md (replaces the current one and resets the steps after it). Run check_part afterwards.",
+         {"slug": S, "part": S, "text": S}, ["slug", "part", "text"], {**WRITE, "idempotentHint": True}),
+]
+
+
+def write_on() -> bool:
+    return os.environ.get("SCRIBBLE_MCP_WRITE") == "1"
+
+
+def add_items(kind: str, items: list) -> str:
+    if kind not in KINDS:
+        raise ValueError(f"kind must be one of {', '.join(KINDS)}")
+    check_no_jobs()
+    sec = kind.upper()
+    model, load, field, _lib_model = package.ASSETS[sec]
+    taken, new, seen = package.taken_ids(lib())[sec], [], set()
+    for i, x in enumerate(items, 1):
+        if not isinstance(x, dict) or not isinstance(x.get("id"), str):
+            raise ValueError(f"#{i}: expected an object with an id")
+        if x["id"] in taken or x["id"] in seen:
+            raise ValueError(f"#{i}: id {x['id']!r} is already in the library (or listed twice); nothing was added")
+        seen.add(x["id"])
+        try:
+            new.append(model.model_validate(x))
+        except ValidationError as e:
+            raise ValueError(f"#{i} ({x['id']}): {package._first_error(e)}; nothing was added")
+    # ponytail: only the item's own shape is checked (not that a set's objects or an item's prop exist); the Story Validator catches misuse
+    db.put_catalogs(lib(), {field: [*db.get_catalog(lib(), field), *(m.model_dump(mode="json") for m in new)]})
+    publish(f"{field}-changed", {"id": None})
+    return f"added {len(new)} {kind}: {', '.join(m.id for m in new)}"
+
+
+def run_write(name: str, a: dict) -> str:
+    try:
+        if name == "create_part":
+            d = create_part(a["slug"], NewPart(title=a.get("title")))
+            return f"created {d['part']['id']}: {d['part']['title'] or ''}"
+        if name == "add_cast":
+            add_cast(a["slug"], NewCast(cast=a["cast"]))
+            return f"added cast: {', '.join(c.get('id', '?') for c in a['cast'])}. Render and approve their sheets in the dashboard."
+        if name == "add_library_items":
+            return add_items(a["kind"], a["items"])
+        if name == "save_part_story":
+            put_story_md(a["slug"], a["part"], UploadText(text=a["text"]))
+            return "saved story.md. Run check_part."
+    except HTTPException as e:
+        raise ValueError(e.detail)
+    raise ValueError(f"unknown tool {name}")
+
 
 PROMPTS = [{"name": "stage_part", "description": "Stage one part's narration into a story.md with directives.",
             "arguments": [{"name": "slug", "required": True}, {"name": "part", "required": True}]}]
@@ -64,10 +134,14 @@ def run_tool(name: str, a: dict) -> str:
         d = part_detail(a["slug"], a["part"])
         return f"# {d['part']['title'] or a['part']}\n\n## narration\n{d['tts_script'] or '(none yet)'}\n\n## story.md\n{d['story_md'] or '(none yet)'}"
     if name == "check_part":
-        return check_story(a["slug"], a["part"]).model_dump_json(indent=1)
+        return json.dumps(check_story(a["slug"], a["part"]), indent=1)
     if name == "submit_part_draft":
         put_ai_draft(a["slug"], a["part"], UploadText(text=a["text"]))
         return "Handed over. The user finds it on the part page as 'From AI'; nothing is saved until they check and save it."
+    if name in {w["name"] for w in WRITE_TOOLS}:
+        if not write_on():
+            raise ValueError("write tools are off: start the API with SCRIBBLE_MCP_WRITE=1")
+        return run_write(name, a)
     raise ValueError(f"unknown tool {name}")
 
 
@@ -86,7 +160,7 @@ def handle(msg: dict):
                   "serverInfo": {"name": "scribblefactory", "version": "1.0.0"},
                   "instructions": "Stage scribblefactory parts. Read get_story_guide (topic 'stage'), get_library_list, get_series and get_part, then submit_part_draft. The user reviews every draft."}
     elif method == "tools/list":
-        result = {"tools": TOOLS}
+        result = {"tools": TOOLS + (WRITE_TOOLS if write_on() else [])}
     elif method == "tools/call":
         try:
             result = {"content": [{"type": "text", "text": run_tool(p.get("name"), p.get("arguments") or {})}]}

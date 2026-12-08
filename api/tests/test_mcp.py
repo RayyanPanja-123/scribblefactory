@@ -54,3 +54,19 @@ def test_draft_waits_for_the_writer(client, tmp_path):
     assert call(client, "submit_part_draft", slug="demo", part="part-09", text="x")[1]  # unknown part
     assert call(client, "submit_part_draft", slug="demo", part="part-01", text="  ")[1]  # empty
     assert client.delete(f"{P}/ai-draft").json()["ai_draft"] is None
+
+
+def test_write_tools_need_the_flag(client, monkeypatch):
+    assert call(client, "create_part", slug="demo", title="X")[1]  # off: refused
+    monkeypatch.setenv("SCRIBBLE_MCP_WRITE", "1")
+    names = {t["name"] for t in rpc(client, "tools/list").json()["result"]["tools"]}
+    assert {"create_part", "add_cast", "add_library_items", "save_part_story"} <= names
+    assert "created part-02" in call(client, "create_part", slug="demo", title="Second")[0]
+    assert not call(client, "add_cast", slug="demo", cast=[{"id": "amy", "name": "Amy", "color": "#00ff00"}])[1]
+    assert call(client, "add_cast", slug="demo", cast=[{"id": "amy", "name": "Amy", "color": "#00ff00"}])[1]  # no replace
+    prop = {"id": "test-box", "name": "Box", "use_for": "a box", "shapes": [{"shape": "rect", "pts": [[-10, -10], [10, 10]], "fill": "#aa8844", "width": 4}]}
+    assert "added 1 props" in call(client, "add_library_items", kind="props", items=[prop])[0]
+    assert call(client, "add_library_items", kind="props", items=[prop])[1]  # id taken: refused, nothing overwritten
+    assert call(client, "add_library_items", kind="props", items=[{"id": "bad"}])[1]
+    assert "test-box" in call(client, "get_library_list")[0]
+    assert not call(client, "save_part_story", slug="demo", part="part-02", text="# Second\n\n@set room\nHello.\n")[1]

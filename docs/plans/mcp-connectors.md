@@ -5,6 +5,10 @@
 > `tools/mcp/scribble_story.py`. Not built: phase 2 (remote auth + tunnel), and checking a draft before it is saved
 > (the Story Validator reads a saved story.md only).
 
+> **Write tools (2026-12-08):** with `SCRIBBLE_MCP_WRITE=1` set on the **API process** (e.g. `SCRIBBLE_MCP_WRITE=1 npm run dev`), `/mcp` also lists
+> `create_part`, `add_cast`, `add_library_items` (props, sets, creatures, actions, wardrobe, objects) and `save_part_story`. They only add: a taken id or an
+> existing cast id is refused, nothing is overwritten, and items are refused while a render job runs. Off by default; never delete or render.
+
 # MCP connector for story authoring from any AI console
 
 ## Context
