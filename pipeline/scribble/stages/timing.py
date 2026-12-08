@@ -238,8 +238,8 @@ def tighten(voice: Path, out: Path, cuts: list[tuple[float, float]]) -> None:
 
 def line_joins(part_dir: Path, n_words: int) -> tuple[frozenset, frozenset]:
     """(keep_after, breaks) as word indices: the last word of each story.md line, when voice.mp3 is the tts stage's
-    (its gaps between lines are meant: kept), and the last word before each change of speaker (a phrase break).
-    Both empty for a recorded voice without speaker lines, so it times as it always did."""
+    (its gaps between lines are meant: kept), and the last word before each change of speaker (a phrase break). A
+    recorded voice: the last word of every line is a break too (its gaps are never kept)."""
     from ..sfx import line_words  # sfx imports the stages package
     from .prep import speakers
     from .tts import MANIFEST, sha
@@ -252,9 +252,13 @@ def line_joins(part_dir: Path, n_words: int) -> tuple[frozenset, frozenset]:
         return frozenset(), frozenset()  # the script and story.md disagree: check-story reports it
     said = speakers(md)
     breaks = frozenset(b for (n1, (_, b)), (n2, _) in zip(spans, spans[1:]) if said.get(n1) != said.get(n2))
+    ends = frozenset(b for _, (_, b) in spans[:-1])
     m = part_dir / MANIFEST
     ours = m.is_file() and json.loads(m.read_text(encoding="utf-8")).get("mp3_sha256") == sha(part_dir / "voice.mp3")
-    return frozenset(b for _, (_, b) in spans[:-1]) if ours else frozenset(), breaks
+    # a recorded voice: every story.md line is also a phrase of its own, even one that stops mid-sentence ("You see, one
+    # day an apple" / "fell on his head."): the line's @do / @face / @cam / @fx belong to its words, and a phrase that
+    # spans two lines would only get the first line's
+    return (ends, breaks) if ours else (frozenset(), breaks | ends)
 
 
 def pin_to_lines(words: list[dict], part_dir: Path) -> list[dict]:

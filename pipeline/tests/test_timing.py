@@ -304,3 +304,14 @@ def test_line_marks_without_marks_leaves_everything(tmp_path):
     assert prep.parse_pace("0.8", 1) == 0.8 and prep.parse_pace("slow", 1) == 0.85
     with pytest.raises(StageError):
         prep.parse_pace("3", 1)
+
+
+def test_recorded_voice_phrase_per_story_line(tmp_path):
+    """a sentence split over two story.md lines is two phrases on a recorded voice: each line keeps its own directives"""
+    (tmp_path / "story.md").write_text("# T\n\n@set room\nYou see, one day an apple\n@do bob: react\nfell on his head.\n", encoding="utf-8")
+    keep, breaks = timing.line_joins(tmp_path, 10)
+    assert keep == frozenset() and breaks == {5}  # after "apple"
+    w = lambda t, s: {"text": t, "start": s, "end": s + 0.2}  # noqa: E731
+    words = [w(t, i * 0.25) for i, t in enumerate("You see, one day an apple fell on his head.".split())]
+    spans = [(p["word_start"], p["word_end"]) for p in split_phrases(words, breaks)]
+    assert spans == [(0, 5), (6, 9)]

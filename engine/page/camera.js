@@ -7,7 +7,7 @@ import { rng } from "./rng.js";
 import { glide, dolly } from "./borrowed.js";
 import { setKind } from "./world.js";
 import { drawnFit } from "./figure.js";
-import { headRect, hopOf, itemPlace, placeMarkers } from "./layout.js";
+import { fallY, headRect, hopOf, itemPlace, placeMarkers } from "./layout.js";
 import { ANGLES, BODY_CARD_W, FIG_H, FPS, H, HAT_PAD, W, WIDE, camera, data, lerp, rad, scene } from "./state.js";
 
 
@@ -19,10 +19,11 @@ export function targetOf(shot, on, u, placeAt2) {
   const it = (shot.items || []).find((i) => i.id === on);
   if (it) {
     const def = itemDef(shot, it), size = def?.size || 1, [x, z] = itemPlace(it, u, 0);
+    const iy = it.fall ? fallY(it.fall, shot.start_frame + u * (shot.end_frame - shot.start_frame), FPS) : it.y; // a falling item: the camera follows it down
     const fit = drawnFit(def, shot.camera.angle, shot.camera.alone ? 0.8 : 0.6); // own shapes: frame what is drawn, not the card around it
-    const veh = { x, z, sgn: it.facing === "left" ? -1 : 1, size, base: it.y, view: def?.view, seats: (def?.seats || []).slice(0, Math.max(1, (it.riders || []).length)) }; // @cam mount rides this
-    if (fit) return { x: x + fit.dx * veh.sgn, y: it.y + fit.cy, z, k: fit.k, veh };
-    return { x, y: it.y + 0.45 * size, z, k: Math.min(3, Math.max(0.5, size)), veh };
+    const veh = { x, z, sgn: it.facing === "left" ? -1 : 1, size, base: iy, view: def?.view, seats: (def?.seats || []).slice(0, Math.max(1, (it.riders || []).length)) }; // @cam mount rides this
+    if (fit) return { x: x + fit.dx * veh.sgn, y: iy + fit.cy, z, k: fit.k, veh };
+    return { x, y: iy + 0.45 * size, z, k: Math.min(3, Math.max(0.5, size)), veh };
   }
   const group = (shot.extras || []).filter((e) => e.kind === on);
   if (!group.length) return null;
