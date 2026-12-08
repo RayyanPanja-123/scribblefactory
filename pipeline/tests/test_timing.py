@@ -276,3 +276,31 @@ def test_extend_last_runs_the_last_word_to_the_trailing_silence():
     assert timing.extend_last(words, [(3.0, 3.5)], 26.5)[-1]["end"] == 26.5               # speech runs to EOF
     assert timing.extend_last(words, [(24.9, 26.5)], 26.5)[-1]["end"] == 25.0             # never shortened
     assert timing.extend_last(words, [], 26.5)[0] == words[0]
+
+
+def test_line_marks_pace_and_pause_on_a_recorded_voice(tmp_path):
+    """@pace stretches one line (pitch kept), @pause adds silence before it; words and phrases move with the audio"""
+    import numpy as np
+    from pipeline.scribble.io import atomic_write_bytes
+    from pipeline.scribble.stages.audio import SR, decode, wav_bytes
+    (tmp_path / "story.md").write_text("# T\n\n@set room\nOne two.\n@pace 0.5\n@pause 1\nThree four.\n", encoding="utf-8")
+    atomic_write_bytes(tmp_path / timing.VOICE, wav_bytes(np.full((4 * SR, 2), 0.1, dtype="f4")))  # 4 s: 2 s per line
+    w = lambda t, s, e: {"word": t, "start": s, "end": e}  # noqa: E731
+    words = [w("One", 0.2, 0.9), w("two", 1.0, 1.8), w("Three", 2.2, 2.9), w("four", 3.0, 3.8)]
+    phrases = [{"start": 0.2, "end": 1.8}, {"start": 2.2, "end": 3.8}]
+    words2, phrases2, dur = timing.line_marks(tmp_path, words, phrases, 4.0)
+    # line 1 untouched (0-2 s); then 1 s of silence; line 2 (2 s of audio) at half speed = 4 s: 7 s in all
+    assert dur == pytest.approx(7.0, abs=0.05) and len(decode(tmp_path / timing.VOICE)) / SR == pytest.approx(7.0, abs=0.05)
+    assert words2[1]["end"] == 1.8 and words2[2]["start"] == pytest.approx(3.0 + 0.4, abs=0.1)  # 2 + 1 pause + (0.2 into line 2) * 2
+    assert words2[3]["end"] == pytest.approx(3.0 + (3.8 - 2.0) * 2, abs=0.1)
+    assert phrases2[1]["end"] == words2[3]["end"]
+
+
+def test_line_marks_without_marks_leaves_everything(tmp_path):
+    from pipeline.scribble.stages import prep
+    (tmp_path / "story.md").write_text("# T\n\n@set room\nOne two.\n", encoding="utf-8")
+    words, phrases = [{"word": "One", "start": 0.0, "end": 0.5}, {"word": "two", "start": 0.6, "end": 1.0}], [{"start": 0.0, "end": 1.0}]
+    assert timing.line_marks(tmp_path, words, phrases, 1.0) == (words, phrases, 1.0)
+    assert prep.parse_pace("0.8", 1) == 0.8 and prep.parse_pace("slow", 1) == 0.85
+    with pytest.raises(StageError):
+        prep.parse_pace("3", 1)

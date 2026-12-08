@@ -317,9 +317,6 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                     voice_speed(md)
                 elif name in ("pause", "pace"):
                     (parse_pause if name == "pause" else parse_pace)(arg, no)
-                    if not tts_part:
-                        warnings.append({"line": no, "message": f"@{name} only shapes a TTS voice: this part's voice "
-                                                                 "is recorded (set-voice-source ... tts)"})
                 elif name == "background-music":
                     track, _volume = background_music.parse(arg, no)
                     if track and not background_music.path(track).is_file():

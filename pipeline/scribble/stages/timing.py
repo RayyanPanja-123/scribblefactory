@@ -13,7 +13,7 @@ from .. import ff
 from ..io import atomic_write_json
 from ..schemas import PhrasesModel
 from .import_check import silences
-from .prep import WPM, clean_markdown, strip_directives, voice_speed
+from .prep import WPM, clean_markdown, strip_directives, voice_marks, voice_speed
 from .runner import StageError
 from .tts import is_tts
 from ..validate import SENTENCE_END
@@ -294,6 +294,61 @@ def pin_to_lines(words: list[dict], part_dir: Path) -> list[dict]:
     return out
 
 
+def line_marks(part_dir: Path, words: list[dict], phrases: list[dict], duration: float):
+    """A recorded voice: story.md's @pace / @pause before a line, applied to voice-tight.wav. The voice is cut into its
+    narration lines at the middle of the gap between them; a line with a @pace is stretched (pitch kept), a @pause adds
+    that much silence before it. Words and phrases are retimed to match. A TTS voice makes these itself (tts stage).
+    -> (words, phrases, duration), unchanged without marks or when story.md and the script disagree."""
+    import bisect
+    import numpy as np
+    from ..io import atomic_write_bytes
+    from ..sfx import line_words
+    from .audio import SR, decode, wav_bytes
+    story = part_dir / "story.md"
+    if not story.is_file():
+        return words, phrases, duration
+    md = story.read_text(encoding="utf-8")
+    marks = {n: m for n, m in voice_marks(md).items() if m.get("pace", 1.0) != 1.0 or m.get("pause")}
+    spans = sorted(line_words(md).items())
+    if not marks or sum(b - a + 1 for _, (a, b) in spans) != len(words):
+        return words, phrases, duration
+    x = decode(part_dir / VOICE)
+    total = len(x) / SR
+    edges = [0.0]
+    for (_, (_, pb)), (_, (na, _)) in zip(spans, spans[1:]):
+        edges.append(max(edges[-1], min(total, (words[pb]["end"] + words[na]["start"]) / 2)))
+    edges.append(total)
+    out, rows, cursor = [], [], 0.0  # rows: (old start, old end, new start, new length)
+    tmp, stretched = part_dir / "line-pace.tmp.wav", part_dir / "line-pace.out.wav"
+    try:
+        for (no, _), s, e in zip(spans, edges, edges[1:]):
+            m = marks.get(no, {})
+            if m.get("pause"):
+                out.append(np.zeros((int(m["pause"] * SR), 2), dtype=x.dtype))
+                cursor += int(m["pause"] * SR) / SR
+            seg = x[int(s * SR):int(e * SR)]
+            if m.get("pace", 1.0) != 1.0 and len(seg):
+                atomic_write_bytes(tmp, wav_bytes(seg))
+                ff.run("ffmpeg", "-v", "error", "-y", "-i", tmp, "-filter:a", f"atempo={m['pace']}", stretched,
+                       fail="ffmpeg could not change a line's pace")
+                seg = decode(stretched)
+            out.append(seg)
+            rows.append((s, e, cursor, len(seg) / SR))
+            cursor += len(seg) / SR
+    finally:
+        tmp.unlink(missing_ok=True)
+        stretched.unlink(missing_ok=True)
+    atomic_write_bytes(part_dir / VOICE, wav_bytes(np.concatenate(out)))
+    starts = [r[0] for r in rows]
+
+    def at(t: float) -> float:
+        s, e, n0, ln = rows[max(0, bisect.bisect_right(starts, t) - 1)]
+        return round(n0 + (min(max(t, s), e) - s) * (ln / (e - s) if e > s else 1), 3)
+    move = lambda xs: [{**v, "start": at(v["start"]), "end": at(v["end"])} for v in xs]  # noqa: E731
+    print(f"line pace / pause marks applied: {len(marks)} lines, {duration:.1f} s -> {cursor:.1f} s")
+    return move(words), move(phrases), round(cursor, 3)
+
+
 def run(part_dir: Path) -> None:
     voice, script = part_dir / "voice.mp3", part_dir / "script-for-tts.txt"
     if not voice.exists():
@@ -329,8 +384,10 @@ def _run(part_dir: Path, voice: Path, script_words: list[str]) -> None:
     keep_after, breaks = line_joins(part_dir, len(words))
     phrases = split_phrases(words, breaks)  # on the real pauses: clamped ones would no longer end a phrase
     words, phrases, duration, cuts = clamp_gaps(words, phrases, round(duration, 3), quiet, keep_after)
-    model = PhrasesModel(duration=duration, words=words, phrases=phrases)  # validates times
     tighten(voice, part_dir / VOICE, cuts)
+    if not is_tts(part_dir):  # a recorded voice: @pace / @pause per line (a TTS voice has them already)
+        words, phrases, duration = line_marks(part_dir, words, phrases, duration)
+    model = PhrasesModel(duration=duration, words=words, phrases=phrases)  # validates times
     atomic_write_json(part_dir / "phrases.json", model.model_dump(mode="json"))
     print(f"pauses clamped: {len(cuts)}, {sum(b - a for a, b in cuts):.1f} s cut")
 

@@ -100,10 +100,17 @@ def parse_pause(arg: str, line: int) -> float:
 
 
 def parse_pace(arg: str, line: int) -> float:
-    if arg not in PACE:
-        raise StageError(f"story.md line {line}: bad directive @pace {arg} (use @pace {' | '.join(PACE)}: the next "
-                         "line spoken slower or faster in a TTS voice)")
-    return PACE[arg]
+    """slow | fast, or a speed 0.5-2 (0.8: a fifth slower)"""
+    if arg in PACE:
+        return PACE[arg]
+    try:
+        x = float(arg)
+    except ValueError:
+        x = 0.0
+    if not 0.5 <= x <= 2.0:
+        raise StageError(f"story.md line {line}: bad directive @pace {arg} (use @pace {' | '.join(PACE)} or a speed "
+                         "0.5-2, e.g. @pace 0.8: the next line spoken slower or faster)")
+    return x
 
 
 VOICE_SPEED = (0.6, 1.25)  # @voice-speed: the whole voice's speed, times 1 (below 1: slower)

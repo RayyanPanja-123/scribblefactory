@@ -116,7 +116,7 @@ Edited story.md after recording? The Story Validator tells you which words no lo
    character's **TTS voice** in the cast editor (Character tab). Preview plays a sample.
 2. Part detail → Voice → switch to **TTS** → **Make voice**: prep, then one clip per line on the server (only changed
    lines are made again), the voice check and timing. A recording already there is kept as `voice-recorded.mp3`.
-3. The Lines list plays each line with its speaker and voice. `@pause 1.2` before a line adds a beat, `@pace slow |
+3. The Lines list plays each line with its speaker and voice. `@pause 1.2` before a line adds a beat (a recorded voice too: it is cut into its lines, the line stretched or padded, and the captions and cues follow), `@pace slow | 0.8 |
    fast` changes one line's speed. CLI: `set-voice-source <slug> <part> tts`, `set-voice <slug> --tts <id>`,
    `cast-voice <slug> <id> <voice>`, `run <slug> <part> --stage tts`, `tts-voices`, `tts-cache-prune`.
 

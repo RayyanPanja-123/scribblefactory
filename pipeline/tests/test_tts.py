@@ -330,7 +330,7 @@ def test_storycheck_pause_and_pace(part):
     (part / "story.md").write_text(BEATS, encoding="utf-8")
     r = check_story(part)
     assert not any("@pause" in x["message"] or "@pace" in x["message"] for x in r["problems"])
-    assert {w["line"] for w in r["warnings"] if "only shapes a TTS voice" in w["message"]} == {3, 4}
+    assert not any("only shapes a TTS voice" in w["message"] for w in r["warnings"])  # a recorded voice is paced per line too (timing stage)
 
 
 # ---------------- planning: the speaker talks, the narrator moves no mouth ----------------
