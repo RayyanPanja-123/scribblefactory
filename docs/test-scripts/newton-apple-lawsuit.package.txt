@@ -24,29 +24,33 @@
 @cast newton
 @item tree: apple-tree mid center
 @fx shake
+@sfx vine_boom
 @cam medium hold
 @do newton: sit tree
-@face newton: content
-In sixteen sixty six, Isaac Newton got hit
+@face newton: deadpan
+Isaac Newton once took a tree to court.
 @mood tense
 @item apple: falling-apple front at -0.66
 @do apple: fall from 2.6 to 0.95 slow
 @cam macro push_in on apple
 @face newton: worried
-on the head by a falling apple.
+You see, one day an apple
 @do apple: fall to 0
 @fx hit on newton
 @sfx bonk
 @cam close push_in fast on newton
 @face newton: dizzy
 @do newton: react
-History says he discovered gravity.
-@face newton: smug
+fell on his head.
+@face newton: proud
 @do newton: smug-nod
-History is lying.
-@face newton: determined
+People say that is how he found gravity.
+@face newton: sly
 @do newton: point-quick
-He actually filed a personal injury lawsuit.
+That is a lie.
+@face newton: determined
+@do newton: angry
+He wanted money.
 @set courtroom
 @weather clear
 @cast newton, judge
@@ -58,27 +62,27 @@ He actually filed a personal injury lawsuit.
 @do newton: point-quick
 @face judge: bored
 @cam medium push_in fast
-Newton sued the apple tree for three million shillings,
+So Newton sued the apple tree for three million shillings,
 @transition whip 8
 @cam close hold on tree
 @face newton: angry
 @do judge: idle
-claiming, quote, unprovoked aerial assault with intent to ruin my afternoon.
+He called it an aerial attack meant to ruin his afternoon.
 @hold newton: pointer-stick
 @at newton: -0.5 0 left
 @face newton: determined
 @do newton: angry
 @sfx metal_hit
 @cam low truck_left
-To prove the tree was guilty, Newton had to invent an entire branch of mathematics.
+To prove it, Newton had to invent a new kind of math.
 @face newton: furious
 @do newton: angry
-He calculated the exact velocity of the attack,
+He worked out the exact speed of the apple,
 @item leaf: leaf front at 1.5
 @do leaf: fall from 1.3 to 0 slow soft
 @cam macro crane_down on leaf
 @face judge: suspicious
-proving the fruit accelerated straight toward his skull
+and proved it flew straight at his head,
 @face newton: smug
 @do newton: smug-nod
 @cam close hold on newton
@@ -88,12 +92,12 @@ with pure malice.
 @face judge: suspicious
 @do judge: lean-in
 @cam close push_in on judge
-The judge looked at the groundbreaking equations,
+The judge looked at the math,
 @mood tense
 @at judge: 0 -0.9 right
 @face judge: unimpressed
 @do judge: double-take
-looked at the literal plant in the witness box,
+looked at the tree in the witness box,
 @pause 0.4
 @at judge: 0 -0.9 camera
 @face judge: furious
@@ -102,7 +106,7 @@ looked at the literal plant in the witness box,
 @fx hit on judge
 @sfx bonk
 @cam close push_in fast shake
-and threw the case out for lack of a motive.
+and threw the case out for no motive.
 @set courthouse-steps
 @weather clear
 @mood dusk
@@ -113,16 +117,16 @@ and threw the case out for lack of a motive.
 @to newton: 0.2 0
 @face newton: furious
 @cam medium truck_right
-Newton walked out empty handed,
+Newton walked out with nothing,
 @look newton: default
 @do newton: angry
 @face newton: grumpy
-accidentally published his notes as the Laws of Physics,
+but his notes became the laws of physics,
 @item apple2: falling-apple front at 0.2
 @do apple2: fall from 5 to 1.45
 @face newton: determined
 @cam low crane_up
-and spent the rest of his life
+and he spent the rest of his life
 @pause 0.5
 @do apple2: fall to 0
 @look newton: crooked
@@ -131,24 +135,25 @@ and spent the rest of his life
 @face newton: dizzy
 @do newton: react
 @cam close hold on newton
-!! beefing with a shrub.
+!! fighting a bush.
 <<<VOICE>>>
-In sixteen sixty six, Isaac Newton got hit
-on the head by a falling apple.
-History says he discovered gravity.
-History is lying.
-He actually filed a personal injury lawsuit.
-Newton sued the apple tree for three million shillings,
-claiming, quote, unprovoked aerial assault with intent to ruin my afternoon.
-To prove the tree was guilty, Newton had to invent an entire branch of mathematics.
-He calculated the exact velocity of the attack,
-proving the fruit accelerated straight toward his skull
+Isaac Newton once took a tree to court.
+You see, one day an apple
+fell on his head.
+People say that is how he found gravity.
+That is a lie.
+He wanted money.
+So Newton sued the apple tree for three million shillings,
+He called it an aerial attack meant to ruin his afternoon.
+To prove it, Newton had to invent a new kind of math.
+He worked out the exact speed of the apple,
+and proved it flew straight at his head,
 with pure malice.
-The judge looked at the groundbreaking equations,
-looked at the literal plant in the witness box,
-and threw the case out for lack of a motive.
-Newton walked out empty handed,
-accidentally published his notes as the Laws of Physics,
-and spent the rest of his life
-beefing with a shrub.
+The judge looked at the math,
+looked at the tree in the witness box,
+and threw the case out for no motive.
+Newton walked out with nothing,
+but his notes became the laws of physics,
+and he spent the rest of his life
+fighting a bush.
 <<<END>>>
