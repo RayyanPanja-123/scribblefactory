@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, AudioLines, Check, ChevronDown, ChevronUp,CircleAlert, CircleCheck, CircleX, Copy, Download, Ellipsis, ExternalLink, HardDrive, Mic, Minus, Music, Pause, Play, Plus, RefreshCw, RotateCcw, Save, Sparkles, Trash2, Upload, X } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, AudioLines, Check, ChevronDown, ChevronUp,CircleAlert, CircleCheck, CircleX, Copy, Download, ExternalLink, HardDrive, Mic, Minus, Music, Pause, Play, Plus, RefreshCw, RotateCcw, Save, Settings, Sparkles, Trash2, Upload, X } from 'lucide-vue-next'
 import { animate, motion } from 'motion-v'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -7,7 +7,6 @@ import { api, media, ttsClip, type Approval, type StoryCheck } from '../api/clie
 import PartCaptions from '../components/PartCaptions.vue'
 import PartPosting from '../components/PartPosting.vue'
 import SfxSuggestions from '../components/SfxSuggestions.vue'
-import StoryTips from '../components/StoryTips.vue'
 import AddCastModal from '../components/AddCastModal.vue'
 import AiStage from '../components/AiStage.vue'
 import CastPanel from '../components/CastPanel.vue'
@@ -166,7 +165,8 @@ async function resetToStory() {
 // The story is edited inline (or staged with AI).
 const stageOpen = ref(false)
 const closePanel = () => { toolsOpen.value = false; linesOpen.value = false; story.value = null }
-const toolsOpen = ref(false) // the side drawer: cast, redo a step, sound, QA, disk
+const toolsOpen = ref(false) // the full-size tools modal: cast, redo a step, sound, QA, disk (as tabs)
+const toolTab = ref('cast')
 const linesOpen = ref(false) // the Voice page's lines and TTS script
 const postView = ref<'captions' | 'links'>('captions')
 function onStoryKey(e: KeyboardEvent) {
@@ -418,32 +418,32 @@ watch(() => props.part, () => { chosen.value = null })
   <div v-else-if="loading" aria-busy="true" aria-label="Loading part"><div class="skeleton" style="height: calc(100dvh - 6rem)" /></div>
 
   <!-- one screen, one task: header (title, steps, tools), the page of the current step, one action bar. The page itself never scrolls. -->
-  <div v-else-if="d && p && series" class="flex flex-col gap-3 overflow-hidden" style="height: calc(100dvh - 6rem)" @click="onAnchor">
-    <header ref="header" class="flex flex-wrap items-center gap-x-4 gap-y-2 origin-top-left">
+  <div v-else-if="d && p && series" class="flex h-dvh flex-col overflow-hidden" @click="onAnchor">
+    <header ref="header" class="flex min-h-16 shrink-0 items-center gap-x-4 border-b border-rule bg-panel py-2 pr-5 pl-24 origin-top-left">
       <RouterLink :to="`/series/${slug}`" class="btn btn-secondary shrink-0 !rounded-full pr-4 pl-3 font-semibold" :aria-label="`Back to ${series.title}`" :title="series.title"><ArrowLeft :size="16" aria-hidden="true" /> Series</RouterLink>
       <div class="min-w-0 flex-1 basis-48">
         <h1 class="font-display truncate text-2xl leading-tight font-normal tracking-tight">{{ p.title || `Part ${p.number}` }}</h1>
         <p class="colhead">Part {{ String(p.number).padStart(2, '0') }} · {{ series.title }}</p>
       </div>
-      <div class="flex min-w-0 gap-1 overflow-x-auto" role="tablist" aria-label="Steps">
+      <div class="flex min-w-0 gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]" role="tablist" aria-label="Steps">
         <button v-for="t in tabs" :id="`tab-${t.id}`" :key="t.id" type="button" role="tab" :aria-selected="tab === t.id" :aria-controls="`panel-${t.id}`" :disabled="!t.ok"
           :tabindex="tab === t.id ? 0 : -1" class="relative flex shrink-0 items-center gap-1.5 px-3 py-2 text-sm font-semibold"
           :class="tab === t.id ? 'text-ink' : 'text-muted hover:text-ink'" @click="chosen = t.id" @keydown="onTabKey">
-          <motion.span v-if="tab === t.id" layout-id="part-tab-pill" class="absolute inset-x-2 -bottom-px h-[3px] rounded-t-sm bg-ink" :transition="SPRING" aria-hidden="true" />
+          <motion.span v-if="tab === t.id" layout-id="part-tab-pill" class="absolute inset-x-2 bottom-0 h-[3px] rounded-t-sm bg-ink" :transition="SPRING" aria-hidden="true" />
           <Check v-if="t.status === 'done'" :size="14" class="relative" aria-label="done" />
           <span v-else-if="t.id === stepTab" class="relative size-2 rounded-full bg-amber" aria-hidden="true" />
           <span class="relative">{{ t.label }}</span>
           <span v-if="t.id === stepTab && tab !== t.id" class="sr-only">(current step)</span>
         </button>
       </div>
-      <button type="button" class="btn btn-secondary size-9 shrink-0 justify-center p-0" aria-label="Tools: cast, redo a step, sound, disk" title="Tools" @click="toolsOpen = true"><Ellipsis :size="16" aria-hidden="true" /></button>
+      <button type="button" class="round-btn shrink-0" aria-label="Tools: cast, redo a step, sound, disk" title="Tools" @click="toolsOpen = true"><Settings :size="18" aria-hidden="true" /></button>
     </header>
 
     <!-- the page of the current step -->
-    <section :id="`panel-${tab}`" role="tabpanel" :aria-labelledby="`tab-${tab}`" class="raised flex min-h-0 flex-1 flex-col p-4 sm:p-5">
+    <section :id="`panel-${tab}`" role="tabpanel" :aria-labelledby="`tab-${tab}`" class="flex min-h-0 flex-1 flex-col" :class="tab === 'story' ? '' : 'p-4 sm:p-5'">
       <!-- Story: just the text -->
       <template v-if="tab === 'story'">
-        <div class="flex flex-wrap items-center gap-2 pb-3">
+        <div class="flex flex-wrap items-center gap-2 px-5 py-3">
           <h2 class="font-display text-xl font-semibold">Story</h2>
           <span v-if="storyDirty" class="size-2.5 rounded-full bg-amber" title="Unsaved changes" aria-label="Unsaved changes" />
           <div class="ml-auto flex gap-2">
@@ -451,7 +451,7 @@ watch(() => props.part, () => { chosen.value = null })
           </div>
         </div>
         <label class="sr-only" for="story-md">story.md</label>
-        <div class="paper inset flex min-h-0 flex-1 overflow-hidden focus-within:border-blue">
+        <div class="paper flex min-h-0 flex-1 overflow-hidden border-t border-rule">
           <div ref="gutterEl" class="select-none overflow-hidden py-5 pl-3 pr-2 text-right font-mono text-sm leading-7 text-muted" aria-hidden="true">
             <div v-for="n in storyLineCount" :key="n">{{ n }}</div>
           </div>
@@ -514,7 +514,7 @@ watch(() => props.part, () => { chosen.value = null })
     </section>
 
     <!-- the one action bar -->
-    <footer class="tile flex flex-wrap items-center gap-3 px-4 py-3" role="status" aria-live="polite">
+    <footer class="flex shrink-0 flex-wrap items-center gap-3 border-t border-rule bg-panel py-3 pr-20 pl-5" role="status" aria-live="polite">
       <span class="size-2.5 shrink-0 rounded-full" :class="busy ? 'pulse bg-blue' : failedStage ? 'bg-red' : next.kind === 'done' ? 'bg-faint' : 'bg-amber'" aria-hidden="true" />
       <p class="min-w-0 flex-1 basis-60 text-sm font-medium text-ink" :title="next.text">{{ busy ?? (failedStage ? `${failedStage.stage} failed: ${failedStage.error ?? ''}` : next.text) }}</p>
       <div class="flex flex-wrap gap-2 whitespace-nowrap">
@@ -551,66 +551,86 @@ watch(() => props.part, () => { chosen.value = null })
     <Teleport to="body">
       <div v-if="toolsOpen || linesOpen || story" class="fixed inset-0 z-50" @keydown.esc="closePanel">
         <div class="absolute inset-0 bg-[var(--scrim)]" aria-hidden="true" @click="closePanel" />
-        <aside class="raised absolute inset-y-0 right-0 flex w-[min(30rem,100vw)] flex-col rounded-none p-5" role="dialog" aria-modal="true" :aria-label="toolsOpen ? 'Tools' : linesOpen ? 'Voice lines' : 'Story check'">
+        <aside class="raised absolute inset-3 flex flex-col p-5 sm:inset-6 sm:p-6" role="dialog" aria-modal="true" :aria-label="toolsOpen ? 'Tools' : linesOpen ? 'Voice lines' : 'Story check'">
           <div class="flex items-center gap-2 pb-3">
-            <h2 class="font-display text-xl font-semibold">{{ toolsOpen ? 'Tools' : linesOpen ? 'Voice lines' : 'Story check' }}</h2>
+            <h2 class="font-display text-2xl font-semibold">{{ toolsOpen ? 'Tools' : linesOpen ? 'Voice lines' : 'Story check' }}</h2>
             <button type="button" class="round-btn ml-auto" aria-label="Close" @click="closePanel"><X :size="18" aria-hidden="true" /></button>
+          </div>
+          <div v-if="toolsOpen" role="tablist" aria-label="Tools" class="mb-4 flex gap-6 overflow-x-auto border-b border-rule">
+            <button v-for="t in [{ id: 'cast', label: `Cast (${series.cast.length})` }, { id: 'redo', label: 'Redo a step' }, ...(has('stills-sheet.png') || d?.story_md ? [{ id: 'sound', label: 'Sound' }] : []), ...(qa ? [{ id: 'qa', label: 'QA' }] : []), { id: 'disk', label: 'Disk and danger' }]"
+              :key="t.id" type="button" role="tab" :aria-selected="toolTab === t.id" class="-mb-px shrink-0 border-b-2 pb-3 text-[0.6875rem] tracking-[0.1em] uppercase transition-colors"
+              :class="toolTab === t.id ? 'border-amber font-semibold text-ink' : 'border-transparent text-muted hover:text-ink'" @click="toolTab = t.id">{{ t.label }}</button>
           </div>
           <div class="min-h-0 flex-1 space-y-4 overflow-y-auto">
             <template v-if="toolsOpen">
-              <StoryTips />
-              <details class="inset p-4"><summary class="cursor-pointer font-display font-semibold">Cast <span class="num text-xs font-normal text-muted">{{ series.cast.length }}</span></summary>
-                <div class="mt-4"><CastPanel v-if="data" compact :series="series" :renders="data[1].cast" @changed="refresh" /></div>
-              </details>
-              <details class="inset p-4"><summary class="cursor-pointer font-display font-semibold">Redo a step</summary>
-                <div class="mt-3"><StageChips :stages="stages" :errors="errors" menu :disabled="busy" @rerun="(st: string) => { closePanel(); rerun(st) }" /></div>
-                <div class="mt-4 grid gap-3">
-                  <div v-for="c in [{ cmd: 'render-stills', label: 'Render stills' }, { cmd: 'cast-sheet', label: 'Render whole cast' }]" :key="c.cmd" class="flex flex-col">
-                    <button type="button" class="btn btn-secondary justify-center" :disabled="!!why(c.cmd)" :title="why(c.cmd) ?? undefined" @click="closePanel(); run([c.cmd])">{{ c.label }}</button>
-                    <span v-if="why(c.cmd)" class="mt-1 text-xs text-muted">{{ why(c.cmd) }}</span>
-                  </div>
-                  <div class="flex flex-col">
-                    <div class="flex gap-2">
-                      <button class="btn btn-secondary flex-1 justify-center" :disabled="!!why('render')" :title="why('render') ?? undefined" @click="closePanel(); renderVideo()">Render video</button>
-                      <div class="inset flex items-center px-1" role="group" aria-label="Render workers">
-                        <button class="grid size-7 place-items-center rounded-sm hover:bg-panel disabled:opacity-40" aria-label="Fewer workers" :disabled="workers <= 1" @click="workers--"><Minus :size="14" aria-hidden="true" /></button>
-                        <span class="num w-5 text-center" role="status" :aria-label="`${workers} workers`">{{ workers }}</span>
-                        <button class="grid size-7 place-items-center rounded-sm hover:bg-panel disabled:opacity-40" aria-label="More workers" :disabled="workers >= 16" @click="workers++"><Plus :size="14" aria-hidden="true" /></button>
+              <div v-if="toolTab === 'cast'">
+                <div><CastPanel v-if="data" compact :series="series" :renders="data[1].cast" @changed="refresh" /></div>
+              </div>
+              <div v-if="toolTab === 'redo'" class="space-y-8">
+                <section>
+                  <h3 class="colhead mb-3">Pipeline steps</h3>
+                  <StageChips :stages="stages" :errors="errors" menu :disabled="busy" @rerun="(st: string) => { closePanel(); rerun(st) }" />
+                </section>
+                <section>
+                  <h3 class="colhead mb-3">Render</h3>
+                  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div v-for="c in [{ cmd: 'render-stills', label: 'Render stills', about: 'Draws a new stills sheet from the approved shot plan.' }, { cmd: 'cast-sheet', label: 'Render whole cast', about: 'Draws every cast member\'s pose sheet again.' }]" :key="c.cmd" class="inset flex flex-col gap-3 p-4">
+                      <p class="font-display text-lg font-semibold">{{ c.label }}</p>
+                      <p class="flex-1 text-sm text-muted">{{ why(c.cmd) ?? c.about }}</p>
+                      <button type="button" class="btn btn-secondary justify-center" :disabled="!!why(c.cmd)" :title="why(c.cmd) ?? undefined" @click="closePanel(); run([c.cmd])"><RefreshCw :size="14" aria-hidden="true" /> {{ c.label }}</button>
+                    </div>
+                    <div class="inset flex flex-col gap-3 p-4">
+                      <p class="font-display text-lg font-semibold">Render video</p>
+                      <p class="flex-1 text-sm text-muted">{{ why('render') ?? `From scratch, ${workers} parallel browser${workers > 1 ? 's' : ''}.` }}</p>
+                      <div class="flex gap-2">
+                        <button class="btn btn-secondary flex-1 justify-center" :disabled="!!why('render')" :title="why('render') ?? undefined" @click="closePanel(); renderVideo()"><Play :size="14" aria-hidden="true" /> Render video</button>
+                        <div class="inset flex items-center px-1" role="group" aria-label="Render workers">
+                          <button class="grid size-7 place-items-center rounded-sm hover:bg-panel disabled:opacity-40" aria-label="Fewer workers" :disabled="workers <= 1" @click="workers--"><Minus :size="14" aria-hidden="true" /></button>
+                          <span class="num w-5 text-center" role="status" :aria-label="`${workers} workers`">{{ workers }}</span>
+                          <button class="grid size-7 place-items-center rounded-sm hover:bg-panel disabled:opacity-40" aria-label="More workers" :disabled="workers >= 16" @click="workers++"><Plus :size="14" aria-hidden="true" /></button>
+                        </div>
                       </div>
                     </div>
-                    <span class="mt-1 text-xs text-muted">{{ why('render') ?? `from scratch, ${workers} parallel browser${workers > 1 ? 's' : ''}` }}</span>
                   </div>
-                </div>
-              </details>
-              <details v-if="has('stills-sheet.png') || d?.story_md" class="inset p-4"><summary class="cursor-pointer font-display font-semibold">Sound</summary>
+                </section>
+              </div>
+              <div v-if="toolTab === 'sound'">
                 <SfxSuggestions v-if="has('stills-sheet.png') && !approved('final')" class="mt-3" :slug="slug" :part="part" :story-md="d?.story_md" :busy="busy" @changed="refresh" />
-                <div v-if="d?.story_md && !approved('final')" class="mt-3 flex flex-wrap items-center gap-3">
-                  <span class="min-w-0 flex-1 text-sm text-muted">Background music, picked line by line from the faces.</span>
+                <div v-if="d?.story_md && !approved('final')" class="inset mt-4 flex flex-wrap items-center gap-3 p-4">
+                  <div class="min-w-0 flex-1">
+                    <p class="font-display text-lg font-semibold">Background music</p>
+                    <p class="text-sm text-muted">Picked line by line from the faces and actions.</p>
+                  </div>
                   <button type="button" class="btn btn-primary" :disabled="!!busy" :title="busy ?? undefined" @click="attachMusic"><Music :size="14" aria-hidden="true" /> Attach music</button>
                 </div>
-              </details>
-              <details v-if="qa" class="inset p-4"><summary class="cursor-pointer font-display font-semibold">QA <span class="chip ml-1" :class="qa.ok ? 'chip-green' : 'chip-red'">{{ qa.ok ? 'all checks pass' : 'checks failed' }}</span></summary>
-                <ul class="mt-3 space-y-2 text-sm">
-                  <li v-for="(c, name) in qa.checks" :key="name" class="flex items-start gap-2">
-                    <CircleCheck v-if="c.ok" :size="18" class="mt-px shrink-0 text-green-ink" aria-label="pass" />
-                    <CircleX v-else :size="18" class="mt-px shrink-0 text-red-ink" aria-label="fail" />
-                    <span class="min-w-0"><span class="font-semibold">{{ label(String(name)) }}</span><span class="block text-xs text-muted">{{ c.value }} · want {{ c.want }}</span></span>
+              </div>
+              <div v-if="qa && toolTab === 'qa'" class="space-y-4">
+                <p class="flex items-center gap-2"><span class="chip" :class="qa.ok ? 'chip-green' : 'chip-red'">{{ qa.ok ? 'all checks pass' : 'checks failed' }}</span></p>
+                <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <li v-for="(c, name) in qa.checks" :key="name" class="inset flex items-start gap-3 p-4">
+                    <CircleCheck v-if="c.ok" :size="20" class="mt-px shrink-0 text-green-ink" aria-label="pass" />
+                    <CircleX v-else :size="20" class="mt-px shrink-0 text-red-ink" aria-label="fail" />
+                    <span class="min-w-0"><span class="block font-semibold">{{ label(String(name)) }}</span><span class="block text-sm text-muted">{{ c.value }} · want {{ c.want }}</span></span>
                   </li>
-                  <li v-for="(w, i) in qa.warnings ?? []" :key="`w${i}`" class="flex items-start gap-2"><CircleAlert :size="16" class="mt-0.5 shrink-0 text-amber-ink" aria-label="warning" /><span>{{ w }}</span></li>
+                  <li v-for="(w, i) in qa.warnings ?? []" :key="`w${i}`" class="inset flex items-start gap-3 p-4 text-sm"><CircleAlert :size="20" class="shrink-0 text-amber-ink" aria-label="warning" /><span>{{ w }}</span></li>
                 </ul>
-                <VuMeter v-if="lufs !== null" class="mt-3" :lufs="lufs" />
-              </details>
-              <details class="inset p-4"><summary class="flex cursor-pointer items-center gap-2 font-display font-semibold text-red-ink"><HardDrive :size="16" aria-hidden="true" /> Disk and danger <span class="num text-xs font-normal text-muted">{{ bytes(d.part_bytes) }} · frames {{ bytes(d.frames_bytes) }}</span></summary>
-                <div class="mt-3 rounded-md border tint-red p-4">
-                  <p class="text-xs text-muted">Delete frames/ once final.mp4 is finished. Frees {{ bytes(d.frames_bytes) }}.</p>
-                  <button class="btn btn-secondary mt-3 text-red-ink" :disabled="!!cleanReason" :title="cleanReason ?? undefined" @click="clean"><Trash2 :size="16" aria-hidden="true" /> Clean frames</button>
-                  <p v-if="cleanReason" class="mt-1 text-xs text-muted">{{ cleanReason }}</p>
-                  <div class="mt-4 border-t border-red/30 pt-4">
-                    <p class="text-xs text-muted">Delete this part: story, voice, videos, everything. Cannot be undone.</p>
-                    <button class="btn btn-secondary mt-3 text-red-ink" :disabled="!!busy" :title="busy ?? undefined" @click="deletePart"><Trash2 :size="16" aria-hidden="true" /> Delete part</button>
+                <VuMeter v-if="lufs !== null" :lufs="lufs" />
+              </div>
+              <div v-if="toolTab === 'disk'" class="space-y-4">
+                <p class="flex items-center gap-2 text-sm text-muted"><HardDrive :size="16" aria-hidden="true" /> <span class="num">{{ bytes(d.part_bytes) }} · frames {{ bytes(d.frames_bytes) }}</span></p>
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <div class="inset flex flex-col gap-3 p-4">
+                    <p class="font-display text-lg font-semibold">Clean frames</p>
+                    <p class="flex-1 text-sm text-muted">{{ cleanReason ?? `Delete frames/ once final.mp4 is finished. Frees ${bytes(d.frames_bytes)}.` }}</p>
+                    <button class="btn btn-secondary justify-center text-red-ink" :disabled="!!cleanReason" :title="cleanReason ?? undefined" @click="clean"><Trash2 :size="16" aria-hidden="true" /> Clean frames</button>
+                  </div>
+                  <div class="inset tint-red flex flex-col gap-3 p-4">
+                    <p class="font-display text-lg font-semibold text-red-ink">Delete this part</p>
+                    <p class="flex-1 text-sm text-muted">Story, voice, videos, everything. Cannot be undone.</p>
+                    <button class="btn btn-secondary justify-center text-red-ink" :disabled="!!busy" :title="busy ?? undefined" @click="deletePart"><Trash2 :size="16" aria-hidden="true" /> Delete part</button>
                   </div>
                 </div>
-              </details>
+              </div>
             </template>
 
             <template v-else-if="linesOpen">

@@ -226,7 +226,7 @@ defineExpose({ renderSheet })
       No cast yet. Add a character any time, from the series page or any part.
     </p>
 
-    <ul v-else class="mt-5 grid gap-4" :class="!compact && 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'" aria-label="Cast members">
+    <ul v-else class="mt-5 grid gap-4" :class="compact ? 'grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'" aria-label="Cast members">
       <li v-for="c in cast" :key="c.id" class="inset flex flex-col p-3">
         <div v-if="!compact" class="relative">
           <button v-if="render(c).idle" class="group relative block w-full cursor-zoom-in overflow-hidden rounded-sm bg-white"

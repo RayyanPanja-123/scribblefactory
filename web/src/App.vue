@@ -115,7 +115,7 @@ const clearFilters = () => { search.value = ''; filterOption.value = 'all' }
     <RouterLink to="/" data-tour="brand" class="fixed top-5 left-5 z-20 sm:left-8" aria-label="Scribble Factory, overview" @click="playSplash"><BrandMark class="size-10" /></RouterLink>
 
     <!-- the one floating button: opens the glass sheet. Badge = queued jobs, dot = unread notifications. -->
-    <button ref="opener" type="button" data-tour="menu" class="glass fixed top-5 right-5 z-30 grid size-12 place-items-center rounded-full text-ink sm:right-8"
+    <button v-if="route.name !== 'part'" ref="opener" type="button" data-tour="menu" class="glass fixed top-5 right-5 z-30 grid size-12 place-items-center rounded-full text-ink sm:right-8"
       :aria-label="`Open menu${queuedCount ? `, ${queuedCount} queued jobs` : ''}${unreadNotifications ? ', new notifications' : ''}`"
       :aria-expanded="open" aria-haspopup="dialog" @click="open = true">
       <Menu :size="20" aria-hidden="true" />
@@ -132,7 +132,7 @@ const clearFilters = () => { search.value = ''; filterOption.value = 'all' }
     </button>
 
     <!-- theme toggle: light <-> dark, right of the search button -->
-    <button type="button" data-tour="theme" class="glass fixed top-5 right-[4.75rem] z-30 grid size-12 place-items-center rounded-full text-ink sm:right-[5.5rem]"
+    <button v-if="route.name !== 'part'" type="button" data-tour="theme" class="glass fixed top-5 right-[4.75rem] z-30 grid size-12 place-items-center rounded-full text-ink sm:right-[5.5rem]"
       aria-label="Toggle light or dark theme" title="Toggle light or dark theme" @click="switchTheme(isDark() ? 'light' : 'dark', $event.currentTarget as HTMLElement)">
       <Moon :size="20" class="dark:hidden" aria-hidden="true" /><Sun :size="20" class="hidden dark:block" aria-hidden="true" />
     </button>
@@ -170,7 +170,7 @@ const clearFilters = () => { search.value = ''; filterOption.value = 'all' }
       </fieldset>
     </NavWheel>
 
-    <main id="main" class="mx-auto min-h-full max-w-[120rem] px-5 sm:px-8 lg:px-12 2xl:px-16" :class="route.meta.full ? 'pt-20 pb-4' : 'pt-24 pb-16'">
+    <main id="main" class="mx-auto min-h-full max-w-[120rem] px-5 sm:px-8 lg:px-12 2xl:px-16" :class="route.name === 'part' ? 'max-w-none !px-0' : route.meta.full ? 'pt-20 pb-4' : 'pt-24 pb-16'">
       <RouterView v-slot="{ Component, route: r }">
         <AnimatePresence mode="wait">
           <motion.div :key="r.path" :initial="{ opacity: 0, y: 6 }" :animate="{ opacity: 1, y: 0 }"

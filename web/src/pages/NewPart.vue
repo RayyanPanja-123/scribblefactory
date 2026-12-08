@@ -7,7 +7,6 @@ import AiVoiceScripts from '../components/AiVoiceScripts.vue'
 import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
 import PartStepper from '../components/PartStepper.vue'
-import StoryTips from '../components/StoryTips.vue'
 import { act, toast } from '../composables/feedback'
 import { useApi } from '../composables/useApi'
 import { partSteps } from '../lib/partSteps'
@@ -76,8 +75,6 @@ async function create() {
       </details>
       <AiVoiceScripts v-if="data" single :open="aiOpen" :slug="slug" :title="title.trim()" :description="description" :cast="data.series.cast" :aspect="data.series.style.aspect"
         @close="aiOpen = false" @done="(id) => id && router.push(`/series/${slug}/${id}`)" />
-
-      <details><summary class="colhead py-2">Story tips</summary><StoryTips class="mt-3" /></details>
       <div>
         <div class="min-w-0 space-y-3">
           <label class="block text-xs font-semibold text-muted" for="story-md">story.md</label>

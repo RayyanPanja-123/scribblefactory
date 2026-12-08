@@ -30,7 +30,21 @@ onBeforeUnmount(() => document.removeEventListener('click', close))
 </script>
 
 <template>
-  <ol class="inset flex flex-wrap gap-2 p-3" aria-label="Stages">
+  <!-- menu mode (the part's Redo a step tab): one card per stage, with what it does and a re-run button -->
+  <ol v-if="p.menu" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Stages">
+    <li v-for="(status, stage) in p.stages" :key="stage" class="inset flex flex-col gap-2 p-4">
+      <div class="flex items-center gap-2">
+        <p class="font-display min-w-0 flex-1 truncate text-lg font-semibold">{{ FRIENDLY[String(stage)] ?? label(String(stage)) }}</p>
+        <span class="chip" :class="statusChip(status)"><span class="size-1.5 rounded-full bg-current" :class="{ pulse: status === 'running' }" aria-hidden="true" />{{ status }}</span>
+      </div>
+      <p class="flex-1 text-sm text-muted">{{ ABOUT[String(stage)] }}</p>
+      <p v-if="p.errors?.[stage]" class="rounded-sm bg-red/10 px-2 py-1 text-xs text-red-ink">{{ p.errors[stage] }}</p>
+      <button class="btn btn-secondary justify-center" :disabled="!!p.disabled" :title="p.disabled ?? undefined" @click="emit('rerun', String(stage))">
+        <RotateCw :size="14" aria-hidden="true" /> Re-run (force)
+      </button>
+    </li>
+  </ol>
+  <ol v-else class="inset flex flex-wrap gap-2 p-3" aria-label="Stages">
     <li v-for="(status, stage, i) in p.stages" :key="stage" class="group relative" data-stage-menu>
       <component :is="p.menu ? 'button' : 'span'" class="chip" :class="statusChip(status)" :tabindex="p.menu ? undefined : 0"
         :aria-describedby="`stage-tip-${stage}`"

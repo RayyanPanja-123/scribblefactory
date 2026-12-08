@@ -3,6 +3,8 @@
      skipped under reduced motion. Click or any key skips it. -->
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, watch } from 'vue'
+import { ref } from 'vue'
+import { TIPS } from '../lib/storyTips'
 import { splashOpen as show } from '../composables/splash'
 import BrandMark from './BrandMark.vue'
 
@@ -11,11 +13,13 @@ const seen = (() => { try { return !!sessionStorage.getItem(KEY) } catch { retur
 const skip = seen || matchMedia('(prefers-reduced-motion: reduce)').matches
 let timer: number | undefined
 const done = () => { show.value = false; try { sessionStorage.setItem(KEY, '1') } catch { /* private mode */ } }
-// every time it opens (first load, or a click on the brand mark): run for 3 s, any key or click skips
+// every time it opens (first load, or a click on the brand mark): run for 5 s with a random tip, any key or click skips
+const tip = ref(TIPS[0])
 watch(show, (on) => {
   clearTimeout(timer)
+  if (on) tip.value = TIPS[Math.floor(Math.random() * TIPS.length)]
   window.removeEventListener('keydown', done)
-  if (on) { timer = window.setTimeout(done, 3000); window.addEventListener('keydown', done, { once: true }) }
+  if (on) { timer = window.setTimeout(done, 5000); window.addEventListener('keydown', done, { once: true }) }
 })
 onMounted(() => { show.value = !skip })
 onBeforeUnmount(() => { clearTimeout(timer); window.removeEventListener('keydown', done) })
@@ -48,6 +52,9 @@ const doodles = [
         <p class="sub text-xs tracking-[0.35em] text-[#bcd7ff] uppercase sm:text-sm">Stickman shorts studio</p>
         <div class="strip" aria-hidden="true"><i /></div>
       </div>
+      <p class="tip absolute inset-x-6 bottom-10 mx-auto max-w-xl text-center text-sm text-[#e6efff] sm:text-base">
+        <span class="mb-1 block text-xs tracking-[0.3em] text-[#f2c94c] uppercase">Tip · {{ tip[0] }}</span>{{ tip[1] }}
+      </p>
     </div>
   </Transition>
 </template>
@@ -70,7 +77,10 @@ const doodles = [
 
 /* a film-strip progress bar: perforations on a rail, filling over the splash */
 .strip { width: 220px; height: 12px; border-radius: 3px; background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.18) 0 8px, transparent 8px 14px); overflow: hidden; opacity: 0; animation: rise 0.4s 1.9s ease-out forwards; }
-.strip i { display: block; height: 100%; width: 100%; background: repeating-linear-gradient(90deg, #f2c94c 0 8px, transparent 8px 14px); transform-origin: left; transform: scaleX(0); animation: fill 1s 2s linear forwards; }
+.strip i { display: block; height: 100%; width: 100%; background: repeating-linear-gradient(90deg, #f2c94c 0 8px, transparent 8px 14px); transform-origin: left; transform: scaleX(0); animation: fill 2.6s 2s linear forwards; }
+
+/* the loading-screen tip fades in under the title */
+.tip { animation: rise 0.6s 1.5s ease-out both; }
 
 @keyframes fall { 0% { transform: translateY(-60vh) rotate(-18deg); opacity: 0; } 20% { opacity: 1; } 100% { transform: none; opacity: 1; } }
 @keyframes squash { 0% { transform: scale(1.18, 0.78); } 55% { transform: scale(0.94, 1.1); } 100% { transform: none; } }
