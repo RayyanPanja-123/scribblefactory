@@ -7,7 +7,7 @@ from ..schemas import Actor, FaceChange, Go
 from .runner import StageError
 from .shot_actors import _walk_to
 from .shot_base import (ACTIONS, ANGLES, BACK_Z, DRIVE_TRAVEL_SPEED, ESTABLISHING, EXPRESSIONS, FPS, MOVE_FAMILY, MOVE_SPEED,
-                        MOVES, ORBIT_ANGLES, PRONOUNS, SPEED, TRAVEL_Z, action_word, token)
+                        MOVES, NEAR_Z, ORBIT_ANGLES, PRONOUNS, SPEED, TRAVEL_Z, action_word, token)
 from .shot_extras import crowd_extras, herd_extras, runner_extras
 from .shot_layout import _free, depth_lanes, place, split_rows
 
@@ -156,9 +156,10 @@ def travel_setup(set_, outdoor, moves, inside, spacers, line, stage, go, action,
 def lane_and_back_row(actors, spacers, travel, back, do, subject, back_pos):
     """depth: each actor stands in its lane (a targeted @do shares one lane so contact lines up), unless a back row
     gives the depth; the back row itself: idle, looking at the subject (not in travel shots: the world scrolls past)"""
-    if not travel and not back:
-        lane = depth_lanes(spacers)
-        tied = [c for cl in do[1] for c in (*cl.who, cl.target) if c in lane] if do else []
+    if not travel:
+        # big scene: near / middle alternate in the front row (the back row is far); else the usual lanes
+        lane = {c: (NEAR_Z if i % 2 == 0 else 0.0) for i, c in enumerate(spacers)} if back else depth_lanes(spacers)
+        tied = [c for cl in do[1] if cl.target for c in (*cl.who, cl.target) if c in lane] if do else []
         for ac in actors:
             if ac.cast_id in lane and ac.start_pos[1] == 0.0:
                 z = lane[tied[0]] if ac.cast_id in tied else lane[ac.cast_id]

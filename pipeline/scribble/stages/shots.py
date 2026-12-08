@@ -64,6 +64,7 @@ from .shot_base import (  # noqa: F401
     DEFAULT_SET,
     DEPTH_LANES,
     DEPTH_MIN_CAST,
+    NEAR_Z,
     DIRECTIONS,
     DOG_CLOSE,
     DOG_EDGE_GAP,

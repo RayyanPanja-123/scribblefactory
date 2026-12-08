@@ -89,6 +89,11 @@ DEPTH_LANES = (0.0, BACK_Z / 2, BACK_Z, BACK_Z / 2)
 DEPTH_MIN_CAST = 3
 
 
+# A scene with a back row (more than MAX_ON_STAGE cast) has three depths: the front row alternates NEAR_Z (close to the
+# camera, drawn larger) and 0 (middle) by @cast order, the back row stands far at BACK_Z (small).
+NEAR_Z = 0.7
+
+
 MAX_CAST = 2 * MAX_ON_STAGE  # front row + back row
 
 

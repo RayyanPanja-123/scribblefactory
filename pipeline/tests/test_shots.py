@@ -585,7 +585,7 @@ def test_crowded_scene_puts_the_unfeatured_in_a_back_row():
     story = shots.plan(md, ph, CROWD9, 1)
     assert validate(story, ph, {c.id for c in CROWD9.cast}) == []
     first = story.shots[0]
-    front = {a.cast_id for a in first.actors if a.start_pos[1] == 0}
+    front = {a.cast_id for a in first.actors if a.start_pos[1] in (0, shots.NEAR_Z)}  # middle and near depths
     back = {a.cast_id: a for a in first.actors if a.start_pos[1] == shots.BACK_Z}
     # featured (named: Ann, Ben; @do: p9) in front, the other 6 fill the back row
     assert front == {"p1", "p2", "p9"} and set(back) == {"p3", "p4", "p5", "p6", "p7", "p8"}
