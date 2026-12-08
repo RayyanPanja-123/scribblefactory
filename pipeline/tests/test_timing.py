@@ -315,3 +315,14 @@ def test_recorded_voice_phrase_per_story_line(tmp_path):
     words = [w(t, i * 0.25) for i, t in enumerate("You see, one day an apple fell on his head.".split())]
     spans = [(p["word_start"], p["word_end"]) for p in split_phrases(words, breaks)]
     assert spans == [(0, 5), (6, 9)]
+
+
+def test_fade_edges_and_quietest():
+    import numpy as np
+    from pipeline.scribble.stages.timing import fade_edges, quietest
+    x = np.ones((4800, 2), dtype=np.float32)
+    y = fade_edges(x)
+    assert y[0, 0] == 0 and y[-1, 0] == 0 and y[2400, 0] == 1
+    v = np.ones((48000, 2), dtype=np.float32)
+    v[24000:26000] = 0
+    assert 0.5 <= quietest(v, 0.2, 0.8) <= 0.55

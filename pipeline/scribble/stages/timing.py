@@ -222,6 +222,33 @@ def clamp_gaps(words: list[dict], phrases: list[dict], duration: float, quiet: l
     return move(words), move(phrases), shift(duration, cuts), cuts
 
 
+def fade_edges(seg, ms: float = 10):
+    """seg (n, 2 float) with a short linear fade at both ends: a cut joined to other audio never clicks"""
+    import numpy as np
+    from .audio import SR
+    n = min(int(ms / 1000 * SR), len(seg) // 2)
+    if n < 2:
+        return seg
+    seg = seg.copy()
+    ramp = np.linspace(0, 1, n, dtype=seg.dtype)[:, None]
+    seg[:n] *= ramp
+    seg[-n:] *= ramp[::-1]
+    return seg
+
+
+def quietest(x, lo: float, hi: float, win: float = 0.02) -> float:
+    """time of the quietest `win` seconds of x inside [lo, hi] (the middle when it is too short): where to cut a voice"""
+    import numpy as np
+    from .audio import SR
+    a, b, w = int(lo * SR), int(hi * SR), int(win * SR)
+    if b - a <= w:
+        return (lo + hi) / 2
+    e = np.convolve((x[a:b] ** 2).mean(axis=1), np.ones(w), "valid")
+    ties = np.flatnonzero(e <= e.min() * 1.01 + 1e-9)  # as quiet as the quietest: the one nearest the middle
+    i = ties[np.abs(ties - len(e) / 2).argmin()]
+    return (a + int(i) + w / 2) / SR
+
+
 def tighten(voice: Path, out: Path, cuts: list[tuple[float, float]]) -> None:
     """voice with the cut spans removed -> 48 kHz 16-bit WAV (written atomically). Cut in numpy, not as one ffmpeg
     aselect expression: a long part has 100+ cuts and ffmpeg's expression parser fails on that ("Cannot allocate
@@ -230,10 +257,9 @@ def tighten(voice: Path, out: Path, cuts: list[tuple[float, float]]) -> None:
     from ..io import atomic_write_bytes
     from .audio import SR, decode, wav_bytes
     x = decode(voice)
-    keep = np.ones(len(x), bool)
-    for a, b in cuts:
-        keep[int(a * SR):int(b * SR)] = False
-    atomic_write_bytes(out, wav_bytes(x[keep]))
+    bounds = [0, *(int(t * SR) for c in cuts for t in c), len(x)]
+    pieces = [x[a:b] for a, b in zip(bounds[::2], bounds[1::2])]
+    atomic_write_bytes(out, wav_bytes(np.concatenate([fade_edges(p) for p in pieces]) if pieces else x))
 
 
 def line_joins(part_dir: Path, n_words: int) -> tuple[frozenset, frozenset]:
@@ -320,7 +346,8 @@ def line_marks(part_dir: Path, words: list[dict], phrases: list[dict], duration:
     total = len(x) / SR
     edges = [0.0]
     for (_, (_, pb)), (_, (na, _)) in zip(spans, spans[1:]):
-        edges.append(max(edges[-1], min(total, (words[pb]["end"] + words[na]["start"]) / 2)))
+        lo, hi = words[pb]["end"], words[na]["start"]
+        edges.append(max(edges[-1], min(total, quietest(x, lo, hi) if hi > lo else (lo + hi) / 2)))
     edges.append(total)
     out, rows, cursor = [], [], 0.0  # rows: (old start, old end, new start, new length)
     tmp, stretched = part_dir / "line-pace.tmp.wav", part_dir / "line-pace.out.wav"
@@ -336,6 +363,7 @@ def line_marks(part_dir: Path, words: list[dict], phrases: list[dict], duration:
                 ff.run("ffmpeg", "-v", "error", "-y", "-i", tmp, "-filter:a", f"atempo={m['pace']}", stretched,
                        fail="ffmpeg could not change a line's pace")
                 seg = decode(stretched)
+            seg = fade_edges(seg)
             out.append(seg)
             rows.append((s, e, cursor, len(seg) / SR))
             cursor += len(seg) / SR
