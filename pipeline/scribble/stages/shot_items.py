@@ -5,7 +5,7 @@ from ..validate import (SPEEDS)
 from .runner import StageError
 from .shot_parts import (FAST_SPEED, FPS, MIN_GAP, apply_cam, apply_looks, cam_focus, check_prop_needs,  # noqa: F401
                          line_spans, music_cues, settle_elevation, stage_effects)  # FAST_SPEED: tests read shots.FAST_SPEED
-from .shot_base import (ACT_ROOM, APPROACH, APPROACH_SHARE, FLY_SPEED, ITEM_BODY, ITEM_BOUNDS, ITEM_FILL, GRAVITY, ITEM_PLACE, ITEM_SPOT, MOVE_SPEED, PUSH_D, REACH_TOL)
+from .shot_base import (ACT_ROOM, APPROACH, APPROACH_SHARE, FLY_SPEED, ITEM_BODY, ITEM_BOUNDS, ITEM_FILL, GRAVITY, ITEM_PLACE, STAGE_EDGE, ITEM_SPOT, MOVE_SPEED, PUSH_D, REACH_TOL)
 
 
 class ItemStage:
@@ -299,4 +299,10 @@ class ItemStage:
                 self.inside.pop(c, None)
             elif act == "sit":
                 self.sitting[c] = g
+                x, facing, op = self.at[g]  # the engine seats them at the item's seat anchor: is that on the stage?
+                o = self._def(op)
+                sx = x + (o.anchors["seat"][0] if o and "seat" in o.anchors else 0.0) * (1 if facing == "right" else -1)
+                if line is not None and abs(sx) > STAGE_EDGE:
+                    self.notes.append((line, f"@do {c}: sit {g}: the seat is at x {sx:.1f}, off the stage (about +-{STAGE_EDGE:g} is "
+                                             f"the edge): check {op.object}'s seat anchor (world units from its base, not canvas px)"))
         return out

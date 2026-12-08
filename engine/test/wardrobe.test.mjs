@@ -122,6 +122,13 @@ test("anchors scale with the build and follow the pose", () => {
     assert.ok(Math.hypot(p[0] - foot[0], p[1] - foot[1]) < 1e-6, `leg end at the foot (${JSON.stringify(build)})`);
     assert.ok(Math.hypot(hip[0] - A.legs[1].at[0], hip[1] - A.legs[1].at[1]) < 1e-9);
   }
+  // joints: a planted foot stays flat, a lifted one turns with its shin; a hand turns with its forearm
+  const walk = skeleton({ action: "walk", phase: 0.5, facing: "right" }), W = anchors(walk);
+  const lifted = walk.legs.map(([, f]) => 1000 - f[1]);
+  assert.ok(Math.max(...lifted) > 20 && Math.min(...lifted) < 1, "one foot lifted, one planted mid-stride");
+  W.feet.forEach((f, i) => { if (lifted[i] < 1) assert.equal(f.ang, 0); else assert.notEqual(f.ang, 0); });
+  const raised = anchors(skeleton({ action: "wave", phase: 0.3 }));
+  assert.ok(raised.hands.some((h) => Math.abs(h.ang) > 0.1), "a raised forearm turns the hand's wardrobe");
   // head anchors sit in head space: the same for every head size (the head's own scale draws them bigger)
   const a = anchors(skeleton({ action: "idle", build: { head: 0.8 } })), b = anchors(skeleton({ action: "idle", build: { head: 1.3 } }));
   assert.equal(a.eyes[0].sx, 1); assert.equal(b.eyes[0].sx, 1);

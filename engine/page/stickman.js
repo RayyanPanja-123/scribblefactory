@@ -12,6 +12,7 @@ export const BODY_W = 512; // the figure's own width on the card: framing and se
 export const HEAD_R = 150;
 const HEAD_SQUASH = 0.97; // head height / width
 const LEG = 220;         // leg length; hip height follows the leg angle, so feet stay planted
+const FOOT_LIFT = 25;    // canvas px a foot is raised before its shoe turns fully with the shin (wardrobe feet anchor)
 const IDLE_LEG = 6;      // degrees each leg splays when standing
 const BODY_RX = 92, BODY_RY = 150;
 const BREATH = 0.03;     // body height change at full breath
@@ -528,9 +529,13 @@ export function anchors(k, look = 1) {
     back: torso(k.top + 0.4 * k.ry),
     shoulders: pair((i, m) => F(k.arms[i][0], b.body_w, b.body_h, 0, m)),
     arms: pair((i, m) => F(k.arms[i][0], 1, b.arm, angle(k.arms[i][0], k.arms[i][1]), m)),
-    hands: pair((i, m) => F(k.arms[i][2], b.arm, b.arm, 0, m)),
+    hands: pair((i, m) => F(k.arms[i][2], b.arm, b.arm, angle(k.arms[i][1], k.arms[i][2]), m)), // a glove / cuff follows the forearm
     legs: pair((i, m) => F(k.legs[i][0], 1, b.leg, angle(k.legs[i][0], k.legs[i][1]), m)),
-    feet: pair((i, m) => F(k.legs[i][1], b.leg, b.leg, 0, m)),
+    // a planted foot stays flat; a lifted one (a step, a kick, a sit) turns with its shin (knee -> foot, else hip -> foot)
+    feet: pair((i, m) => {
+      const [hip, foot] = k.legs[i], lift = Math.min(1, Math.max(0, (FEET_Y - foot[1]) / FOOT_LIFT));
+      return F(foot, b.leg, b.leg, angle(k.knees ? k.knees[i] : hip, foot) * lift, m);
+    }),
   };
 }
 

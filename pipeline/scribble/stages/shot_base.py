@@ -193,6 +193,9 @@ ITEM_SPOT = {"far-left": -1.0, "left": -0.5, "center": 0.0, "right": 0.5, "far-r
 ITEM_BODY, ITEM_FILL, ITEM_BOUNDS = 0.25, 0.8, (-3.0, 3.0)
 
 
+STAGE_EDGE = 4.0           # a sitter whose seat is farther than this (x, world units) is off the stage: the camera finds an empty set
+
+
 PUSH_D = 0.6               # push: the item slides this far away from the pusher over the shot
 
 

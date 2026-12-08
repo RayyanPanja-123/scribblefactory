@@ -555,7 +555,7 @@
             ],
             "type": "array"
           },
-          "description": "handle: what open / close / push reach for; seat: where sit puts the hips; pickup: what pickup reaches for",
+          "description": "WORLD UNITS from the base point (not canvas px, unlike shapes) - handle: what open / close / push reach for; seat: where sit puts the hips; pickup: what pickup reaches for",
           "propertyNames": {
             "enum": [
               "handle",
@@ -736,7 +736,7 @@
           "title": "Prop"
         },
         "seats": {
-          "description": "enter: where riders sit (hips), front to back",
+          "description": "WORLD UNITS (not canvas px) - enter: where riders sit (hips), front to back",
           "items": {
             "maxItems": 2,
             "minItems": 2,

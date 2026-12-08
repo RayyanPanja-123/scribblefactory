@@ -128,10 +128,10 @@ class WorldObject(Strict):
     sounds: list[ItemSound] = Field(default_factory=list, max_length=4, description="its sounds: beds while it is in a state, or cues with an effect on each")
     # interactions (Phase B): points in world units from the card's base point, x toward its front (mirrored when
     # it faces left), y up
-    anchors: dict[ItemAnchor, Point] = Field(default_factory=dict, description="handle: what open / close / push "
+    anchors: dict[ItemAnchor, Point] = Field(default_factory=dict, description="WORLD UNITS from the base point (not canvas px, unlike shapes) - handle: what open / close / push "
                                                                                  "reach for; seat: where sit puts the "
                                                                                  "hips; pickup: what pickup reaches for")
-    seats: list[Point] = Field(default_factory=list, max_length=4, description="enter: where riders sit (hips), "
+    seats: list[Point] = Field(default_factory=list, max_length=4, description="WORLD UNITS (not canvas px) - enter: where riders sit (hips), "
                                                                                "front to back")
     clip_y: float | None = Field(default=None, description="enter: riders are drawn only above this height (the "
                                                            "panel line): their legs are inside")
@@ -189,6 +189,14 @@ class WorldObject(Strict):
                 raise ValueError(f"sound {x.sound}: unknown state {', '.join(bad)}")
         if self.look == "pieces" and (self.anchors or self.seats or self.clip_y is not None or self.prop or self.views):
             raise ValueError("anchors, seats, clip_y and prop are for a card (look: card)")
+        reach = max(8.0, 2 * self.size)  # anchors, seats and clip_y are world units from the base point, not canvas px
+        spots = [("anchors." + k, v) for k, v in self.anchors.items()] + [("seats", v) for v in self.seats]             + [("views." + side + ".seats", v) for side, view in self.views.items() for v in view.seats]
+        for name, pt in spots:
+            if max(abs(pt[0]), abs(pt[1])) > reach:
+                raise ValueError(f"{name} {list(pt)}: world units from the base point (this item is {self.size:g} tall), "
+                                 f"not canvas px; at most {reach:g} away")
+        if self.clip_y is not None and abs(self.clip_y) > reach:
+            raise ValueError(f"clip_y {self.clip_y:g}: world units (this item is {self.size:g} tall), not canvas px")
         for k, v in self.params.items():
             want = ITEM_PARAMS.get(k)
             if want is None:

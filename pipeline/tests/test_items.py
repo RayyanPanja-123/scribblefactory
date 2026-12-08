@@ -166,6 +166,31 @@ def test_fall_gravity_then_rest_and_front_layer():
     StoryModel.model_validate(story.model_dump(mode="json"))
 
 
+def test_anchors_are_world_units_not_canvas_px():
+    """a seat of [-160, -30] (canvas px) is refused with a hint; one in world units is fine"""
+    card = dict(id="tree", name="Tree", look="card", size=4.2, capabilities=["sit"],
+                shapes=[{"shape": "circle", "pts": [[0, -300]], "r": 100}])
+    with pytest.raises(ValueError, match="world units from the base point.*not canvas px"):
+        WorldObject(**card, anchors={"seat": [-160, -30]})
+    with pytest.raises(ValueError, match="clip_y"):
+        WorldObject(**{**card, "capabilities": []}, clip_y=300)
+    assert WorldObject(**card, anchors={"seat": [-0.6, 0.05]}).anchors["seat"] == (-0.6, 0.05)
+
+
+def test_sit_on_an_off_stage_seat_warns():
+    """a seat anchor that puts the sitter beyond the stage edge: the camera would frame an empty set"""
+    far = WorldObject(id="stump", name="Stump", look="card", size=2, capabilities=["sit"], layer="mid",
+                      shapes=[{"shape": "circle", "pts": [[0, -300]], "r": 100}], anchors={"seat": [6.0, 0.1]})
+    md = "# Off\n\n@set street\n@cast bob\n@item s: stump center\nA stump.\n@do bob: sit s\nHe sat down.\n"
+    notes = []
+    shots.plan(md, phrases_for(md), SERIES, 1, objects={"stump": far}, notes=notes)
+    assert any("off the stage" in m and "seat anchor" in m for _, m in notes)
+    notes.clear()
+    near = far.model_copy(update={"anchors": {"seat": (0.6, 0.1)}})
+    shots.plan(md, phrases_for(md), SERIES, 1, objects={"stump": near}, notes=notes)
+    assert not any("off the stage" in m for _, m in notes)
+
+
 def test_items_belong_to_a_set_and_cast_do_still_applies():
     md = "# Sets\n\n@set street\n@cast bob\n@item ship: saucer\n@do ship: fly right, bob: wave\nBob waved at it.\n@set office\nBob sat down.\n"
     story = plan(md)
