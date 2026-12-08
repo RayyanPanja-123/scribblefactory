@@ -339,7 +339,10 @@ export function drawStickman(canvas, o) {
   const wear = (pick) => { // every layer of the worn custom items that pick(slot, layer) accepts, in draw order
     for (const w of W) for (const L of w.item.layers) {
       if (!pick(w.slot, L) || (L.when && !L.when.includes(expr))) continue;
-      for (const fr of A[L.anchor]) {
+      const half = o.faceHalf && L.anchor === "eyes"; // lying in profile: only the near lens, on the one eye (the rest hangs off a face-on pair)
+      if (half && !(L.shape !== "line" && L.pts[0][0] > 0)) continue;
+      for (const fr0 of A[L.anchor]) {
+        const fr = half ? { ...fr0, at: [fr0.at[0] + 12, fr0.at[1]] } : fr0;
         const pts = jitter(layerPoints(L, fr), wcos, 1.2), fill = layerFill(L, w.color, w.accent);
         if (L.shape === "line") p.stroke(pts, L.width ?? OL, fill || INK); else p.poly(pts, fill, L.width ?? OL);
       }
