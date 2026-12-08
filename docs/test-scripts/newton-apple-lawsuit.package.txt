@@ -23,6 +23,7 @@
 @weather clear
 @cast newton
 @item tree: apple-tree mid center
+@pace 0.9
 @fx shake
 @sfx vine_boom
 @cam medium hold
@@ -35,6 +36,7 @@ Isaac Newton once took a tree to court.
 @cam macro push_in on apple
 @face newton: worried
 You see, one day an apple
+@pace 0.85
 @do apple: fall to 0
 @fx hit on newton
 @sfx bonk
@@ -45,9 +47,12 @@ fell on his head.
 @face newton: proud
 @do newton: smug-nod
 People say that is how he found gravity.
+@pause 0.3
+@pace 0.85
 @face newton: sly
 @do newton: point-quick
 That is a lie.
+@pause 0.3
 @face newton: determined
 @do newton: angry
 He wanted money.
@@ -83,6 +88,8 @@ He worked out the exact speed of the apple,
 @cam macro crane_down on leaf
 @face judge: suspicious
 and proved it flew straight at his head,
+@pause 0.3
+@pace 0.8
 @face newton: smug
 @do newton: smug-nod
 @cam close hold on newton
@@ -99,6 +106,7 @@ The judge looked at the math,
 @do judge: double-take
 looked at the tree in the witness box,
 @pause 0.4
+@pace 0.85
 @at judge: 0 -0.9 camera
 @face judge: furious
 @do judge: angry, newton: gasp
@@ -122,12 +130,14 @@ Newton walked out with nothing,
 @do newton: angry
 @face newton: grumpy
 but his notes became the laws of physics,
+@pace 0.9
 @item apple2: falling-apple front at 0.2
 @do apple2: fall from 5 to 1.45
 @face newton: determined
 @cam low crane_up
 and he spent the rest of his life
 @pause 0.5
+@pace 0.8
 @do apple2: fall to 0
 @look newton: crooked
 @fx hit on newton
