@@ -369,6 +369,9 @@ def limit_peaks(x: np.ndarray, db: float) -> np.ndarray:
     return np.frombuffer(r.stdout, dtype="<f4").reshape(-1, 2)
 
 
+END_FADE_S = 0.15  # the mix fades out over this long at the very end
+
+
 def run(part_dir: Path) -> None:
     story = StoryModel.model_validate_json((part_dir / "story.json").read_bytes())
     voice_mp3 = part_dir / "voice-tight.wav"
@@ -403,6 +406,8 @@ def run(part_dir: Path) -> None:
         mix = voice + g_m * music + g_s * sfx
         if (library_sfx := sfx_lib.stem(part_dir, voice)) is not None:
             mix = mix + library_sfx
+        k = min(len(mix), int(END_FADE_S * SR))  # the video ends on the last word: ramp the mix out, never a cut
+        mix[-k:] *= np.linspace(1, 0, k, dtype=mix.dtype)[:, None]
         loudnorm(mix, tmp)
         lufs, tp = loudness(tmp)
         print(f"mix: {lufs:.1f} LUFS integrated, true peak {tp:.1f} dBTP")
