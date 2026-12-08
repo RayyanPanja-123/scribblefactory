@@ -148,7 +148,7 @@ MARKER_RE = re.compile("^⟦([0-9]+|!|/|L[0-9]+)⟧$")
 
 # @do <cast>[, <cast>]: <action> [<target>|<prop>] [, <cast>: <action> ...]
 DO_ACTIONS = actions_with("do")  # built in; plus the library's custom actions (io.custom_actions)
-ITEM_MOVES = ("fly", "drive")  # "@do <item tag>: fly left | right": the item crosses the next line (shots.py)
+ITEM_MOVES = ("fly", "drive", "fall")  # fall: gravity drop (below); the rest: "@do <item tag>: fly left | right": the item crosses the next line (shots.py)
 ITEM_LAYERS = get_args(ItemLayer)
 ITEM_SPOTS = ("left", "center", "right", "far-left", "far-right")
 ITEM_AT_MAX = 8.0  # "@item ... at <x>": the widest layer (sky) reaches this far; narrower layers clamp to their own edge
@@ -160,6 +160,7 @@ class DoClause(NamedTuple):
     action: str
     target: str | None = None
     prop: str | None = None
+    fall: tuple | None = None  # fall: (from height | None = where it is, to height, slow, soft)
 
 
 def parse_do(arg: str, line: int, cast_ids=None, props=(), actions=()) -> list[DoClause]:
@@ -184,6 +185,27 @@ def parse_do(arg: str, line: int, cast_ids=None, props=(), actions=()) -> list[D
         if not who or not words:
             bad('each clause needs a cast id and an action, e.g. "fred: collapse"')
         act, args = words[0], words[1:]
+        if act == "fall":  # a World Item drops under gravity: fall [from H] [to H] [slow]
+            if len(who) != 1:
+                bad('fall takes one item, e.g. "apple: fall from 3 to 1.2 slow"')
+            frm, to, slow, soft, i = None, 0.0, False, False, 0
+            try:
+                while i < len(args):
+                    if args[i] == "slow" and not slow:
+                        slow, i = True, i + 1
+                    elif args[i] == "soft" and not soft:
+                        soft, i = True, i + 1
+                    elif args[i] == "from" and frm is None:
+                        frm, i = float(args[i + 1]), i + 2
+                    elif args[i] == "to" and to == 0.0:
+                        to, i = float(args[i + 1]), i + 2
+                    else:
+                        raise ValueError
+            except (ValueError, IndexError):
+                bad('fall reads "fall [from <height>] [to <height>] [slow] [soft]", heights in world units, e.g. "apple: fall from 3 to 1.2 slow"')
+            out.append(DoClause(who, act, fall=(frm, to, slow, soft)))
+            who_txt = nxt
+            continue
         if act in ITEM_MOVES:  # a World Item's path; the tag is checked against the items on stage (shots, check-story)
             if len(who) != 1 or args[:1] not in (["left"], ["right"]) or len(args) > 2 or args[1:] not in ([], ["slow"], ["fast"]):
                 bad(f'an item move takes one item, a direction and maybe a speed, e.g. "ship: {act} left [slow | fast]"')

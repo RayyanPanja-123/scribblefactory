@@ -4056,7 +4056,7 @@ export interface components {
              * @default mid
              * @enum {string}
              */
-            layer: "sky" | "back" | "mid" | "stage";
+            layer: "sky" | "back" | "mid" | "stage" | "front";
             /**
              * Look
              * @default pieces

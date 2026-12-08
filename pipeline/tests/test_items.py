@@ -8,6 +8,7 @@ import pytest
 from pipeline.scribble.schemas import CustomSet, StoryModel, WorldObject, WorldObjectInstance
 from pipeline.scribble.stages import shots
 from pipeline.scribble.stages.prep import parse_item
+from pipeline.scribble.stages.shot_base import GRAVITY
 from pipeline.scribble.stages.runner import StageError
 from pipeline.scribble.validate import validate
 from pipeline.tests.test_shots import DIRECTED, SERIES, phrases_for as _phrases_for
@@ -149,6 +150,20 @@ def test_fly_speed_cap_and_tokens():
         dist = abs(path[-1].end_pos[0] - path[0].start_pos[0])
         assert dist / (frames / 30) <= speed + 0.05
         assert path[0].start_pos[0] < shots.ITEM_PLACE["back"]["reach"] and path[-1].end_pos[0] < path[0].start_pos[0]
+
+
+def test_fall_gravity_then_rest_and_front_layer():
+    """@do <tag>: fall: every shot of the line carries the same drop (a pure function of the frame); the item then stays at `to`"""
+    md = ("# Fall\n\n@set street\n@item ship: saucer front at 0.5\n@do ship: fall from 3 to 1 slow soft\nIt dropped onto the street below.\n"
+          "He watched it sit there for a long while.\n@do ship: fall to 0\nThen it dropped again.\n")
+    story = plan(md)
+    falls = [i for s in story.shots for i in s.items if i.fall]
+    assert falls and all(i.layer == "front" and i.start_pos[1] == shots.ITEM_PLACE["front"]["z"] for i in falls)
+    first = falls[0].fall
+    assert (first.y0, first.y1, first.g, first.e) == (3, 1, GRAVITY / 4, 0.0)
+    assert any(i.fall is None and i.y == 1 for s in story.shots for i in s.items)  # between the falls: rests at `to`
+    assert falls[-1].fall.y0 == 1 and falls[-1].fall.y1 == 0 and falls[-1].fall.e == 0.4  # the second falls from where it rests
+    StoryModel.model_validate(story.model_dump(mode="json"))
 
 
 def test_items_belong_to_a_set_and_cast_do_still_applies():

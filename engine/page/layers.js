@@ -14,7 +14,7 @@ import { CH, drawStickman, FIGURE_PX, CW } from "./stickman.js";
 import { MOB, layoutMob } from "./crowd.js";
 import { itemDef, lookup } from "./library.js";
 import { CREATURE_GEO, card, charSeed, lidAt } from "./figure.js";
-import { INDOOR_BACK, MOOD_HOP, growRect, headRect, itemPlace, overlap, placeAt, rect, travelSpeed, visibleRange } from "./layout.js";
+import { INDOOR_BACK, MOOD_HOP, fallY, growRect, headRect, itemPlace, overlap, placeAt, rect, travelSpeed, visibleRange } from "./layout.js";
 import { BACK_K, CARD_GEO, DOG_GEO, DOG_SHADOW, FIG_H, FOG, FPS, H, SHADOW, W, backMesh, bg, btex, camera, data, extrasByShot, flatCam, fogMeshes, fogTex, itemCards, overlay, rad, renderer, scene, setFogTex, wg, wtex } from "./state.js";
 
 
@@ -334,15 +334,16 @@ export function drawItems(shot, n, u, shift, sky = null) {
     const def = itemDef(shot, it), key = `${it.id}:${it.object}:${def.view ?? ""}:${it.layer}`;
     if (!itemCards.has(key)) itemCards.set(key, itemCard(def, { tag: it.id, seed: data.story.seed, layer: it.layer }));
     const c = itemCards.get(key), [x, z] = itemPlace(it, u, shift);
-    c.y = it.y;
-    c.root.position.set(x, it.y, z);
+    const y = it.fall ? fallY(it.fall, n, FPS) : it.y;
+    c.y = y;
+    c.root.position.set(x, y, z);
     c.root.rotation.set(0, Math.atan2(camera.position.x - x, camera.position.z - z), 0);
     const st = updateCard(c, { t: n / FPS, boil: Math.floor(n / BOIL_FRAMES), ...stateAt(it, n), facing: def.view ? "right" : it.facing }); // a head-on view is not mirrored
     if (sky && it.layer === "sky") c.root.position.y += sky(z);
     // picked up: gone from the swap on; dropped: there from the swap on
     const by = shot.actors.find((a) => a.item === it.id && (a.action === "pickup" || a.action === "drop"));
     c.root.visible = !by || (by.action === "pickup" ? actU(by, u) < GIVE.swap : actU(by, u) >= GIVE.swap);
-    c.root.userData.dofBack = it.layer !== "stage"; // dofPass: scenery blurs with the set
+    c.root.userData.dofBack = it.layer !== "stage" && it.layer !== "front"; // dofPass: scenery blurs with the set
     scene.add(c.root);
     info.push(`${it.id} ${it.object}${st ? ` ${st}` : ""} x ${c.root.position.x.toFixed(2)}`);
   }

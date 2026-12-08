@@ -112,10 +112,10 @@ given those automatically. Skip everything below unless the user asks for the fu
     `@do fred: enter ride, amy: enter ride`), and `@do ride: drive left | right` drives the whole cast away (outdoors a
     travel shot). `@do fred: exit ride` gets out. A broken-down vehicle is `@item ride: state broken` (an item in that
     state with riders sputters). There is no `@car`.
-- `@item <tag>: <item> [sky | back | mid | stage] [far-left | left | center | right | far-right] [state]`: puts a drawn
+- `@item <tag>: <item> [sky | back | mid | stage | front] [far-left | left | center | right | far-right] [state]`: puts a drawn
     World Item (listed as "drawn" under WORLD ITEMS) on stage until `@item <tag>: remove` or the next `@set`. The tag is
     your name for it in later lines (not a cast id). The layer defaults to the item's own; the spot defaults to center;
-    the state to its first. `@item <tag>: state <state>` switches state from the next line on. `@do <tag>: fly left |
+    the state to its first. `@item <tag>: state <state>` switches state from the next line on. `@do <tag>: fall [from H] [to H] [slow] [soft]` drops it under gravity from its height (or `from H`) to `to H` (default the floor) from the line's first word and bounces it to rest (`soft`: no bounce, `slow`: slow motion; a standing person is about 1.45 tall); it stays at `to H` until the next fall. `@do <tag>: fly left |
   right [slow | fast]` (or `drive`) carries it across the next line, off screen that way, at most 4 units/s (slow 2,
     fast 8): on a short line it crosses the middle of the view instead of rushing the whole way; flying the same way again brings it back
     in from the other side. `drive` with the whole cast inside the item (`@do <cast>: enter <tag>` on an earlier line), outdoors, is a travel shot instead: the item stays and the world scrolls past it; anyone left outside is an error. `remove` and `state` are reserved words, never state names.

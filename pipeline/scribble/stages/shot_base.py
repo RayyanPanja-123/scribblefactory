@@ -181,7 +181,8 @@ DOG_EDGE_GAP = 0.9         # ... and at least this far (x) outside every actor's
 ITEM_PLACE = {"sky": {"z": -60.0, "y": 18.0, "far": 8.0, "reach": 40.0},  # y: clear of far hills in a low angle
               "back": {"z": -14.0, "y": 7.0, "far": 5.0, "reach": 22.0},  # y: overhead, clear of the heads in a low angle
               "mid": {"z": -2.4, "y": 0.0, "far": 4.0, "reach": 12.0},
-              "stage": {"z": -0.6, "y": 0.0, "far": 3.0, "reach": 9.0}}
+              "stage": {"z": -0.6, "y": 0.0, "far": 3.0, "reach": 9.0},
+              "front": {"z": 1.0, "y": 0.0, "far": 3.0, "reach": 9.0}}  # nearer than the front lane (z 0)
 
 
 ITEM_SPOT = {"far-left": -1.0, "left": -0.5, "center": 0.0, "right": 0.5, "far-right": 1.0}
@@ -193,6 +194,9 @@ ITEM_BODY, ITEM_FILL, ITEM_BOUNDS = 0.25, 0.8, (-3.0, 3.0)
 
 
 PUSH_D = 0.6               # push: the item slides this far away from the pusher over the shot
+
+
+GRAVITY = 9.8  # @do <item>: fall: world units / s^2 (slow: a quarter, twice as long)
 
 
 FLY_SPEED = {"slow": 2.0, None: 4.0, "fast": 8.0}  # @do <item>: fly left [slow | fast]: top speed, units/s

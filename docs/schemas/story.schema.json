@@ -1252,6 +1252,48 @@
       "title": "Headwear",
       "type": "object"
     },
+    "ItemFall": {
+      "additionalProperties": false,
+      "description": "@do <tag>: fall [from H] [to H] [slow] [soft]: the item drops from y0 to y1 under gravity g and bounces to rest; its\nheight is a pure function of the frame (engine/page/layout.js fallY), so any frame renders alone",
+      "properties": {
+        "e": {
+          "default": 0.4,
+          "description": "bounce: the share of its speed kept at each landing (0: lands and stays)",
+          "maximum": 0.9,
+          "minimum": 0,
+          "title": "E",
+          "type": "number"
+        },
+        "frame": {
+          "description": "the first frame of the fall (the line's first)",
+          "minimum": 0,
+          "title": "Frame",
+          "type": "integer"
+        },
+        "g": {
+          "description": "world units / s^2",
+          "exclusiveMinimum": 0,
+          "title": "G",
+          "type": "number"
+        },
+        "y0": {
+          "title": "Y0",
+          "type": "number"
+        },
+        "y1": {
+          "title": "Y1",
+          "type": "number"
+        }
+      },
+      "required": [
+        "frame",
+        "y0",
+        "y1",
+        "g"
+      ],
+      "title": "ItemFall",
+      "type": "object"
+    },
     "ItemSwitch": {
       "additionalProperties": false,
       "properties": {
@@ -1701,6 +1743,18 @@
           "title": "Facing",
           "type": "string"
         },
+        "fall": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ItemFall"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "fall: a gravity drop with bounces from y0 to y1; y is then unused"
+        },
         "id": {
           "description": "the @item tag",
           "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
@@ -1712,7 +1766,8 @@
             "sky",
             "back",
             "mid",
-            "stage"
+            "stage",
+            "front"
           ],
           "title": "Layer",
           "type": "string"

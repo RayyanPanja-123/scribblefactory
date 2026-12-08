@@ -34,6 +34,12 @@
           "default": {
             "approved_at": null
           }
+        },
+        "voice": {
+          "$ref": "#/$defs/Approval",
+          "default": {
+            "approved_at": null
+          }
         }
       },
       "title": "Approvals",
@@ -286,6 +292,9 @@
           "approved_at": null
         },
         "stills": {
+          "approved_at": null
+        },
+        "voice": {
           "approved_at": null
         }
       }

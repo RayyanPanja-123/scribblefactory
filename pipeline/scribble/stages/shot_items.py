@@ -1,11 +1,11 @@
 """@item cards on a set: where each stands, who holds or sits in one, and the item actions of a shot."""
 
-from ..schemas import (ITEM_ACTIONS, ITEM_ASPECT, Actor, ItemSwitch, ShotItem)
+from ..schemas import (ITEM_ACTIONS, ITEM_ASPECT, Actor, ItemFall, ItemSwitch, ShotItem)
 from ..validate import (SPEEDS)
 from .runner import StageError
 from .shot_parts import (FAST_SPEED, FPS, MIN_GAP, apply_cam, apply_looks, cam_focus, check_prop_needs,  # noqa: F401
                          line_spans, music_cues, settle_elevation, stage_effects)  # FAST_SPEED: tests read shots.FAST_SPEED
-from .shot_base import (ACT_ROOM, APPROACH, APPROACH_SHARE, FLY_SPEED, ITEM_BODY, ITEM_BOUNDS, ITEM_FILL, ITEM_PLACE, ITEM_SPOT, MOVE_SPEED, PUSH_D, REACH_TOL)
+from .shot_base import (ACT_ROOM, APPROACH, APPROACH_SHARE, FLY_SPEED, ITEM_BODY, ITEM_BOUNDS, ITEM_FILL, GRAVITY, ITEM_PLACE, ITEM_SPOT, MOVE_SPEED, PUSH_D, REACH_TOL)
 
 
 class ItemStage:
@@ -19,6 +19,7 @@ class ItemStage:
 
     def reset(self):
         self.at, self.paths, self.held, self.inside, self.state = {}, {}, {}, {}, {}
+        self.ys: dict = {}  # tag -> base height after a fall (gravity), until the item is placed again
         self.notes: list = []  # (story.md line, message): check-story warnings (an item too far to walk to)
         self.done: set = set()  # (@do line, cast id): its item action already happened (the line's first shot)
         self.walks: dict = {}  # (@do line, cast id) -> (x from, x to, first frame, arrival frame): an approach walk
@@ -246,9 +247,18 @@ class ItemStage:
                     face = "right" if sum(actor_xs) / len(actor_xs) >= x else "left"
                 self.at[tag] = (x, face, op)
                 self.state.pop(tag, None)
+                self.ys.pop(tag, None)
             x, facing, _ = self.at[tag]
             x0 = x1 = x
             move = next((c for c in moves if c.who[0] == tag), None)
+            fall = None
+            if move and move.action == "fall":  # gravity: from where it hangs (or "from H") to "to H", the line's first frame on
+                if (do[0], tag) not in self.paths:
+                    frm, to, slow, soft = move.fall
+                    y0 = self.ys.get(tag, P["y"]) if frm is None else frm
+                    self.paths[(do[0], tag)] = (span[do[0]][0], y0, to, GRAVITY / 4 if slow else GRAVITY, 0.0 if soft else 0.4)
+                    self.ys[tag] = to
+                fall, move = ItemFall(**dict(zip(("frame", "y0", "y1", "g", "e"), self.paths[(do[0], tag)]))), None
             if tag == driving:  # driving with riders: it stays put, the world scrolls past (Travel); it stands where it started
                 facing = move.target
                 self.at[tag] = (x, facing, op)
@@ -277,7 +287,7 @@ class ItemStage:
             if sw:  # an open / close shot starts in the other state
                 state = "closed" if sw.to == "open" else "open"
             out.append(ShotItem(id=tag, object=op.object, layer=layer, start_pos=(x0, P["z"]),
-                                end_pos=(x1, P["z"]) if x1 != x0 else None, y=P["y"], facing=facing, state=state,
+                                end_pos=(x1, P["z"]) if x1 != x0 else None, y=self.ys.get(tag, P["y"]), fall=fall, facing=facing, state=state,
                                 switch=sw, riders=[c for c, g in self.inside.items() if g == tag],
                                 driving=tag == driving))
         for act, c, g in after:  # from the next shot on: held, inside, stepped out

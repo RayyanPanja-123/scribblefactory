@@ -2,7 +2,7 @@ export type ObjectCategory = 'vehicle' | 'container' | 'furniture' | 'equipment'
 export type CarryMode = 'none' | 'one-hand' | 'two-hand' | 'vehicle'
 export type Capability = 'move' | 'carry' | 'enter' | 'ride' | 'open' | 'close' | 'break' | 'steal' | 'remove' | 'sit' | 'push'
 export type ObjectPiece = { shape: 'box' | 'cyl' | 'ball' | 'mound'; at: number[]; size: number[]; color: string; backdrop?: boolean; outline?: boolean }
-export type ItemLayer = 'sky' | 'back' | 'mid' | 'stage'
+export type ItemLayer = 'sky' | 'back' | 'mid' | 'stage' | 'front'
 export type AnimKind = 'rotate' | 'sway' | 'bob' | 'drift' | 'pulse' | 'blink' | 'flow'
 export type ItemAnim = { kind: AnimKind; amp?: number; hz?: number; when?: string[] | null }
 /** a World Item (pipeline schemas WorldObject): look pieces = set-piece primitives, card = a 2D ink drawing */
@@ -16,7 +16,7 @@ export type ObjectCatalog = { objects: WorldObject[] }
 
 export const CATEGORIES: ObjectCategory[] = ['vehicle', 'container', 'furniture', 'equipment', 'debris', 'sky', 'env', 'scifi', 'other']
 export const DRAWINGS = ['planet', 'saucer', 'pod', 'bench', 'crystal', 'sun', 'plant'] // engine/page/items.js DRAWERS
-export const LAYERS: ItemLayer[] = ['sky', 'back', 'mid', 'stage']
+export const LAYERS: ItemLayer[] = ['sky', 'back', 'mid', 'stage', 'front']
 export const RESERVED_STATES = ['remove', 'state'] // @item <tag>: remove | state <s>
 /** what amp means per animation kind (pipeline schemas ItemAnim) */
 export const ANIMS: Record<AnimKind, { amp: string; hz: boolean; start: ItemAnim }> = {

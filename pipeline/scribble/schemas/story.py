@@ -196,6 +196,7 @@ class ShotItem(Strict):
     facing: Literal["left", "right"] = "right"
     state: Slug | None = Field(default=None, description="none: the item's first state")
     switch: "ItemSwitch | None" = Field(default=None, description="open / close: the state it turns to, and when")
+    fall: "ItemFall | None" = Field(default=None, description="fall: a gravity drop with bounces from y0 to y1; y is then unused")
     riders: list[str] = Field(default=[], description="cast ids seated inside it (enter) for the whole shot, its "
                                                       "seats in order")
     driving: bool = Field(default=False, description="@do <tag>: drive left | right with riders inside: a travel shot, "
@@ -203,7 +204,17 @@ class ShotItem(Strict):
 
     @model_serializer(mode="wrap")
     def _omit_defaults(self, handler):
-        return omit_defaults(handler(self), type(self), ("switch", "riders", "driving"))
+        return omit_defaults(handler(self), type(self), ("switch", "fall", "riders", "driving"))
+
+
+class ItemFall(Strict):
+    """@do <tag>: fall [from H] [to H] [slow] [soft]: the item drops from y0 to y1 under gravity g and bounces to rest; its
+    height is a pure function of the frame (engine/page/layout.js fallY), so any frame renders alone"""
+    frame: int = Field(ge=0, description="the first frame of the fall (the line's first)")
+    y0: float
+    y1: float
+    g: float = Field(gt=0, description="world units / s^2")
+    e: float = Field(default=0.4, ge=0, le=0.9, description="bounce: the share of its speed kept at each landing (0: lands and stays)")
 
 
 class ItemSwitch(Strict):
@@ -211,6 +222,7 @@ class ItemSwitch(Strict):
     to: Slug
 
 
+ItemFall.model_rebuild()
 ShotItem.model_rebuild()
 
 

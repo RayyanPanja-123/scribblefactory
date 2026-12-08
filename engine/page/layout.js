@@ -105,6 +105,24 @@ export function itemPlace(it, u, shift) {
   return [mapPose.x + x * c + z * s, mapPose.z - x * s + z * c];
 }
 
+/** height of an item at frame n while it falls (ShotItem.fall: y0 -> y1 under gravity g from frame `frame`, then
+ *  three bounces keeping the share e of their speed each, none when e is 0): a pure function of the frame, so any frame renders alone */
+export function fallY(f, n, fps) {
+  const t = (n - f.frame) / fps, h = f.y0 - f.y1;
+  if (t <= 0 || h <= 0) return t <= 0 ? f.y0 : f.y1;
+  const t0 = Math.sqrt(2 * h / f.g);
+  if (t < t0) return f.y0 - 0.5 * f.g * t * t;
+  const e = f.e ?? 0.4;
+  if (!e) return f.y1;
+  let s = t - t0, v = Math.sqrt(2 * f.g * h) * e;
+  for (let k = 0; k < 3; k++, v *= e) {
+    const tb = 2 * v / f.g;
+    if (s < tb) return f.y1 + v * s - 0.5 * f.g * s * s;
+    s -= tb;
+  }
+  return f.y1;
+}
+
 /** who sits in or on a World Item at frame n: cast id -> { x, z, y: hip height, clip: world y below which it is
  *  hidden (inside: the item's clip_y) or null, mode "ride" | "sit" }. Riders take the item's seats in order (riders
  *  for the whole shot, then whoever enters, after the swap); exiters are inside until the swap. A seat follows its

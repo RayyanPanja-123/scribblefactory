@@ -677,7 +677,8 @@
             "sky",
             "back",
             "mid",
-            "stage"
+            "stage",
+            "front"
           ],
           "title": "Layer",
           "type": "string"

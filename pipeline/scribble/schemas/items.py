@@ -22,8 +22,8 @@ ItemLook = Literal["pieces", "card"]
 
 
 # sky: far behind everything (no haze, barely moves in travel shots); back: distant, hazed; mid: scenery behind the
-# stage; stage: beside the actors. Keep equal to engine/page/items.js LAYERS and stages/shots.py ITEM_LAYERS.
-ItemLayer = Literal["sky", "back", "mid", "stage"]
+# stage; stage: beside the actors; front: in front of the whole cast (a table, a rail, a foreground plant). Keep equal to engine/page/items.js LAYERS and stages/shots.py ITEM_LAYERS.
+ItemLayer = Literal["sky", "back", "mid", "stage", "front"]
 
 
 ItemDrawer = Literal["planet", "saucer", "pod", "bench", "crystal", "sun", "plant"]  # built-in drawings (engine/page/items.js DRAWERS)
