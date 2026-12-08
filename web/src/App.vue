@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Users, AudioLines, Backpack, Bell, Boxes, CircleHelp, ClipboardCheck, Film, Globe2, History, Images, Layers, LayoutDashboard, Menu, Mic, Search, Monitor, Moon, Mountain, PawPrint, PersonStanding, Send, Settings, Shirt, Smile, Sun, X } from 'lucide-vue-next'
+import { Users, AudioLines, Backpack, Bell, Boxes, CircleHelp, Clapperboard, ClipboardCheck, Film, Globe2, History, Images, Layers, LayoutDashboard, Menu, Mic, Search, Monitor, Moon, Mountain, PawPrint, PersonStanding, Send, Settings, Shirt, Smile, Sun, X } from 'lucide-vue-next'
 import { AnimatePresence, motion, MotionConfig } from 'motion-v'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import BrandMark from './components/BrandMark.vue'
+import NavWheel from './components/NavWheel.vue'
 import JobDrawer from './components/JobDrawer.vue'
 import Overlays from './components/Overlays.vue'
 import Splash from './components/Splash.vue'
@@ -15,18 +16,18 @@ import { refreshNotifications, unreadNotifications } from './composables/notific
 import { isDark, switchTheme, theme, type Theme } from './composables/theme'
 import { filterOption, search } from './composables/ui'
 
-// The shell is one floating hamburger button (top right) that opens a frosted-glass sheet with every link, grouped.
+// The shell is one floating menu button (top right) or a right-click: both open the navigation wheel with every link, grouped.
 const route = useRoute()
 type Link = { to: string; name: string; icon: typeof Layers; match: (n: string) => boolean }
-const groups: { title: string; links: Link[] }[] = [
-  { title: 'Studio', links: [
+const groups: { title: string; icon: typeof Layers; links: Link[]; extra?: boolean }[] = [
+  { title: 'Studio', icon: Clapperboard, links: [
     { to: '/', name: 'Overview', icon: LayoutDashboard, match: (n) => n === 'overview' },
     { to: '/series', name: 'Series', icon: Layers, match: (n) => n.startsWith('series') || n === 'part' || n === 'new-series' || n === 'new-part' },
     { to: '/characters', name: 'Characters', icon: Users, match: (n) => n.startsWith('character') || n === 'cast-edit' },
     { to: '/review', name: 'Review', icon: ClipboardCheck, match: (n) => n === 'review' },
     { to: '/gallery', name: 'Gallery', icon: Images, match: (n) => n === 'gallery' },
   ] },
-  { title: 'Library', links: [
+  { title: 'Library', icon: Boxes, links: [
     { to: '/props', name: 'Props', icon: Backpack, match: (n) => n.startsWith('prop') },
     { to: '/expressions', name: 'Expressions', icon: Smile, match: (n) => n === 'expressions' },
     { to: '/creatures', name: 'Creatures', icon: PawPrint, match: (n) => n.startsWith('creature') },
@@ -38,11 +39,11 @@ const groups: { title: string; links: Link[] }[] = [
     { to: '/voices', name: 'Voices', icon: Mic, match: (n) => n.startsWith('voice') },
     { to: '/sounds', name: 'Sounds', icon: AudioLines, match: (n) => n === 'sounds' },
   ] },
-  { title: 'Publish', links: [
+  { title: 'Publish', icon: Send, links: [
     { to: '/posted', name: 'Posted', icon: Send, match: (n) => n === 'posted' },
     { to: '/history', name: 'History', icon: History, match: (n) => n === 'history' },
   ] },
-  { title: 'System', links: [
+  { title: 'System', icon: Settings, extra: true, links: [
     { to: '/notifications', name: 'Notifications', icon: Bell, match: (n) => n === 'notifications' },
     { to: '/help', name: 'Help', icon: CircleHelp, match: (n) => n === 'help' },
     { to: '/settings', name: 'Settings', icon: Settings, match: (n) => n === 'settings' },
@@ -72,9 +73,11 @@ const isActive = (l: Link) => l.match(String(route.name ?? ''))
 // the glass sheet: Esc and the scrim close it, focus goes in on open and back to the button on close
 const open = ref(false)
 const opener = ref<HTMLButtonElement>()
-const closer = ref<HTMLButtonElement>()
-watch(open, async (o) => {
-  if (o) { await nextTick(); closer.value?.focus() } else opener.value?.focus()
+watch(open, (o) => { if (!o) opener.value?.focus() })
+// right-click anywhere opens the wheel, except where the browser menu is useful (text fields, media) or with Shift held
+document.addEventListener('contextmenu', (e) => {
+  if (e.shiftKey || (e.target as HTMLElement).closest('input, textarea, select, video, audio, [contenteditable]')) return
+  e.preventDefault(); open.value = true
 })
 watch(() => route.fullPath, () => { open.value = false; filtersOpen.value = false })
 
@@ -83,7 +86,6 @@ const filtersOpen = ref(false)
 const filterInput = ref<HTMLInputElement>()
 // the Studio pages that have filters: a placeholder, and an optional second dropdown
 const FILTERS: Record<string, { placeholder: string; options?: [string, string][] }> = {
-  overview: { placeholder: 'Search parts or series' },
   series: { placeholder: 'Search title or slug', options: [['all', 'All statuses'], ['draft', 'Draft'], ['active', 'Active'], ['complete', 'Complete'], ['archived', 'Archived']] },
   review: { placeholder: 'Search series', options: [['all', 'All kinds'], ['stills', 'Stills'], ['final', 'Final cuts'], ['cast', 'Cast sheets']] },
   gallery: { placeholder: 'Search series or part' },
@@ -156,56 +158,17 @@ const clearFilters = () => { search.value = ''; filterOption.value = 'all' }
       </Transition>
     </template>
 
-    <!-- the glass sheet -->
-    <Teleport to="body">
-      <Transition name="sheet">
-        <div v-if="open" class="fixed inset-0 z-50 p-3 sm:p-6" @keydown.esc="open = false">
-          <div class="absolute inset-0 bg-[var(--scrim)]" aria-hidden="true" @click="open = false" />
-          <div class="glass relative mx-auto flex max-h-full max-w-6xl flex-col overflow-hidden rounded-3xl" role="dialog" aria-modal="true" aria-label="Menu">
-            <header class="flex items-center gap-3 px-6 pt-6 sm:px-10 sm:pt-8">
-              <BrandMark class="size-10 shrink-0" />
-              <div class="min-w-0">
-                <p class="font-display text-xl leading-tight font-semibold">Scribble Factory</p>
-                <p class="text-xs text-muted">Stickman shorts studio</p>
-              </div>
-              <button ref="closer" type="button" class="round-btn ml-auto" aria-label="Close menu" @click="open = false"><X :size="19" aria-hidden="true" /></button>
-            </header>
-
-            <div class="min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-10">
-              <div class="space-y-5">
-                <fieldset v-for="g in groups" :key="g.title" class="rounded-2xl border border-rule-strong px-4 pt-1 pb-4">
-                  <legend class="colhead px-2">{{ g.title }}</legend>
-                  <ul class="nav-row flex flex-wrap gap-2">
-                    <li v-for="l in g.links" :key="l.to">
-                      <RouterLink :to="l.to" class="glass-pill" :aria-current="isActive(l) ? 'page' : undefined">
-                        <component :is="l.icon" :size="18" class="shrink-0" aria-hidden="true" />{{ l.name }}
-                      </RouterLink>
-                    </li>
-                    <li v-if="g.title === 'System'">
-                      <button type="button" class="glass-pill" :title="online ? undefined : 'Live updates offline: reconnecting'" @click="open = false; drawerOpen = true">
-                        <Film :size="18" :class="{ reel: runningJob }" class="shrink-0" aria-hidden="true" />{{ reelLabel }}
-                      </button>
-                    </li>
-                  </ul>
-                </fieldset>
-              </div>
-            </div>
-
-            <footer class="flex flex-wrap items-center justify-end gap-3 px-6 pb-6 sm:px-10 sm:pb-8">
-              <fieldset class="glass-pill !inline-flex !w-auto gap-1 !p-1">
-                <legend class="sr-only">Theme</legend>
-                <label v-for="t in THEMES" :key="t.id"
-                  class="flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-blue"
-                  :class="theme === t.id ? 'bg-ink text-[var(--on-ink)]' : 'text-muted hover:text-ink'">
-                  <input type="radio" name="theme" :value="t.id" :checked="theme === t.id" class="sr-only" @change="switchTheme(t.id, ($event.target as HTMLElement).parentElement)" />
-                  <component :is="t.icon" :size="15" aria-hidden="true" />{{ t.label }}
-                </label>
-              </fieldset>
-            </footer>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
+    <NavWheel :open="open" :groups="groups" :current="String(route.name ?? '')" @close="open = false">
+      <fieldset class="wheel-themes">
+        <legend class="sr-only">Theme</legend>
+        <label v-for="t in THEMES" :key="t.id"
+          class="flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-blue"
+          :class="theme === t.id ? 'bg-ink text-[var(--on-ink)]' : 'text-muted hover:text-ink'">
+          <input type="radio" name="theme" :value="t.id" :checked="theme === t.id" class="sr-only" @change="switchTheme(t.id, ($event.target as HTMLElement).parentElement)" />
+          <component :is="t.icon" :size="15" aria-hidden="true" />{{ t.label }}
+        </label>
+      </fieldset>
+    </NavWheel>
 
     <main id="main" class="mx-auto min-h-full max-w-[120rem] px-5 sm:px-8 lg:px-12 2xl:px-16" :class="route.meta.full ? 'pt-20 pb-4' : 'pt-24 pb-16'">
       <RouterView v-slot="{ Component, route: r }">
@@ -237,24 +200,9 @@ const clearFilters = () => { search.value = ''; filterOption.value = 'all' }
 @media (prefers-reduced-transparency: reduce) {
   .glass { background: var(--color-panel) !important; backdrop-filter: none !important; }
 }
-.glass-pill {
-  display: flex; width: 100%; align-items: center; gap: 0.75rem; border-radius: 0.875rem; padding: 0.7rem 1rem;
-  font-size: 0.9375rem; font-weight: 600; color: var(--color-ink);
-  background: color-mix(in oklab, var(--color-ink) 7%, transparent);
-  border: 1px solid color-mix(in oklab, var(--color-ink) 14%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in oklab, white 14%, transparent);
-  transition: background-color 0.15s, border-color 0.15s;
-}
-.nav-row .glass-pill { width: auto; }
-a.glass-pill:hover { background: color-mix(in oklab, var(--color-ink) 13%, transparent); }
-a.glass-pill[aria-current='page'] { background: color-mix(in oklab, var(--color-blue) 22%, transparent); border-color: var(--color-blue); }
-.sheet-enter-active, .sheet-leave-active { transition: opacity 0.2s ease; }
-.sheet-enter-active .glass, .sheet-leave-active .glass { transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
-.sheet-enter-from, .sheet-leave-to { opacity: 0; }
-.sheet-enter-from .glass, .sheet-leave-to .glass { transform: translateY(12px) scale(0.985); }
-@media (prefers-reduced-motion: reduce) {
-  .sheet-enter-active, .sheet-leave-active, .sheet-enter-active .glass, .sheet-leave-active .glass { transition: none; }
-}
+/* the theme switch is a card too: same size as the link cards, the three options stacked */
+.wheel-themes { display: flex; flex-direction: column; justify-content: center; gap: 0.25rem; width: 6.25rem; height: 8.75rem; padding: 0.5rem; border-radius: 0.65rem; background: var(--color-panel); border: 1px solid color-mix(in oklab, var(--color-ink) 28%, transparent); box-shadow: var(--shadow-pop); }
+.wheel-themes label { justify-content: flex-start; }
 /* the filter pill unrolls from the magnifier (its right edge) to the left, content fading in behind the reveal */
 .filters-enter-active, .filters-leave-active { transition: clip-path 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
 .filters-enter-from, .filters-leave-to { clip-path: inset(0 0 0 100% round 9999px); opacity: 0; transform: translateX(1.5rem); }

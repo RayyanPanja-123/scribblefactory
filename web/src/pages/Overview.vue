@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { ArrowRight, CalendarClock, Folder, FolderOpen, Plus, X } from 'lucide-vue-next'
+import { ArrowRight, CalendarClock, Folder, FolderOpen } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api, type Overview } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
 import SkyScene from '../components/SkyScene.vue'
 import { refetchOn } from '../composables/live'
 import { useApi } from '../composables/useApi'
-import { search } from '../composables/ui'
 import { needsYou } from '../lib/partSteps'
 
 // The studio: what waits on the creator, what runs, what ships next.
@@ -42,15 +41,6 @@ const firstHref = computed(() => {
   const w = castWaiting.value[0]
   return w ? `/series/${w.slug}#cast` : null
 })
-// the few parts that need the creator (their step, an approval, a failure) or are rendering, most urgent first
-const upNext = computed(() => groups.value.flatMap((g) => g.rows).sort((a, b) => rank(a) - rank(b))
-  .filter((r) => firstOwed(r) >= 0 || r.cells.includes('running'))
-  .filter((r) => !search.value.trim() || `${r.title} ${r.series_title}`.toLowerCase().includes(search.value.trim().toLowerCase())).slice(0, 4).map((r) => {
-    const i = firstOwed(r) >= 0 ? firstOwed(r) : r.cells.indexOf('running')
-    const c = r.cells[i]
-    const [text, tone] = c === 'failed' ? ['failed', 'chip-red'] : c === 'review' ? ['approve it', 'chip-amber'] : c === 'running' ? ['running', 'chip-blue'] : ['your turn', 'chip-amber']
-    return { r, i, text, tone }
-  }))
 // series folders: every series that still has an unposted part, with how many need the creator
 const folders = computed(() => groups.value.map((g) => ({ slug: g.slug, title: g.title, parts: g.rows.length, owed: g.rows.filter((r) => firstOwed(r) >= 0).length })))
 // the clock that replaces the page title
@@ -72,9 +62,6 @@ const postTime = computed(() => {
   return { label: at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), passed: at < now.value }
 })
 const day = computed(() => now.value.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))
-const leftOpen = ref(false)
-const parts = computed(() => data.value?.[0].sheet.length ?? 0)
-
 </script>
 
 <template>
@@ -86,10 +73,10 @@ const parts = computed(() => data.value?.[0].sheet.length ?? 0)
     <div class="skeleton h-72" />
   </div>
 
-  <!-- one screen, no scroll: the clock, the actions, what is up next. Folders and stats open as side drawers. -->
+  <!-- one screen, no scroll: the clock, the best time to post, what needs you, and the series folders -->
   <div v-else-if="data" class="flex flex-col justify-center" style="height: calc(100dvh - 6rem)">
-    <div class="mx-auto w-full max-w-2xl min-w-0 space-y-[clamp(1rem,4vh,2.5rem)]">
-      <header class="text-center">
+    <div class="mx-auto w-full max-w-4xl min-w-0 space-y-[clamp(1.5rem,6vh,3.5rem)] text-center">
+      <header>
         <h1 class="font-sans text-7xl leading-none font-extralight tracking-tight whitespace-nowrap tabular-nums sm:text-[clamp(5rem,16vh,8rem)]">
           <time :datetime="now.toISOString()">{{ clock.hm }}<span v-if="clock.period" class="ml-2 align-baseline text-3xl font-light text-muted sm:text-4xl">{{ clock.period }}</span></time>
         </h1>
@@ -98,75 +85,27 @@ const parts = computed(() => data.value?.[0].sheet.length ?? 0)
           <CalendarClock :size="16" aria-hidden="true" /> Best time to post today: <span class="num font-semibold">{{ postTime.label }}</span>
           <span v-if="postTime.passed" class="text-muted">(passed)</span>
         </p>
-        <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
-          <button type="button" class="btn btn-secondary" aria-controls="drawer-folders" :aria-expanded="leftOpen" @click="leftOpen = !leftOpen"><Folder :size="16" aria-hidden="true" /> Folders</button>
-          <RouterLink to="/new-series" data-tour="new-series" class="btn btn-secondary"><Plus :size="16" aria-hidden="true" /> New series</RouterLink>
-          <RouterLink v-if="firstHref" :to="firstHref" class="btn btn-primary" :aria-label="`${mine} thing${mine === 1 ? '' : 's'} need you: go to the first`">
+        <div v-if="firstHref" class="mt-6">
+          <RouterLink :to="firstHref" class="btn btn-primary" :aria-label="`${mine} thing${mine === 1 ? '' : 's'} need you: go to the first`">
             {{ mine }} need{{ mine === 1 ? 's' : '' }} you <ArrowRight :size="16" aria-hidden="true" />
           </RouterLink>
         </div>
       </header>
 
-      <!-- up next: the few things waiting on the creator or running now; every part lives on the Series page -->
-      <section aria-labelledby="next-title">
-        <h2 id="next-title" class="colhead mb-3 text-center">Up next</h2>
-        <ul v-if="upNext.length" class="raised space-y-1 p-3">
-          <li v-for="u in upNext" :key="`${u.r.slug}/${u.r.part}`">
-            <RouterLink :to="partHref(u.r.slug, u.r.part, u.i)" class="row-link flex items-center gap-4 px-5 py-3">
-              <span class="num w-7 shrink-0 text-muted">{{ String(u.r.number).padStart(2, '0') }}</span>
-              <span class="min-w-0 flex-1">
-                <span class="block truncate font-medium">{{ u.r.title || `Part ${u.r.number}` }}</span>
-                <span class="block truncate text-sm text-muted">{{ u.r.series_title }} · {{ data[0].sheet_steps[u.i] }}</span>
-              </span>
-              <span class="chip" :class="u.tone">{{ u.text }}</span>
-              <ArrowRight :size="16" class="shrink-0 text-muted" aria-hidden="true" />
-            </RouterLink>
-          </li>
-        </ul>
-        <div v-else class="raised grid place-items-center gap-2 px-6 py-10 text-center">
-          <p class="font-display text-2xl font-light">{{ search.trim() ? 'No match' : parts ? 'Nothing is waiting on you' : 'No parts yet' }}</p>
-          <p class="max-w-sm text-sm text-muted">{{ parts ? 'Parts that need you or are rendering show up here.' : 'Start a series, then add its first part.' }}</p>
-        </div>
-      </section>
+      <nav v-if="folders.length" aria-label="Series folders" class="flex flex-wrap justify-center gap-x-2 gap-y-4">
+        <RouterLink v-for="fo in folders" :key="fo.slug" :to="`/series/${fo.slug}`" class="folder">
+          <component :is="fo.owed ? FolderOpen : Folder" :size="44" :stroke-width="1.25" class="text-amber-ink" aria-hidden="true" />
+          <span class="max-w-[9rem] truncate text-sm font-medium">{{ fo.title }}</span>
+          <span class="text-xs text-muted">{{ fo.parts }} part{{ fo.parts === 1 ? '' : 's' }}<template v-if="fo.owed"> · <span class="text-amber-ink">{{ fo.owed }} need you</span></template></span>
+        </RouterLink>
+      </nav>
+      <p v-else class="text-sm text-muted">No series with work left. <RouterLink to="/new-series" class="underline">Start one</RouterLink>.</p>
     </div>
-
-    <Teleport to="body">
-      <div v-if="leftOpen" class="fixed inset-0 z-40" @keydown.esc="leftOpen = false">
-        <div class="absolute inset-0 bg-[var(--scrim)]" aria-hidden="true" @click="leftOpen = false" />
-        <div v-if="leftOpen" class="absolute inset-y-4 left-4 flex w-[min(20rem,calc(100vw-2rem))] flex-col">
-      <aside id="drawer-folders" class="raised drawer" aria-label="Series folders">
-        <div class="flex items-center gap-2 px-5 pt-5">
-          <h2 class="font-display text-lg font-normal">Folders</h2>
-          <RouterLink to="/series" class="ml-auto text-sm text-muted hover:text-ink hover:underline">All series</RouterLink>
-          <button type="button" class="round-btn !size-8" aria-label="Close folders" @click="leftOpen = false"><X :size="16" aria-hidden="true" /></button>
-        </div>
-        <ul v-if="folders.length" class="min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
-          <li v-for="fo in folders" :key="fo.slug">
-            <RouterLink :to="`/series/${fo.slug}`" class="row-link flex items-center gap-3 px-3 py-3">
-              <component :is="fo.owed ? FolderOpen : Folder" :size="22" class="shrink-0 text-amber-ink" aria-hidden="true" />
-              <span class="min-w-0 flex-1">
-                <span class="block truncate font-medium">{{ fo.title }}</span>
-                <span class="block text-xs text-muted">{{ fo.parts }} part{{ fo.parts === 1 ? '' : 's' }} to finish</span>
-              </span>
-              <span v-if="fo.owed" class="chip chip-amber" :title="`${fo.owed} need you`">{{ fo.owed }}</span>
-            </RouterLink>
-          </li>
-        </ul>
-        <p v-else class="p-5 text-sm text-muted">No series with work left. Start one with New series.</p>
-      </aside>
-        </div>
-      </div>
-    </Teleport>
   </div>
 </template>
 
 <style scoped>
-.drawer { display: flex; flex-direction: column; max-height: 100%; }
-/* inner rows sit one concentric step inside the card (24 - 12 = 14px) */
-.row-link { border-radius: var(--radius-md); transition: transform 0.2s ease, background-color 0.2s ease; }
-.row-link:hover { background: color-mix(in oklab, var(--color-ink) 8%, transparent); transform: translateY(-2px); }
-@media (prefers-reduced-motion: reduce) {
-  .row-link { transition: none; }
-  .row-link:hover { transform: none; }
-}
+.folder { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); transition: transform 0.2s ease, background-color 0.2s ease; }
+.folder:hover { background: color-mix(in oklab, var(--color-ink) 8%, transparent); transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) { .folder { transition: none; } .folder:hover { transform: none; } }
 </style>

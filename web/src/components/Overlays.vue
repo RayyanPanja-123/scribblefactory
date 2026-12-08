@@ -56,7 +56,7 @@ window.addEventListener('keydown', onKey, true)
     aria-live="polite">
     <AnimatePresence>
       <motion.div v-for="t in toasts" :key="t.id" layout
-        class="raised pointer-events-auto flex w-full items-start gap-3 px-4 py-3 text-sm"
+        class="raised float pointer-events-auto flex w-full items-start gap-3 px-4 py-3 text-sm"
         :initial="{ opacity: 0, y: 24 }" :animate="{ opacity: 1, y: 0 }" :exit="{ opacity: 0, y: 12 }" :transition="SPRING"
         :role="t.kind === 'error' ? 'alert' : 'status'">
         <component :is="ICON[t.kind]" :size="18" class="mt-px shrink-0"

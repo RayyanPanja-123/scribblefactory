@@ -3,7 +3,7 @@
 // and what to do next is lib/seriesNext (pure, tested).
 import { ArrowRight, CircleCheck, FileQuestion, Images, Plus, Save, Sparkles, Trash2 } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { api, type TtsVoice, type TtsVoices } from '../api/client'
 import AiVoiceScripts from '../components/AiVoiceScripts.vue'
 import CastPanel from '../components/CastPanel.vue'
@@ -54,6 +54,15 @@ const next = computed(() => {
 })
 
 const router = useRouter()
+// the sections as tabs; a #cast link (Overview, "Go to the cast") opens the cast tab
+const tab = ref(useRoute().hash === '#cast' ? 'cast' : 'parts')
+const tabs = computed(() => [{ id: 'parts', label: `Parts (${data.value?.parts.length ?? 0})` }, { id: 'cast', label: `Cast (${series.value?.cast.length ?? 0})` }, { id: 'tools', label: 'Tools' }])
+const meta = computed(() => series.value ? [
+  { label: 'Status', value: series.value.status },
+  { label: 'Parts', value: data.value!.parts.length },
+  { label: 'Cast', value: series.value.cast.length },
+  { label: 'Format', value: String(series.value.style.aspect) },
+] : [])
 const deleteReason = computed(() => jobs.value.some((j) => j.slug === props.slug && ['queued', 'running'].includes(j.status))
   ? 'a job is queued or running in this series' : null)
 async function deleteSeries() {
@@ -101,19 +110,19 @@ async function moveToGallery() {
 
   <div v-else-if="data && series" class="space-y-8">
     <!-- who this series is, and the one thing to do next -->
-    <PageHero :title="series.title" :label="`${series.status} · ${series.slug}`" :back="{ to: '/series', label: 'All series' }">
+    <PageHero :title="series.title" :label="series.slug" :back="{ to: '/series', label: 'Series' }" :meta="meta" :tabs="tabs" v-model:tab="tab">
       <span v-if="next" role="status" aria-live="polite" class="inline-flex items-start gap-2">
         <CircleCheck v-if="next.kind === 'done'" :size="18" class="mt-0.5 shrink-0 text-green-ink" aria-hidden="true" />
         <span v-else class="mt-1.5 size-2.5 shrink-0 rounded-full" :class="next.kind === 'wait' ? 'pulse bg-blue' : 'bg-amber'" aria-hidden="true" />
         <span>{{ next.text }}</span>
       </span>
       <template v-if="next && next.kind !== 'done' && next.kind !== 'wait'" #actions>
-        <button v-if="next.kind === 'render-sheet'" class="btn btn-primary" @click="castPanel?.renderSheet()">
+        <button v-if="next.kind === 'render-sheet'" class="btn btn-primary" @click="tab = 'cast'; castPanel?.renderSheet()">
           Render cast <ArrowRight :size="16" aria-hidden="true" />
         </button>
-        <a v-else-if="next.kind === 'approve-cast'" href="#cast" class="btn btn-primary">
+        <button v-else-if="next.kind === 'approve-cast'" type="button" class="btn btn-primary" @click="tab = 'cast'">
           Go to the cast <ArrowRight :size="16" aria-hidden="true" />
-        </a>
+        </button>
         <RouterLink v-else-if="next.kind === 'add-part'" :to="`/series/${slug}/new-part`" class="btn btn-primary">
           <Plus :size="16" aria-hidden="true" /> New part
         </RouterLink>
@@ -123,9 +132,9 @@ async function moveToGallery() {
       </template>
     </PageHero>
 
-    <CastPanel ref="castPanel" :series="series" :renders="data.cast" @changed="refresh" />
+    <CastPanel v-show="tab === 'cast'" ref="castPanel" :series="series" :renders="data.cast" @changed="refresh" />
 
-    <section class="space-y-4" aria-labelledby="parts-title">
+    <section v-show="tab === 'parts'" class="space-y-4" aria-labelledby="parts-title">
       <div class="flex items-center gap-3">
         <h3 id="parts-title" class="font-display text-2xl font-normal">Parts</h3>
         <RouterLink :to="`/series/${slug}/new-part`" class="btn btn-secondary ml-auto"><Plus :size="16" aria-hidden="true" /> New part</RouterLink>
@@ -137,9 +146,8 @@ async function moveToGallery() {
     </section>
 
     <!-- rarely used: narrator, AI voice scripts, gallery, delete -->
-    <details>
-      <summary class="colhead inline-flex items-center gap-2 py-2">More series tools</summary>
-      <div class="mt-4 space-y-6">
+    <div v-show="tab === 'tools'">
+      <div class="space-y-6">
         <section aria-labelledby="narrator-title">
           <div class="flex flex-wrap items-center gap-3">
             <h3 id="narrator-title" class="text-sm font-semibold">Narrator voice</h3>
@@ -173,6 +181,6 @@ async function moveToGallery() {
           </button>
         </section>
       </div>
-    </details>
+    </div>
   </div>
 </template>

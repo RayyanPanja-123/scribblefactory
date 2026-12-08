@@ -154,6 +154,13 @@ select, input[type="date"] { background-color: var(--color-well); color: var(--c
   .raised.lift { transition: border-color 0.15s ease, box-shadow 0.15s ease; }
   .raised.lift:hover { border-color: var(--color-rule-strong); box-shadow: var(--shadow-pop); }
 
+  /* minimal: content sits straight on the page, no card. Only things that float over it (dialogs, toasts, the tour) keep the surface. */
+  .raised:not(.float, [role="dialog"], [role="alertdialog"], .tour-card), .tile {
+    background: none; border-radius: 0; border-width: 1px 0 0; box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .raised.lift:not(.float):hover { box-shadow: none; }
+
   /* a calm tile: large radius, a ruled fill, no shadow. The page's summary rows are made of these. */
   .tile {
     background: color-mix(in oklab, var(--color-panel) var(--glass), transparent);
