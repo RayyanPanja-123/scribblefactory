@@ -124,6 +124,12 @@ def _voice_commands(sub, common, cmds) -> None:
     c.add_argument("source", choices=["recorded", "tts"])
     c.set_defaults(func=cmds.cmd_set_voice_source)
 
+    c = sub.add_parser("record-compile", parents=[common],
+                       help="the approved recorded lines (Voice > Record narration) -> cleaned and joined into voice.mp3")
+    c.add_argument("slug")
+    c.add_argument("part")
+    c.set_defaults(func=cmds.cmd_record_compile)
+
     c = sub.add_parser("tts-settings", parents=[common], help="show / set the TTS server settings")
     c.add_argument("--url", help="the Kokoro server, e.g. http://192.168.1.6:8765 ('' turns TTS off)")
     c.add_argument("--voice", help="default narrator voice id")

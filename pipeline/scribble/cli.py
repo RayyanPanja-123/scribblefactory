@@ -36,6 +36,7 @@ from .cli_cast import (
 )
 from .cli_voice import (
     cmd_cast_voice,
+    cmd_record_compile,
     cmd_set_voice,
     cmd_set_voice_source,
     cmd_tts_cache_prune,

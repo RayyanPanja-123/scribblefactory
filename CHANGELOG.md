@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Record narration in the app (Voice tab): a fullscreen one-line reader (Record / Pause / Next / Finish, a tip line, words gold as spoken and red when wrong), each take judged (words, pace, level, noise, crackle, shaky voice), approved or redone, then cleaned (denoise, crackle repair, "Steady my voice") and joined into `voice.mp3` by the `record-compile` job. The tts stage refuses to overwrite a recorded voice. Plan: docs/plans/record-voice.md.
 - 2.5D stage additions (all optional; existing stories, series and sets validate and plan unchanged): a camera `path` may have up to 8 points when each carries `t` (0..1 of the shot), with an optional per-point `ease` and `cut` (whip-cut); `@at ... y / scale / rot` give a cast card a height, size and turn (Actor `scale`, `rot_y_deg`); custom outdoor sets take `roads` (Catmull-Rom ribbons) and `scenery` (low-poly tree, lamppost, building, barrier); new `@fx debris`, `@fx camshake <intensity> for <s>` and `@fx popin <cast>`. All pure functions of the frame (engine/page/motion.js, fx3d.js, roads.js), so renders stay deterministic.
 - Like & subscribe nudge: 2-3 times per video a small ghostly "LIKE & SUBSCRIBE" pops in at a random edge spot (pop, heartbeat pulse, bell wiggle, flicker, colour shine), clear of the captions and the Shorts buttons. On by default; `set-cta <slug> on|off` (rides the captions file, so needs captions on).
 - Write with Gemini: the YouTube title is now phrased as a question, and the description's first sentence uses every word of that title.

@@ -8,6 +8,7 @@ import PartCaptions from '../components/PartCaptions.vue'
 import PartPosting from '../components/PartPosting.vue'
 import SfxSuggestions from '../components/SfxSuggestions.vue'
 import AddCastModal from '../components/AddCastModal.vue'
+import RecordVoice from '../components/RecordVoice.vue'
 import AiStage from '../components/AiStage.vue'
 import CastPanel from '../components/CastPanel.vue'
 import ErrorCard from '../components/ErrorCard.vue'
@@ -191,6 +192,30 @@ function onStoryKey(e: KeyboardEvent) {
 }
 
 // ---- voice ----
+const recordOpen = ref(false) // Record narration: the fullscreen reader
+const recLines = ref<{ done: number; total: number; steady: 'off' | 'light' | 'strong' } | null>(null) // approved / to record, shown on the Voice tab
+async function loadRecProgress() {
+  try {
+    const r = await api.recording(props.slug, props.part)
+    const l = r.lines.filter((x) => x.status !== 'silent')
+    recLines.value = { done: l.filter((x) => x.status === 'approved').length, total: l.length, steady: r.steady }
+  } catch { recLines.value = null } // no script yet, or a TTS part
+}
+watch(() => [props.slug, props.part, tts.value], loadRecProgress, { immediate: true })
+async function setSteady(e: Event) {
+  const steady = (e.target as HTMLSelectElement).value as 'off' | 'light' | 'strong'
+  if (await act(() => api.recordingSettings(props.slug, props.part, { steady }), 'Steady my voice: ' + steady)) loadRecProgress()
+}
+async function startOver() {
+  if (!await confirm({ title: 'Start the recording over?', body: 'Every recorded take and the room tone are deleted. voice.mp3 is kept until you compile a new one.', confirm: 'Start over', danger: true })) return
+  if (await act(() => api.recordingStartOver(props.slug, props.part), 'Recording cleared')) loadRecProgress()
+}
+function recordClosed(compiled: boolean) {
+  recordOpen.value = false
+  if (compiled) toast('Making the voice from your recording: watch the job drawer')
+  loadRecProgress()
+  refresh()
+}
 const uploading = ref(false)
 const exporting = ref(false)
 async function uploadVoice(e: Event) {
@@ -502,6 +527,20 @@ watch(() => props.part, () => { chosen.value = null })
           <Upload :size="16" aria-hidden="true" /> {{ uploading ? 'Uploading…' : has('voice.mp3') ? 'Replace mp3' : 'Upload mp3' }}
           <input type="file" accept=".mp3,audio/mpeg" class="sr-only" :disabled="!!busy || uploading" @change="uploadVoice" />
         </label>
+        <template v-if="!tts">
+          <button type="button" class="btn" :disabled="!!busy || !recLines?.total" :title="busy ?? (recLines?.total ? undefined : 'Read the story first: the lines come from it')" @click="recordOpen = true">
+            <Mic :size="16" aria-hidden="true" /> {{ recLines?.done ? 'Continue recording' : 'Record narration' }}
+          </button>
+          <p v-if="recLines?.total" class="-mt-3 text-xs text-muted">{{ recLines.done }} of {{ recLines.total }} lines approved</p>
+          <div v-if="recLines?.total" class="-mt-2 flex flex-wrap items-center justify-center gap-3 text-sm">
+            <label class="inline-flex items-center gap-2 text-muted" title="Smooths a shaky or nervous voice when the recording is compiled">Steady my voice
+              <select class="rounded border border-rule bg-transparent px-2 py-1 text-ink" :value="recLines.steady" :disabled="!!busy" @change="setSteady">
+                <option value="off">Off</option><option value="light">Light</option><option value="strong">Strong</option>
+              </select>
+            </label>
+            <button v-if="recLines.done" type="button" class="font-semibold text-blue-ink hover:underline" :disabled="!!busy" @click="startOver">Start over</button>
+          </div>
+        </template>
         <button type="button" class="text-sm font-semibold text-blue-ink hover:underline" @click="linesOpen = true">Lines and TTS script</button>
       </div>
 
@@ -762,6 +801,7 @@ watch(() => props.part, () => { chosen.value = null })
         <p class="mt-3 text-xs text-muted">Your phone must be on the same network as this computer.</p>
       </section>
     </div>
+    <RecordVoice v-if="recordOpen" :slug="slug" :part="part" @close="recordClosed" />
   </div>
 </template>
 

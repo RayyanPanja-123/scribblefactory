@@ -94,6 +94,12 @@ def run(part_dir: Path) -> None:
     for f in INPUTS:
         if not (part_dir / f).is_file():
             raise StageError(f"{f} not found" + (" (run prep)" if f.startswith("script") else ""))
+    m = part_dir / MANIFEST
+    if m.is_file() and (part_dir / "voice.mp3").is_file():  # a voice the creator recorded is never replaced by TTS
+        made = json.loads(m.read_text(encoding="utf-8"))
+        if made.get("source") == "recorded" and made.get("mp3_sha256") == sha(part_dir / "voice.mp3"):
+            raise StageError("voice.mp3 is the recorded narration: Start over in Voice > Record narration "
+                             "(or move voice.mp3 away) before making the TTS voice")
     lib, cfg = library_of(part_dir), tts.config(library_of(part_dir))
     lines = script_lines(part_dir)
     if not lines:

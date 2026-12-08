@@ -6,9 +6,13 @@ import type { VoicePreset, VoicePresetCatalog } from '../lib/voicePresets'
 import type { SfxCatalog, SfxEntry, SfxSuggestion, SfxSuggestions } from '../lib/sfx'
 import type { WardrobeCatalog, WardrobeItem } from '../lib/wardrobe'
 import type { components } from './types'
+import type { RecLine, TakeReport } from '../lib/recordLines'
 import type { ObjectCatalog, WorldObject } from '../lib/objects'
 
 type S = components['schemas']
+export interface Recording { steady: 'off' | 'light' | 'strong'; mic: string | null; room: boolean; lines: RecLine[] }
+export const takeUrl = (slug: string, p: string, line: number, bust = 0) =>
+  `/api/series/${encodeURIComponent(slug)}/parts/${encodeURIComponent(p)}/recording/lines/${line}/take?v=${bust}`
 export type Overview = S['Overview']
 export type SeriesCard = S['SeriesCard']
 export type SeriesDetail = S['SeriesDetail']
@@ -108,6 +112,15 @@ export const api = {
   createPart: (slug: string, body: S['NewPart']) => call<PartDetail>('POST', `/api/series/${e(slug)}/parts`, body),
   uploadVoice: (slug: string, p: string, file: File, replace = false) =>
     call<PartDetail>('PUT', `${part(slug, p)}/voice.mp3${replace ? '?replace=true' : ''}`, file),
+  recording: (slug: string, p: string) => call<Recording>('GET', `${part(slug, p)}/recording`),
+  recordingSettings: (slug: string, p: string, body: { steady?: Recording['steady']; mic?: string | null }) =>
+    call<Recording>('PUT', `${part(slug, p)}/recording/settings`, body),
+  recordingRoom: (slug: string, p: string, audio: Blob) => call<Recording>('PUT', `${part(slug, p)}/recording/room`, audio),
+  recordingTake: (slug: string, p: string, line: number, audio: Blob) =>
+    call<{ duration: number; report: TakeReport }>('PUT', `${part(slug, p)}/recording/lines/${line}/take`, audio),
+  recordingDecide: (slug: string, p: string, line: number, action: 'approve' | 'reject') =>
+    call<Recording>('POST', `${part(slug, p)}/recording/lines/${line}/${action}`),
+  recordingStartOver: (slug: string, p: string) => call<Recording>('DELETE', `${part(slug, p)}/recording`),
   checkStory: (slug: string, p: string) => call<StoryCheck>('GET', `${part(slug, p)}/check-story`),
   deletePart: (slug: string, p: string) => call<SeriesModel>('DELETE', part(slug, p)),
   deleteSeries: (slug: string) => call<{ ok: boolean }>('DELETE', `/api/series/${e(slug)}`),

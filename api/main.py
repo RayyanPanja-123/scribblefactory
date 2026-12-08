@@ -55,6 +55,7 @@ from api import (  # noqa: E402
     overview_routes,
     package_routes,
     part_routes,
+    record_routes,
     series_routes,
     settings_routes,
     sounds,
@@ -62,7 +63,7 @@ from api import (  # noqa: E402
 )
 
 for _module in (ai_routes, overview_routes, series_routes, part_routes, cast_routes, package_routes, catalogs, sounds,
-                settings_routes, captions, jobs, events, tts_routes, mcp_http):
+                settings_routes, captions, jobs, events, tts_routes, record_routes, mcp_http):
     app.include_router(_module.router)
 
 

@@ -84,6 +84,23 @@ def cmd_set_voice_source(args) -> int:
     return 0
 
 
+def cmd_record_compile(args) -> int:
+    from . import recording
+    from .schemas import Approvals
+    from .stages.runner import StageError
+    pdir = part_dir(args)
+    try:
+        recording.compile(pdir)
+    except StageError as e:
+        raise UserError(str(e))
+    p = load_part(pdir / "part.json")  # a new voice, as an upload is: it checks again and everything after it is approved again
+    p.stages.import_check.status = "pending"
+    p.approvals = Approvals()
+    save_part(pdir / "part.json", p, drop_approvals=True)
+    (pdir / "stills-sheet.png").unlink(missing_ok=True)
+    return 0
+
+
 def cmd_tts_settings(args) -> int:
     lib, values = library_root(args), {}
     if args.url is not None:

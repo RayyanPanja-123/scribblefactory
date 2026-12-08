@@ -109,6 +109,17 @@ in their own voice). Cast voice acting needs a TTS voice; single narration works
 2. Paste it into freetts.ai with the series voice, download the mp3.
 3. Part detail → Voice → **Upload mp3** (or save it as `part-NN/voice.mp3`). An import check runs.
 
+**Record it in the app** (Voice tab, Recorded → **Record narration**; after Run next has read the story): a fullscreen
+reader shows one line at a time (20 px, tip above it at 16 px) with four buttons, **Record, Pause, Next, Finish**
+(Space records or stops, P pauses, Enter is Next, Esc is Finish). Words are white, gold as they are spoken, red when a
+word was said wrong. After a take the tip names the worst problem (skipped or wrong words, pace, too loud or quiet,
+noise, crackle, a shaky voice, long silences) and the buttons become **Redo, Play, Next**: Next approves the line.
+Cast lines are read in the same session by you. Approved lines are kept if you leave; **Continue recording** resumes.
+After the last line the app cleans each take (denoise, crackle repair, steadier pitch: the **Steady my voice** setting
+on the Voice tab, off / light / strong) and joins them into `voice.mp3` as a job. It is then checked and timed like any
+upload. A recorded voice is never replaced by TTS: **Start over** first. Takes live in `part-NN/recording/`.
+Try the cleaner on one file: `python -m pipeline.scribble.recording clean in.wav out.wav --steady strong`.
+
 Edited story.md after recording? The Story Validator tells you which words no longer match: re-record, or undo the edit.
 
 **TTS** (the in-house Kokoro server; set it once: `cli tts-settings --url http://192.168.1.6:8765`):
