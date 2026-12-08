@@ -351,11 +351,14 @@ function actionPose(shot, a, o, x, u, ts, n) {
     const c = a.action === "collapse" ? collapseAt(ts) : { buckle: 0, fall: 1 };
     roll = { ...roll, k: c.fall };
     o.buckle = c.fall < 1 ? c.buckle : 0;
-    o.facing = "camera"; // drawn face-on: the card itself lies down
+    // drawn in profile, face up: the card rolls 90 degrees, so the facing is the one whose front ends up on top (the
+    // head goes the way the actor faced; a mirrored "left" card rolled clockwise lies head right, face up)
+    o.facing = roll.sign < 0 ? "left" : "right";
+    o.faceHalf = true; // one eye, not two: a profile
     if (c.fall >= 1) {
       o.action = "lie";
       o.breath = Math.sin((2 * Math.PI * ts) / LIE.breath);
-      if (sleepy) { o.lid = 1; o.zzz = zzzAt(charSeed(a.cast_id), n / FPS); o.zSide = roll.sign > 0 ? 1 : -1; }
+      if (sleepy) { o.lid = 1; o.zzz = zzzAt(charSeed(a.cast_id), n / FPS); o.zSide = (roll.sign > 0 ? 1 : -1) * (o.facing === "left" ? -1 : 1); } // a mirrored canvas flips the offset and the glyph turn
     }
   }
   return roll;

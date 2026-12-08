@@ -164,7 +164,8 @@ export function skeleton(o) {
   const phase = act === "carried" && o.expression === "dead" ? 0 : (o.phase || 0);
   const s = Math.sin(TAU * phase);
   const swing = run ? 34 : act === "carried" ? 30 : LOOSE.has(act) ? 18 : 24;
-  const A = moving ? deg(swing) * s : deg(IDLE_LEG), B = deg(BUCKLE) * Math.min(1, (o.buckle || 0) + st.buckle);
+  const side = act === "lie" && o.facing !== "camera"; // lying in profile (figure.js rolls the card): legs and arms stack, no front-view splay
+  const A = moving ? deg(swing) * s : side ? 0 : deg(IDLE_LEG), B = deg(BUCKLE) * Math.min(1, (o.buckle || 0) + st.buckle);
   const C = o.custom; // a custom action's pose (actions.js customPose): degrees, + toward +x
   // straddle (riding a creature, creatures.js): thighs forward, shins hang back down; one leg (the far one is hidden)
   const legA = o.straddle ? [deg(STRADDLE.thigh), deg(STRADDLE.thigh)] : C ? C.legs.map(deg) : [-A - B, A + B];
@@ -182,10 +183,10 @@ export function skeleton(o) {
   const reach = (i) => (LEG / 2) * (Math.cos(legA[i]) + Math.cos(shinA(i)));
   const hipBase = FEET_Y - Math.max(reach(0), reach(1)), hipY = hipBase - BOB_PX * (o.bob || 0);
   const kneeAt = (dx, i) => { const [x, y] = at([CW / 2 + dx, hipBase], legA[i], LEG / 2); return [x, y + (hipY - hipBase) / 2]; };
-  const knees = bent ? [kneeAt(-18, 0), kneeAt(18, 1)] : null;
+  const hipDx = side ? 5 : 18, knees = bent ? [kneeAt(-hipDx, 0), kneeAt(hipDx, 1)] : null;
   // custom poses: 0 straight .. 1 from a 30 degree knee, the lean bends at the hips (built-ins lean about the feet)
   const hinge = C ? Math.min(1, Math.max(...kneeA) / deg(30)) : 0;
-  const legs = [[-18, 0], [18, 1]].map(([dx, i]) => [[CW / 2 + dx, hipY],
+  const legs = [[-hipDx, 0], [hipDx, 1]].map(([dx, i]) => [[CW / 2 + dx, hipY],
     at(at([CW / 2 + dx, hipBase], legA[i], LEG / 2), shinA(i), LEG / 2)]);
   if (o.straddle) { legs[0] = legs[1]; knees[0] = knees[1]; } // the far leg is behind the mount: both draw as the near one
   // body: breathing scales its height from the hips up
@@ -208,7 +209,7 @@ export function skeleton(o) {
     const k = o.buckle || 0;
     aL = deg(-ARM_REST - 50 * k); aR = deg(ARM_REST + 50 * k); bendL = deg(-30 * k); bendR = deg(30 * k);
   } else if (act === "lie") {
-    aL = deg(-8); aR = deg(8);
+    aL = deg(side ? 3 : -8); aR = deg(side ? 3 : 8);
   } else if (act === "cheer") {
     const k = o.mood ? o.mood.k : 1;
     aL += (-deg(CHEER_ARM) - aL) * k; aR += (deg(CHEER_ARM) - aR) * k;
@@ -256,7 +257,8 @@ export function skeleton(o) {
     if (pr.hand === "left") { aL = -HOLD[0]; bendL = -HOLD[1]; } else if (o.action !== "wave") { aR = HOLD[0]; bendR = HOLD[1]; }
   }
   const sh = top + 58 - lift - STYLE.stickman.life.breath.shoulder * (o.breath || 0); // shoulders rise with a breath
-  const arms = [[[CW / 2 - S.sh, sh], aL, bendL], [[CW / 2 + S.sh, sh], aR, bendR]].map(([shp, a, bend]) => {
+  const sx = side ? S.sh * 0.2 : S.sh; // in profile both shoulders sit on the body's near side, almost together
+  const arms = [[[CW / 2 - sx, sh], aL, bendL], [[CW / 2 + sx, sh], aR, bendR]].map(([shp, a, bend]) => {
     const elbow = at(shp, a, ARM * 0.52);
     return [shp, elbow, at(elbow, a + bend, ARM * 0.48)];
   });
@@ -404,7 +406,8 @@ export function drawStickman(canvas, o) {
     p.dot(hand[0], hand[1], 15);
   };
   for (const sm of smears) if (!sm.foot) drawSmear(p, g, sm, boil);
-  k.arms.forEach((a, i) => { if (!k.late.includes(i)) drawArm(a, i, true); });
+  const lieSide = o.action === "lie" && o.facing !== "camera"; // profile: the far arm is behind the body, one arm shows
+  k.arms.forEach((a, i) => { if (!k.late.includes(i) && !(lieSide && i === 0)) drawArm(a, i, true); });
 
   // head last: wobbly white circle, thick outline, sits on the body (raised arms go behind it)
   // the head, face and headwear are drawn at the default size, scaled about the head centre by the build (only when
@@ -761,7 +764,8 @@ const BLUE = "#5aa9e6", VEIN = "#d6322c";
 
 function face(p, boil, o, fx, hy, look) {
   const w = (k) => Math.min(FACE[k][0] * FACE_MAX, Math.max(FACE[k][0], FACE[k][1] / (o.px || 1)));
-  const ex = [fx - 50, fx + 50], ey = hy - 8;
+  const half = !!o.faceHalf; // a lying profile (figure.js): only the near eye, brow and mouth, toward the front edge of the head
+  const ex = [fx - 50, fx + (half ? 62 : 50)], ey = hy - 8, exs = half ? [ex[1]] : ex;
   // a face change easing in (o.faceFrom -> o.expression, o.faceK 0..1, main.js): brows and open eyes blend, other
   // eyes swap behind a half lid, the mouth switches half way
   const to = o.expression || "neutral", from = o.faceK < 1 && o.faceFrom ? o.faceFrom : to, fk = from === to ? 1 : o.faceK;
@@ -774,6 +778,7 @@ function face(p, boil, o, fx, hy, look) {
     return (Array.isArray(E) ? E[i] : E) || base;
   };
   ex.forEach((x, i) => {
+    if (half && !i) return;
     const wa = wantOf(from, i), wb = wantOf(to, i), blend = fk < 1 && wa !== wb;
     const round = blend && ROUND[wa] && ROUND[wb], swap = blend && !round;
     let want = fk < 0.5 ? wa : wb;
@@ -830,18 +835,19 @@ function face(p, boil, o, fx, hy, look) {
   const [ba, bb] = [browsOf(from), browsOf(to)], sides = fk < 1 ? ba.map((s, j) => s.map((v, q) => v + (bb[j][q] - v) * fk)) : bb;
   const by = fk < 1 ? byOf(from) + (byOf(to) - byOf(from)) * fk : byOf(to);
   if (expr !== "blank") for (const [x, side, [outer, inner, arch]] of [[ex[0], -1, sides[0]], [ex[1], 1, sides[1]]]) {
+    if (half && side < 0) continue;
     const o0 = [x + side * 34, by + outer], i0 = [x - side * 30, by + inner];
     const c = [(o0[0] + i0[0]) / 2, Math.min(o0[1], i0[1]) - arch * 2];
     p.stroke(jitter(quad(o0, c, i0), boil, 1.2), w("brow"));
   }
   // extras: tear drops, blush lines, a scrunched nose
-  if (expr === "crying") for (const x of ex) p.poly([[x, ey + 36], ...ellPts(x, ey + 58, 10, 10, -20, 200, 0, 12)], "#5aa9e6", 3);
-  if (BLUSH.has(expr)) for (const x of ex) for (const d of [-14, 0, 14]) p.stroke([[x + d - 6, ey + 48], [x + d + 6, ey + 36]], 5, "#e0607e");
+  if (expr === "crying") for (const x of exs) p.poly([[x, ey + 36], ...ellPts(x, ey + 58, 10, 10, -20, 200, 0, 12)], "#5aa9e6", 3);
+  if (BLUSH.has(expr)) for (const x of exs) for (const d of [-14, 0, 14]) p.stroke([[x + d - 6, ey + 48], [x + d + 6, ey + 36]], 5, "#e0607e");
   const drop = (x, y, s = 1) => p.poly([[x, y], ...ellPts(x, y + 22 * s, 10 * s, 10 * s, -20, 200, 0, 12)], BLUE, 3);
   if (expr === "nervous" || expr === "gritted") drop(fx + 74, hy - 116);                       // a sweat drop on the temple
   if (expr === "terrified") { drop(fx + 74, hy - 116); drop(fx - 80, hy - 104, 0.8); }
   if (expr === "heartbroken") drop(ex[1] + 4, ey + 36);
-  if (expr === "sobbing") for (const x of ex) p.stroke([[x, ey + 34], [x + (x < fx ? -6 : 6), ey + 96]], 9, BLUE);
+  if (expr === "sobbing") for (const x of exs) p.stroke([[x, ey + 34], [x + (x < fx ? -6 : 6), ey + 96]], 9, BLUE);
   if (expr === "furious" || expr === "grumpy") {                                                // a manga anger vein
     const vx = fx - 72, vy = hy - 116;
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
@@ -852,7 +858,7 @@ function face(p, boil, o, fx, hy, look) {
   if (expr === "disgusted") for (const d of [-10, 10]) p.stroke(jitter([[fx + d - 8, ey + 32], [fx + d, ey + 24], [fx + d + 8, ey + 32]], boil, 1), w("mouth") * 0.6);
   if (expr === "blank") return;
   // small mouth line; talking opens it
-  const mx = fx + 4 * look, my = hy + 74;
+  const mx = fx + (half ? 62 : 4 * look), my = hy + 74;
   if ((o.mouth || 0) > 0.05) {
     p.poly(ellPts(mx, my, 20, 4 + 18 * o.mouth, 0, 360, 0, 20), INK, 0);
     return;
