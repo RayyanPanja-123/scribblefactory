@@ -121,4 +121,10 @@ class Handler(SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     root = Path(settings.load(lib())["export_directory"])
     print(f"Serving {root} on http://0.0.0.0:{PORT}/")
-    ThreadingHTTPServer(("0.0.0.0", PORT), partial(Handler, directory=str(root))).serve_forever()
+    server = ThreadingHTTPServer(("0.0.0.0", PORT), partial(Handler, directory=str(root)))
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    finally:
+        server.server_close()
