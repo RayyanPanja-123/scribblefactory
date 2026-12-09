@@ -330,7 +330,7 @@ export function drawStickman(canvas, o) {
   const p = new Pen(g, INK);
   const boil = rng(o.seed, "boil", o.boil);
   const cos = rng(o.seed, "costume", o.boil); // costume jitter: its own stream, so a plain figure draws as before
-  const look = o.facing === "camera" ? 0 : 1, back = !!o.back; // back: seen from behind (@at ... away): no face, no front details
+  const look = o.facing === "camera" ? (o.yawLook || 0) : 1, back = !!o.back; // back: seen from behind (@at ... away): no face, no front details
   const k = skeleton(o), S = k.size, fit = fitOf(o.build);
   const [hx, hy] = k.head;
   // custom wardrobe items (library/wardrobe.json): their own jitter stream, so built-in costumes draw as before
@@ -420,9 +420,9 @@ export function drawStickman(canvas, o) {
   const headPts = wobble(hx, hy, HEAD_R, HEAD_R * HEAD_SQUASH, rng(o.seed, "head"), boil);
   const headW = 14 + boil() * 1.5;
   p.poly(headPts, o.expression === "sick" ? "#b8dca0" : S.b.head_color, 0); // sick: green tint
-  p.path(headPts, true); paintVolume(g, headPts, light, STYLE.figure);
+  p.path(headPts, true); paintVolume(g, headPts, light, STYLE.figure, true);
   p.poly(headPts, null, headW);
-  if (!back) face(p, boil, o, hx + 26 * look, hy, look);
+  if (!back) face(p, boil, o, hx + STYLE.stickman.faceShift * look, hy, look);
   if (W.length) wear((slot, L) => !L.behind && head(L) && slot !== "headwear" && !(back && (slot === "face" || slot === "facial_hair"))); // face, facial hair, hair
   const hw = builtin("headwear", o.headwear);
   if (hw) headwear(p, cos, hw, headPts, hx, hy, look, top.accent_color);
@@ -488,7 +488,7 @@ function drawSmear(p, g, sm, boil) {
  *  the light's shadow colour pooling from `shade.from` down the box toward the bottom, tilted toward the side away
  *  from the light by `shade.side` (0 = straight down), and a soft lit spot toward the key light (`light` = its side in
  *  card x, -1 or 1). Clipped to the shape; the caller draws the outline after. */
-export function paintVolume(g, pts, light, S) {
+export function paintVolume(g, pts, light, S, ball = false) {
   if (!S) return;
   const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = x1 - x0, h = y1 - y0;
@@ -502,6 +502,11 @@ export function paintVolume(g, pts, light, S) {
   const lt = g.createRadialGradient(cx, cy, 0, cx, cy, r);
   lt.addColorStop(0, rgba(S.lit.color, S.lit.alpha)); lt.addColorStop(1, rgba(S.lit.color, 0));
   g.fillStyle = lt; g.fillRect(x0, y0, w, h);
+  if (S.globe && ball) { // a ball (heads only): clear toward the lit spot, falling into the shadow colour at the far edge
+    const gr = g.createRadialGradient(cx, cy, Math.min(w, h) * 0.15, x0 + w / 2, y0 + h / 2, Math.max(w, h) * 0.62);
+    gr.addColorStop(0, rgba(STYLE.light.shadow, 0)); gr.addColorStop(1, rgba(STYLE.light.shadow, S.globe));
+    g.fillStyle = gr; g.fillRect(x0, y0, w, h);
+  }
   g.restore();
 }
 const rgba = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join()},${a})`;
@@ -523,7 +528,7 @@ function builtin(slot, v) {
  *  with the build (torso: body_w x body_h; arms, hands: arm; legs: along the leg; feet: leg); paired ones are [left
  *  (mirrored), right]; head anchors are in head space (drawn inside the head's own scale). Unrotated canvas px. */
 export function anchors(k, look = 1) {
-  const S = k.size, b = S.b, x = CW / 2, [hx, hy] = k.head, fx = hx + 26 * look;
+  const S = k.size, b = S.b, x = CW / 2, [hx, hy] = k.head, fx = hx + STYLE.stickman.faceShift * look;
   const F = (at, sx = 1, sy = 1, ang = 0, m = 1) => ({ at, sx, sy, ang, m });
   const torso = (y) => [F([x, y], b.body_w, b.body_h)];
   const pair = (f) => [f(0, -1), f(1, 1)];

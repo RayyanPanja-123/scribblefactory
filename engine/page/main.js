@@ -404,6 +404,7 @@ function drawShot(shot, n, flow = true) {
         + `${o.faceK ? ` face ${o.faceFrom}->${o.expression} ${o.faceK}` : ""}${o.prev ? ` smears ${smearsOf(skeleton(figure(a.cast_id, o)), o.prev.k, o).length}` : ""}`);
     }
     o.dirt = dirtOf(a.cast_id, n);
+    o.yawLook = o.facing === "camera" ? Math.max(-1, Math.min(1, Math.sin(turn + rad(a.rot_y_deg || 0))) * STYLE.stickman.yawFace) : 0; // a character at an angle: the face slides across the head
     const mesh = drawCard(a.cast_id, o, outdoor && STYLE.light.outdoor), yaw = Math.atan2(camera.position.x - x, camera.position.z - z) + turn + rad(a.rot_y_deg || 0); // @at ... rot
     // lying (lie, the end of a collapse): the card rolls 90 degrees about the feet in its own plane and lifts so the
     // body rests on the floor; carried: lifted clear of the ground

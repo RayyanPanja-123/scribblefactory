@@ -132,6 +132,8 @@ export const STYLE = {
   // the change, over anticFrames) and an overshoot (over share, settling over `settle` frames); less room before the
   // next key shrinks it.
   stickman: {
+    yawFace: 0, // 0: a camera-facing character's face stays centred; 1: it slides with their angle (@at rot, turning toward a partner)
+    faceShift: 26, // card px the face slides toward the way the head is turned (the "globe" preset turns it up)
     life: {
       lean: { perSpeed: 2.5, max: 8 },
       squash: { gain: 0.006, accel: 0.012, min: 4, max: 0.1 },
@@ -215,6 +217,13 @@ export const PRESETS = {
     grade: { contrast: 1.1, saturation: 1.32, warmth: 0.04, lift: 0.02, vignette: 0.1, soft: 0.5 },
     clouds: { count: 7, minLight: 0.45, lit: "#ffffff", mid: "#e8eefb", shade: "#c6d4f2", alpha: 1, drift: 0.8 },
     blotch: { count: 7, alpha: 0.1, r0: 0.25, r1: 0.5, floor: 0 },
+  },
+  // round, globe-like heads and a real three-quarter turn: the head is lit like a ball (bright spot toward the key light,
+  // the far edge falling away into shadow), and the face slides further across it when a character stands at an angle
+  // (@at ... rot, or turned toward the one they talk to). Everything else stays flat ink.
+  globe: {
+    figure: { minSize: 30, lit: { color: "#ffffff", alpha: 0.3, x: 0.2, y: 0.28, r: 0.55 }, shade: { from: 0.4, alpha: 0.1, side: 0.7 }, globe: 0.27 },
+    stickman: { faceShift: 46, yawFace: 1 },
   },
   storybook: { grade: { contrast: 0.95, saturation: 0.9, warmth: 0.08, lift: 0.06, vignette: 0.18, soft: 0.55 } },
 };
