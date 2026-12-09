@@ -17,11 +17,13 @@ export const setImageUrl = (f) => { imageUrl = f; };
 
 /** decode the picture of every image shape of the objects and hang it on the shape (s.img), so drawing stays synchronous;
  *  a picture that will not load throws: a job never renders a blank banner */
-export const loadItemImages = (o) => Promise.all([...(o.shapes || []), ...Object.values(o.views || {}).flatMap((v) => v.shapes || [])]
+/** urls: { src: url } to use instead of the library's (a picked file not uploaded yet); lenient (the dashboard preview):
+ *  a missing picture is left out (s.img null) instead of failing */
+export const loadItemImages = (o, { urls = {}, lenient = false } = {}) => Promise.all([...(o.shapes || []), ...Object.values(o.views || {}).flatMap((v) => v.shapes || [])]
   .filter((s) => s.shape === "image").map((s) => new Promise((ok, no) => {
-    const img = new Image(), url = imageUrl(o.id, s.src);
-    img.onload = () => { Object.defineProperty(s, "img", { value: img, configurable: true }); ok(); }; // not enumerable: a saved item never carries it
-    img.onerror = () => no(new Error(`image ${url} did not load`));
+    const img = new Image(), url = urls[s.src] ?? imageUrl(o.id, s.src), set = (v) => Object.defineProperty(s, "img", { value: v, configurable: true }); // not enumerable: a saved item never carries it
+    img.onload = () => { set(img); ok(); };
+    img.onerror = () => { if (!lenient) return no(new Error(`image ${url} did not load`)); set(null); ok(); };
     img.src = url;
   })));
 export const loadImages = () => Promise.all(all("objects").map(loadItemImages));

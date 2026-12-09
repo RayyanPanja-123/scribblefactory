@@ -313,6 +313,13 @@ export function updateCard(c, { t, boil, state = null, from = null, k = 1, facin
   return st;
 }
 
+/** where previewItem puts a card's base point on `out` (ax, ay) and how many canvas px one card px is (k), so the
+ *  dashboard can lay handles over the drawing (animation offsets are not included) */
+export function previewFrame(out, def) {
+  const D = drawerOf(def), H = D.px, W = Math.round(H * D.aspect), k = Math.min((0.8 * out.width) / W, (0.6 * out.height) / H);
+  return { ax: out.width / 2, ay: out.height / 2 + (0.5 - D.base) * H * k, k };
+}
+
 const previews = new Map(); // dashboard preview layers (previewItem), cleared when it grows past a few items' worth
 /** dashboard preview (web ItemPreview.vue), not a render path: item def drawn centred in 2D canvas `out` at time t
  *  with its animation, the same drawers and boil as a render. Throws for an unknown drawing. */

@@ -237,9 +237,9 @@ export function drawShapes(p, shapes, T, col, boil, seed, light = 1, fx = (q) =>
   shapes.forEach((s, i) => {
     const fill = s.shape === "image" ? null : colour(s.fill, col), w = s.width ?? 8;
     if (s.shape === "image") { // a picture (library.js loadImages hangs it on the shape) stretched between its corners, then its ink frame as a rect
-      if (!s.img) throw new Error(`image ${s.src}: not loaded`);
+      if (s.img === undefined) throw new Error(`image ${s.src}: not loaded`);
       const [[x0, y0], [x1, y1]] = s.pts.map(T);
-      p.g.drawImage(s.img, Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
+      if (s.img) p.g.drawImage(s.img, Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
     }
     if (s.shape === "line") { p.stroke(fx(jitter(s.pts.map(T), boil, 1.5)), w, fill || INK); return; }
     let pts;
