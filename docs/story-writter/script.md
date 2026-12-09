@@ -478,3 +478,12 @@ Why it works, line by line:
 - Line 11: `collapse` + `dead`. Line 12: still `lie` + `dead` in the shared `@do`, while the twist character enters
     with his custom action, lightning on his trident, `riser` + `bass_impact`.
 - Nothing after the `!!` line: the app adds the silent "Follow for more" screen.
+
+## Verified staging pitfalls (found by rendering stills; keep these)
+- `@at <cast>: x z [facing] [y h] [scale s] [rot deg]` lasts one narration line, and every shot of that line keeps it: repeat it on each line the pose must hold (a floating or rising character needs `y` on every line). `y` lifts a character or creature off the floor (a stickman is 1.45 tall: `y 1.5` floats, `y 8` leaves the frame); `rot` turns around the vertical axis, it does NOT flip anything upside-down. Keep floating things inside the camera: the medium shot sees about 1 unit either side and 2.5 up.
+- Place things that belong together (toaster on a table, bread in a toaster) with the same layer and the same `at <x>`; cast and items near the speaker, because the planner frames the speaker and an item 1.5 units away sits off-screen.
+- `@set` clears items and positions; `@cast` drops everyone not listed; an item you do not `@item <tag>: remove` stays on screen (an exploded toaster haunting the next scene).
+- A prop a character holds or eats is a prop (`@hold`, `@do eat`); the same thing shown on its own is a World Item. A hand-off needs both: `@hold <cast>: none` plus an `@item` appearing, or `@item <tag>: remove` plus `@hold`.
+- Never call a part done from the check alone: render the stills (`render-stills`), look at every shot, and fix what is missing, tiny, off-frame or overlapping before handing it over.
+- POV foreground prop (a book, sign or phone held up to the camera): a `front`-layer World Item such as `open-book` (`@item book: open-book front center my-son-timmy`). It is a flat card in the room, so it only reads from the shot it was drawn for: show it for ONE line with `@cam medium hold`, then `@item book: remove` on the next line, or it covers the cast in every other angle. Page texts are states of the item (see scripts/seed_pov_book.py).
+- `@at ... rot <deg>` turns a character's flat card about the vertical axis; it reads as a slight angle, not a three-quarter turn. For a real diagonal feel give the pair different depths (`z`), put one nearer the camera, and cut with `over_shoulder` shots.

@@ -109,14 +109,18 @@ behind layers, back, legwear, footwear, the body / top, accessory, the arms, the
 hair, headwear.
 
 ## Style
-Flat, bold, readable cartoon: few simple shapes, flat fills, thick black outlines, no gradients, no tiny details. The
-renderer adds a hand-drawn wobble itself.
+Inked cartoon: flat fills and thick black outlines, no gradients, but with the construction details that make an item feel
+drawn rather than blocked in: hair as a skull cap plus separate tufts (a few thin $accent strand lines), a shirt with collar
+points, a button row, a pocket, cuffs and a hem line, boots with a sole band and laces, glasses with a bridge, temple arms
+and a highlight stroke, a scar with stitch ticks. Use 6 to 14 layers; $accent is the darker trim or the contrasting detail,
+$color the main body. Keep every detail big enough to read at the size of a thumbnail (width 4+). The renderer adds a
+hand-drawn wobble itself.
 
 ## Examples (one per slot, in this exact format)
 ${EXAMPLES.map((e) => `\`\`\`json\n${compact(e)}\n\`\`\``).join('\n\n')}
 
 ${aiCheck([
-  'Name the 2-3 features that make this item recognisable at a glance (a pirate hat: wide tricorn brim, skull badge) and draw those big; leave out stitching, folds and tiny patterns.',
+  'Name the 2-3 features that make this item recognisable at a glance (a pirate hat: wide tricorn brim, skull badge) and draw those big; then add 4-8 inked details (collar, buttons, pocket, laces, sole, stitches, strands); leave out folds and tiny patterns.',
   'Choose the anchor that moves with it: hats on head_top, glasses on eyes, sleeves on arms, trousers on legs (paired, so they follow the stride). Use as few anchors as the item needs.',
   'Size it against the figure: the head is 300 across, the body 184 wide and 300 tall. Clothes cover the part they belong to with a little overlap, so no gaps show at the seams.',
   'Main colour as "$color" and one second colour as "$accent", so cast members can recolour it; fixed hex only for things that never change (a gold buckle, a white collar).',

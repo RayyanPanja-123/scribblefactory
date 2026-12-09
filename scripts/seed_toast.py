@@ -1,8 +1,7 @@
 """Add the "How to Make Toast" kit to a library: sets kitchen / black-void, World Items dining-table / toaster /
 bread-slice / floating-sun (a drawing per state), props bread-slice / burnt-toast (what @hold and `eat` take), custom
 actions stare-blankly / drop-item / t-pose-float and placeholder sounds synthesized here (pigeon_coo, crunch_bite,
-slide_whistle: replace the files in library/sfx/ with real ones any time). Add only: an id that already exists is left
-alone. The episode itself is scripts/add_toast_part.py.
+slide_whistle: replace the files in library/sfx/ with real ones any time). Re-running rewrites these ids; sounds are add-only. The episode itself is scripts/add_toast_part.py.
 Usage: python scripts/seed_toast.py <library dir>   (try it on a copy of the library first)"""
 import math
 import subprocess
@@ -46,50 +45,52 @@ TABLE = dict(id="dining-table", name="Dining table", category="furniture", capab
 HOT, OFF = ["glowing-red"], ["idle"]
 TOASTER = dict(
     id="toaster", name="Toaster", category="equipment", capabilities=[], carry_mode="none", look="card", size=1.6,
-    layer="front", states=["idle", "glowing-red", "exploded"],
+    layer="stage", states=["idle", "glowing-red", "exploded"],
     use_for="a chrome two-slice toaster on the dining-table (idle); glowing-red when overloaded; exploded: blown "
             "apart and floating in the air (place it at the table's x)",
     shapes=[
         sh("rect", [[-130, -700], [130, -520]], "#c8ccd4", 9, OFF), sh("rect", [[-90, -705], [90, -690]], "#2a2a2e", 6, OFF),
-        sh("rect", [[130, -640], [160, -610]], "#2a2a2e", 6, OFF), sh("line", [[-100, -650], [100, -650]], "#eef0f4", 8, OFF),
+        sh("rect", [[130, -640], [160, -610]], "#2a2a2e", 6, OFF), sh("line", [[-100, -650], [100, -650]], "#eef0f4", 8, OFF), sh("circle", [[-90, -565]], "#2a2a2e", 5, OFF, r=16),
+        sh("circle", [[90, -565]], "#2a2a2e", 5, OFF, r=16), sh("rect", [[-85, -705], [-10, -692]], "#000000", 0, OFF),
         sh("rect", [[-130, -700], [130, -520]], "#ff3b2f", 9, HOT), sh("rect", [[-90, -705], [90, -690]], "#fff1a8", 6, HOT),
         sh("rect", [[130, -640], [160, -610]], "#2a2a2e", 6, HOT), sh("line", [[-100, -650], [100, -650]], "#ffd36a", 10, HOT),
-        sh("ellipse", [[0, -610]], "#ff7a2f", 0, HOT, r=150, ry=70),
-        sh("poly", [[-150, -720], [-20, -745], [10, -640], [-120, -600]], "#4a4d55", 9, ["exploded"]),
-        sh("poly", [[30, -700], [150, -690], [140, -580], [60, -610]], "#c8ccd4", 9, ["exploded"]),
-        sh("poly", [[-40, -610], [20, -560], [-30, -540]], "#1a1a1e", 6, ["exploded"]),
-        sh("line", [[-90, -745], [-70, -790], [-50, -745]], "#8a8d95", 6, ["exploded"]),
-        sh("circle", [[-60, -590]], "#ff7a2f", 0, ["exploded"], r=30), sh("circle", [[90, -720]], "#ffd36a", 0, ["exploded"], r=20)],
+        sh("rect", [[-60, -600], [60, -560]], "#ffd36a", 0, HOT),
+        sh("poly", [[-150, -780], [-20, -805], [10, -700], [-120, -660]], "#4a4d55", 9, ["exploded"]),
+        sh("poly", [[30, -760], [150, -750], [140, -640], [60, -670]], "#c8ccd4", 9, ["exploded"]),
+        sh("poly", [[-40, -670], [20, -620], [-30, -600]], "#1a1a1e", 6, ["exploded"]),
+        sh("line", [[-90, -805], [-70, -850], [-50, -805]], "#8a8d95", 6, ["exploded"]),
+        sh("circle", [[-60, -650]], "#ff7a2f", 0, ["exploded"], r=30), sh("circle", [[90, -780]], "#ffd36a", 0, ["exploded"], r=20)],
     anims=[{"kind": "pulse", "amp": 0.08, "hz": 3.0, "when": HOT}, {"kind": "bob", "amp": 0.12, "hz": 0.35, "when": ["exploded"]},
            {"kind": "sway", "amp": 5, "hz": 0.3, "when": ["exploded"]}],
     emitters=[{"kind": "smoke", "at": [0, 1.15], "scale": 1.0, "when": HOT},
-              {"kind": "sparks", "at": [0, 1.05], "scale": 1.2, "when": ["exploded"]}])
+              {"kind": "sparks", "at": [0, 1.2], "scale": 1.2, "when": ["exploded"]}])
 
 RAW, BURNT = ["raw"], ["burnt-black"]
 BREAD = dict(
     id="bread-slice", name="Bread slice", category="other", capabilities=[], carry_mode="none", look="card", size=1.6,
-    layer="mid", states=["raw", "burnt-black"],
+    layer="stage", states=["raw", "burnt-black"],
     use_for="raw: a slice sunk into the toaster's slot (peeking out of it); burnt-black: charred, hovering above the "
             "floating toaster. A slice in a hand is the prop bread-slice / burnt-toast",
-    shapes=[*slice_shapes(-560, "#ecd29a", "#c58f4a", RAW), *slice_shapes(-740, "#17120f", "#050403", BURNT),
-            sh("line", [[-50, -800], [-20, -840]], "#3a3a3a", 5, BURNT), sh("line", [[30, -810], [55, -850]], "#3a3a3a", 5, BURNT)],
+    shapes=[*slice_shapes(-690, "#ecd29a", "#c58f4a", RAW), *slice_shapes(-880, "#17120f", "#050403", BURNT),
+            sh("line", [[-50, -940], [-20, -980]], "#3a3a3a", 5, BURNT), sh("line", [[30, -950], [55, -985]], "#3a3a3a", 5, BURNT)],
     anims=[{"kind": "bob", "amp": 0.1, "hz": 0.4, "when": BURNT}, {"kind": "sway", "amp": 8, "hz": 0.3, "when": BURNT}])
 
 SCREAM = ["screaming-face"]
+CY, R = -690, 210  # the sun's centre in the card (high up: the card is 5 units tall) and its radius
 SUN = dict(
-    id="floating-sun", name="Floating sun", category="sky", capabilities=[], carry_mode="none", look="card", size=3.0,
-    layer="sky", states=["normal", "screaming-face"],
-    use_for="a cartoon sun with rays; screaming-face: eyes wide, mouth wide open, pulsing",
-    shapes=[*[sh("line", [[round(520 * math.cos(a)), round(-500 + 520 * math.sin(a))],
-                          [round(420 * math.cos(a)), round(-500 + 420 * math.sin(a))]], "#ffb703", 14)
+    id="floating-sun", name="Floating sun", category="sky", capabilities=[], carry_mode="none", look="card", size=5.0,
+    layer="back", states=["normal", "screaming-face"],
+    use_for="a cartoon sun with rays high in the frame; screaming-face: eyes wide, mouth wide open, pulsing",
+    shapes=[*[sh("line", [[round(1.5 * R * math.cos(a)), round(CY + 1.5 * R * math.sin(a))],
+                          [round(1.25 * R * math.cos(a)), round(CY + 1.25 * R * math.sin(a))]], "#ffb703", 12)
               for a in [i * math.pi / 6 for i in range(12)]],
-            sh("circle", [[0, -500]], "#ffd23f", 9, r=330),
-            sh("line", [[-130, -430], [-60, -380], [60, -380], [130, -430]], "#7a4a00", 10, ["normal"]),
-            sh("circle", [[-110, -560]], "#7a4a00", 0, ["normal"], r=22), sh("circle", [[110, -560]], "#7a4a00", 0, ["normal"], r=22),
-            sh("ellipse", [[-120, -570]], "#ffffff", 8, SCREAM, r=70, ry=85), sh("ellipse", [[120, -570]], "#ffffff", 8, SCREAM, r=70, ry=85),
-            sh("circle", [[-120, -560]], "#111111", 0, SCREAM, r=18), sh("circle", [[120, -560]], "#111111", 0, SCREAM, r=18),
-            sh("line", [[-210, -690], [-60, -650]], "#7a4a00", 12, SCREAM), sh("line", [[210, -690], [60, -650]], "#7a4a00", 12, SCREAM),
-            sh("ellipse", [[0, -360]], "#2a0a0a", 9, SCREAM, r=95, ry=150)],
+            sh("circle", [[0, CY]], "#ffd23f", 9, r=R),
+            sh("line", [[-80, CY + 70], [-40, CY + 110], [40, CY + 110], [80, CY + 70]], "#7a4a00", 8, ["normal"]),
+            sh("circle", [[-70, CY - 40]], "#7a4a00", 0, ["normal"], r=14), sh("circle", [[70, CY - 40]], "#7a4a00", 0, ["normal"], r=14),
+            sh("ellipse", [[-75, CY - 45]], "#ffffff", 7, SCREAM, r=44, ry=54), sh("ellipse", [[75, CY - 45]], "#ffffff", 7, SCREAM, r=44, ry=54),
+            sh("circle", [[-75, CY - 40]], "#111111", 0, SCREAM, r=12), sh("circle", [[75, CY - 40]], "#111111", 0, SCREAM, r=12),
+            sh("line", [[-130, CY - 120], [-40, CY - 95]], "#7a4a00", 9, SCREAM), sh("line", [[130, CY - 120], [40, CY - 95]], "#7a4a00", 9, SCREAM),
+            sh("ellipse", [[0, CY + 85]], "#2a0a0a", 7, SCREAM, r=58, ry=90)],
     anims=[{"kind": "pulse", "amp": 0.1, "hz": 2.0, "when": SCREAM}, {"kind": "sway", "amp": 3, "hz": 0.15, "when": None}])
 
 ITEMS = [TABLE, TOASTER, BREAD, SUN]
@@ -210,7 +211,7 @@ def seed(library) -> list[str]:
             ("set", {s.id for s in io.load_sets(library).sets}, CustomSet, io.save_set, SETS),
             ("action", {a.id for a in io.load_actions(library).actions}, CustomAction, io.save_action, ACTIONS)):
         for d in items:
-            if d["id"] not in have:
+            if True:  # ponytail: our own items are rewritten on every run, so a drawing fix lands; ids of others never clash
                 save(library, model.model_validate({k: v for k, v in d.items() if not (model is WorldObject and k == "use_for")}))  # a World Item has no use_for: its comment stays here
                 added.append(f"{kind} {d['id']}")
     return added + seed_sounds(library)

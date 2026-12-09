@@ -22,10 +22,10 @@ STORY = """# How to Make Toast (Step 1: Summon the Void)
 @weather clear
 @mood bright
 @cast chef
-@item table: dining-table stage at 0
-@item toaster: toaster front at 0 idle
+@item table: dining-table stage at 0.35
+@item toaster: toaster stage at 0.35 idle
 @hold chef: bread-slice right
-@at chef: -1.25 0 right
+@at chef: -0.95 0 right
 @background-music funny 0.45
 @face chef: happy
 @fx pop
@@ -40,7 +40,7 @@ Step one: place one slice of bread into your toaster.
 @do chef: drop-item
 @cam medium push_in on toaster
 @hold chef: none
-@item bread: bread-slice mid at 0 raw
+@item bread: bread-slice stage at 0.35 raw
 @background-music off
 Step two: set the dial to infinity
 @mood dark
@@ -52,11 +52,11 @@ and banish your kitchen to the shadow realm.
 @set black-void
 @weather clear
 @cast chef, pigeon
-@item toaster: toaster front at 0 exploded
-@item bread: bread-slice mid at 0 burnt-black
-@at chef: -0.6 0 camera
-@at pigeon: 1.4 -0.9 left y 2.2 rot 180
-@to pigeon: -1.4 -0.9
+@item toaster: toaster stage at 0.6 exploded
+@item bread: bread-slice stage at 0.6 burnt-black
+@at chef: -0.4 0 camera
+@at pigeon: 1.5 -0.9 left y 1.5
+@to pigeon: -1.5 -0.9
 @background-music off
 @fx shake
 @sfx bass_impact
@@ -65,17 +65,19 @@ and banish your kitchen to the shadow realm.
 @do chef: stare-blankly
 If your walls disappear and a pigeon begins orbiting your toaster,
 @cam close push_in fast on chef
-@at pigeon: -1.4 -0.9 right y 2.2 rot 180
+@at pigeon: -1.5 -0.9 right y 1.5
 @do pigeon: double-take
 congratulations.
 @sfx pigeon_coo
-@at pigeon: -1.4 0.3 right y 2.2 rot 180
-@to pigeon: 1.4 0.3
+@at pigeon: -1.5 -0.4 right y 1.5
+@to pigeon: 1.5 -0.4
 @do chef: stare-blankly
 Your toast is now legally sentient.
 @mood bright
-@item sun: floating-sun sky at 0 screaming-face
+@cast chef
+@item toaster: remove
 @item bread: remove
+@item sun: floating-sun back at 0 screaming-face
 @hold chef: burnt-toast right
 @at chef: 0 0 camera
 @background-music funny 0.9
@@ -89,6 +91,7 @@ Step three: consume the dark matter,
 @cam wide crane_up
 @do chef: t-pose-float
 ascend past the sun, and enjoy!
+@at chef: 0 0 camera y 8
 @do chef: t-pose-float
 Follow for more breakfast tips.
 """
@@ -130,14 +133,14 @@ if __name__ == "__main__":
 
     series_dir = cli.series_dir(argparse.Namespace(library=str(library), slug=SLUG))
     assert series_exists(series_dir), f"{SLUG} not in {library}"
-    if "part-04" in load_series(series_dir / "series.json").parts:
-        sys.exit("part-04 already exists: nothing added")
-    ids = {c.id for c in load_series(series_dir / "series.json").cast}
-    if new := [c for c in (CHEF, PIGEON) if c["id"] not in ids]:
-        merge_cast(SLUG, new)
-    cli.cmd_new_part(argparse.Namespace(library=str(library), slug=SLUG, title=TITLE))
-    part = load_series(series_dir / "series.json").parts[-1]
+    again = "part-04" in load_series(series_dir / "series.json").parts  # re-run: only the story and caption are rewritten
+    if not again:
+        ids = {c.id for c in load_series(series_dir / "series.json").cast}
+        if new := [c for c in (CHEF, PIGEON) if c["id"] not in ids]:
+            merge_cast(SLUG, new)
+        cli.cmd_new_part(argparse.Namespace(library=str(library), slug=SLUG, title=TITLE))
+    part = "part-04" if again else load_series(series_dir / "series.json").parts[-1]
     put_story_md(SLUG, part, UploadText(text=STORY))
     put_upload_md(SLUG, part, UploadText(text=UPLOAD))
     (part_dir_of(series_dir, part) / "script-for-tts.txt").write_text(narration(STORY), encoding="utf-8", newline="\n")
-    print(f"added {SLUG} {part}")
+    print(f"{'updated' if again else 'added'} {SLUG} {part}")
