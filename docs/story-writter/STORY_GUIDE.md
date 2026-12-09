@@ -32,7 +32,7 @@
    - The library list contains every set, prop, expression, creature, action, wardrobe item, sound and existing cast by id. Never guess ids.
 2. Shape the story from the title and the user's notes: real history or invented fantasy are both fine.
 3. Ask single narration or cast voice acting (Interaction contract) and wait for the answer. Then write the TTS scripts for exactly the agreed number of parts. These are the words the voices will read: no `@` directives, no staging, no props JSON, no Story Package, and no extra parts. In cast voice acting, a character's own line is `<cast id>: words` (Voice mode in Writing rules).
-   - Keep the hook, intensifier, rehook and twist rules in Writing rules.
+   - Follow the Writing rules for the series' format (WTF opening, contrast hook, plain active English, cliffhanger or ending).
 4. Stop and wait for explicit approval or requested edits to the TTS scripts. Do not continue automatically.
 5. When the user explicitly asks to plan library items, work through the categories in this exact order: props, expressions, creatures, wardrobe, sets, actions, sounds.
    - Give one proposed item at a time, explain which TTS line requires it, and wait for `next` before giving the next item.
