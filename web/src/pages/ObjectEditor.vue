@@ -18,6 +18,7 @@ const { data, error, loading, reload } = useApi(() => api.objects())
 const look = useRoute().query.look
 const form = reactive<WorldObject & { idEdited: boolean }>({ ...blankObject(look === 'card' ? 'card' : 'pieces'), idEdited: false })
 const statesText = ref('')
+const pending = reactive<Record<string, File>>({}) // pictures picked but not uploaded yet: they go up after the item is saved
 const previewState = ref<string | null>(null)
 const isCard = computed(() => form.look === 'card')
 const copy = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
@@ -30,6 +31,7 @@ function load(o: WorldObject, idEdited: boolean) {
   form.anims?.forEach((a) => { a.when ??= [] }) // a multiple select needs a list
   statesText.value = (o.states ?? []).join(', ')
   previewState.value = null
+  for (const k of Object.keys(pending)) delete pending[k]
 }
 watch(data, (c) => {
   if (!c || isNew.value) return
@@ -43,15 +45,31 @@ const states = computed(() => statesText.value.split(',').map((s) => s.trim()).f
 const badStates = computed(() => states.value.filter((s) => RESERVED_STATES.includes(s) || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s)))
 const taken = computed(() => isNew.value && !!data.value?.objects.some((x) => x.id === form.id))
 const valid = computed(() => !!form.name.trim() && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(form.id) && !taken.value
-  && (isCard.value ? !!form.draw && !badStates.value.length : form.pieces.length > 0))
+  && (isCard.value ? (!!form.draw || !!item.value.shapes?.length) && !badStates.value.length : form.pieces.length > 0))
+type Pic = { shape: 'image'; pts: number[][]; src: string; when: string[] }
+const pics = computed(() => (form.shapes ?? []) as Pic[])
+const picOf = (s: string) => pics.value.find((x) => x.when?.[0] === s)
+/** a picture for a state: stretched 1024 px wide on the card, its own height, standing on the base point */
+async function pick(state: string, file: File | undefined) {
+  const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[file?.type ?? '']
+  if (!file || !ext) return
+  const bmp = await createImageBitmap(file), h = Math.min(1000, Math.round(1024 * bmp.height / bmp.width))
+  const pic: Pic = { shape: 'image', pts: [[-512, -h], [512, 0]], src: `${state}.${ext}`, when: [state] }
+  form.shapes = [...pics.value.filter((x) => x.when?.[0] !== state), pic]
+  pending[state] = file
+}
+const unpick = (state: string) => { form.shapes = pics.value.filter((x) => x.when?.[0] !== state); delete pending[state] }
+async function upload() { // after a save: the picked pictures go up
+  for (const [state, file] of Object.entries(pending)) { const src = picOf(state)?.src; if (src) await api.putObjectImage(form.id, src, file); delete pending[state] }
+}
 /** what is saved: a card's states from the text box, and anim `when`s that name a state it still has */
 const item = computed<WorldObject>(() => {
   const { idEdited: _, ...o } = copy(form)
   return isCard.value
-    ? { ...o, name: o.name.trim(), states: states.value, anims: (o.anims ?? []).map((a) => ({ ...a, when: a.when?.filter((w) => states.value.includes(w)).length ? a.when.filter((w) => states.value.includes(w)) : null })) }
+    ? { ...o, name: o.name.trim(), draw: o.draw || null, shapes: (o.shapes as Pic[] | undefined)?.filter((s) => s.when.every((w) => states.value.includes(w))), states: states.value, anims: (o.anims ?? []).map((a) => ({ ...a, when: a.when?.filter((w) => states.value.includes(w)).length ? a.when.filter((w) => states.value.includes(w)) : null })) }
     : { ...o, name: o.name.trim() }
 })
-const save = () => saveItem(() => api.saveObject(item.value), `World Item “${form.name}” saved`, form.id, (c) => { data.value = c })
+const save = () => saveItem(async () => { const c = await api.saveObject(item.value); await upload(); return c }, `World Item “${form.name}” saved`, form.id, (c) => { data.value = c })
 const remove = () => removeItem(() => api.deleteObject(props.id), 'item', 'This removes the reusable definition. Set placements must be removed first.', 'World Item deleted')
 const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink outline-none focus:border-blue'
 const num = 'inset mt-1 block h-9 w-full rounded-md px-2 text-sm text-ink outline-none focus:border-blue num'
@@ -78,7 +96,7 @@ const num = 'inset mt-1 block h-9 w-full rounded-md px-2 text-sm text-ink outlin
     <template v-if="isCard">
       <ItemPreview :item="item" :state="previewState" :label="`Preview of ${form.name || 'the item'}`" />
       <div class="grid gap-3 sm:grid-cols-3">
-        <label class="text-xs font-semibold text-muted">Drawing<select v-model="form.draw" :class="field"><option v-for="x in DRAWINGS" :key="x">{{ x }}</option></select></label>
+        <label class="text-xs font-semibold text-muted">Drawing<select v-model="form.draw" :class="field"><option value="">pictures (one per state)</option><option v-for="x in DRAWINGS" :key="x">{{ x }}</option></select></label>
         <label class="text-xs font-semibold text-muted">Layer<select v-model="form.layer" :class="field"><option v-for="x in LAYERS" :key="x">{{ x }}</option></select></label>
         <label class="text-xs font-semibold text-muted">Height (units)<input v-model.number="form.size" type="number" step="any" min="0.05" max="60" :class="num" /></label>
       </div>
@@ -91,6 +109,16 @@ const num = 'inset mt-1 block h-9 w-full rounded-md px-2 text-sm text-ink outlin
       <label class="block text-xs font-semibold text-muted">States <span class="font-normal">(comma-separated, the first is the default; e.g. flying, landed)</span><input v-model="statesText" :class="field" :aria-invalid="badStates.length > 0" /></label>
       <p v-if="badStates.length" class="text-xs text-red-ink" role="alert">Not usable as a state: {{ badStates.join(', ') }} (lowercase-with-dashes; remove and state are reserved for @item).</p>
       <div v-if="states.length" class="flex flex-wrap items-center gap-2 text-xs"><span class="font-semibold text-muted">Preview state</span><button v-for="s in states" :key="s" type="button" class="btn btn-secondary" :aria-pressed="(previewState ?? states[0]) === s" @click="previewState = s">{{ s }}</button></div>
+      <fieldset v-if="!form.draw"><legend class="mb-2 font-display text-lg font-semibold">Pictures</legend>
+        <p class="mb-2 text-xs text-muted">One picture per state (png, jpg or webp). They are uploaded when you save; the preview shows them after that.</p>
+        <p v-if="!states.length" class="text-xs text-muted">Add states above first.</p>
+        <div v-for="s in states" :key="s" class="inset mb-2 flex items-center gap-3 rounded-md p-3">
+          <span class="w-28 text-xs font-semibold text-muted">{{ s }}</span>
+          <input type="file" accept="image/png,image/jpeg,image/webp" class="text-xs" :aria-label="`Picture for ${s}`" @change="pick(s, ($event.target as HTMLInputElement).files?.[0])" />
+          <span v-if="picOf(s)" class="text-xs">{{ picOf(s)!.src }}{{ pending[s] ? ' (not saved yet)' : '' }}</span>
+          <button v-if="picOf(s)" type="button" class="btn btn-secondary ml-auto" :aria-label="`Remove the picture of ${s}`" @click="unpick(s)"><Trash2 :size="16" /></button>
+        </div>
+      </fieldset>
       <fieldset><legend class="mb-2 font-display text-lg font-semibold">Animation</legend>
         <div v-for="(a, i) in form.anims ?? []" :key="i" class="inset mb-2 grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2 rounded-md p-3">
           <label class="text-xs font-semibold text-muted">Kind<select v-model="a.kind" :class="field"><option v-for="(_, k) in ANIMS" :key="k">{{ k }}</option></select></label>

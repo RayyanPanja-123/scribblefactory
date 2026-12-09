@@ -4,12 +4,15 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 // @ts-expect-error plain JS module from the engine, no types
 import { previewItem } from '../../../engine/page/items.js'
+// @ts-expect-error plain JS module from the engine, no types
+import { loadItemImages, setImageUrl } from '../../../engine/page/library.js'
 import type { WorldObject } from '../lib/objects'
 
 const p = withDefaults(defineProps<{ item: WorldObject; state?: string | null; label: string; w?: number; h?: number }>(), { state: null, w: 380, h: 240 })
 const cv = ref<HTMLCanvasElement>()
 const error = ref('')
 let raf = 0, t0 = 0
+setImageUrl((id: string, src: string) => `/api/objects/${encodeURIComponent(id)}/images/${src}`) // pictures of image shapes come from the API here
 const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 function frame(now: number) {
@@ -23,7 +26,11 @@ function frame(now: number) {
   }
   if (!still) raf = requestAnimationFrame(frame)
 }
-function start() { cancelAnimationFrame(raf); t0 = performance.now(); raf = requestAnimationFrame(frame) }
+async function start() {
+  cancelAnimationFrame(raf)
+  try { await loadItemImages(p.item); error.value = '' } catch (e) { error.value = (e as Error).message; return }
+  t0 = performance.now(); raf = requestAnimationFrame(frame)
+}
 onMounted(start)
 onBeforeUnmount(() => cancelAnimationFrame(raf))
 watch(() => [p.item, p.state], start, { deep: true })

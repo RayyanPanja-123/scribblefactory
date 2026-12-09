@@ -388,6 +388,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/objects/{object_id}/images/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Object Image */
+        get: operations["get_object_image_api_objects__object_id__images__name__get"];
+        /**
+         * Put Object Image
+         * @description Raw image body (no multipart dep): png, jpg or webp up to 2 MB, shrunk to fit 1024 px, kept in the name's format.
+         */
+        put: operations["put_object_image_api_objects__object_id__images__name__put"];
+        post?: never;
+        /** Remove Object Image */
+        delete: operations["remove_object_image_api_objects__object_id__images__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/overview": {
         parameters: {
             query?: never;
@@ -2312,7 +2334,8 @@ export interface components {
         };
         /**
          * ItemShape
-         * @description one ink shape of a card World Item (canvas px, y down, the base point at 0, 0)
+         * @description one ink shape of a card World Item (canvas px, y down, the base point at 0, 0). An image is a picture of the
+         *     item's library/images/objects/<id>/ folder, stretched between its 2 corners like a rect (width: its ink frame)
          */
         ItemShape: {
             /**
@@ -2355,7 +2378,12 @@ export interface components {
              * Shape
              * @enum {string}
              */
-            shape: "rect" | "circle" | "ellipse" | "line" | "poly";
+            shape: "rect" | "circle" | "ellipse" | "line" | "poly" | "image";
+            /**
+             * Src
+             * @description image: the file name of the picture (uploaded on the item); other shapes: none
+             */
+            src?: string | null;
             /**
              * When
              * @description only in these states; none: always
@@ -5153,6 +5181,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorldObjectCatalog"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_object_image_api_objects__object_id__images__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                object_id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_object_image_api_objects__object_id__images__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                object_id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_object_image_api_objects__object_id__images__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                object_id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

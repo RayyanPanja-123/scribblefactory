@@ -11,6 +11,21 @@ export function setLibrary(data = {}) {
   for (const k of KINDS) if (data[k]) lib[k] = new Map(data[k].map((x) => [x.id, x]));
 }
 
+let imageUrl = (id, src) => `/lib/objects/${id}/${src}`; // render.mjs serves library/images/ at /lib/
+/** where the pictures of image shapes are fetched from (the dashboard's preview points it at the API) */
+export const setImageUrl = (f) => { imageUrl = f; };
+
+/** decode the picture of every image shape of the objects and hang it on the shape (s.img), so drawing stays synchronous;
+ *  a picture that will not load throws: a job never renders a blank banner */
+export const loadItemImages = (o) => Promise.all([...(o.shapes || []), ...Object.values(o.views || {}).flatMap((v) => v.shapes || [])]
+  .filter((s) => s.shape === "image").map((s) => new Promise((ok, no) => {
+    const img = new Image(), url = imageUrl(o.id, s.src);
+    img.onload = () => { Object.defineProperty(s, "img", { value: img, configurable: true }); ok(); }; // not enumerable: a saved item never carries it
+    img.onerror = () => no(new Error(`image ${url} did not load`));
+    img.src = url;
+  })));
+export const loadImages = () => Promise.all(all("objects").map(loadItemImages));
+
 /** every custom item of this kind */
 export const all = (kind) => [...lib[kind].values()];
 

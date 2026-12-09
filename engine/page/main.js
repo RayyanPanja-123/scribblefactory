@@ -2,7 +2,7 @@
 // render.mjs calls setup(data) once, then renderFrame(n) or renderCast(pose) per image (PNG data URL back).
 import * as THREE from "three";
 import { buildSet, addWorld, VARIANTS, setKind, setInk, setHazeAlt, scrollSet, loopExcess, SETS } from "./world.js";
-import { all, setLibrary, lookup } from "./library.js";
+import { all, setLibrary, lookup, loadImages } from "./library.js";
 import { usePreset, STYLE } from "./style.js";
 import { cloudWash, shakeTriggers, mouthCurve, mouthCycles, heldFrame, fovPunch, hitFov, dofBlur, moodLook, popinScale } from "./motion.js";
 import { fadePlan, layersAt } from "./weather.js";
@@ -59,7 +59,7 @@ function frameSize(w, h) {
   wtex.dispose(); btex.dispose(); // re-allocated at the new size on next upload
 }
 
-window.setup = (d) => {
+window.setup = async (d) => {
   usePreset(d.series?.style?.preset); // first: a bad preset name fails the job before anything is built
   frameSize(d.story.width ?? 1080, d.story.height ?? 1920);
   setData(d); hiddenByShot.clear(); variantByShot.clear(); extrasByShot.clear(); fgByShot.clear(); clampByShot.clear(); itemCards.clear();
@@ -71,6 +71,7 @@ window.setup = (d) => {
   setFadeByShot(fadePlan(d.story.shots || []));
   fogTex?.dispose(); setFogTex(null);
   setLibrary(d); // library/{props,sets,creatures,actions}.json: every custom item, one registry (library.js)
+  await loadImages(); // pictures of image shapes, before anything draws
   setOwnedProps(propsByShot(d.story.shots || [], Object.fromEntries((d.series.cast || []).map((c) => [c.id, castOf(c.id).props])),
     (id, look) => castOf(id, look).props,
     (it) => lookup("objects", it.object).prop ?? null));

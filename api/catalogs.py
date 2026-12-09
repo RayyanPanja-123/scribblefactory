@@ -1,8 +1,14 @@
 """The six shared library catalogs (props, creatures, wardrobe, actions, sets, objects)."""
 
 import inspect
+import io
+import os
+import re
+from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import FileResponse
+from PIL import Image
 from pydantic import BaseModel
 
 from api.core import lib
@@ -216,6 +222,64 @@ def object_catalog() -> WorldObjectCatalog:
 
 
 library_routes("objects", "object", "world object", object_catalog, save_object, delete_object, WorldObject)
+
+
+# pictures of a world object's image shapes: library/images/objects/<id>/<name>; the engine fetches them from here
+# (the dashboard preview) or from render.mjs (/lib/objects/<id>/<name>)
+MAX_IMAGE_BYTES = 2 * 2**20
+IMAGE_FORMATS = {".png": "PNG", ".jpg": "JPEG", ".webp": "WEBP"}
+
+
+def _image_file(object_id: Slug, name: str) -> Path:
+    if not re.fullmatch(r"[a-z0-9]+([_-][a-z0-9]+)*\.(png|jpg|webp)", name) or len(name) > 60:
+        raise HTTPException(422, "image name: lowercase letters, digits, - or _, ending .png, .jpg or .webp")
+    return lib() / "images" / "objects" / object_id / name
+
+
+@router.put("/api/objects/{object_id}/images/{name}")
+async def put_object_image(object_id: Slug, name: str, request: Request):
+    """Raw image body (no multipart dep): png, jpg or webp up to 2 MB, shrunk to fit 1024 px, kept in the name's format."""
+    f = _image_file(object_id, name)
+    if object_id not in {o.id for o in load_objects(lib()).objects}:
+        raise HTTPException(404, f"no world object {object_id!r}")
+    data = await request.body()
+    if len(data) > MAX_IMAGE_BYTES:
+        raise HTTPException(413, f"image is over {MAX_IMAGE_BYTES // 2**20} MB")
+    try:
+        img = Image.open(io.BytesIO(data))
+        img.load()
+    except Exception:
+        raise HTTPException(415, "not an image file")
+    fmt = IMAGE_FORMATS[f.suffix]
+    img.thumbnail((1024, 1024))
+    if fmt == "JPEG":
+        img = img.convert("RGB")
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_name("." + f.name + ".tmp")
+    img.save(tmp, fmt)
+    os.replace(tmp, f)
+    publish("objects-changed", {"id": object_id})
+    return {"name": name}
+
+
+@router.get("/api/objects/{object_id}/images/{name}")
+def get_object_image(object_id: Slug, name: str):
+    f = _image_file(object_id, name)
+    if not f.is_file():
+        raise HTTPException(404, f"no image {name!r} on {object_id!r}")
+    return FileResponse(f, headers={"Cache-Control": "no-cache"})
+
+
+@router.delete("/api/objects/{object_id}/images/{name}")
+def remove_object_image(object_id: Slug, name: str):
+    f = _image_file(object_id, name)
+    obj = next((o for o in load_objects(lib()).objects if o.id == object_id), None)
+    used = obj and any(sh.src == name for sh in [*obj.shapes, *(x for v in obj.views.values() for x in v.shapes)])
+    if used:
+        raise HTTPException(409, f"{name} is still drawn by a shape of {object_id}")
+    f.unlink(missing_ok=True)
+    publish("objects-changed", {"id": object_id})
+    return {"name": name}
 
 
 # ---------------- voice presets (catalog voice_presets: the effect of a TTS voice, shared by every series) ----------------

@@ -124,7 +124,7 @@
     },
     "ItemShape": {
       "additionalProperties": false,
-      "description": "one ink shape of a card World Item (canvas px, y down, the base point at 0, 0)",
+      "description": "one ink shape of a card World Item (canvas px, y down, the base point at 0, 0). An image is a picture of the\nitem's library/images/objects/<id>/ folder, stretched between its 2 corners like a rect (width: its ink frame)",
       "properties": {
         "fill": {
           "anyOf": [
@@ -221,10 +221,26 @@
             "circle",
             "ellipse",
             "line",
-            "poly"
+            "poly",
+            "image"
           ],
           "title": "Shape",
           "type": "string"
+        },
+        "src": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*\\.(png|jpg|webp)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "image: the file name of the picture (uploaded on the item); other shapes: none",
+          "title": "Src"
         },
         "when": {
           "anyOf": [

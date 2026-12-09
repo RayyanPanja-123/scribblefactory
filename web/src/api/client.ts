@@ -169,6 +169,8 @@ export const api = {
   saveVoicePreset: (p: VoicePreset) => call<VoicePresetCatalog>('PUT', `/api/voice_presets/${e(p.id)}`, p),
   deleteVoicePreset: (id: string) => call<VoicePresetCatalog>('DELETE', `/api/voice_presets/${e(id)}`),
   objects: () => call<ObjectCatalog>('GET', '/api/objects'),
+  /** a picture of an image shape (png, jpg or webp; the server shrinks it to 1024 px) */
+  putObjectImage: (id: string, name: string, file: File) => call<{ name: string }>('PUT', `/api/objects/${e(id)}/images/${e(name)}`, file),
   saveObject: (o: WorldObject) => call<ObjectCatalog>('PUT', `/api/objects/${e(o.id)}`, o),
   deleteObject: (id: string) => call<ObjectCatalog>('DELETE', `/api/objects/${e(id)}`),
   wardrobe: () => call<WardrobeCatalog>('GET', '/api/wardrobe'),

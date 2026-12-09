@@ -1009,3 +1009,20 @@ def test_voice_presets(client, lib):
     path.write_text(json.dumps(s), encoding="utf-8")
     assert "calm-fast" not in {p["id"] for p in client.delete("/api/voice_presets/calm-fast").json()["presets"]}
     assert client.delete("/api/voice_presets/calm-fast").status_code == 404
+
+
+def test_object_images(client, lib):
+    from PIL import Image
+    obj = {"id": "computer", "name": "Computer", "look": "card", "states": ["got"],
+           "shapes": [{"shape": "image", "pts": [[-100, -300], [100, -150]], "src": "got.png", "when": ["got"]}]}
+    png = io.BytesIO()
+    Image.new("RGB", (2000, 500), "red").save(png, "PNG")
+    assert client.put("/api/objects/ghost/images/got.png", content=png.getvalue()).status_code == 404  # no such object
+    assert client.put("/api/objects/computer", json=obj).status_code == 200
+    assert client.put("/api/objects/computer/images/got.png", content=b"nope").status_code == 415
+    assert client.put("/api/objects/computer/images/Got.PNG", content=png.getvalue()).status_code == 422
+    assert client.put("/api/objects/computer/images/got.png", content=png.getvalue()).status_code == 200
+    got = Image.open(io.BytesIO(client.get("/api/objects/computer/images/got.png").content))
+    assert got.size == (1024, 256)  # shrunk to fit 1024
+    assert client.delete("/api/objects/computer/images/got.png").status_code == 409  # a shape still draws it
+    assert client.delete("/api/objects/computer/images/other.png").status_code == 200

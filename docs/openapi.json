@@ -2366,7 +2366,7 @@
       },
       "ItemShape": {
         "additionalProperties": false,
-        "description": "one ink shape of a card World Item (canvas px, y down, the base point at 0, 0)",
+        "description": "one ink shape of a card World Item (canvas px, y down, the base point at 0, 0). An image is a picture of the\nitem's library/images/objects/<id>/ folder, stretched between its 2 corners like a rect (width: its ink frame)",
         "properties": {
           "fill": {
             "anyOf": [
@@ -2460,10 +2460,25 @@
               "circle",
               "ellipse",
               "line",
-              "poly"
+              "poly",
+              "image"
             ],
             "title": "Shape",
             "type": "string"
+          },
+          "src": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*\\.(png|jpg|webp)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "image: the file name of the picture (uploaded on the item); other shapes: none",
+            "title": "Src"
           },
           "when": {
             "anyOf": [
@@ -8079,6 +8094,144 @@
           }
         },
         "summary": "Put Object"
+      }
+    },
+    "/api/objects/{object_id}/images/{name}": {
+      "delete": {
+        "operationId": "remove_object_image_api_objects__object_id__images__name__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "object_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "title": "Object Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Object Image"
+      },
+      "get": {
+        "operationId": "get_object_image_api_objects__object_id__images__name__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "object_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "title": "Object Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Object Image"
+      },
+      "put": {
+        "description": "Raw image body (no multipart dep): png, jpg or webp up to 2 MB, shrunk to fit 1024 px, kept in the name's format.",
+        "operationId": "put_object_image_api_objects__object_id__images__name__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "object_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "title": "Object Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Object Image"
       }
     },
     "/api/overview": {

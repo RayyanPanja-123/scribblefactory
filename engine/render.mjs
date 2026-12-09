@@ -29,7 +29,9 @@ import { chromium } from "playwright";
 const ENGINE = path.dirname(fileURLToPath(import.meta.url));
 const WARDROBE_SEED = path.join(ENGINE, "..", "pipeline", "scribble", "seed", "wardrobe.json");
 const SERVED = [path.join(ENGINE, "page"), path.join(ENGINE, "node_modules", "three")];
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json",
+  ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp" };
+let imagesDir = null; // the library's images/ folder (World Item pictures), served at /lib/; set by loadLibrary
 const PLAYWRIGHT = JSON.parse(fs.readFileSync(path.join(ENGINE, "node_modules", "playwright", "package.json"), "utf8")).version;
 export const POSES = [["idle", "idle"], ["walk", "walk"], ["talk", "talk"],
   ...["neutral", "happy", "cheer", "sad", "angry", "surprised", "sleepy", "cheeky", "exhausted"].map((e) => [e, "idle", e]),
@@ -45,8 +47,9 @@ const SOFTWARE_GL = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 function serve() {
   const server = http.createServer((req, res) => {
     const rel = decodeURIComponent(new URL(req.url, "http://x").pathname);
-    const file = path.resolve(ENGINE, "." + rel);
-    if (!SERVED.some((d) => file.startsWith(d + path.sep)) || !fs.existsSync(file)) {
+    const lib = rel.startsWith("/lib/") && imagesDir;
+    const file = lib ? path.resolve(imagesDir, "." + rel.slice(4)) : path.resolve(ENGINE, "." + rel);
+    if (!(lib ? [imagesDir] : SERVED).some((d) => file.startsWith(d + path.sep)) || !fs.existsSync(file)) {
       res.writeHead(404).end();
       return;
     }
@@ -77,6 +80,7 @@ const openDb = (f) => {
 /** every custom item of the library (the database's catalog_item rows, pipeline/scribble/db.py; none yet: []), handed
  * to the page once (library.js). A library without a database (engine tests) still reads library/<kind>.json. */
 const loadLibrary = (library) => {
+  imagesDir = path.resolve(library, "images");
   const dbFile = path.join(library, "database", "scribble.db");
   const db = fs.existsSync(dbFile) ? openDb(dbFile) : null;
   const rows = db?.prepare("SELECT data FROM catalog_item WHERE kind = ? ORDER BY id");

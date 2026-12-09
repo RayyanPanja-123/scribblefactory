@@ -88,7 +88,7 @@ class CreatureShape(Strict):
 
     @model_validator(mode="after")
     def _fits(self):
-        need = {"rect": (2, 2), "circle": (1, 1), "ellipse": (1, 1), "line": (2, 40), "poly": (3, 40)}[self.shape]
+        need = {"rect": (2, 2), "circle": (1, 1), "ellipse": (1, 1), "line": (2, 40), "poly": (3, 40), "image": (2, 2)}[self.shape]
         if not need[0] <= len(self.pts) <= need[1]:
             raise ValueError(f"{self.shape} takes {need[0] if need[0] == need[1] else f'{need[0]}+'} points")
         if (self.shape in ("circle", "ellipse")) != (self.r is not None):
@@ -101,11 +101,21 @@ class CreatureShape(Strict):
 
 
 class ItemShape(CreatureShape):
-    """one ink shape of a card World Item (canvas px, y down, the base point at 0, 0)"""
+    """one ink shape of a card World Item (canvas px, y down, the base point at 0, 0). An image is a picture of the
+    item's library/images/objects/<id>/ folder, stretched between its 2 corners like a rect (width: its ink frame)"""
+    shape: Literal["rect", "circle", "ellipse", "line", "poly", "image"]
+    src: str | None = Field(default=None, pattern=r"^[a-z0-9]+([_-][a-z0-9]+)*\.(png|jpg|webp)$", max_length=60,
+                            description="image: the file name of the picture (uploaded on the item); other shapes: none")
     when: list[Slug] | None = Field(default=None, description="only in these states; none: always")
     layer: Literal["back", "front"] = Field(default="front", description="back: behind the riders seated in the item "
                                                                          "(seat backs); front: over them (the body)")
 
+    @model_validator(mode="after")
+    def _image(self):
+        if (self.shape == "image") != (self.src is not None):
+            raise ValueError("src is for images, and every image needs one")
+        return self
+
     @model_serializer(mode="wrap")
     def _omit_layer(self, handler):
-        return omit_defaults(handler(self), type(self), ("layer",))
+        return omit_defaults(handler(self), type(self), ("layer", "src"))

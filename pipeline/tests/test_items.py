@@ -578,3 +578,14 @@ def test_item_emitters():
         WorldObject(**card, emitters=[{"kind": "smoke", "when": ["broken"]}])
     with pytest.raises(ValueError, match="emitters are for a card"):
         WorldObject(id="rock", name="Rock", emitters=[{"kind": "fire"}])
+
+
+def test_item_image_shapes():
+    card = dict(id="computer", name="Computer", look="card", states=["got", "gtav"])
+    pic = {"shape": "image", "pts": [[-100, -300], [100, -150]], "src": "got.png", "when": ["got"]}
+    o = WorldObject(**card, shapes=[pic])
+    assert o.model_dump(mode="json")["shapes"][0]["src"] == "got.png"
+    assert "src" not in WorldObject(**card, shapes=[{"shape": "rect", "pts": [[0, 0], [1, 1]]}]).model_dump(mode="json")["shapes"][0]
+    for bad in ({**pic, "src": None}, {**pic, "src": "../got.png"}, {**pic, "pts": [[0, 0]]}, {**pic, "shape": "rect"}):
+        with pytest.raises(ValueError):
+            WorldObject(**card, shapes=[bad])
