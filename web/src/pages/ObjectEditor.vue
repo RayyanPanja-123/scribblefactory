@@ -46,7 +46,7 @@ const badStates = computed(() => states.value.filter((s) => RESERVED_STATES.incl
 const taken = computed(() => isNew.value && !!data.value?.objects.some((x) => x.id === form.id))
 const valid = computed(() => !!form.name.trim() && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(form.id) && !taken.value
   && (isCard.value ? (!!form.draw || !!item.value.shapes?.length) && !badStates.value.length : form.pieces.length > 0))
-type Pic = { shape: 'image'; pts: number[][]; src: string; when: string[] }
+type Pic = { shape: 'image'; pts: number[][]; src: string; when: string[] | null }
 const pics = computed(() => (form.shapes ?? []) as Pic[])
 const picOf = (s: string) => pics.value.find((x) => x.when?.[0] === s)
 /** a picture for a state: stretched 1024 px wide on the card, its own height, standing on the base point */
@@ -58,6 +58,13 @@ async function pick(state: string, file: File | undefined) {
   form.shapes = [...pics.value.filter((x) => x.when?.[0] !== state), pic]
   pending[state] = file
 }
+/** a picture's centre (x across, y up, canvas px from the base point) and width; its height keeps the picture's shape */
+const spot = (p: Pic) => ({ x: (p.pts[0][0] + p.pts[1][0]) / 2, y: -(p.pts[0][1] + p.pts[1][1]) / 2, w: p.pts[1][0] - p.pts[0][0] })
+function place(p: Pic, k: 'x' | 'y' | 'w', v: number) {
+  if (!Number.isFinite(v) || (k === 'w' && v < 1)) return
+  const a = (p.pts[1][1] - p.pts[0][1]) / (p.pts[1][0] - p.pts[0][0]), o = { ...spot(p), [k]: v }, h = o.w * a
+  p.pts = [[o.x - o.w / 2, -o.y - h / 2], [o.x + o.w / 2, -o.y + h / 2]]
+}
 const unpick = (state: string) => { form.shapes = pics.value.filter((x) => x.when?.[0] !== state); delete pending[state] }
 async function upload() { // after a save: the picked pictures go up
   for (const [state, file] of Object.entries(pending)) { const src = picOf(state)?.src; if (src) await api.putObjectImage(form.id, src, file); delete pending[state] }
@@ -66,7 +73,7 @@ async function upload() { // after a save: the picked pictures go up
 const item = computed<WorldObject>(() => {
   const { idEdited: _, ...o } = copy(form)
   return isCard.value
-    ? { ...o, name: o.name.trim(), draw: o.draw || null, shapes: (o.shapes as Pic[] | undefined)?.filter((s) => s.when.every((w) => states.value.includes(w))), states: states.value, anims: (o.anims ?? []).map((a) => ({ ...a, when: a.when?.filter((w) => states.value.includes(w)).length ? a.when.filter((w) => states.value.includes(w)) : null })) }
+    ? { ...o, name: o.name.trim(), draw: o.draw || null, shapes: (o.shapes as Pic[] | undefined)?.filter((s) => (s.when ?? []).every((w) => states.value.includes(w))), states: states.value, anims: (o.anims ?? []).map((a) => ({ ...a, when: a.when?.filter((w) => states.value.includes(w)).length ? a.when.filter((w) => states.value.includes(w)) : null })) }
     : { ...o, name: o.name.trim() }
 })
 const save = () => saveItem(async () => { const c = await api.saveObject(item.value); await upload(); return c }, `World Item “${form.name}” saved`, form.id, (c) => { data.value = c })
@@ -116,6 +123,7 @@ const num = 'inset mt-1 block h-9 w-full rounded-md px-2 text-sm text-ink outlin
           <span class="w-28 text-xs font-semibold text-muted">{{ s }}</span>
           <input type="file" accept="image/png,image/jpeg,image/webp" class="text-xs" :aria-label="`Picture for ${s}`" @change="pick(s, ($event.target as HTMLInputElement).files?.[0])" />
           <span v-if="picOf(s)" class="text-xs">{{ picOf(s)!.src }}{{ pending[s] ? ' (not saved yet)' : '' }}</span>
+          <template v-if="picOf(s)"><label v-for="[k, name] in [['x', 'Across'], ['y', 'Up'], ['w', 'Width']] as const" :key="k" class="w-20 text-xs font-semibold text-muted">{{ name }}<input :value="Math.round(spot(picOf(s)!)[k])" type="number" step="10" :class="num" @input="place(picOf(s)!, k, Number(($event.target as HTMLInputElement).value))" /></label></template>
           <button v-if="picOf(s)" type="button" class="btn btn-secondary ml-auto" :aria-label="`Remove the picture of ${s}`" @click="unpick(s)"><Trash2 :size="16" /></button>
         </div>
       </fieldset>
