@@ -13,12 +13,12 @@ describe('upload.md captions', () => {
   })
   it('puts the handle in the prompt', () => {
     const p = buildCaptionPrompt({ series: 'S', number: 1, parts: 2, title: 't', story: '# t\n@cast x\nHello.', handles: { instagram: '@sf' } })
-    expect(p).toContain('Follow @sf for Part 2.')
+    expect(p).toContain('Follow @sf for the next part.')
     expect(p).not.toContain('@cast')
   })
-  it('asks for a question title and a description using all its words', () => {
+  it('asks for a WTF statement title and a description using all its words', () => {
     const p = buildCaptionPrompt({ series: 'S', number: 1, parts: 2, title: 't', story: 'Hello.' })
-    expect(p).toContain('phrased as a question')
+    expect(p).toContain('Never a question')
     expect(p).toContain('every word of youtube_title')
   })
   it('gives the story so far and the cast', () => {

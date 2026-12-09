@@ -31,29 +31,29 @@ Its narration (what the video says):
 ${narration(c.story)}
 ${c.next ? `\nThe next part, "${c.next.title}", opens with: ${narration(c.next.story).split('\n')[0]}\n` : ''}
 Fields:
-- youtube_title: phrased as a question (it ends with "?"), at most 70 characters, a curiosity hook from the story's most surprising claim, not the series name. One emoji at most.
+- youtube_title: a straight-up "WTF is going to happen" line, at most 70 characters: the story's most absurd or shocking claim stated as a plain fact, so the viewer thinks "wait, WTF?". Never a question (no "?"), never "What if" or "Did you know", not the series name. One emoji at most.
 - youtube_description: three blocks separated by blank lines, no emoji:
-  1. One plain sentence stating the story's premise as a fact, its most surprising claim in concrete detail. It must use every word of youtube_title (the same words, any order, as a statement answering the question rather than a question), so search for the title finds the description.
-  2. "Part ${c.number} of ${c.parts}."${last ? '' : ' then "Follow for the next part."'}
+  1. One plain sentence stating the story's premise as a fact, its most surprising claim in concrete detail. It must use every word of youtube_title (the same words, any order, as one plain statement), so search for the title finds the description.
+  2. ${last ? 'One short line inviting a follow, e.g. "Follow for more stories."' : '"Follow for the next part."'} Never write "Part N of M".
   3. 4 hashtags: #shorts #AnimatedStory #Reels and one genre tag (#fiction, or #history for true history).
   Example of the shape (copy its structure, never its words):
   A tech billionaire sold a night on a private island sitting twenty-four hours in the future.
 
-  Part 1 of 3. Follow for the next part.
+  Follow for the next part.
 
   #shorts #AnimatedStory #Reels #fiction
 - youtube_pinned_comment: the creator's pinned comment that starts a conversation: one short, specific question or a "would you have..." choice about this story's twist, plus at most one emoji. No hashtags, no links, no "like and subscribe".
 - instagram_caption: the whole post as one text, four blocks separated by blank lines:
-  1. The hook: one line under 100 characters (all that shows before "more"), the story's most surprising situation as a "When..." or a bold claim, ending with two fitting emoji.
-  2. One paragraph of two or three sentences: it opens "In Part ${c.number} of this original <genre> short story told in stickman animation," (pick the genre from the story, e.g. sci-fi, comedy, mystery; for true history say "true story" instead of "original <genre> short story"), then what happens and what it sets off, in concrete detail.
-  3. One line: a question that invites comments (a "Would you..." choice about this story), then "Part ${c.number} of ${c.parts}."${ig && !last ? ` then "Follow ${ig} for Part ${c.number + 1}."` : ''}, ending with 👇.
+  1. The hook: one WTF line under 100 characters (all that shows before "more"), the story's most absurd situation as a "When..." statement or a bold claim, never a question, ending with two fitting emoji.
+  2. One paragraph of two or three sentences: it opens "In this original <genre> short story told in stickman animation," (pick the genre from the story, e.g. sci-fi, comedy, mystery; for true history say "true story" instead of "original <genre> short story"), then what happens and what it sets off, in concrete detail.
+  3. One line: a question that invites comments (a "Would you..." choice about this story), ${ig && !last ? `then "Follow ${ig} for the next part."` : ''}, ending with 👇. Never write "Part N of M".
   4. 4 to 6 hashtags: the format (#stickmananimation), the genre (e.g. #scifistory), broad story tags (#shortstory #animatedstories).
   Example of the shape (copy its structure and tone, never its words or story):
   When fourteen million strangers all win the exact same lottery jackpot. 🎟️💸
 
-  In Part 2 of this original sci-fi short story told in stickman animation, a leaked photo from the future broke the rules and bankrupted the national lottery in minutes. Every winner walked away with just twelve cents, and furious billionaires immediately retaliated.
+  In this original sci-fi short story told in stickman animation, a leaked photo from the future broke the rules and bankrupted the national lottery in minutes. Every winner walked away with just twelve cents, and furious billionaires immediately retaliated.
 
-  Would you risk your safety for a twelve-cent prize? Part 2 of 3. Follow @scribblesagashorts for Part 3. 👇
+  Would you risk your safety for a twelve-cent prize? Follow @scribblesagashorts for the next part. 👇
 
   #stickmananimation #shortstory #scifistory #animatedstories
 - Every field is about this part's own events, in concrete detail from its narration, using the characters' names and the story's real objects; nothing generic that could caption any video, nothing the story never says.
