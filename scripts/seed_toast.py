@@ -181,10 +181,10 @@ SOUNDS = [("pigeon_coo", "Pigeon Coo.mp3", "Pigeon Coo", "a pigeon coos: a bird 
           ("slide_whistle", "Slide Whistle.mp3", "Slide Whistle", "a slide whistle rising: something floats up or flies away", _whistle, 0.7)]
 
 
-def seed_sounds(library) -> list[str]:
+def seed_sounds(library, sounds=None) -> list[str]:
     reg, done = sfx.load_sfx(library), []
     have = {x.id for x in reg.sfx}
-    for sid, fname, name, purpose, make, vol in SOUNDS:
+    for sid, fname, name, purpose, make, vol in sounds or SOUNDS:
         if sid in have:
             continue
         data = np.asarray(make(), dtype=float)
