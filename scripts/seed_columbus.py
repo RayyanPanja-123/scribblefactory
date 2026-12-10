@@ -58,7 +58,7 @@ CARAVEL = dict(
 ITEMS = [TIME_MACHINE, CARAVEL]
 
 BEACH = dict(
-    id="sandy-beach", name="Sandy beach", kind="outdoor", floor="#ecd8a0", back="#bfe6f7",
+    id="sandy-beach", name="Sandy beach", kind="outdoor", floor="#ecd8a0", back="#bfe6f7", tufts=False,
     use_for="an empty tropical beach: pale sand, shallow blue sea behind, a few palm trees; a place nobody has a map of",
     pieces=[piece("box", [0, 0.6, -3.2], [18, 1.2, 0.3], "#49b0d8", backdrop=True),
             piece("cyl", [-3.4, 1.1, -1.9], [0.07, 0.11, 2.2], "#8a5a34"), piece("ball", [-3.4, 2.35, -1.9], [0.55], "#4fa35a"),

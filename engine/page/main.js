@@ -103,7 +103,7 @@ function hiddenFor(shot, subject, span, group) {
       const r = rect(pts), mx = (r[2] - r[0]) * SUBJECT_MARGIN, my = (r[3] - r[1]) * SUBJECT_MARGIN;
       const card = [r[0] - mx, r[1] - my, r[2] + mx, r[3] + my];
       for (const [id, pc] of pieces) {
-        if (hidden.has(id)) continue;
+        if (hidden.has(id) || !pc.solid) continue; // a floor decal (a dock deck, a rug) cannot block the view of anyone
         const { min, max } = pc.box, corners = [];
         for (const X of [min.x, max.x]) for (const Y of [min.y, max.y]) for (const Z of [min.z, max.z]) corners.push(new THREE.Vector3(X, Y, Z));
         if (overlap(card, rect(corners))) hidden.add(id);

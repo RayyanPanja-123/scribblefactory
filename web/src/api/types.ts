@@ -2149,6 +2149,11 @@ export interface components {
             /** @description stairs or a slope a character can `@do climb` (draw the steps as pieces; walk in front of them, z in front of the steps' face); none: nothing to climb here */
             trail?: components["schemas"]["Trail"] | null;
             /**
+             * Tufts
+             * @description outdoor: draw grass tufts over the floor; none: automatic (on when the floor colour reads green, yellow or dry scrub). false for a sandy beach or a dirt yard that should stay bare
+             */
+            tufts?: boolean | null;
+            /**
              * Use For
              * @description when a story should use it (shown to the story AI; never changes the drawing)
              */

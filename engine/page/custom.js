@@ -277,7 +277,8 @@ export function custom(b, spec, wide = false) {
     b.box(140, 0.1, cut ? 60 : 100, spec.floor, [0, -0.07, cut ? -29.5 : -38], { outline: false, floor: true, repeat: [28, cut ? 12 : 20], pattern: water ? waves : null });
     sky(b, spec.back, "#f7f1e1");
     const hs = new THREE.Color(spec.floor).getHSL({});
-    if (!water && !cut && hs.s > 0.2 && hs.h * 360 > 30 && hs.h * 360 < 170) tufts(b, spec.floor); // greens, yellows, dry scrub: not snow, sea or tarmac
+    const wild = hs.s > 0.2 && hs.h * 360 > 30 && hs.h * 360 < 170; // greens, yellows, dry scrub: not snow, sea or tarmac
+    if (!water && !cut && (spec.tufts ?? wild)) tufts(b, spec.floor); // spec.tufts: false keeps a beach bare, true adds them anyway
     if (cut) b.box(140, cut + EARTH_EXTRA, 60, null, [0, -0.12 - (cut + EARTH_EXTRA) / 2, -29.5], { outline: false, floor: true, pattern: TEXTURES.strata(), repeat: [28, Math.ceil((cut + EARTH_EXTRA) / 4)] });
   }
   for (const p of spec.pieces || []) {

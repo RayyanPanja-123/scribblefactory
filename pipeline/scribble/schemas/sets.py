@@ -147,6 +147,9 @@ class CustomSet(Strict):
                                                                       "(until an @weather); none: clear")
     water: bool | None = Field(default=None, description="outdoor: the floor is a sea or lake (waves, foam, "
                                                          "ripples, reflections); none: when the floor colour reads blue")
+    tufts: bool | None = Field(default=None, description="outdoor: draw grass tufts over the floor; none: automatic (on "
+                                                         "when the floor colour reads green, yellow or dry scrub). false "
+                                                         "for a sandy beach or a dirt yard that should stay bare")
     lights: list[SetLight] = Field(default=[], max_length=12, description="floor light pools: where the set's torches, "
                                                                           "windows and fires throw light")
     shafts: list[SetShaft] = Field(default=[], max_length=8, description="slanted light beams from windows and lamps")
@@ -166,7 +169,7 @@ class CustomSet(Strict):
 
     @model_serializer(mode="wrap")
     def _omit_water(self, handler):
-        return omit_defaults(handler(self), type(self), ("water", "trail", "lights", "shafts", "cutaway", "ambience", "roads", "scenery"))
+        return omit_defaults(handler(self), type(self), ("water", "tufts", "trail", "lights", "shafts", "cutaway", "ambience", "roads", "scenery"))
 
     @model_validator(mode="after")
     def _water_outdoor(self):

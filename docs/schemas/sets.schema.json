@@ -169,6 +169,19 @@
           "default": null,
           "description": "stairs or a slope a character can `@do climb` (draw the steps as pieces; walk in front of them, z in front of the steps' face); none: nothing to climb here"
         },
+        "tufts": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "outdoor: draw grass tufts over the floor; none: automatic (on when the floor colour reads green, yellow or dry scrub). false for a sandy beach or a dirt yard that should stay bare",
+          "title": "Tufts"
+        },
         "use_for": {
           "anyOf": [
             {

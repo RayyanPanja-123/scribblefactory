@@ -43,3 +43,24 @@ test("buildSet: labels, shafts and a cutaway ground build; underground pieces sk
   assert.ok(cut.children.length > plain.children.length - 3, "the cutaway adds its earth block");
   assert.throws(() => buildSet("bad", 1), /stage clearance/, "a sign in front of the actors is still refused");
 });
+
+test("buildSet: a piece made only of floor decals is not solid, so a shot never hides the dock deck under the cast", async () => {
+  const { setLibrary } = await import("../page/library.js");
+  const { buildSet } = await import("../page/world.js");
+  const deck = { shape: "box", at: [0, 0.02, 0.5], size: [44, 0.04, 5], color: "#9a968c" };
+  const crate = { shape: "box", at: [-4, 0.3, -1.6], size: [0.6, 0.6, 0.6], color: "#b98a52" };
+  setLibrary({ sets: [{ id: "dock", name: "Dock", kind: "outdoor", floor: "#2f6f8f", back: "#c6dcec", water: true, pieces: [deck, crate] }], objects: [] });
+  const [flat, solid] = [...buildSet("dock", 1).userData.pieces.values()];
+  assert.equal(flat.solid, false, "the deck");
+  assert.equal(solid.solid, true, "the crate");
+});
+
+test("buildSet: tufts follow the floor colour unless the set says otherwise", async () => {
+  const { setLibrary } = await import("../page/library.js");
+  const { buildSet } = await import("../page/world.js");
+  const sand = { id: "sand", name: "Sand", kind: "outdoor", floor: "#ecd8a0", back: "#bfe6f7", pieces: [] };
+  setLibrary({ sets: [sand, { ...sand, id: "bare", tufts: false }, { ...sand, id: "grey", floor: "#888888", tufts: true }, { ...sand, id: "grey0", floor: "#888888" }], objects: [] });
+  const n = (id) => buildSet(id, 1).children.length;
+  assert.ok(n("sand") > n("bare"), "sand coloured floor: tufts by default, none when tufts is false");
+  assert.ok(n("grey") > n("grey0"), "a grey floor gets them when asked");
+});

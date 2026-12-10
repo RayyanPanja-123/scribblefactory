@@ -51,8 +51,9 @@ export class Builder {
     }
     if (!floor && !backdrop) {
       const id = this.piece_ ?? this.pieces.size;
-      if (!this.pieces.has(id)) this.pieces.set(id, { meshes: [], box: new THREE.Box3() });
+      if (!this.pieces.has(id)) this.pieces.set(id, { meshes: [], box: new THREE.Box3(), solid: false });
       const pc = this.pieces.get(id);
+      if (!decal) pc.solid = true; // a piece made only of floor decals (a dock deck, a rug) never blocks the view: main.js hiddenFor leaves it alone
       pc.meshes.push(m, ...(m.userData.hull ? [m.userData.hull] : []));
       m.updateMatrixWorld();
       pc.box.union(new THREE.Box3().setFromObject(m));
