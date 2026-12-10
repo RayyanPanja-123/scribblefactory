@@ -93,6 +93,8 @@ def merge_cast(slug: str, entries: list[dict]) -> dict:
         if c.id in at:
             old = series.cast[at[c.id]]
             c.approved_at = old.approved_at if c.look() == old.look() else None
+            if old.approved_at and not c.approved_at:  # said out loud: renders refuse until it is approved again
+                print(f"cast {c.id}: look changed, approval cleared (cast-sheet {slug} {c.id}, then approve-cast {slug} {c.id})")
             series.cast[at[c.id]] = c
         else:
             series.cast.append(c)

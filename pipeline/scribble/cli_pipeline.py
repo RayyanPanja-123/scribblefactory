@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 from . import sheet, storycheck
-from .io import (atomic_write_json, cast_files, cast_key, save_series)
+from .io import (atomic_write_json, cast_files, cast_key, load_part, save_series)
 from .schemas import StoryModel
 from .cli_parser import VOICE_TEST_TEXT, Parser  # noqa: F401 (re-exported)
 from .stages import STAGES
@@ -53,10 +53,18 @@ def cmd_check_story(args) -> int:
 
 
 def replan(pdir: Path, args) -> None:
-    """A render starts from a fresh story.json: the shots and validate stages run again (the planner may have changed
-    since the last plan; approvals are not touched). --keep-plan renders the story.json as it is (hand edits)."""
+    """A render starts from a fresh story.json: prep/tts/import_check/timing run again if they already ran and
+    story.md changed since, then shots and validate (the planner may have changed since the last plan; approvals are
+    not touched). --keep-plan renders the story.json as it is (hand edits)."""
     if getattr(args, "keep_plan", False):
         return
+    for name in ("prep", "tts", "import_check", "timing"):  # a stage that ran and whose inputs changed (story.md edited) runs again
+        part = load_part(pdir / "part.json")
+        if getattr(part.stages, name) and getattr(part.stages, name).status == "done":
+            stage = STAGES[name]
+            if run_stage(pdir, name, stage.run, inputs=stage.INPUTS, outputs=stage.OUTPUTS,
+                         extra=getattr(stage, "extra_inputs", None)) == "failed":
+                raise UserError(f"{name} failed: fix story.md or the voice")
     for name in ("shots", "validate"):
         stage = STAGES[name]
         if run_stage(pdir, name, stage.run, force=True, inputs=stage.INPUTS, outputs=stage.OUTPUTS,
