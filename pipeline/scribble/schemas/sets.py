@@ -93,6 +93,45 @@ class SetScenery(Strict):
     seed: int = 0
 
 
+# Stage clearance, mirrored from engine/page/materials.js STAGE and builder.js place(): a prop piece may not stand in the
+# cast's way. Checked when a set is SAVED (stage_clearance_problems, io_world.save_set) so a bad set is refused with a
+# message instead of failing the renderer later. test_set_dressing keeps the numbers equal to the engine's.
+STAGE_X, STAGE_BEHIND, STAGE_FRONT = 2.2, -1.0, 0.6
+DECAL_H = 0.05  # a box this flat is a floor decal (a rug): exempt, as in engine/page/custom.js
+
+
+def piece_extent(p: SetPiece) -> tuple[float, float, float]:
+    """half the piece's bounding box along x, y and z (what the renderer's Box3 measures)"""
+    if p.shape == "box":
+        return p.size[0] / 2, p.size[1] / 2, p.size[2] / 2
+    if p.shape == "cyl":
+        r = max(p.size[0], p.size[1])
+        return r, p.size[2] / 2, r
+    if p.shape == "ball":
+        return p.size[0], p.size[0], p.size[0]
+    return p.size[0], p.size[0] * p.size[1], p.size[0]  # mound: radius, height factor
+
+
+def stage_clearance_problems(pieces) -> list[str]:
+    """one sentence per piece that breaks the engine's stage clearance (|x| < 2.2 needs z < -1, nothing in front of
+    z 0.6; floor decals and pieces wholly below the floor are exempt)"""
+    out = []
+    for i, p in enumerate(pieces):
+        hx, hy, hz = piece_extent(p)
+        x, y, z = p.at
+        if p.shape == "box" and p.size[1] <= DECAL_H:
+            continue
+        if y + hy <= 0.01:
+            continue
+        on_stage_x = x + hx > -STAGE_X and x - hx < STAGE_X
+        if (on_stage_x and z + hz > STAGE_BEHIND) or z + hz > STAGE_FRONT:
+            need = (STAGE_BEHIND if on_stage_x else STAGE_FRONT) - hz
+            out.append(f"pieces[{i}] ({p.shape} at {list(p.at)}) breaks stage clearance: its back-to-front reach ends at "
+                       f"z {z + hz:.2f}; |x| < {STAGE_X} needs z < {STAGE_BEHIND}, nothing in front of z {STAGE_FRONT} "
+                       f"(move its centre to z {need - 0.01:.2f} or further back, or shrink it)")
+    return out
+
+
 class CustomSet(Strict):
     id: Slug = Field(description="the name used in @set")  # checked: _not_builtin
     name: str = Field(min_length=1, max_length=40)

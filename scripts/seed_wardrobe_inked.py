@@ -43,8 +43,9 @@ BUTTON_SHIRT = dict(
         L("poly", "neck", [[52, -8], [0, 40], [8, 62], [64, 14]], "$accent", 6),
         L("rect", "neck", [[-80, 100], [-30, 148]], "$color", 5), L("line", "neck", [[-80, 116], [-30, 116]], "$accent", 4),
         L("line", "neck", [[-104, 236], [104, 236]], "$accent", 6),
-        L("poly", "arms", [[-26, -8], [26, -8], [23, 150], [-23, 150]], "$color", 7),
-        L("line", "arms", [[-24, 128], [24, 128]], "$accent", 6), L("line", "arms", [[0, 20], [0, 60]], "$accent", 4)])
+        # sleeve: tapered, with a rounded shoulder, so it hugs the arm at any angle (a straight 52 px slab floated off the body)
+        L("poly", "arms", [[-18, -6], [-12, -16], [0, -20], [12, -16], [18, -6], [16, 146], [-16, 146]], "$color", 7),
+        L("line", "arms", [[-16, 128], [16, 128]], "$accent", 6)])
 
 WORK_BOOTS = dict(
     id="work-boots", name="Work boots", slot="footwear", colorable=True, default_color="#8a5a34", default_accent="#e0c9a0", layers=[

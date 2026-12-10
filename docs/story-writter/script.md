@@ -21,6 +21,7 @@ Write like a human storyteller, not a viral-content template. The story must fee
 - Avoid excessive fragments, fake countdowns, arbitrary numbers, repeated rhetorical questions, and overdramatic claims.
 - Do not force a twist, villain, death, or surprise ending when the story does not need one. Make the ending feel earned.
 - Keep the narration clear and speakable. Every line should add meaningful action, character, emotion, atmosphere, or information.
+- For a Short, the opening hook rules (tts-shorts.md) win over everything above: line 1 is one flat, complete, shocking sentence of 10 words or fewer, with motion or a sound on screen in the first second. Subtlety applies only after the first 3 seconds.
 - Preserve the required script format and staging rules below. Story quality never permits breaking directives, cast IDs, line limits, or output structure.
   The hook should come from an unusual but meaningful situation or character choice, not clickbait wording. Make the audience care about the people before asking them to care about the reveal.
 

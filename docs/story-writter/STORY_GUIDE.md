@@ -103,6 +103,7 @@ Write like a human storyteller, not a viral-content template. Each story should 
 - Do not force a twist, villain, death or surprise ending when the story does not need one. Make the ending feel earned.
 - Keep narration clear and speakable. Every line should add meaningful action, character, emotion, atmosphere or information.
 - The hook should come from an unusual but meaningful situation or character choice, not clickbait wording. Make the audience care about the people, not just the reveal.
+- For a Short, the opening hook rules in the shorts writing rules win over everything above: line 1 is one flat, complete, shocking sentence of 10 words or fewer with something moving on screen, and the "avoid short fragments" and "subtle foreshadowing" advice applies only after the first 3 seconds.
 - These quality rules never override the required voice mode, agreed part count, story structure, script format, library workflow or Story Package markers.
 
 ## Your series

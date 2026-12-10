@@ -1,6 +1,7 @@
 """library sets, World Items, voice presets and worlds: load, save, delete, and who uses them."""
 
 from . import db
+from .schemas.sets import stage_clearance_problems
 from .schemas import (BUILTIN_SETS, CustomSet, SetLibrary, VoicePreset, VoicePresetLibrary, World, WorldLibrary, WorldObject, WorldObjectLibrary)
 from .io_catalog import (_load_library, _put, _remove, prop_kinds)
 from .io_series import (SERIES_FILE, _stories_with, load_series, series_dirs)
@@ -97,7 +98,9 @@ def set_users(library, set_id: str) -> list[str]:
 
 
 def save_set(library, custom: CustomSet) -> None:
-    """add or replace a custom set"""
+    """add or replace a custom set; ValueError when a piece breaks the engine's stage clearance (it would fail to render)"""
+    if problems := stage_clearance_problems(custom.pieces):
+        raise ValueError(f"set {custom.id!r}: " + "; ".join(problems))
     _put(library, "sets.json", load_sets(library), "sets", custom)
 
 
