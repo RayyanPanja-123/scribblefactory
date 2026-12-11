@@ -1556,6 +1556,19 @@
           "title": "Flow",
           "type": "boolean"
         },
+        "hero": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "@hero <module>: drawn by the custom renderer module hero/<module>.js of the part or series (engine/page/hero; left out when there is none)",
+          "title": "Hero"
+        },
         "hop": {
           "anyOf": [
             {
@@ -1861,7 +1874,8 @@
             "redflash",
             "smear",
             "whip",
-            "zoom"
+            "zoom",
+            "fade"
           ],
           "title": "Kind",
           "type": "string"

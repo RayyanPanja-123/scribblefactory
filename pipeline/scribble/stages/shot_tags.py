@@ -3,7 +3,7 @@
 import re
 from typing import NamedTuple
 from ..schemas import (ITEM_ACTIONS, Prop)
-from .prep import (FX_STAGE, parse_stage_fx, parse_transition, parse_flow, ITEM_MOVES, item_state_ok, parse_item, parse_cam, parse_at, parse_go, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, parse_chase, chase, parse_herd, parse_mob, herd, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride)
+from .prep import (FX_STAGE, parse_stage_fx, parse_transition, parse_flow, parse_hero, ITEM_MOVES, item_state_ok, parse_item, parse_cam, parse_at, parse_go, FX_LIGHTNING, FX_MODES, MARKER_RE, clean_markdown, mark_directives, parse_do, parse_chase, chase, parse_herd, parse_mob, herd, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride)
 from .. import background_music
 from .runner import StageError
 from .shot_parts import (FAST_SPEED, FPS, MIN_GAP, apply_cam, apply_looks, cam_focus, check_prop_needs,  # noqa: F401
@@ -40,6 +40,7 @@ class Tag(NamedTuple):
     herds: dict = {}  # @herd: {creature body id: {n, action}}, per set (a set change clears them)
     transition: "tuple | None" = None  # @transition: (story.md line, {kind, frames}) for the words of the line after it
     mob: "dict | None" = None  # @mob: {action, count, width}, per set (a set change clears it)
+    hero: "tuple | None" = None  # @hero: (story.md line, module name) for the words of the line after it
     flow: bool = False  # @flow on / off: from the directive until changed (kept across @set)
     go: "tuple | None" = None  # @go: (story.md line, place, route id or None): the cast travels there over the line after it
     fxs: tuple = ()  # @fx hit / fire / smoke / sparks / explode: ((story.md line, parsed), ...) on the first word of the line after
@@ -65,7 +66,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
     crowd, crowd_wardrobe, runners, looks, strike, face = {}, {}, 0, {}, None, None
     holds, rides, shake_next, cam, items, at, to = {}, {}, False, None, {}, None, None
     chases, mood, herds = {}, None, {}
-    transition, fx_now, mob, go = None, (), None, None
+    transition, fx_now, mob, go, hero = None, (), None, None, None
     flow = False
     weather_of = weather_of or {}
     weather = weather_of.get(set_)
@@ -80,7 +81,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                             crowd_wardrobe={k: dict(v) for k, v in crowd_wardrobe.items()}, runners=runners,
                             looks=dict(looks), holds={k: dict(v) for k, v in holds.items()}, weather=weather, strike=strike, face=face, bg_music=bg_music,
                             rides=dict(rides), shake=shake_next, cam=cam, at=at, to=to, items=dict(items), mood=mood, chases=dict(chases),
-                            herds={k: dict(v) for k, v in herds.items()}, transition=transition, fxs=fx_now, mob=mob, go=go, flow=flow))
+                            herds={k: dict(v) for k, v in herds.items()}, transition=transition, fxs=fx_now, mob=mob, go=go, flow=flow, hero=hero))
             twist_next, strike, shake_next, fx_now = False, None, False, ()
         elif m[1] == "!":
             twist_next = True
@@ -91,7 +92,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                     break
                 tags[k] = tags[k]._replace(line=no)
         elif m[1] == "/":
-            do = face = cam = at = to = transition = go = None  # the @do / @face / @cam / @at / @to / @transition / @go line is over
+            do = face = cam = at = to = transition = go = hero = None  # the @do / @face / @cam / @at / @to / @transition / @go / @hero line is over
         else:
             line, d = directives[int(m[1])]
             name, _, arg = d.strip().partition(" ")
@@ -129,6 +130,8 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                 fx_now = (*fx_now, (line, parse_stage_fx(arg, line, cast_ids)))
             elif name == "transition":
                 transition = (line, parse_transition(arg, line))
+            elif name == "hero":
+                hero = (line, parse_hero(arg, line))
             elif name == "go":
                 go = (line, *parse_go(arg, line))
             elif name == "do":
@@ -209,7 +212,7 @@ def tag_words(md: str, cast_ids: list[str], default_cast: list[str], props=(), l
                 herds = herd(herds, *parse_herd(arg, line, bodies))
             else:
                 raise StageError(f"story.md line {line}: bad directive @{d.strip()} (use @set <name>, @cast a, b, "
-                                 f"@dogs 0-{MAX_DOGS}, @fx {' | '.join(FX_MODES)} | lightning [target] | {' | '.join(FX_STAGE)} [on <id>] [at x z] [for s], @transition <kind> [frames], @flow <on|off>, "
+                                 f"@dogs 0-{MAX_DOGS}, @fx {' | '.join(FX_MODES)} | lightning [target] | {' | '.join(FX_STAGE)} [on <id>] [at x z] [for s], @transition <kind> [frames], @hero <module>, @flow <on|off>, "
                                  f"@weather <type> [intensity], @mood <tense|dark|flashback|bright|off>, @go <place> [via <route>], "
                                  f"@do <cast>: <action>, @cam <angle> [move] [fast] [shake] [dutch <deg>], @look <cast>: <look>, @hold <cast>: <prop> [hand], @ride <cast>: <creature>, @chase <creature>: <cast>[, <cast>] | none, @herd <creature> <N> [idle|wander|graze|run|chase] | off, @face <cast>: <expression>, @at <cast>: <x> <z> [left|right|camera|away], @to <cast>: <x> <z>, @sfx <id>, "
                                  f"@crowd <mood> [N] | <group> <mood> [N] | off, @crowd-look <group>: <wardrobe ids>, "

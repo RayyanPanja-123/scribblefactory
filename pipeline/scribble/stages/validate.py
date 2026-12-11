@@ -7,6 +7,7 @@ from pydantic import ValidationError
 from ..schemas import PhrasesModel, SeriesModel, StoryModel
 from ..io import LIBRARY_FILES, custom_moves, library_of, load_series, outdoor_sets, unknown_actions
 from ..validate import validate
+from .prep import hero_file
 from .runner import StageError
 
 INPUTS = ["story.json", "phrases.json", "../series.json", *(f"../../{f}" for f in LIBRARY_FILES)]
@@ -28,6 +29,9 @@ def run(part_dir: Path) -> None:
     series = load_series(part_dir.parent / "series.json")
     if unknown := unknown_actions(story, library_of(part_dir)):  # the engine would throw mid-render
         raise StageError(f"unknown action: {', '.join(unknown)} (not built in, not in library/actions.json)")
+    for s in story.shots:
+        if s.hero and not hero_file(part_dir, s.hero):
+            raise StageError(f"{s.id}: @hero {s.hero}: no module {s.hero}.js in the part's or the series' hero/ folder")
     errors = validate(story, phrases, {c.id for c in series.cast}, outdoor_sets(library_of(part_dir)),
                       custom_moves(library_of(part_dir)))
     for e in errors:

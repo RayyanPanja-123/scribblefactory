@@ -249,7 +249,7 @@ class Extra(Strict):
         return omit_defaults(handler(self), type(self), ("body",))
 
 
-Transition = Literal["dissolve", "glitch", "flash", "redflash", "smear", "whip", "zoom"]
+Transition = Literal["dissolve", "glitch", "flash", "redflash", "smear", "whip", "zoom", "fade"]
 StageFx = Literal["hit", "fire", "smoke", "sparks", "explode", "debris", "dust"]
 
 
@@ -344,6 +344,8 @@ class Shot(Strict):
     transition: ShotTransition | None = Field(default=None, description="@transition: the look of the cut into this "
                                                "shot (left out when there is none: the set-change wipe, else a hard cut)")
 
+    hero: str | None = Field(default=None, description="@hero <module>: drawn by the custom renderer module hero/<module>.js "
+                                                       "of the part or series (engine/page/hero; left out when there is none)")
     flow: bool = Field(default=False, description="@flow on: the camera glides in from the previous shot's last pose "
                                                   "instead of cutting (engine; left out when off)")
     hop: Go | None = Field(default=None, description="@go <place> map: seen from the sky, a red line between the banners of this "
@@ -351,7 +353,7 @@ class Shot(Strict):
 
     @model_serializer(mode="wrap")
     def _omit_items(self, handler):
-        return omit_defaults(handler(self), type(self), ("items", "mood", "transition", "mob", "hop", "flow"))
+        return omit_defaults(handler(self), type(self), ("items", "mood", "transition", "mob", "hop", "flow", "hero"))
 
 
 class Cue(Strict):

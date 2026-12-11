@@ -1096,6 +1096,7 @@ def test_transition_and_stage_fx_parse():
     assert parse_transition("glitch 12", 3) == {"kind": "glitch", "frames": 12}
     assert parse_transition("flash", 3) == {"kind": "flash", "frames": 8}
     assert parse_transition("zoom", 3) == {"kind": "zoom", "frames": 14}
+    assert parse_transition("fade", 3) == {"kind": "fade", "frames": 12}
     assert parse_stage_fx("dust at 1 -2", 3)["kind"] == "dust" and parse_stage_fx("dust on bob for 2", 3)["frames"] == 60
     for bad, msg in [("", "expected"), ("spin", "expected"), ("glitch x", "whole number"), ("glitch 30", "outside 4..24"), ("glitch 4 5", "expected")]:
         with pytest.raises(StageError, match=re.escape(msg)):
@@ -1118,6 +1119,19 @@ def test_fx_build_reaches_the_plan():
     story, _ = plan(base.replace("Amy sat", "@fx build road for 2\nAmy sat"))
     assert [(b.kind, b.frames) for b in story.builds] == [("road", 60)] and story.builds[0].frame == story.shots[1].start_frame
     assert "builds" not in plan(base)[0].model_dump(mode="json")
+
+
+def test_hero_directive_marks_the_next_line_only():
+    from pipeline.scribble.stages.prep import parse_hero
+    assert parse_hero("frozen-rain", 3) == "frozen-rain"
+    for bad in ("", "Bad Name", "../x", "a b"):
+        with pytest.raises(StageError, match="@hero"):
+            parse_hero(bad, 3)
+    base = "# T\n\n@cast bob, amy\nBob walked in.\nAmy sat down.\nBob talked about the weather and the news.\n"
+    story, _ = plan(base.replace("Amy sat", "@hero rain\nAmy sat"))
+    assert [s.hero for s in story.shots if s.phrase_range[0] == 1] == ["rain"] * sum(s.phrase_range[0] == 1 for s in story.shots)
+    assert not any(s.hero for s in story.shots if s.phrase_range[0] != 1)
+    assert "hero" not in plan(base)[0].model_dump(mode="json")["shots"][0]
 
 
 def test_flow_directive_marks_shots_until_off():

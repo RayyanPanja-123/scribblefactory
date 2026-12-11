@@ -24,7 +24,7 @@ from .autodirect import parse_beat
 from .directives import canon, plain_result
 from .schemas import ACTIONS, HAND_RIGS, ITEM_ACTIONS, actions_with
 from .stages.finish import MAX_RUNTIME_S, MIN_RUNTIME_S
-from .stages.prep import (FX_STAGE, parse_stage_fx, parse_transition, parse_flow, voice_speed, ITEM_MOVES, item_state_ok, parse_item, FX_LIGHTNING, FX_MODES, MAX_LIGHTNING, TWIST_PREFIX, clean_markdown, parse_do, spoken,
+from .stages.prep import (FX_STAGE, parse_stage_fx, parse_transition, parse_flow, parse_hero, hero_file, voice_speed, ITEM_MOVES, item_state_ok, parse_item, FX_LIGHTNING, FX_MODES, MAX_LIGHTNING, TWIST_PREFIX, clean_markdown, parse_do, spoken,
                           parse_at, parse_cam, parse_go, parse_chase, chase, parse_herd, parse_face, parse_hold, parse_lightning, parse_look, parse_mood, parse_ride, parse_weather, ride,
                           parse_pace, parse_pause, respell, speakers, strip_directives, RIDE_ACTIONS)
 from .stages.runner import StageError
@@ -32,7 +32,7 @@ from .stages.shots import (ACTION_FACE, DEFAULT_CAST_SIZE, EXPRESSIONS, MAX_CAST
                            MAX_RUNNERS, parse_crowd, parse_crowd_look, parse_mob, parse_crowd_weapon, plan_part, token)
 from .validate import END_SCREEN_S, TAIL_S
 
-DIRECTIVES = ("set", "cast", "dogs", "car", "fx", "do", "look", "hold", "ride", "chase", "herd", "mob", "crowd", "crowd-look", "crowd-weapon", "runners", "weather", "mood", "sfx", "face", "at", "to", "go", "cam", "transition", "flow", "background-music", "item", "pause", "pace", "voice-speed", "beat")
+DIRECTIVES = ("set", "cast", "dogs", "car", "fx", "do", "look", "hold", "ride", "chase", "herd", "mob", "crowd", "crowd-look", "crowd-weapon", "runners", "weather", "mood", "sfx", "face", "at", "to", "go", "cam", "transition", "hero", "flow", "background-music", "item", "pause", "pace", "voice-speed", "beat")
 LINE_PREFIX = re.compile(r"^story\.md line [0-9]+: ")
 FALLBACK_WPS = 2.6  # words per second before any part has been finished
 # a first line that opens on a date or backstory instead of the hook
@@ -263,6 +263,9 @@ def check_story(part_dir: Path, strict: bool = False) -> dict:
                     bad(no, f"@fx takes {' | '.join(FX_MODES)} | lightning [target] | {' | '.join(FX_STAGE)}, got {arg!r}")
                 elif name == "transition":
                     parse_transition(arg, no)
+                elif name == "hero":
+                    if not hero_file(part_dir, parse_hero(arg, no)):
+                        bad(no, f"@hero {arg}: no module {arg}.js in the part's or the series' hero/ folder")
                 elif name == "flow":
                     parse_flow(arg, no)
                 elif name == "weather":
@@ -543,7 +546,7 @@ MIN_CAM, MIN_MOOD, MIN_SFX = 3, 2, 2  # per part (camera and mood: a part of 8+ 
 MIN_REACTIONS = 2  # per part of 8+ narration lines
 # directives that change what is on screen: a text line after one starts a new visual beat (the pacing check)
 BEATS = ("do", "face", "cam", "fx", "item", "set", "cast", "look", "hold", "ride", "chase", "herd", "mob", "crowd", "at", "to", "go",
-         "weather", "mood", "transition", "flow")
+         "weather", "mood", "transition", "hero", "flow")
 MAX_STATIC_S = 6  # seconds of narration with no authored visual change before the pacing note (a cut or move every 1-2 s is the look)
 MIN_STAGING = 10  # directives besides @set and @cast (docs/story-writter/script.md, Directives)
 

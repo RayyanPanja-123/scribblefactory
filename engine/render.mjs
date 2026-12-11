@@ -32,6 +32,7 @@ const SERVED = [path.join(ENGINE, "page"), path.join(ENGINE, "node_modules", "th
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json",
   ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp" };
 let imagesDir = null; // the library's images/ folder (World Item pictures), served at /lib/; set by loadLibrary
+const heroDirs = new Map(); // hero job id -> [the part's hero/ folder, the series'], served at /hero/<id>/ (one id per job: the browser caches modules by URL)
 const PLAYWRIGHT = JSON.parse(fs.readFileSync(path.join(ENGINE, "node_modules", "playwright", "package.json"), "utf8")).version;
 export const POSES = [["idle", "idle"], ["walk", "walk"], ["talk", "talk"],
   ...["neutral", "happy", "cheer", "sad", "angry", "surprised", "sleepy", "cheeky", "exhausted"].map((e) => [e, "idle", e]),
@@ -47,9 +48,11 @@ const SOFTWARE_GL = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 function serve() {
   const server = http.createServer((req, res) => {
     const rel = decodeURIComponent(new URL(req.url, "http://x").pathname);
-    const lib = rel.startsWith("/lib/") && imagesDir;
-    const file = lib ? path.resolve(imagesDir, "." + rel.slice(4)) : path.resolve(ENGINE, "." + rel);
-    if (!(lib ? [imagesDir] : SERVED).some((d) => file.startsWith(d + path.sep)) || !fs.existsSync(file)) {
+    const lib = rel.startsWith("/lib/") && imagesDir, hero = /^\/hero\/(\d+)\/(.+)$/.exec(rel);
+    const heroRoots = hero && heroDirs.get(Number(hero[1])) || [];
+    const heroFile = hero && heroRoots.map((d) => path.resolve(d, hero[2])).find((f) => heroRoots.some((d) => f.startsWith(d + path.sep)) && fs.existsSync(f));
+    const file = hero ? heroFile ?? "" : lib ? path.resolve(imagesDir, "." + rel.slice(4)) : path.resolve(ENGINE, "." + rel);
+    if (!file || !(hero ? heroRoots : lib ? [imagesDir] : SERVED).some((d) => file.startsWith(d + path.sep)) || !fs.existsSync(file)) {
       res.writeHead(404).end();
       return;
     }
@@ -173,10 +176,26 @@ async function openPage(port, swiftshader) {
   return launch(true);
 }
 
+let heroJobs = 0;
+/** the @hero modules of a story: { base: URL prefix the page imports them from, names }, or null. Each must exist in the part's
+ *  hero/ folder or the series' (a missing one fails the job before a browser starts). */
+function heroOf(part, story) {
+  const names = [...new Set(story.shots.map((s) => s.hero).filter(Boolean))];
+  if (!names.length) return null;
+  const dirs = [path.join(part, "hero"), path.join(part, "..", "hero")].map((d) => path.resolve(d));
+  for (const n of names) {
+    if (!dirs.some((d) => fs.existsSync(path.join(d, `${n}.js`)))) throw new Error(`@hero ${n}: no ${n}.js in ${dirs.join(" or ")}`);
+  }
+  heroDirs.set(++heroJobs, dirs);
+  return { base: `/hero/${heroJobs}/`, names };
+}
+
 function frameJobs(a) {
   const part = path.resolve(a.part);
   const data = { story: readJson(path.join(part, "story.json")), phrases: readJson(path.join(part, "phrases.json")),
     series: loadSeries(path.join(part, "..")), ...loadLibrary(libraryOf(path.join(part, ".."))) };
+  const hero = heroOf(part, data.story);
+  if (hero) data.hero = hero;
   if (a.stills) {
     const dir = path.join(part, "frames", "stills");
     // one mid frame per shot (sNN.png); a shot whose camera moves also gets its first and last frame (sNN-a / sNN-c) so a
@@ -291,7 +310,7 @@ async function renderJobs(opened, a) {
       : fi?.hidden ? ` [${fi.hidden} prop(s) hidden behind the subject]` : "";
     const gest = fi?.gestures?.length ? ` [gesture: ${fi.gestures.join(", ")}]` : "";
     const wipe = (fi?.wipe ? ` [wipe ${fi.wipe}]` : "") + (fi?.travel ? ` [travel ${fi.travel}]` : "")
-      + (fi?.dogs ? ` [dogs ${fi.dogs}]` : "")
+      + (fi?.dogs ? ` [dogs ${fi.dogs}]` : "") + (fi?.hero ? ` [hero ${fi.hero}]` : "")
       + (fi?.extrasDropped != null ? ` [extras dropped: ${fi.extrasDropped}]` : "")
       + (fi?.extrasOut ? ` [extras OUT OF FRAME: ${fi.extrasOut}]` : "")
       + (fi?.weather && fi.weather !== "clear" ? ` [weather ${fi.weather}]` : "")

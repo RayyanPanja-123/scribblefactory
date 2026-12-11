@@ -309,7 +309,7 @@ export function speechEnv(mouth, n, span = STYLE.stickman.life.nod?.span ?? 3) {
 
 // @mood (style.js mood): the grade shift of a shot. Parameters are the grade shader's (main.js grade): multiplicative
 // contrast / saturation / exposure, additive warmth / lift, vignette, and haze of a tint colour.
-const MOOD0 = { contrast: 1, saturation: 1, warmth: 0, lift: 0, exposure: 1, vignette: 0, haze: 0, tint: [1, 1, 1] };
+const MOOD0 = { contrast: 1, saturation: 1, warmth: 0, lift: 0, exposure: 1, vignette: 0, haze: 0, fade: 0, flash: 0, tint: [1, 1, 1] }; // fade / flash: film.js
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 /** the grade parameters of mood `name` (none / unknown: neutral) */
 export function moodParams(name) {

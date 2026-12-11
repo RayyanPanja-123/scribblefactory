@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ArrowRight, CalendarClock, Folder, FolderOpen } from 'lucide-vue-next'
+import { ArrowRight, BookOpenText, CalendarClock, Folder, FolderOpen } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api, type Overview } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
 import SkyScene from '../components/SkyScene.vue'
+import { toast } from '../composables/feedback'
 import { refetchOn } from '../composables/live'
 import { useApi } from '../composables/useApi'
 import { needsYou } from '../lib/partSteps'
@@ -62,6 +63,15 @@ const postTime = computed(() => {
   return { label: at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), passed: at < now.value }
 })
 const day = computed(() => now.value.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))
+// the full story guide, to paste into a chat AI and talk story ideas through
+async function copyGuide() {
+  try {
+    const r = await fetch('/api/ai/guide?topic=full')
+    if (!r.ok) throw new Error(String(r.status))
+    await navigator.clipboard.writeText(await r.text())
+    toast('Story guide copied: paste it into your AI and pitch ideas', 'ok')
+  } catch { toast('Could not copy the story guide. Allow clipboard access and try again.', 'error') }
+}
 </script>
 
 <template>
@@ -103,6 +113,8 @@ const day = computed(() => now.value.toLocaleDateString(undefined, { weekday: 'l
         </RouterLink>
       </nav>
       <p v-else class="text-sm text-muted">No series with work left. <RouterLink to="/new-series" class="underline">Start one</RouterLink>.</p>
+
+      <button type="button" class="btn" @click="copyGuide"><BookOpenText :size="16" aria-hidden="true" /> Copy story guide for AI</button>
     </div>
   </div>
 </template>

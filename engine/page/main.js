@@ -19,6 +19,8 @@ import { buildDust, drawDust, drawFx, drawWater } from "./fx.js";
 import { clipAt, drawAnimals, drawBackWeather, drawExtras, drawFog, drawForeground, drawItems, drawMob, drawPopups, drawWeather, extrasFor, fgByShot, fgTex, foregroundFor, skyLift } from "./layers.js";
 import { MOOD_HOP, goOf, hopOf, overlap, pinFar, placeAt, placeMarkers, rect, setMapPose, shotFrame, travelOf } from "./layout.js";
 import { dofPass, drawCloudWash, grade } from "./post.js";
+import { drawHero, loadHeroes } from "./hero/index.js";
+import { film } from "./film.js";
 import { BACK_K, BODY_CARD_W, CARD_H, FIG_H, FPS, FRONT_ORDER, FRONT_Z, H, SHADOW, SUBJECT_MARGIN, W, WIPE, bcv, btex, camera, canvas, cards, cg, comp, data, extrasByShot, fadeByShot, fogTex, hiddenByShot, itemCards, lerp, rad, renderer, scene, setData, setFadeByShot, setFogTex, setH, setOwnedProps, setScene, setW, sets, shotIdx, variantByShot, wcv, wtex } from "./state.js";
 
 
@@ -72,6 +74,7 @@ window.setup = async (d) => {
   fogTex?.dispose(); setFogTex(null);
   setLibrary(d); // library/{props,sets,creatures,actions}.json: every custom item, one registry (library.js)
   await loadImages(); // pictures of image shapes, before anything draws
+  await loadHeroes(d); // @hero modules of the part (hero/index.js)
   setOwnedProps(propsByShot(d.story.shots || [], Object.fromEntries((d.series.cast || []).map((c) => [c.id, castOf(c.id).props])),
     (id, look) => castOf(id, look).props,
     (it) => lookup("objects", it.object).prop ?? null));
@@ -159,6 +162,10 @@ function blend(w, n) {
       cg.globalAlpha = e; cg.drawImage(canvas, ...at(1 + 0.9 * (1 - e)));
       break;
     }
+    case "fade": // dip through black: the old shot to black at the middle, the new one from it
+      cg.drawImage(e < 0.5 ? fromCv : canvas, 0, 0);
+      cg.globalAlpha = 1 - Math.abs(2 * e - 1); cg.fillStyle = "#000"; cg.fillRect(0, 0, W, H);
+      break;
     case "whip": // both shots slide left, blurred at the middle
       cg.filter = `blur(${(36 * mid).toFixed(1)}px)`;
       cg.drawImage(fromCv, -e * W, 0); cg.drawImage(canvas, (1 - e) * W, 0);
@@ -256,7 +263,7 @@ const aloneOf = (s) => ({ ...s, actors: [], animals: [], extras: [], travel: nul
 const FLOW_FRAMES = 12;
 function flowFrom(shot, n) {
   const sh = data.story.shots, i = sh.findIndex((s) => s.id === shot.id), prev = sh[i - 1];
-  if (!shot.flow || !prev || prev.set !== shot.set || shot.transition || shot.camera.alone || prev.camera.alone) return null;
+  if (!shot.flow || !prev || prev.set !== shot.set || shot.transition || shot.camera.alone || prev.camera.alone || shot.hero || prev.hero) return null;
   const len = Math.min(FLOW_FRAMES, Math.floor((shot.end_frame - shot.start_frame) * 0.6));
   if (len < 2 || n - shot.start_frame >= len) return null;
   drawShot(prev, prev.end_frame - 1, false);
@@ -303,7 +310,17 @@ function speedBlur(v) {
   cg.restore();
 }
 
+/** @hero shot: the module's own scene through the hero stage (hero/index.js) into the canvas, then the series grade and the
+ *  shot's @mood over it like any shot; the hero camera is the pose the speed blur reads */
+function drawHeroShot(shot, n) {
+  const h = drawHero(shot, n);
+  pose = { pos: h.camera.position.clone(), quat: h.camera.quaternion.clone(), fov: h.camera.fov };
+  if (h.grade) grade(moodLook(data.story.shots, shotIdx.get(shot.id), h.frame));
+  return { hero: shot.hero, angle: "hero", fov: +h.camera.fov.toFixed(3) };
+}
+
 function drawShot(shot, n, flow = true) {
+  if (shot.hero) return drawHeroShot(shot, n);
   const from = flow ? flowFrom(shot, n) : null; // the old pose first: the scene is then drawn afresh for this shot
   const alone = !!shot.camera.alone;
   if (alone) shot = aloneOf(shot);
@@ -452,7 +469,9 @@ function drawShot(shot, n, flow = true) {
   renderer.render(scene, camera);
   undoDof?.(); // the set group is cached across frames: show it again (the item cards are rebuilt each frame)
   const weather = drawWeather(shot, layers, n, t, place);
-  grade(moodLook(data.story.shots, shotIdx.get(shot.id), kf));
+  const look = moodLook(data.story.shots, shotIdx.get(shot.id), kf);
+  grade(look);
+  film(look, n); // STYLE.film (film.js); nothing at all while it is null and the mood has no fade / flash
   const travel = shot.travel ? { travel: `${shot.travel.speed} u/s ${dir < 0 ? "left" : "right"}, shift ${shift.toFixed(2)}`
     + `, loop excess ${(({ excess, row }) => `${excess.toFixed(3)} (row z ${row})`)(loopExcess(group, shift))}` } : {};
   return { ...(clamp ? { camClamp: clamp } : {}), life: lives, angle: shot.camera.angle, trauma: +shake.toFixed(4), fov: +camera.fov.toFixed(3), fg: fg?.kind ?? null, hidden: hidden.size, gestures, dogs: animals.length, ...(fxCount ? { fx: fxCount } : {}), ...mobInfo, ...extras, ...items, ...travel, ...weather,

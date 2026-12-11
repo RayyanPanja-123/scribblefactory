@@ -299,7 +299,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
                               phrase_range=(i, i), camera=Camera(angle=angle, move=move, speed=speed, roll_deg=roll, **cam_extra),
                               actors=actors, animals=animals, extras=extras, twist=is_twist,
                               travel=Travel(speed=tspeed, **({"go": go_obj} if go_obj and not go[3] else {})) if travel else None, hop=go_obj if go_obj and go[3] else None, weather=weather, mood=t.mood,
-                              items=shot_items, mob=Mob(**t.mob) if t.mob and not travel else None, flow=t.flow, transition=ShotTransition(**trans_here[1]) if trans_here else None))
+                              items=shot_items, mob=Mob(**t.mob) if t.mob and not travel else None, flow=t.flow, transition=ShotTransition(**trans_here[1]) if trans_here else None, hero=t.hero[1] if t.hero else None))
             if trans_here:
                 trans_used = trans_here[0]
             prev_angle, prev_set, prev_move, prev_items = angle, set_, move, {tag: (op.object, op.state) for tag, op in t.items.items()}

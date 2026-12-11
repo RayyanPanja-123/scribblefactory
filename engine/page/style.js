@@ -183,6 +183,12 @@ export const STYLE = {
   // contrast / saturation: 1 = unchanged; warmth: + pushes highlights warm and shadows cool; lift: shadow floor
   // (0..0.1, keeps blacks soft like ink on paper); vignette: corner darkening share, from `soft` (0 centre .. 1 corner)
   grade: null,
+  // film look over the grade (film.js), null = off (then nothing runs: renders are byte for byte as without it). bloom: bright areas
+  // above `threshold` (0..1 of the brightest channel) glow, `strength` how much is screened back, `radius` the blur in px of a 1920
+  // px tall frame; grain: noise amount (0..0.1), a new pattern every frame; chromatic: red / blue fringe growing toward the
+  // frame edges (share of the distance from the centre, 0.002 = subtle). Any of them missing / 0 = off. @mood entries may also
+  // set `fade` (0..1 toward black) and `flash` (0..1 toward white); see docs/style.md.
+  film: null,
   // painted surfaces (every set texture): count soft light / dark blotches per tile break up flat colour (tone drift,
   // after the reference's paint.ts), each up to `alpha` strong (floors: times `floor`), radius r0..r1 share of the tile
   blotch: { count: 9, alpha: 0.14, r0: 0.2, r1: 0.45, floor: 0 },
@@ -227,6 +233,9 @@ export const PRESETS = {
   },
   storybook: { grade: { contrast: 0.95, saturation: 0.9, warmth: 0.08, lift: 0.06, vignette: 0.18, soft: 0.55 } },
 };
+
+// the cinematic grade plus the film look (cinematic itself stays grade-only: its renders do not change)
+PRESETS.filmic = { ...PRESETS.cinematic, film: { bloom: { threshold: 0.72, strength: 0.5, radius: 7 }, grain: 0.035, chromatic: 0.002 } };
 
 const BASE = structuredClone(STYLE);
 /** reset STYLE to the defaults, then apply preset `name` (an unknown name throws: a typo must not render plain) */
