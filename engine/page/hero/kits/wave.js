@@ -4,6 +4,7 @@
 //   import { build as kit } from "/page/hero/kits/wave.js";
 //   export const build = (ctx) => kit(ctx, { height: 23, curl: 1, beneath: "city-avenue" });
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { resolveCam } from "/page/camera-moves.js";
 import { rig, canvasTex, sstep, clamp, lerp } from "/page/hero/camera.js";
 
 export const name = "wave";
@@ -125,7 +126,7 @@ export function build(ctx, opts = {}) {
   const H = P.height, cz = crest.z, cy = crest.y;
   const c0 = P.cam ?? { pos: [[-0.2 * H, 0.1 * H, cz + 2.7 * H], [0, 0.3 * H, cz + 2.3 * H], [0.1 * H, cy - 0.2 * H, cz + 1.0 * H]],
     look: [[0, 0.62 * H, cz - 0.1 * H], [0, 0.75 * H, cz], [0, cy + 0.05 * H, cz]], fov: [42, 36] };
-  const move = rig({ ease: "io", drift: 0.05 * s, ...c0 });
+  const move = resolveCam(P.cam) ?? rig({ ease: "io", drift: 0.05 * s, ...c0 });
   const post0 = { bloom: 0.2, sat: 1.12, vig: 0.4 };
   // the sun is a small glow far behind the crest (a big additive sprite washes the frame out)
   const glow = new T.Sprite(new T.SpriteMaterial({ map: canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.25, "rgba(255,255,255,.45)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }),

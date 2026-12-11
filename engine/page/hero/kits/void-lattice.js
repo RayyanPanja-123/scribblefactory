@@ -5,6 +5,7 @@
 //   import { build as kit } from "/page/hero/kits/void-lattice.js";
 //   export const build = (ctx) => kit(ctx, { region: "wall", pose: "pushing" });
 // params: see PARAMS (defaults) and docs/hero-kits.md.
+import { resolveCam } from "/page/camera-moves.js";
 import { rig, canvasTex, sstep } from "/page/hero/camera.js";
 
 export const name = "void-lattice";
@@ -149,7 +150,7 @@ export function build(ctx, opts = {}) {
   const c = P.cam ?? (statues ? { pos: [[0.4, 0.5, 3.4], [0.3, 0.9, 4.6], [0, 3, 9.5], [1, 8.5, 17]], look: [[0, 1.5, 0], [0, 1.3, 0], [0, 1, 0], [0, 0.5, -4]], fov: [36, 44], drift: 0.012 }
     : P.region === "shell" ? { pos: [[hx + 0.1 * k, 1.5 * k, 5.2 * k * zf], [hx, 1.5 * k, 3.3 * k * zf]], look: [[hx, 1.4 * k, 0], [hx, 1.45 * k, 0]], fov: [34, 30], drift: 0.015 }
     : { pos: [[hx + 0.1 * k, 1.6 * k, 7.2 * k * zf], [hx + 0.5 * k, 1.5 * k, 6.2 * k * zf], [hx + 0.7 * k, 1.4 * k, 5.9 * k * zf]], look: [[hx + 0.5 * k, 1.2 * k, 0], [hx + 0.55 * k, 1.2 * k, 0], [hx + 0.6 * k, 1.2 * k, 0]], fov: [40, 36], drift: 0.012 });
-  const move = rig({ ease: "io", ...c });
+  const move = resolveCam(P.cam) ?? rig({ ease: "io", ...c });
   const post0 = { bloom: 0.3 + 0.5 * P.glow, vig: 0.55, sat: statues ? 0.6 : 1, tint: statues ? [0.92, 0.96, 1.08] : [1, 1, 1] };
 
   return {

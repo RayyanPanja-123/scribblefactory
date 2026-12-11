@@ -88,3 +88,29 @@ of the frame width the object should take.
 | `cam`, `post` | orbit + push-in | as in the other kits |
 
 Example: `kit(ctx, { object: "prop:stopwatch", size: 1.4, glow: "#ffd070", fx: false })`.
+
+## Camera moves (`engine/page/camera-moves.js`)
+
+Pure `(u, camera, t)` functions, usable by any hero module and shaped so `@cam` can adopt them later (the engine's own
+`pathAt` / `pathAtT` and `@cam` are untouched). What it adds over `hero/camera.js` `rig` and `motion.js` `pathAtT`: a
+*centripetal* path (no overshoot between close keys), per-segment easing on it, fov and roll *keyed* along the path, handheld drift.
+
+```js
+import { move, named } from "/page/camera-moves.js";
+const cam = move({ pos: [[0, 1, 8], { p: [2, 1.4, 5], ease: "out" }, [0, 1.5, 3]], look: [[0, 1, 0]], fov: [40, 30, 26], roll: [0, 0.05, 0], drift: 0.01 });
+const orbit = named("orbit-slow", { target: [0, 1, 0], size: 1.7, degrees: 70 });   // returned from build() as `cam`
+```
+
+A key is `[x,y,z]` or `{ p, t, ease }` (`t` 0..1 of the shot, default even; `ease` shapes the segment the key leaves: `lin` `io` `in` `out`
+`out-quint` `in-out-sine`). Presets take `target` (what is framed), `size` (the subject's height: distances scale with it) and:
+
+| preset | what it does | options |
+|---|---|---|
+| `macro-push-in` | far to tight close-up, a hair of orbit, lens narrows | `dist` (end, in sizes), `az` |
+| `crane-up-reveal` | from street level up and over to reveal the subject | `dist`, `low`, `high` |
+| `orbit-slow` | slow arc at constant radius | `dist`, `degrees`, `az`, `height`, `roll` |
+| `whip-pull-back` | fast pull from close to wide, lateral whip, settling roll | `dist` (start), `far` |
+| `dolly-along` | straight track alongside | `from`, `to` (required), `look: "target" \| "ahead"` |
+
+Every kit's `cam` param accepts a function or `{ preset: "orbit-slow", target, size, ... }` (anything else is the kit's own
+`{ pos, look, fov }`): `kit(ctx, { cam: { preset: "orbit-slow", target: [-0.4, 1.2, 0], size: 1.78 } })`.

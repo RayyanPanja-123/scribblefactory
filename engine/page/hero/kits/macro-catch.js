@@ -4,6 +4,7 @@
 //   import { build as kit } from "/page/hero/kits/macro-catch.js";
 //   export const build = (ctx) => kit(ctx, { object: "bullet" });
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { resolveCam } from "/page/camera-moves.js";
 import { rig, canvasTex, sstep, clamp, lerp, ease } from "/page/hero/camera.js";
 import { drawPropOnly } from "/page/stickman.js";
 
@@ -129,7 +130,7 @@ export function build(ctx, opts = {}) {
   const dW = o.L / (P.fill * 2 * tf * Math.min(asp, 1.2)), dH = (0.75 * HW) / (0.85 * 2 * tf), d = Math.max(dW, dH);
   const arc = [0, 0.33, 0.66, 1].map((u) => { const az = lerp(-0.7, 0.12, u), el = lerp(0.2, 0.05, u), r = d * lerp(1.45, 1, ease.io(u)), [ox, oy] = posAt(u);
     return { pos: [ox + Math.sin(az) * r * Math.cos(el), oy + Math.sin(el) * r, Math.cos(az) * r * Math.cos(el)], look: [ox, oy, 0] }; });
-  const move = rig({ pos: P.cam?.pos ?? arc.map((a) => a.pos), look: P.cam?.look ?? arc.map((a) => a.look), fov: P.cam?.fov ?? [f0, f1], ease: P.cam?.ease ?? "lin", drift: P.cam?.drift ?? 0.008 * S });
+  const move = resolveCam(P.cam) ?? rig({ pos: P.cam?.pos ?? arc.map((a) => a.pos), look: P.cam?.look ?? arc.map((a) => a.look), fov: P.cam?.fov ?? [f0, f1], ease: P.cam?.ease ?? "lin", drift: P.cam?.drift ?? 0.008 * S });
   const post0 = { bloom: 0.5, sat: 1.1, vig: 0.5 };
   const cr = new T.Vector3(), cu = new T.Vector3();
 
