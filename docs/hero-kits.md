@@ -1,0 +1,43 @@
+# Hero kits
+
+Ready-made, parameterised hero modules (see [hero-shots.md](hero-shots.md)) in `engine/page/hero/kits/`. `@hero <name>` names a
+file of the part (or series) `hero/` folder, so a kit is used through a one-line wrapper that fixes its params:
+
+```js
+// <part>/hero/air-wall.js        then in the script:  @hero air-wall
+import { build as kit } from "/page/hero/kits/void-lattice.js";
+export const build = (ctx) => kit(ctx, { region: "wall", pose: "pushing" });
+```
+
+A kit exports `name`, `PARAMS` (defaults) and `build(ctx, params)`, and obeys the hero contract (pure function of the shot
+time, seeded `ctx.rng`, instanced meshes). Cast members are the engine's own stickman cards.
+
+## void-lattice
+
+A black void full of instanced atoms (one draw call per element). Elements are `"N:#3d7bff:78,O:#ff4a4a:21"` (symbol:colour:ratio).
+
+| param | default | meaning |
+|---|---|---|
+| `variant` | `"lattice"` | `"statue-field"`: no atoms, a grey crowd under one warm light (kit file `statue-field.js` is the shortcut) |
+| `elements` | N 78 / O 21 | colour legend + ratio (string, or `[{sym,color,ratio,r}]`) |
+| `count` | 900 | molecules (a dumbbell is 2 atoms) |
+| `region` | `"wall"` | `wall` (slab ahead of the hand) · `cloud` · `shell` (closes round the head) |
+| `size` | per region | `[w,h,d]` for wall / cloud, `[inner, outer]` radius for shell |
+| `shape` | `"dumbbell"` | or `"sphere"`; `atom` radius 0.07, `bond` half length 0.09 |
+| `drift` | 0 | 0 = frozen (a hair of tremor), else slow thermal drift |
+| `glow` | 0.8 | atom emissive + bloom lift |
+| `labels` | `true` | `true` = "N2  79%" per element; `false`; or `[{text,color,at}]` |
+| `bg`, `fog`, `key`, `ambient`, `floor` | dark blue void | colours and the cold point light (`key: null` = none, `floor: null` = pure void) |
+| `cast`, `pose`, `height`, `at` | first cast member, `pushing`, 1.78, `[-0.4, 0]` | pose: `pushing` · `gasping` · `standing` · `none`; `expression` overrides the face |
+| `rim` | `"#cfdcff"` | light halo round cast cards (their black ink vanishes in a void) |
+| `ring`, `ringAt` | on | push ring at the hand (pushing only) |
+| `crowd`, `crowdRadius`, `statue`, `light` | 90, `[2.2,16]`, `#8a90a0`, warm | statue-field only |
+| `cam` | per region | `{ pos:[[x,y,z]..], look:[[..]..], fov:[a,b], ease, drift }` (hero `rig`) |
+| `post` | bloom from `glow` | post keys or `(lt,u)=>keys`, merged over the defaults |
+
+Examples: `kit(ctx, { region: "shell", height: 3.4, pose: "gasping", count: 300, atom: 0.1, labels: false, at: [0, 0] })` (the air closing in);
+`kit(ctx, { elements: "H:#fff:2,C:#444:1", shape: "sphere", region: "cloud", pose: "none" })`;
+statues: `import { build as kit } from "/page/hero/kits/statue-field.js"` then `kit(ctx, { crowd: 60 })`.
+
+Composition: portrait is narrow; camera defaults frame the cast member at the left third with the wall on the right, and
+come closer in landscape. Keep atom counts low on the iGPU (900 molecules draw in a blink; the cost is bloom + MSAA).
