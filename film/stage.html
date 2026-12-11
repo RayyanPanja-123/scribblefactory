@@ -1,0 +1,27 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#000"><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type=module>
+// Film stage: ?film=<series>/<part>&w=<width>. Loads /<film>/shots.js ({shots:[{id,t0,t1,build(S)}], DURATION}) and exposes
+// renderFrame(t) (a pure function of time) + DURATION. Shots return {scene, cam(u,cam,t), update(lt,u,t), post}.
+import { createStage, THREE } from '/lib/core.js';
+const q = new URLSearchParams(location.search), W = +q.get('w') || 540, H = Math.round(W * 16 / 9);
+const { shots, DURATION } = await import(`/${q.get("film")}/shots.js`);
+const S = createStage(W, H); S.chars = []; S.billboards = []; S.reg = c => S.chars.push(c);
+window.DURATION = DURATION; window.SHOTS = shots.map(s => ({ id: s.id, t0: s.t0, t1: s.t1 }));
+const built = new Map(), clamp01 = x => Math.min(1, Math.max(0, x));
+window.renderFrame = t => {
+  const sh = shots.filter(s => t >= s.t0 && t < s.t1).pop() || shots[shots.length - 1];
+  if (!built.has(sh.id)) { S.chars = []; S.billboards = []; const o = sh.build(S); o.chars = S.chars; o.billboards = S.billboards; built.set(sh.id, o); }
+  const o = built.get(sh.id), lt = t - sh.t0, u = clamp01(lt / (sh.t1 - sh.t0));
+  const cam = S.pass.camera.isPerspectiveCamera && S.pass.camera.userData.ok ? S.pass.camera : (S.cam ||= Object.assign(new THREE.PerspectiveCamera(35, W / H, .1, 600), { userData: { ok: 1 } }));
+  S.pass.scene = o.scene; S.pass.camera = cam;
+  o.update?.(lt, u, t); o.cam(u, cam, t);
+  cam.updateMatrixWorld();
+  for (const c of o.chars) { c.obj.rotation.y = Math.atan2(cam.position.x - c.obj.position.x, cam.position.z - c.obj.position.z); c.body.rotation.z = c.roll || 0; }
+  for (const b of o.billboards) b.quaternion.copy(cam.quaternion);
+  const p = { bloom: .35, sat: 1, tint: [1, 1, 1], vig: .35, flash: 0, fade: 1, grain: .035, ca: 0, ...(o.post || {}) };
+  S.bloom.strength = p.bloom; const g = S.grade.uniforms; g.sat.value = p.sat; g.tint.value.set(...p.tint); g.vig.value = p.vig; g.flash.value = p.flash; g.fade.value = p.fade; g.grain.value = p.grain; g.seed.value = (t * 60 % 97); if (g.ca) g.ca.value = p.ca;
+  S.composer.render();
+};
+window.ready = 1;
+</script>

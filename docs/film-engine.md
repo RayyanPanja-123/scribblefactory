@@ -1,0 +1,16 @@
+# Film engine (bespoke films)
+
+A second engine next to the story engine, for parts that need a different 3D scene per beat (planet views, atoms, storms) instead of stickman cards on set backdrops. It lives in `film/` (outside `api/` and `pipeline/`, so the dev server never reloads for it).
+
+- `film/lib/` core (Three.js 0.187, camera rig, paper-doll characters in the cast's outfits), `fx.js` (bolts, sparks, fire, rain, labels), `worlds.js`, `planet.js`, `farm.js`, `atoms.js`, `props.js`.
+- `film/<series>/<part>/film.json` (voice wav, `phrases.json` for caption text and timing), `shots.js` (`{shots, DURATION}`, each shot `{id, t0, t1, build(S)}`, pure function of time, seeded rng), `audio.py` (cue list on library SFX ids + synth music, ducked under the voice, -14 LUFS).
+- `film/stage.html` serves a film through Playwright routing (no port); headless Chromium on the iGPU (`--use-angle=d3d11 --ignore-gpu-blocklist`), about 0.5 s/frame at 540x960, 1-2 s at 1080x1920.
+
+## Workflow
+1. `node film/tools/film.mjs shoot <series>/<part> 540 <t1,t2,..>` for stills, `sheet <film> 540 1` for a 1 fps contact sheet (`_work/sheet.png`). Look at it.
+2. `python film/<series>/<part>/audio.py` -> `_work/mix.wav`; `python film/tools/captions.py <series>/<part>` -> `_work/captions.ass`.
+3. `node film/tools/film.mjs render <film> 1080 <k> 3` as three background workers (k = 0..2, resumable), then
+   `MSYS_NO_PATHCONV=1 ffmpeg -framerate 30 -i _work/frames-1080/%05d.png -i _work/mix.wav -vf "subtitles=captions.ass:fontsdir='C\:/Windows/Fonts'" -c:v libx264 -pix_fmt yuv420p -crf 16 -c:a aac -b:a 192k -shortest out.mp4`.
+4. Copy `out.mp4` to the part's `final.mp4` and call `POST /api/series/<slug>/parts/<part>/export` (copies to the export directory).
+
+Run `npm install` in `film/` once. Do not render while an app render job is using the GPU.

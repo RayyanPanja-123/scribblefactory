@@ -1,0 +1,7 @@
+{
+  "name": "scribble-film",
+  "private": true,
+  "type": "module",
+  "description": "Film engine: bespoke Three.js films (continuous camera, real 3D scenes) rendered to mp4",
+  "dependencies": { "playwright-core": "^1.65.2", "three": "^0.187.0" }
+}
