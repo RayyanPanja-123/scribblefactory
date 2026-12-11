@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "bash scripts/dev.sh",
-    "dev:mcp": "SCRIBBLE_MCP_WRITE=1 bash scripts/dev.sh",
+    "dev:mcp": "bash -c \"SCRIBBLE_MCP_WRITE=1 bash scripts/dev.sh\"",
     "share:export": "bash scripts/share-export.sh",
     "test": "npm run test:py && npm run test:engine && npm run test:web",
     "test:py": "bash -c 'V=.venv/bin; [ -d $V ] || V=.venv/Scripts; $V/python -m pytest -q pipeline/tests'",
