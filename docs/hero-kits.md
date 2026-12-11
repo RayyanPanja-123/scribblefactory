@@ -41,3 +41,28 @@ statues: `import { build as kit } from "/page/hero/kits/statue-field.js"` then `
 
 Composition: portrait is narrow; camera defaults frame the cast member at the left third with the wall on the right, and
 come closer in landscape. Keep atom counts low on the iGPU (900 molecules draw in a blink; the cost is bloom + MSAA).
+
+## wave
+
+A giant wave over a city avenue (or open sea) with the cast member standing on the crest, and a camera that cranes from street
+level up to it. Procedural surface: a profile curve (curl lerps a wall into an overhanging lip) swept along x with a noisy height,
+vertex colours from deep water to foam, instanced spray. Everything scales with `height`.
+
+| param | default | meaning |
+|---|---|---|
+| `height` | 23.5 | crest height; street, crowd, camera all scale with it |
+| `curl` | 1 | 0 = steep wall, 1 = the lip overhangs the street |
+| `foam` | 1 | 0..1.5, how much of the face is white water |
+| `speed` | 0 | metres/second the wave advances (0 = frozen) |
+| `colors` | teal | `{ deep, mid, foam }` |
+| `sky` | dusk teal | `{ top, mid, bot, fog }` (gradient dome) |
+| `sun` | `{ at, color, glow: 0.3, power: 2.2 }` | key light + a small glow sprite behind the crest (keep `glow` small: big additive sprites blow the frame out) |
+| `beneath` | `"city-avenue"` | or `"open-sea"` |
+| `cars`, `crowd` | 8, 14 | street extras (the crowd are scared cast cards) |
+| `spray` | 500 | instanced foam spheres along the crest, looping |
+| `cast`, `pose`, `expression` | first cast, `cheer`, `happy` | the character on the crest (`false` = nobody); poses `cheer` · `standing` · `arms-out` |
+| `heroHeight`, `heroGrow` | 2.6, 0.6 | height on the crest, extra scale by the end of the shot |
+| `cam` | crane | `{ pos, look, fov, ease, drift }` absolute, or the default street-to-crest crane |
+
+The wave toe ends before the street starts (no z-fighting; the toe rides 6 cm above it), and the sun is a small glow, not a
+big sprite. Example: `kit(ctx, { beneath: "open-sea", curl: 0, crowd: 0, cars: 0, foam: 0.6, colors: { deep: "#0b3a5a", mid: "#2a86a8" } })`.
