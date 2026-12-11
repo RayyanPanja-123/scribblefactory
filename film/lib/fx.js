@@ -33,7 +33,7 @@ export function bolt(a, b, { seed = 1, w = .04, branches = 5, glow = 0x9cc8ff, s
   return g;
 }
 /** envelope of a strike that starts at t0: sharp rise, flicker, decay (0 outside) */
-export const strike = (t, t0, d = .38) => { const q = (t - t0) / d; return q < 0 || q > 1 ? 0 : Math.pow(1 - q, 1.4) * (.55 + .45 * Math.abs(Math.sin(q * 23))); };
+export const strike = (t, t0, d = .38) => { const q = (t - t0) / d; return q < 0 || q > 1 ? 0 : Math.pow(1 - q, 1.4) * (.8 + .2 * Math.abs(Math.sin(q * 9))); };
 /** a short brightness bump for lights/sky at a strike */
 export const flash = (t, t0, d = .5) => { const q = (t - t0) / d; return q < 0 || q > 1 ? 0 : Math.pow(1 - q, 2); };
 
