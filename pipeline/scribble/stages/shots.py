@@ -164,7 +164,7 @@ def plan(md: str, phrases: PhrasesModel, series: SeriesModel, part_number: int, 
     seed = seed_for(series.slug, part_number)
     rng = random.Random(seed)
     total = end_frame(phrases, FPS)
-    end_card = EndCard(start_frame=total, text=END_TEXT)  # every part: finish appends the silent end screen after it
+    end_card = None  # no "Follow for more" end screen any more (finish appends one only when story.json has an end_card)
     starts, ends = frame_starts(phrases.phrases, total)
     do_span = line_spans(phrases.phrases, tags, starts, ends, "do")  # @do story.md line -> [first frame, end frame] of the line it applies to
     to_span = line_spans(phrases.phrases, tags, starts, ends, "to")  # @to story.md line -> [first frame, end frame] of the line it applies to

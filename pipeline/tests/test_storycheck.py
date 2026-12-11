@@ -128,8 +128,8 @@ def test_ready_story_and_cast_approvals(tmp_path, capsys):
     r = check_story(pdir)
     assert [(p["line"], p["message"].split(" (")[0]) for p in r["problems"]] == [(4, "cast fred is not approved yet")]
     assert cli(["approve-cast", "demo", "fred", "--library", str(tmp_path)]) == 0
-    assert plain(check_story(pdir)) == {"ok": True, "problems": [], "warnings": [], "words": 3, "seconds": 4.0,
-                                 "wps": 2.6}  # 3 words / 2.6 per s + 0.3 s tail + 2.5 s end screen
+    assert plain(check_story(pdir)) == {"ok": True, "problems": [], "warnings": [], "words": 3, "seconds": 1.5,
+                                 "wps": 2.6}  # 3 words / 2.6 per s + 0.3 s tail (no end screen)
     assert cli(["check-story", "demo", "part-01", "--library", str(tmp_path)]) == 0  # thin staging is a warning, never a problem
 
 
@@ -167,7 +167,7 @@ def test_too_many_on_stage(tmp_path):
 def test_duration_estimate_uses_measured_words_per_second(tmp_path):
     from pipeline.scribble.storycheck import FALLBACK_WPS, estimate_runtime, measured_wps
     assert measured_wps(tmp_path) == FALLBACK_WPS  # nothing finished yet
-    assert estimate_runtime(130, FALLBACK_WPS) == 52.8  # 130 / 2.6 + the 0.3 s tail + the 2.5 s end screen
+    assert estimate_runtime(130, FALLBACK_WPS) == 50.3  # 130 / 2.6 + the 0.3 s tail
     lib = ["--library", str(tmp_path)]
     assert cli(["new-series", "demo", "--title", "Demo", *lib]) == 0
     for _ in range(3):
@@ -181,16 +181,16 @@ def test_duration_estimate_uses_measured_words_per_second(tmp_path):
 
 
 def test_runtime_warning_outside_45_to_55_seconds(tmp_path):
-    pdir = setup(tmp_path, "# T\n\n" + "Bob met Amy. " * 48 + "\n")  # 144 words / 2.6 + 2.8 = 58.2 s
+    pdir = setup(tmp_path, "# T\n\n" + "Bob met Amy. " * 48 + "\n")  # 144 words / 2.6 + 0.3 = 55.7 s
     r = check_story(pdir)
-    assert r["ok"] and r["seconds"] == 58.2
+    assert r["ok"] and r["seconds"] == 55.7
     assert [w["message"] for w in plain(r, short_ok=False)["warnings"]] == [
-        "estimated 58.2 s is 3.2 s over 55 s (144 words at 2.60 words/s): cut about 8 words"]
-    (pdir / "story.md").write_text("# T\n\n" + "Bob met Amy. " * 40 + "\n", encoding="utf-8")  # 120 words: 48.9 s
+        "estimated 55.7 s is 0.7 s over 55 s (144 words at 2.60 words/s): cut about 2 words"]
+    (pdir / "story.md").write_text("# T\n\n" + "Bob met Amy. " * 40 + "\n", encoding="utf-8")  # 120 words: 46.4 s
     assert plain(check_story(pdir), short_ok=False)["warnings"] == []
-    (pdir / "story.md").write_text("# T\n\n" + "Bob met Amy. " * 30 + "\n", encoding="utf-8")  # 90 words: 37.4 s
+    (pdir / "story.md").write_text("# T\n\n" + "Bob met Amy. " * 30 + "\n", encoding="utf-8")  # 90 words: 34.9 s
     assert [w["message"] for w in plain(check_story(pdir), short_ok=False)["warnings"]] == [
-        "estimated 37.4 s is 7.6 s under 45 s (90 words at 2.60 words/s): add about 20 words"]
+        "estimated 34.9 s is 10.1 s under 45 s (90 words at 2.60 words/s): add about 26 words"]
 
 
 @pytest.mark.parametrize("first,slow", [

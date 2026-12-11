@@ -44,7 +44,7 @@ class Error(NamedTuple):
 # Every part ends the same way: the story's last word, TAIL_S of picture (the end of story.json), then finish appends
 # the silent "Follow for more" end screen (with the handles from library/settings.json) for END_SCREEN_S.
 TAIL_S = 0.3
-END_SCREEN_S = 2.5
+END_SCREEN_S = 0.0  # the end screen is no longer added (shots.py leaves end_card empty); old story.json files that have one still render it
 SENTENCE_END = re.compile(r"[.!?…][\"')\]]*$")
 
 

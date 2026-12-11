@@ -627,11 +627,11 @@ def test_six_fit_even_after_walks_left_odd_spots():
     assert validate(story, phrases_for(md), {c.id for c in CROWD9.cast}) == []
 
 
-def test_every_part_ends_on_the_follow_screen_after_a_short_tail():
+def test_every_part_ends_after_a_short_tail_with_no_end_screen():
     for series in (SERIES, FINAL):  # the last part of a complete series too
         story, ph = plan(SHORT, series=series)
         assert story.duration_frames == math.ceil(round((ph.words[-1].end + 0.3) * 30, 6))  # no sign-off pause or card
-        assert story.end_card.text == "Follow for more" and story.end_card.start_frame == story.duration_frames
+        assert story.end_card is None  # the "Follow for more" end screen was removed
         assert validate(story, ph, {c.id for c in SERIES.cast}) == []
 
 

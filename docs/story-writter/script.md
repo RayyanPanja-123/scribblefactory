@@ -479,7 +479,7 @@ Why it works, line by line:
 - Line 10: Cassius enters on his line, spear look on, aimed attack, victim surprised, lightning and `among_us`.
 - Line 11: `collapse` + `dead`. Line 12: still `lie` + `dead` in the shared `@do`, while the twist character enters
     with his custom action, lightning on his trident, `riser` + `bass_impact`.
-- Nothing after the `!!` line: the app adds the silent "Follow for more" screen.
+- Nothing after the `!!` line: the story ends there (no end screen).
 
 ## Verified staging pitfalls (found by rendering stills; keep these)
 - `@at <cast>: x z [facing] [y h] [scale s] [rot deg]` lasts one narration line, and every shot of that line keeps it: repeat it on each line the pose must hold (a floating or rising character needs `y` on every line). `y` lifts a character or creature off the floor (a stickman is 1.45 tall: `y 1.5` floats, `y 8` leaves the frame); `rot` turns around the vertical axis, it does NOT flip anything upside-down. Keep floating things inside the camera: the medium shot sees about 1 unit either side and 2.5 up.
