@@ -1,11 +1,14 @@
 """Sound design for 'What if you could control lightning'. Cue times follow shots.js (word boundaries of the narration).
 python film/what-if/part-01/audio.py  ->  film/what-if/part-01/_work/mix.wav"""
 import json, os, sys
+import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..', 'tools'))
 import audio_lib as A
 cfg = json.load(open(os.path.join(HERE, 'film.json'), encoding='utf8'))
 os.makedirs(os.path.join(HERE, '_work'), exist_ok=True)
-m = A.Mix(os.path.join(A.REPO, cfg['voice']), 34.3)
+W = os.path.join(HERE, '_work'); TM = json.load(open(os.path.join(W, 'timemap.json')))   # python tools/retime.py first
+tm = lambda t: float(np.interp(t, TM['old'], TM['new']) if t <= TM['old'][-1] else TM['new'][-1] + t - TM['old'][-1])
+m = A.Mix(os.path.join(W, 'voice.wav'), TM['duration'], tm)
 
 # storm bed under the first beats
 m.loop('rain_thunder', 0.0, 8.4, .30, .3, .8)

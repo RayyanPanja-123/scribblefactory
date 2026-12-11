@@ -8,7 +8,12 @@ import * as A from '/lib/atoms.js';
 import { planet } from '/lib/planet.js';
 import { farmland } from '/lib/farm.js';
 const T = THREE;
-export const DURATION = 34.3;
+/* the film is authored on the recorded voice's timeline (seconds below); tools/retime.py slows the voice and adds sentence pauses,
+   then _work/timemap.json maps new -> old time and the stage runs the film through `warp` */
+const TM = await fetch(new URL('./_work/timemap.json', import.meta.url)).then(r => r.ok ? r.json() : null).catch(() => null);
+const lin = (x, xs, ys) => { if (x <= xs[0]) return ys[0]; for (let i = 1; i < xs.length; i++) if (x <= xs[i]) return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1]); return ys[ys.length - 1] + (x - xs[xs.length - 1]); };
+export const warp = TM ? t => lin(t, TM.new, TM.old) : undefined;
+export const DURATION = TM ? TM.duration : 34.3;
 
 /** put a cast member into a scene and register it (auto-billboard) */
 const cast = (S, scene, kind, x, z, o = {}) => { const c = makeChar(kind, o.h || 1.8); c.set(o.pose || {}); c.obj.position.set(x, o.y || 0, z); scene.add(c.obj); S.reg(c); return c; };

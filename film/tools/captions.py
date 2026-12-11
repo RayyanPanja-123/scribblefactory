@@ -2,7 +2,7 @@
 usage: python tools/captions.py what-if/part-01"""
 import json, os, re, sys
 d = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', sys.argv[1])); repo = os.path.abspath(os.path.join(d, '..', '..', '..'))
-cfg = json.load(open(os.path.join(d, 'film.json'), encoding='utf8')); words = json.load(open(os.path.join(repo, cfg['words']), encoding='utf8'))['words']
+cfg = json.load(open(os.path.join(d, 'film.json'), encoding='utf8')); words = json.load(open(os.path.join(d, '_work', 'words.json'), encoding='utf8'))['words']   # retimed by tools/retime.py
 chunks, cur = [], []
 for w in words:
     cur.append(w)

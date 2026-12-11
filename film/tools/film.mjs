@@ -4,7 +4,7 @@
 //   render <film> <width> <k> <n>                              frames worker k of n (contiguous, resumable) -> _work/frames-<width>
 //   sheet  <film> <width> <step>                               one still per <step> s -> contact sheet _work/sheet.png
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
-import { open, filmDir } from './browser.mjs';
+import { open, filmDir, loadFilm, REPO } from './browser.mjs';
 const [cmd, film, a, b, c, d] = process.argv.slice(2), W = +a, work = path.join(filmDir(film), '_work'), FPS = 30;
 const FF = 'D:/services/ffmpeg/bin/ffmpeg.exe';
 const pad = n => String(n).padStart(5, '0');
@@ -18,6 +18,7 @@ if (cmd === 'shoot' || cmd === 'sheet') {
   console.log('frames', ts.length, 'ms/frame', ((Date.now() - t0) / ts.length) | 0);
   await br.close();
   if (cmd === 'sheet') execFileSync(FF, ['-y', '-loglevel', 'error', '-framerate', '1', '-i', path.join(out, '%05d.png'), '-vf', `tile=6x${Math.ceil(ts.length / 6)}`, '-frames:v', '1', path.join(work, 'sheet.png')]);
+  if (cmd === 'sheet' && loadFilm(film).part_dir) { fs.copyFileSync(path.join(work, 'sheet.png'), path.join(REPO, loadFilm(film).part_dir, 'stills-sheet.png')); console.log('copied to the part: stills-sheet.png (shown in the app)'); }
 } else if (cmd === 'render') {
   const [k, n] = [+b, +c], { br, page } = await open(film, W); const dur = await page.evaluate('DURATION');
   const total = Math.round(dur * FPS), per = Math.ceil(total / n), s = k * per, e = Math.min(total, s + per), out = path.join(work, 'frames-' + W);

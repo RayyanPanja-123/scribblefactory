@@ -4,5 +4,7 @@
   "title": "What if you could control lightning",
   "voice": "library/database/storage/what-if/01-what-if-you-could-control-lightning/voice-tight.wav",
   "words": "library/database/storage/what-if/01-what-if-you-could-control-lightning/phrases.json",
+  "retime": { "stretch": 1.18, "pause": 0.3 },
+  "part_dir": "library/database/storage/what-if/01-what-if-you-could-control-lightning",
   "cast_dir": "library/database/storage/what-if/cast-frames"
 }

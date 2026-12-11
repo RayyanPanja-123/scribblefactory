@@ -7,6 +7,7 @@ A second engine next to the story engine, for parts that need a different 3D sce
 - `film/stage.html` serves a film through Playwright routing (no port); headless Chromium on the iGPU (`--use-angle=d3d11 --ignore-gpu-blocklist`), about 0.5 s/frame at 540x960, 1-2 s at 1080x1920.
 
 ## Workflow
+0. Optional pace fix (`film.json` `retime`: stretch + pause): `python film/tools/retime.py <series>/<part>` slows the recorded voice and gives each sentence a fixed pause. The film stays authored on the recorded timeline; `_work/timemap.json` makes the stage warp new -> old time, and `audio.py` / `captions.py` read the retimed `_work/voice.wav` / `words.json`. Run it before steps 1-3. `sheet` also copies the contact sheet to the part's `stills-sheet.png` (`part_dir` in film.json), which is what the app shows.
 1. `node film/tools/film.mjs shoot <series>/<part> 540 <t1,t2,..>` for stills, `sheet <film> 540 1` for a 1 fps contact sheet (`_work/sheet.png`). Look at it.
 2. `python film/<series>/<part>/audio.py` -> `_work/mix.wav`; `python film/tools/captions.py <series>/<part>` -> `_work/captions.ass`.
 3. `node film/tools/film.mjs render <film> 1080 <k> 3` as three background workers (k = 0..2, resumable), then
