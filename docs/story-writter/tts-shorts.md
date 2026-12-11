@@ -1,4 +1,4 @@
-## Writing rules: Shorts (9:16 series, one part = 45 to 55 s)
+## Writing rules: Shorts (9:16 series, one part = 35 to 45 s)
 For a 9:16 series. A 16:9 series uses tts-long.md instead. The voice mode rules (tts.md) apply to both. These five rules are the only story rules; the Story quality guidance only adds taste on top and never overrides them.
 1. **WTF opening.** The first 3 seconds of every part are a WTF moment: one short, shocking statement, stated flat ("He jumped out of a plane... without a parachute." / "She burned her own house down."). No date, setting, question or recap. Build it on a contrast: what people expect against what really happened ("Everyone said the bridge was safe. He built a boat anyway."). The line may speak to the viewer ("You'd have quit. He didn't.") when that fits the story.
    **Hook checklist (viewers decide in 3 s; this beats every taste rule):**
@@ -8,7 +8,7 @@ For a 9:16 series. A 16:9 series uses tts-long.md instead. The voice mode rules 
    - Something visible happens in the first second: motion, `@fx shake` / `pop`, a `@sfx` (`fahhh`, `vine_boom`), a `@cam push_in`. Never a static wide shot of idle characters.
    - Weak: "Someone in history had to watch a chicken drop a weird white rock." Strong: "The first man to eat an egg did it on a dare. The chicken watched." Weak: "The Pope was told to ban coffee." Strong: "The Pope drank the Devil's drink. Then he blessed it."
    - Wait at least one more line before "You see," so the shock lands first.
-2. **Length: 45 to 55 s is the best case** (about 120 to 140 words). Never cut words to hit the time if it makes the story hard to follow: clarity beats the clock.
+2. **Length: 35 to 45 s is the golden range, not a must** (about 90 to 130 words). Never cut words to hit the time if it makes the story hard to follow: clarity beats the clock.
 3. **Clean, understandable words.** Keep every word you need so the story makes sense; never drop words just to save time.
 4. **Shape of a part.** After the WTF opening, connect with "You see," and tell the real story: who he or she is (the name) and what led to it. Then end the part one of two ways:
    - Not the last part: a **cliffhanger** that opens a new danger ("He fell into the ocean. But someone was waiting for him." shows a shark).

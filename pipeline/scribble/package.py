@@ -38,7 +38,7 @@ ASSETS = {  # section -> (model, library loader, list field, library model)
 }
 OPTIONAL = {"WARDROBE", "OBJECTS"}  # packages written before them have no such section: read as []
 HEAD = ["META", *ASSETS, "CAST"]
-WORDS = (109, 135)  # 45 to 55 s at 2.6 words/s, with the tail and end screen (docs/story-writter/tts-shorts.md)
+WORDS = (90, 116)  # 35 to 45 s at 2.6 words/s, with the tail (a range, not a must) (docs/story-writter/tts-shorts.md)
 
 
 class PackageError(Exception):

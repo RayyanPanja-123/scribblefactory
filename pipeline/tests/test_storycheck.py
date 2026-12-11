@@ -38,10 +38,10 @@ The end.
 
 def plain(r: dict, short_ok: bool = True) -> dict:
     """a check result without its staging notes (test_staging_report covers those) and, for the deliberately tiny
-    fixture stories (short_ok), without the under-45-s runtime warning (test_runtime_warning_outside_45_to_55_seconds)"""
+    fixture stories (short_ok), without the under-35-s runtime warning (test_runtime_warning_outside_35_to_45_seconds)"""
     return {**r, "warnings": [w for w in r["warnings"] if not w["message"].startswith("staging: ")
                               and "is on stage but never" not in w["message"]  # test_idle_cast_warns covers those
-                              and not (short_ok and " s under 45 s (" in w["message"])]}
+                              and not (short_ok and " s under 35 s (" in w["message"])]}
 
 
 def setup(tmp_path, story, approve=("bob", "amy")):
@@ -180,17 +180,17 @@ def test_duration_estimate_uses_measured_words_per_second(tmp_path):
     assert measured_wps(tmp_path) == 3.0
 
 
-def test_runtime_warning_outside_45_to_55_seconds(tmp_path):
+def test_runtime_warning_outside_35_to_45_seconds(tmp_path):
     pdir = setup(tmp_path, "# T\n\n" + "Bob met Amy. " * 48 + "\n")  # 144 words / 2.6 + 0.3 = 55.7 s
     r = check_story(pdir)
     assert r["ok"] and r["seconds"] == 55.7
     assert [w["message"] for w in plain(r, short_ok=False)["warnings"]] == [
-        "estimated 55.7 s is 0.7 s over 55 s (144 words at 2.60 words/s): cut about 2 words"]
-    (pdir / "story.md").write_text("# T\n\n" + "Bob met Amy. " * 40 + "\n", encoding="utf-8")  # 120 words: 46.4 s
+        "estimated 55.7 s is 10.7 s over 45 s (144 words at 2.60 words/s): cut about 28 words"]
+    (pdir / "story.md").write_text("# T\n\n" + "Bob met Amy. " * 33 + "\n", encoding="utf-8")  # 99 words: 38.4 s
     assert plain(check_story(pdir), short_ok=False)["warnings"] == []
-    (pdir / "story.md").write_text("# T\n\n" + "Bob met Amy. " * 30 + "\n", encoding="utf-8")  # 90 words: 34.9 s
+    (pdir / "story.md").write_text("# T\n\n" + "Bob met Amy. " * 24 + "\n", encoding="utf-8")  # 72 words: 28.0 s
     assert [w["message"] for w in plain(check_story(pdir), short_ok=False)["warnings"]] == [
-        "estimated 34.9 s is 10.1 s under 45 s (90 words at 2.60 words/s): add about 26 words"]
+        "estimated 28.0 s is 7.0 s under 35 s (72 words at 2.60 words/s): add about 18 words"]
 
 
 @pytest.mark.parametrize("first,slow", [

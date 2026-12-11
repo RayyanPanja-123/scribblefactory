@@ -6,7 +6,7 @@ stage, target with its own action, an item move for an item not on stage,
 an @do with no line to apply to or replaced before it was used), cast not approved yet, and words changed against an
 existing script-for-tts.txt (an existing voice.mp3 would no longer match). Plus the word count and estimated duration:
 words / the words per second measured over the library's finished parts (qa.json runtime; FALLBACK_WPS without any),
-plus the tail and the silent end screen, with a warning outside MIN_RUNTIME_S..MAX_RUNTIME_S. And warnings when narration opens on a
+plus the tail, with a warning outside MIN_RUNTIME_S..MAX_RUNTIME_S. And warnings when narration opens on a
 date or backstory, or ends on a spoken sign-off (the end screen says "Follow for more"; the voice never does).
 Problems mean the pipeline would fail or produce a wrong video; warnings do not stop anything.
 """
