@@ -66,3 +66,25 @@ vertex colours from deep water to foam, instanced spray. Everything scales with 
 
 The wave toe ends before the street starts (no z-fighting; the toe rides 6 cm above it), and the sun is a small glow, not a
 big sprite. Example: `kit(ctx, { beneath: "open-sea", curl: 0, crowd: 0, cars: 0, foam: 0.6, colors: { deep: "#0b3a5a", mid: "#2a86a8" } })`.
+
+## macro-catch
+
+An extreme close-up: an object flies in (speed lines, shock rings, bokeh behind), a big hand opens and closes in a pinch that
+frames it (index above, thumb below, the tips resting on its surface: the card is scaled so the pinch gap is the object's own
+height), then holds it while it glows and a ring pulses out. Slow orbit and push-in; the camera distance is derived from how much
+of the frame width the object should take.
+
+| param | default | meaning |
+|---|---|---|
+| `object` | `"bullet"` | `bullet` · `coin` · `mug` · `prop:<library prop id>` (the prop's own drawing, cropped, as a card) |
+| `size` | 1 | scale of object and hand |
+| `grabAt` | 0.55 | shot fraction at which the fingers close |
+| `from` | `[-1.2, 0.15]` | where it flies in from (object-size units) |
+| `fx` | true | speed lines, shock rings, grab pulse |
+| `bokeh` | true | coloured out-of-focus lights behind |
+| `glow` | `#ff9a30` | colour it glows when caught (`null` = none) |
+| `hand`, `sleeve` | off-white, the cast's top colour | hand fill, cuff colour |
+| `fill` | 0.62 | fraction of the frame width the object takes at the end |
+| `cam`, `post` | orbit + push-in | as in the other kits |
+
+Example: `kit(ctx, { object: "prop:stopwatch", size: 1.4, glow: "#ffd070", fx: false })`.
