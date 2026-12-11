@@ -5,8 +5,12 @@ the WRITE_TOOLS exist: create a part, add cast, add library items, save a story.
 
 import json
 import os
+import urllib.error
+import urllib.parse
+import urllib.request
 
 from fastapi import APIRouter, HTTPException, Request, Response
+from starlette.concurrency import run_in_threadpool
 from pydantic import ValidationError
 
 from api import ai_routes
@@ -44,6 +48,43 @@ TOOLS = [
          "the user puts it in the story box, runs the Story Validator and saves. Nothing is saved or changed. The series and part must already exist: "
          "ask the user to create them in the dashboard first.", {"slug": S, "part": S, "text": S}, ["slug", "part", "text"],
          {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True}),
+]
+
+API = {"base": "http://127.0.0.1:8765"}  # set from the incoming request, so call_api reaches this same server
+LIMIT = 20000  # characters returned per call_api
+
+
+def api_request(method: str, path: str, query=None, body=None) -> str:
+    """one request to this server's own /api (what the web app calls); runs in a worker thread, never on the event loop"""
+    if not path.startswith("/api/") or ".." in path:
+        raise ValueError("path must start with /api/")
+    if path.startswith("/api/events"):
+        raise ValueError("/api/events is a live stream; poll /api/jobs instead")
+    if method != "GET":
+        if not write_on():
+            raise ValueError(f"{method} refused: write tools are off, start the API with SCRIBBLE_MCP_WRITE=1")
+    url = API["base"] + path + ("?" + urllib.parse.urlencode(query) if query else "")
+    req = urllib.request.Request(url, data=None if body is None else json.dumps(body).encode(), method=method, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            status, text = r.status, r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        status, text = e.code, e.read().decode("utf-8", "replace")
+    return f"HTTP {status}\n" + (text if len(text) <= LIMIT else text[:LIMIT] + f"\n... cut at {LIMIT} of {len(text)} characters")
+
+
+def endpoints(f: str = "") -> str:
+    spec = API["app"].openapi()
+    return "\n".join(f"{m.upper()} {p}: {op.get('summary', '')}" for p, v in sorted(spec["paths"].items()) if f in p for m, op in v.items() if m != "parameters")
+
+
+API_TOOLS = [
+    tool("list_endpoints", "Every endpoint of the web app's API (METHOD path: summary), optionally filtered by text in the path. The web app can do "
+         "nothing that these cannot: series, parts, cast, library items, sounds, voices, jobs (render), settings.", {"filter": S}),
+    tool("call_api", "One request to the web app's API (path starts with /api/; JSON body). GET always works. POST/PUT/DELETE (create, edit, delete, "
+         "render jobs, approve, export) only when the API runs with SCRIBBLE_MCP_WRITE=1. Binary uploads (audio, images) are not supported here.",
+         {"method": {"type": "string", "enum": ["GET", "POST", "PUT", "DELETE"]}, "path": S, "query": {"type": "object"}, "body": {}}, ["path"],
+         {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": False}),
 ]
 
 WRITE = {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False}
@@ -138,6 +179,10 @@ def run_tool(name: str, a: dict) -> str:
     if name == "submit_part_draft":
         put_ai_draft(a["slug"], a["part"], UploadText(text=a["text"]))
         return "Handed over. The user finds it on the part page as 'From AI'; nothing is saved until they check and save it."
+    if name == "list_endpoints":
+        return endpoints(a.get("filter", ""))
+    if name == "call_api":
+        return api_request(a.get("method", "GET").upper(), a["path"], a.get("query"), a.get("body"))
     if name in {w["name"] for w in WRITE_TOOLS}:
         if not write_on():
             raise ValueError("write tools are off: start the API with SCRIBBLE_MCP_WRITE=1")
@@ -160,7 +205,7 @@ def handle(msg: dict):
                   "serverInfo": {"name": "scribblefactory", "version": "1.0.0"},
                   "instructions": "Stage scribblefactory parts. Read get_story_guide (topic 'stage'), get_library_list, get_series and get_part, then submit_part_draft. The user reviews every draft."}
     elif method == "tools/list":
-        result = {"tools": TOOLS + (WRITE_TOOLS if write_on() else [])}
+        result = {"tools": TOOLS + API_TOOLS + (WRITE_TOOLS if write_on() else [])}
     elif method == "tools/call":
         try:
             result = {"content": [{"type": "text", "text": run_tool(p.get("name"), p.get("arguments") or {})}]}
@@ -185,5 +230,6 @@ async def mcp(request: Request):
         msg = await request.json()
     except ValueError:
         return Response(status_code=400)
-    reply = handle(msg) if isinstance(msg, dict) else None
+    API["base"], API["app"] = str(request.base_url).rstrip("/"), request.app
+    reply = await run_in_threadpool(handle, msg) if isinstance(msg, dict) else None
     return Response(status_code=202) if reply is None else reply

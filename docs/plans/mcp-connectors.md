@@ -1,3 +1,5 @@
+> **Whole web app (2026-12-11):** `/mcp` also lists `list_endpoints` and `call_api`, so an AI can do everything the web app does (create series, parts, cast, library items, sounds, approve, render jobs, delete). GET always works; POST/PUT/DELETE only with `SCRIBBLE_MCP_WRITE=1` on the API process. Not supported: binary uploads (audio, images). `/api/events` is refused (live stream).
+
 > **Status (2026-12-08):** phase 1 (local) is built, with one change from the plan below. The Story Writer page was retired on
 > 2026-11-19, so there is no package inbox or import. The AI hands over **per-part drafts** instead (`PUT .../parts/{part}/ai-draft`,
 > shown as "From AI" on the part page). Tools: get_story_guide (stage, tts, script, cast, library), get_library_list, list_series,

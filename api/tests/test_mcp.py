@@ -28,7 +28,7 @@ def call(client, name, **args):
 def test_handshake_and_tools(client):
     assert rpc(client, "initialize").json()["result"]["serverInfo"]["name"] == "scribblefactory"
     names = {t["name"] for t in rpc(client, "tools/list").json()["result"]["tools"]}
-    assert names == {"get_story_guide", "get_library_list", "list_series", "get_series", "get_part", "check_part", "submit_part_draft"}
+    assert names == {"get_story_guide", "get_library_list", "list_series", "get_series", "get_part", "check_part", "submit_part_draft", "list_endpoints", "call_api"}
     assert client.post("/mcp", json={"jsonrpc": "2.0", "method": "notifications/initialized"}).status_code == 202
     assert "error" in rpc(client, "nope").json()
     assert "Stage part part-01" in rpc(client, "prompts/get", {"name": "stage_part", "arguments": {"slug": "demo", "part": "part-01"}}).text
@@ -70,3 +70,13 @@ def test_write_tools_need_the_flag(client, monkeypatch):
     assert call(client, "add_library_items", kind="props", items=[{"id": "bad"}])[1]
     assert "test-box" in call(client, "get_library_list")[0]
     assert not call(client, "save_part_story", slug="demo", part="part-02", text="# Second\n\n@set room\nHello.\n")[1]
+
+
+def test_call_api_covers_the_web_app_and_writes_need_the_flag(client, monkeypatch):
+    monkeypatch.delenv("SCRIBBLE_MCP_WRITE", raising=False)
+    text, err = call(client, "list_endpoints", filter="/api/series")
+    assert not err and "POST /api/series:" in text and "DELETE /api/series/{slug}:" in text
+    for method in ("POST", "DELETE"):
+        text, err = call(client, "call_api", method=method, path="/api/series/demo")
+        assert err and "SCRIBBLE_MCP_WRITE=1" in text
+    assert call(client, "call_api", path="/etc/passwd")[1] and call(client, "call_api", path="/api/events")[1]
