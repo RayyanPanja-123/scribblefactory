@@ -9,7 +9,7 @@ FFMPEG = 'D:/services/ffmpeg/bin/ffmpeg.exe'
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 _files = {e['id']: e['file'] for e in json.load(open(os.path.join(REPO, 'library', 'sfx', 'sfx.json'), encoding='utf8'))['sfx']}
 rng = np.random.default_rng(7)
-SFX_GAIN = .5  # library sounds sit under the voice (they were far too loud at 1.0)
+SFX_GAIN = .4  # library sounds sit under the voice (they were far too loud at 1.0)
 
 
 def decode(path, sr=SR):

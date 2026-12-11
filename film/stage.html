@@ -3,8 +3,9 @@
 <script type=module>
 // Film stage: ?film=<series>/<part>&w=<width>. Loads /<film>/shots.js ({shots:[{id,t0,t1,build(S)}], DURATION}) and exposes
 // renderFrame(t) (a pure function of time) + DURATION. Shots return {scene, cam(u,cam,t), update(lt,u,t), post}.
-import { createStage, THREE } from '/lib/core.js';
+import { createStage, THREE, loadCast } from '/lib/core.js';
 const q = new URLSearchParams(location.search), W = +q.get('w') || 540, H = Math.round(W * 16 / 9);
+await loadCast('/cast');
 const { shots, DURATION, warp } = await import(`/${q.get("film")}/shots.js`);
 const S = createStage(W, H); S.chars = []; S.billboards = []; S.reg = c => S.chars.push(c);
 window.DURATION = DURATION; window.SHOTS = shots.map(s => ({ id: s.id, t0: s.t0, t1: s.t1 }));

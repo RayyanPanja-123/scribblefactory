@@ -279,10 +279,10 @@ export const shots = [
     const scene = new T.Scene(); scene.background = new T.Color('#020306'); scene.environment = S.env; scene.environmentIntensity = .08; scene.fog = new T.Fog('#020306', 14, 60);
     const pl = planet(4, { sun: [-.4, .1, 1] }); pl.position.set(-8, 5, -34); scene.add(pl); pl.userData.set({ burn: 1, glow: .15, spin: .8, halo: .1 });
     const fl = new T.Mesh(new T.CircleGeometry(7, 48), new T.MeshStandardMaterial({ color: '#12141a', roughness: .8 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; scene.add(fl);
-    const ph = P.phone(.55); ph.position.set(.55, 1.45, .7); ph.rotation.set(.05, -.3, .05); ph.userData.set(100, false); scene.add(ph);
-    const pt = new T.PointLight(0x46e07a, 6, 9); pt.position.set(.5, 1.5, 1.2); scene.add(pt); const rim = new T.PointLight(0x4a6aa8, 3, 14); rim.position.set(-3, 3, -2); scene.add(rim);
-    const you = cast(S, scene, 'you', 0, 0, { pose: { mouth: 'grin', brow: -1, eyes: 'half', armR: 1.5, armL: .3 } }); const gl = F.glow(0x46e07a, 1.6, [.55, 1.45, .8], .6); scene.add(gl);
+    const ph = P.phone(.55); ph.position.set(.5, 1.18, .7); ph.rotation.set(.05, -.3, .05); ph.userData.set(100, false); scene.add(ph);
+    const pt = new T.PointLight(0x46e07a, 6, 9); pt.position.set(.5, 1.2, 1.2); scene.add(pt); const rim = new T.PointLight(0x4a6aa8, 3, 14); rim.position.set(-3, 3, -2); scene.add(rim);
+    const you = cast(S, scene, 'you', 0, 0, { pose: { mouth: 'grin', brow: -1, eyes: 'half', armR: 1.5, armL: .3 } }); const gl = F.glow(0x46e07a, 1.6, [.5, 1.18, -.3], .6); scene.add(gl);
     return { scene, post: {}, chars: [], cam: rig({ pos: [[0, 1.4, 6.2], [.15, 1.45, 3.6]], look: [[0, 1.3, 0], [.25, 1.45, 0]], fov: [40, 32], ease: 'io', drift: .012 }),
-      update(lt, u, t) { you.set({ mouth: lt > .7 ? 'grin' : 'smile', brow: -1, eyes: 'half', armR: 1.5, armL: .3, ...breathe(t, .6) }); ph.position.y = 1.45 + Math.sin(t * 2) * .015; gl.material.opacity = .45 + Math.sin(t * 3) * .1; this.post = { bloom: .5, sat: 1, vig: .65 }; } };
+      update(lt, u, t) { you.set({ mouth: lt > .7 ? 'grin' : 'smile', brow: -1, eyes: 'half', armR: 1.5, armL: .3, ...breathe(t, .6) }); ph.position.y = 1.18 + Math.sin(t * 2) * .015; gl.material.opacity = .45 + Math.sin(t * 3) * .1; this.post = { bloom: .5, sat: 1, vig: .65 }; } };
   } },
 ];

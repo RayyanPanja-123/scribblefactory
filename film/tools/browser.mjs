@@ -10,7 +10,7 @@ export async function open(film, width, { software = false } = {}) {
   const cfg = loadFilm(film);
   const br = await chromium.launch({ executablePath: CHROME, headless: true, args: software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'] });
   const page = await br.newPage({ viewport: { width, height: Math.round(width * 16 / 9) } });
-  await mount(page, ROOT, { '/cast': path.join(REPO, cfg.cast_dir || '') });
+  await mount(page, ROOT, { '/cast': path.join(filmDir(film), '_work', 'cast-keyed') });
   page.on('pageerror', e => console.log('PAGEERR', e.message)); page.on('console', m => { if (m.type() === 'error') console.log('console.error', m.text()); });
   await page.goto(`http://app.local/stage.html?film=${film}&w=${width}`); await page.waitForFunction('window.ready', null, { timeout: 120000 });
   return { br, page, cfg };

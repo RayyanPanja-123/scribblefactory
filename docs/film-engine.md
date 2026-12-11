@@ -14,4 +14,6 @@ A second engine next to the story engine, for parts that need a different 3D sce
    `MSYS_NO_PATHCONV=1 ffmpeg -framerate 30 -i _work/frames-1080/%05d.png -i _work/mix.wav -vf "subtitles=captions.ass:fontsdir='C\:/Windows/Fonts'" -c:v libx264 -pix_fmt yuv420p -crf 16 -c:a aac -b:a 192k -shortest out.mp4`.
 4. Copy `out.mp4` to the part's `final.mp4` and call `POST /api/series/<slug>/parts/<part>/export` (copies to the export directory).
 
+Characters: `python film/tools/keycast.py <series>/<part>` keys the part's approved cast frames (`cast_dir` in film.json) into `_work/cast-keyed`; the engine then draws You/Friend from those frames (body frame from the arms, face lent from the expression frames) instead of the paper-doll. Run it before shooting.
+
 Run `npm install` in `film/` once. Do not render while an app render job is using the GPU.
