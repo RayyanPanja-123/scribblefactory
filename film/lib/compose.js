@@ -4,8 +4,8 @@ import { THREE, rig, makeChar, ease as EASE, clamp, lerp, sstep } from './core.j
 import * as F from './fx.js';
 import { makeAnchors, shotTimes, expandProps, validate } from './spec.js';
 import * as kits from './kits.js'; import * as fx from './fx.js'; import * as planet from './planet.js'; import * as farm from './farm.js'; import * as worlds from './worlds.js';
-import * as stages from './stages.js'; import * as prims from './prims.js'; import * as env from './env.js'; import * as atoms from './atoms.js'; import * as props from './props.js';
-const MODS = { 'kits.js': kits, 'fx.js': fx, 'planet.js': planet, 'farm.js': farm, 'worlds.js': worlds, 'stages.js': stages, 'prims.js': prims, 'env.js': env, 'atoms.js': atoms, 'props.js': props };
+import * as stages from './stages.js'; import * as prims from './prims.js'; import * as env from './env.js'; import * as atoms from './atoms.js'; import * as props from './props.js'; import * as court from './court.js';
+const MODS = { 'kits.js': kits, 'fx.js': fx, 'planet.js': planet, 'farm.js': farm, 'worlds.js': worlds, 'stages.js': stages, 'prims.js': prims, 'env.js': env, 'atoms.js': atoms, 'props.js': props, 'court.js': court };
 const T = THREE;
 
 /* ---------- values: compile once, evaluate per frame with c = { lt (since the shot started), t (film time), u (0..1 through the shot) } ---------- */

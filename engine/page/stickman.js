@@ -330,7 +330,7 @@ export function drawStickman(canvas, o) {
   const p = new Pen(g, INK);
   const boil = rng(o.seed, "boil", o.boil);
   const cos = rng(o.seed, "costume", o.boil); // costume jitter: its own stream, so a plain figure draws as before
-  const look = o.facing === "camera" ? (o.yawLook || 0) : 1, back = !!o.back; // back: seen from behind (@at ... away): no face, no front details
+  const look = o.facing === "camera" ? (o.yawLook || 0) : 1, back = !!o.away; // away: seen from behind (@at ... away): no face, no front details (o.back is the wardrobe slot)
   const k = skeleton(o), S = k.size, fit = fitOf(o.build);
   const [hx, hy] = k.head;
   // custom wardrobe items (library/wardrobe.json): their own jitter stream, so built-in costumes draw as before

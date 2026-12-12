@@ -1,0 +1,13 @@
+{
+  "series": "moon-court",
+  "part": "part-01",
+  "title": "Neil Armstrong was Sued By The Moon",
+  "voice": "library/database/storage/moon-court/01-neil-armstrong-was-sued-by-the-moon/voice-tight.wav",
+  "words": "library/database/storage/moon-court/01-neil-armstrong-was-sued-by-the-moon/phrases.json",
+  "part_dir": "library/database/storage/moon-court/01-neil-armstrong-was-sued-by-the-moon",
+  "cast_dir": "library/database/storage/moon-court/cast-frames",
+  "retime": {
+    "stretch": 1.18,
+    "pause": 0.3
+  }
+}

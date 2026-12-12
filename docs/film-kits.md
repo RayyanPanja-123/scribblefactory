@@ -303,6 +303,38 @@ Five mobile signal bars that light up one by one.
 - drive: `.set` (level = 5 [0..5])
 - used in: what-if/part-02
 
+### moonFace
+A cartoon Moon with a face (it faces +z). Drive `mood` (neutral, glare, smile, smug, sad, surprised; needs "ease": "step"), `look` (-1..1, where the eyes point) and `talk` (0..1, mouth open on neutral/glare).
+
+- tags: moon, face, character, space
+- build: `moonFace(R = 3, { seed = 4, glow = 0.5 })` from `lib/court.js`
+- drive: `.set` { mood = "neutral", look = 0 [-1..1], talk = 0 [0..1] }
+- used in: moon-court/part-01
+
+### flag
+A flag on a pole with a top bar (it stays out on the Moon), base at the origin. Drive `fall` 0..1 to tip it over towards +x; `shake` wobbles it.
+
+- tags: flag, moon, apollo
+- build: `flag(h = 2.4, { w = 1.6 })` from `lib/court.js`
+- drive: `.set` { fall = 0 [0..1], shake = 0 }
+- used in: moon-court/part-01
+
+### lander
+A gold-foil lunar lander with four legs and a ladder. Drive `lift` (metres the top half has risen) and `flame` 0..1 (the engine plume) to make it leave.
+
+- tags: moon, apollo, spacecraft
+- build: `lander(s = 1)` from `lib/court.js`
+- drive: `.set` { lift = 0, flame = 0 [0..1] }
+- used in: moon-court/part-01
+
+### gavel
+A judge's gavel on its sound block, block at the origin. Drive `lift` 0..1 (raises the hammer) and `hit` 0..1 (a flash on the block).
+
+- tags: court, judge, law
+- build: `gavel(s = 1)` from `lib/court.js`
+- drive: `.set` { lift = 0 [0..1], hit = 0 [0..1] }
+- used in: moon-court/part-01
+
 ## Stages
 
 ### boilingSea
@@ -384,6 +416,22 @@ A whole stage: a red sky of clouds that turn from white to orange-red as they co
 - build: `cookingClouds(S)` from `lib/stages.js` (returns a world: { scene, update })
 - drive: `.update` (t, u = 0.5)
 - used in: what-if/part-02
+
+### courtroom
+A wood-panelled courtroom: a raised judge's bench with front panels, a gold seal and two flags on the back wall. The judge stands at [0, 0.5, -5.2] behind the bench ledge; the camera looks towards -z.
+
+- tags: court, judge, law, indoor
+- build: `courtroom(S, { wall = "#6b4a30", floor = "#4a3222", gold = "#d9b04a", flags = true, lamp = 1 })` from `lib/court.js` (returns a world: { scene, update })
+- drive: not animated (move it with at / rot / scale)
+- used in: moon-court/part-01
+
+### lunar
+The Moon's surface: grey dust, black sky with stars, Earth hanging low, a hard low sun, hills at the horizon. `prints` lays bootprints along a line (two feet); `rocks` scatters stones. Ground is y = 0.
+
+- tags: moon, space, surface, outdoor
+- build: `lunar(S, { ground = "#ffffff", sunI = 3, earth, prints, rocks = 24, hills = true, seed = 6 })` from `lib/court.js` (returns a world: { scene, update })
+- drive: not animated (move it with at / rot / scale)
+- used in: moon-court/part-01
 
 ## Labels
 

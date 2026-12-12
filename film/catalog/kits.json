@@ -2405,6 +2405,315 @@
           }
         ]
       }
+    },
+    "courtroom": {
+      "src": "court.js",
+      "status": "lib",
+      "kind": "stage",
+      "tags": [
+        "court",
+        "judge",
+        "law",
+        "indoor"
+      ],
+      "used_in": [
+        "moon-court/part-01"
+      ],
+      "summary": "A wood-panelled courtroom: a raised judge's bench with front panels, a gold seal and two flags on the back wall. The judge stands at [0, 0.5, -5.2] behind the bench ledge; the camera looks towards -z.",
+      "ctor": {
+        "needs": [
+          "S"
+        ],
+        "options": {
+          "wall": {
+            "type": "color",
+            "default": "#6b4a30",
+            "doc": "panelling"
+          },
+          "floor": {
+            "type": "color",
+            "default": "#4a3222"
+          },
+          "gold": {
+            "type": "color",
+            "default": "#d9b04a",
+            "doc": "the seal"
+          },
+          "flags": {
+            "type": "bool",
+            "default": true
+          },
+          "lamp": {
+            "type": "number",
+            "default": 1,
+            "doc": "light strength"
+          }
+        }
+      },
+      "drive": {
+        "method": "none"
+      },
+      "returns": "world"
+    },
+    "moonFace": {
+      "src": "court.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "moon",
+        "face",
+        "character",
+        "space"
+      ],
+      "used_in": [
+        "moon-court/part-01"
+      ],
+      "summary": "A cartoon Moon with a face (it faces +z). Drive `mood` (neutral, glare, smile, smug, sad, surprised; needs \"ease\": \"step\"), `look` (-1..1, where the eyes point) and `talk` (0..1, mouth open on neutral/glare).",
+      "ctor": {
+        "positional": [
+          {
+            "name": "R",
+            "type": "number",
+            "default": 3
+          }
+        ],
+        "options": {
+          "seed": {
+            "type": "int",
+            "default": 4,
+            "doc": "craters"
+          },
+          "glow": {
+            "type": "number",
+            "default": 0.5,
+            "doc": "halo opacity"
+          }
+        }
+      },
+      "drive": {
+        "method": "set",
+        "pass": "object",
+        "args": [
+          {
+            "name": "mood",
+            "type": "text",
+            "default": "neutral"
+          },
+          {
+            "name": "look",
+            "type": "number",
+            "range": [
+              -1,
+              1
+            ],
+            "default": 0
+          },
+          {
+            "name": "talk",
+            "type": "number",
+            "range": [
+              0,
+              1
+            ],
+            "default": 0
+          }
+        ]
+      }
+    },
+    "lunar": {
+      "src": "court.js",
+      "status": "lib",
+      "kind": "stage",
+      "tags": [
+        "moon",
+        "space",
+        "surface",
+        "outdoor"
+      ],
+      "used_in": [
+        "moon-court/part-01"
+      ],
+      "summary": "The Moon's surface: grey dust, black sky with stars, Earth hanging low, a hard low sun, hills at the horizon. `prints` lays bootprints along a line (two feet); `rocks` scatters stones. Ground is y = 0.",
+      "ctor": {
+        "needs": [
+          "S"
+        ],
+        "options": {
+          "ground": {
+            "type": "color",
+            "default": "#ffffff",
+            "doc": "tint of the dust"
+          },
+          "sunI": {
+            "type": "number",
+            "default": 3
+          },
+          "earth": {
+            "type": "object",
+            "doc": "{ R, pos }: the Earth in the sky, or false for none"
+          },
+          "prints": {
+            "type": "object",
+            "doc": "{ n, from: [x, z], to: [x, z], scale, seed }: bootprints, scale 1 = real size, 2.4 reads in a shot"
+          },
+          "rocks": {
+            "type": "int",
+            "default": 24
+          },
+          "hills": {
+            "type": "bool",
+            "default": true
+          },
+          "seed": {
+            "type": "int",
+            "default": 6
+          }
+        }
+      },
+      "drive": {
+        "method": "none"
+      },
+      "returns": "world"
+    },
+    "flag": {
+      "src": "court.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "flag",
+        "moon",
+        "apollo"
+      ],
+      "used_in": [
+        "moon-court/part-01"
+      ],
+      "summary": "A flag on a pole with a top bar (it stays out on the Moon), base at the origin. Drive `fall` 0..1 to tip it over towards +x; `shake` wobbles it.",
+      "ctor": {
+        "positional": [
+          {
+            "name": "h",
+            "type": "number",
+            "default": 2.4
+          }
+        ],
+        "options": {
+          "w": {
+            "type": "number",
+            "default": 1.6,
+            "doc": "cloth width"
+          }
+        }
+      },
+      "drive": {
+        "method": "set",
+        "pass": "object",
+        "args": [
+          {
+            "name": "fall",
+            "type": "number",
+            "range": [
+              0,
+              1
+            ],
+            "default": 0
+          },
+          {
+            "name": "shake",
+            "type": "number",
+            "default": 0
+          }
+        ]
+      }
+    },
+    "lander": {
+      "src": "court.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "moon",
+        "apollo",
+        "spacecraft"
+      ],
+      "used_in": [
+        "moon-court/part-01"
+      ],
+      "summary": "A gold-foil lunar lander with four legs and a ladder. Drive `lift` (metres the top half has risen) and `flame` 0..1 (the engine plume) to make it leave.",
+      "ctor": {
+        "positional": [
+          {
+            "name": "s",
+            "type": "number",
+            "default": 1
+          }
+        ]
+      },
+      "drive": {
+        "method": "set",
+        "pass": "object",
+        "args": [
+          {
+            "name": "lift",
+            "type": "number",
+            "default": 0
+          },
+          {
+            "name": "flame",
+            "type": "number",
+            "range": [
+              0,
+              1
+            ],
+            "default": 0
+          }
+        ]
+      }
+    },
+    "gavel": {
+      "src": "court.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "court",
+        "judge",
+        "law"
+      ],
+      "used_in": [
+        "moon-court/part-01"
+      ],
+      "summary": "A judge's gavel on its sound block, block at the origin. Drive `lift` 0..1 (raises the hammer) and `hit` 0..1 (a flash on the block).",
+      "ctor": {
+        "positional": [
+          {
+            "name": "s",
+            "type": "number",
+            "default": 1
+          }
+        ]
+      },
+      "drive": {
+        "method": "set",
+        "pass": "object",
+        "args": [
+          {
+            "name": "lift",
+            "type": "number",
+            "range": [
+              0,
+              1
+            ],
+            "default": 0
+          },
+          {
+            "name": "hit",
+            "type": "number",
+            "range": [
+              0,
+              1
+            ],
+            "default": 0
+          }
+        ]
+      }
     }
   }
 }

@@ -33,6 +33,12 @@ A **kit** is a ready-made piece of the 3D world: a **stage** (a whole scene: sky
 | farmland that greens | `farmland` |
 | a text label, name, counter, timer, status word | `tag` (a label: always faces the camera) |
 | a plain block, a floor, a round table top | `box`, `plane` (can be an asphalt/grass/pave texture), `disc` |
+| a courtroom with a judge's bench, flags and a seal | `courtroom` (stage; the judge stands at `[0, 0.5, -5.2]` behind the bench) |
+| a judge's gavel that can lift and bang | `gavel` (animate `lift`, `hit`) |
+| the Moon as a character with a face and moods | `moonFace` (animate `mood`, `look`, `talk`) |
+| the Moon's surface, bootprints, Earth in the sky | `lunar` (stage; `prints`, `rocks`, `earth`) |
+| a flag on the Moon that can fall over | `flag` (animate `fall`, `shake`) |
+| a lunar lander that can lift off | `lander` (animate `lift`, `flame`) |
 
 ## Choosing well
 - **Stage first.** It sets mood for the whole shot; change it at big turns of the story (a calm hill, then a dark kitchen, then space).
