@@ -8,6 +8,7 @@ import type { WardrobeCatalog, WardrobeItem } from '../lib/wardrobe'
 import type { components } from './types'
 import type { RecLine, TakeReport } from '../lib/recordLines'
 import type { ObjectCatalog, WorldObject } from '../lib/objects'
+import type { Diagnostics, FilmDetail, Spec } from '../lib/filmSpec'
 
 type S = components['schemas']
 export interface Recording { steady: 'off' | 'light' | 'strong'; mic: string | null; room: boolean; lines: RecLine[] }
@@ -73,6 +74,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 
 const e = encodeURIComponent
 const part = (slug: string, p: string) => `/api/series/${e(slug)}/parts/${e(p)}`
+export const filmStillUrl = (slug: string, p: string, bust = 0) => `${part(slug, p)}/film/still.png?v=${bust}`
 
 /** a library sound's audio file; v: a cache-buster after a re-upload */
 export const sfxAudio = (id: string, v?: number) => `/api/sfx/${e(id)}/audio${v ? `?v=${v}` : ''}`
@@ -141,6 +143,9 @@ export const api = {
   setNarrator: (slug: string, tts: TtsVoice | null) => call<SeriesModel>('PUT', `/api/series/${e(slug)}/voice`, { tts }),
   setVoiceSource: (slug: string, p: string, source: 'recorded' | 'tts') =>
     call<PartModel>('PUT', `${part(slug, p)}/voice-source`, { source }),
+  film: (slug: string, p: string) => call<FilmDetail>('GET', `${part(slug, p)}/film`),
+  saveFilm: (slug: string, p: string, spec: Spec) => call<{ diagnostics: Diagnostics }>('PUT', `${part(slug, p)}/film`, { spec }),
+  filmStill: (slug: string, p: string, shot: string) => call<{ ok: boolean }>('POST', `${part(slug, p)}/film/still`, { shot }),
   setEngine: (slug: string, p: string, engine: 'stick' | 'film') => call<PartModel>('PUT', `${part(slug, p)}/engine`, { engine }),
   saveSettings: (body: Settings) => call<SettingsView>('PUT', '/api/settings', body),
   saveGeminiKey: (key: string) => call<SettingsView>('PUT', '/api/settings/gemini-key', { key }),

@@ -11,6 +11,7 @@ import AddCastModal from '../components/AddCastModal.vue'
 import RecordVoice from '../components/RecordVoice.vue'
 import AiStage from '../components/AiStage.vue'
 import CastPanel from '../components/CastPanel.vue'
+import FilmEditor from '../components/FilmEditor.vue'
 import ErrorCard from '../components/ErrorCard.vue'
 import IssueFix from '../components/IssueFix.vue'
 import StageChips from '../components/StageChips.vue'
@@ -288,11 +289,12 @@ const sheetEl = ref<HTMLElement | null>(null)
 const scrollSheet = (dir: number) => sheetEl.value?.scrollBy({ top: dir * sheetEl.value.clientHeight * 0.8, behavior: 'smooth' })
 
 // ---- tabs: Story, Voice, Stills, Performance, Socials. The later ones show up once they have something in them ----
-type Tab = 'story' | 'voice' | 'review' | 'performance' | 'publish'
+type Tab = 'story' | 'voice' | 'film' | 'review' | 'performance' | 'publish'
 // one page per step; a step opens once it has something to show
 const tabs = computed(() => ([
   { id: 'story', label: 'Story', ok: true, step: 'story' },
   { id: 'voice', label: 'Voice', ok: true, step: 'voice' },
+  { id: 'film', label: 'Film', ok: engine.value === 'film', step: 'plan' },
   { id: 'review', label: 'Stills', ok: show.value.review, step: 'stills' },
   { id: 'performance', label: 'Final', ok: show.value.video || show.value.qa, step: 'final' },
   { id: 'publish', label: 'Post', ok: show.value.upload || show.value.posting, step: 'post' },
@@ -300,7 +302,10 @@ const tabs = computed(() => ([
 const nextTab = computed(() => tabs.value.slice(tabs.value.findIndex((t) => t.id === tab.value) + 1).find((t) => t.ok))
 // the tab where the current step (lib/partSteps) happens
 const STEP_TAB: Record<string, Tab> = { story: 'story', voice: 'voice', plan: 'story', stills: 'review', final: 'performance', post: 'publish' }
-const stepTab = computed<Tab>(() => STEP_TAB[steps.value.find((x) => x.status !== 'done')?.key ?? 'post'])
+const stepTab = computed<Tab>(() => {
+  const t = STEP_TAB[steps.value.find((x) => x.status !== 'done')?.key ?? 'post']
+  return t === 'story' && engine.value === 'film' && steps.value.find((x) => x.status !== 'done')?.key === 'plan' ? 'film' : t // a film part is planned on the Film tab
+})
 const chosen = ref<Tab | null>(null)
 const tab = computed<Tab>(() => {
   const want = chosen.value ?? stepTab.value
@@ -493,7 +498,7 @@ watch(() => props.part, () => { chosen.value = null })
     </header>
 
     <!-- the page of the current step -->
-    <section :id="`panel-${tab}`" role="tabpanel" :aria-labelledby="`tab-${tab}`" class="flex min-h-0 flex-1 flex-col" :class="tab === 'story' ? '' : 'p-4 sm:p-5'">
+    <section :id="`panel-${tab}`" role="tabpanel" :aria-labelledby="`tab-${tab}`" class="flex min-h-0 flex-1 flex-col" :class="tab === 'story' || tab === 'film' ? '' : 'p-4 sm:p-5'">
       <!-- Story: just the text -->
       <template v-if="tab === 'story'">
         <div class="flex flex-wrap items-center gap-2 px-5 py-3">
@@ -521,6 +526,9 @@ watch(() => props.part, () => { chosen.value = null })
             spellcheck="true" @keydown="onStoryKey" @scroll="gutterEl && (gutterEl.scrollTop = ($event.target as HTMLTextAreaElement).scrollTop)" />
         </div>
       </template>
+
+      <!-- Film: the part's film as data (only for the film engine) -->
+      <FilmEditor v-else-if="tab === 'film'" :slug="slug" :part="part" :locked="busy ?? (approved('final') ? 'The final is approved: a change here would no longer match it' : null)" />
 
       <!-- Voice: where it comes from, the one button, the player -->
       <div v-else-if="tab === 'voice'" class="grid min-h-0 flex-1 content-center justify-items-center gap-5 text-center">
