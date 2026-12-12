@@ -41,7 +41,7 @@ export function planet(R = 6, { sun = [1, .35, .7], stars = true } = {}) {
       vec3 base=mix(e,c,smoothstep(.05,.7,burn));vec3 col=base*(.08+.95*d);
       col+=texture2D(nMap,vUv).rgb*lights*(1.-smoothstep(0.,.25,d))*1.6;
       col+=l*glowK*(1.6+2.*(1.-d))*step(.001,glowK);
-      float f=pow(1.-max(dot(vN,vV),0.),2.4);col+=mix(rimA,rimB,burn)*f*(.4+.9*d+burn);
+      float f=pow(max(1.-dot(vN,vV),0.),2.4);col+=mix(rimA,rimB,burn)*f*(.4+.9*d+burn);
       gl_FragColor=vec4(col,1.);}`,
   });
   const body = new T.Mesh(new T.SphereGeometry(R, 96, 64), mat); g.add(body);
