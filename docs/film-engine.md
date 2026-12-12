@@ -32,3 +32,6 @@ A part has an `engine`: `stick` (the story engine, the default and omitted from 
 | finish | captions + encode + QA | film captions + encode -> `final.mp4`, `qa.json` (same checks, minus the story-engine ones) |
 
 What you still write by hand per film: `shots.js`, `audio.py`. `film.json`'s voice/words/part_dir/cast_dir are kept in sync by the stages. Frames are kept while the film is unchanged (a hash of shots.js, film/lib, stage.html, the tools and the voice is stored next to them); change any of those and the next render deletes them and starts over. The Python tools need numpy, scipy and Pillow: the stages use the interpreter running them if it has these, else `FILM_PYTHON`, else `python` on PATH (the project venv has no scipy). Approving the final deletes the part's `frames/` and `audio/` as for any part, but not `film/.../_work`.
+
+## Authoring without code (in progress)
+The kits a film can be built from are catalogued in [film-kits.md](film-kits.md) (generated from `film/catalog/kits.json`; `node film/tools/catalog.mjs check` tests the catalog against the code). A film as data, `shots.json`, is specified in [film-format.md](film-format.md); the plan and phase status are in [plans/film-authoring.md](plans/film-authoring.md).

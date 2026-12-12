@@ -1,0 +1,390 @@
+# Film kits (generated)
+
+Generated from `film/catalog/kits.json` by `node film/tools/catalog.mjs doc`; do not edit by hand. `node film/tools/catalog.mjs check` builds every `lib` entry in a real page, so the signatures below are tested, not copied. See [film-format.md](film-format.md) for how a film uses them.
+
+## Props
+
+### waveRings
+Expanding ring pulses from a point (a transmitter, a connection, a shockwave).
+
+- tags: signal, transmit, radio, pulse
+- build: `waveRings({ col = "#8fd0ff", n = 5, speed = 0.9, maxR = 5, w = 0.06, normal = [0,0,1] })` from `lib/kits.js`
+- drive: `.at` (t, pos = [0,0,0], on = 1 [0..1])
+- used in: what-if/part-02
+
+### waveRibbon
+A glowing sine wave along x; wavelength, height, phase, colour and a rainbow blend are all drivable (light stretching into radio).
+
+- tags: wave, light, radio, spectrum
+- build: `waveRibbon({ len = 14, seg = 320 })` from `lib/kits.js`
+- drive: `.set` { lam = 1, amp = 0.8, ph = 0, col = "#ffffff", rb = 0 [0..1], fade = 1 [0..1] }
+- used in: what-if/part-02
+
+### beams
+n columns of moving light from the sky to the ground (a beam attack, a signal landing).
+
+- tags: energy, sky, ground, light
+- build: `beams(n = 6, { col = "#ffa030", h = 60, r = 0.5, spread = [10,10], seed = 5, y0 = 0, speed = 5 })` from `lib/kits.js`
+- drive: `.at` (t, on = 1 [0..1])
+- used in: what-if/part-02
+
+### squareMetre
+A 1 m x 1 m patch of ground with corner brackets; heat shifts it from pale sun to white-hot red.
+
+- tags: heat, ground, scale, energy
+- build: `squareMetre(s = 1.6)` from `lib/kits.js`
+- drive: `.set` { heat = 0 [0..1], on = 1 [0..1] }
+- used in: what-if/part-02
+
+### wifi
+The wifi symbol (three arcs and a dot) that lights up level by level. Face it to the camera.
+
+- tags: signal, wifi, icon
+- build: `wifi(col = "#6ad4ff", s = 1)` from `lib/kits.js`
+- drive: `.set` (level = 3 [0..3], glow = 1 [0..1])
+- billboard: faces the camera
+- used in: what-if/part-02
+
+### notes
+Music notes rising from a point.
+
+- tags: music, sound, radio
+- build: `notes(n = 14, { col = "#ffe14a", rise = 3, spread = 0.9, seed = 3, size = 0.5 })` from `lib/kits.js`
+- drive: `.at` (t, pos = [0,0,0], on = 1 [0..1])
+- used in: what-if/part-02
+
+### satellite
+A satellite: gold body, two solar wings, a small dish.
+
+- tags: space, orbit, signal
+- build: `satellite(s = 1)` from `lib/kits.js`
+- drive: not animated (move it with at / rot / scale)
+- used in: what-if/part-02
+
+### dish
+A parabolic dish on a pole; aim it at the sky.
+
+- tags: radio, antenna, signal
+- build: `dish(r = 2)` from `lib/kits.js`
+- drive: `.aim` (pitch = 0, yaw = 0)
+- used in: what-if/part-02
+
+### mast
+A cell tower: tapered mast, three sector panels, a blinking red light.
+
+- tags: radio, tower, signal
+- build: `mast(h = 10)` from `lib/kits.js`
+- drive: `.blink` (t)
+- used in: what-if/part-02
+
+### pylon
+A transmission pylon with cross arms. `userData.tips` lists wire attachment points [x, y].
+
+- tags: power, grid, tower
+- build: `pylon(h = 9)` from `lib/kits.js`
+- drive: not animated (move it with at / rot / scale)
+- used in: what-if/part-01, what-if/part-02
+
+### bank
+A bank: steps, six columns, pediment and a BANK sign.
+
+- tags: money, building, institution
+- build: `bank()` from `lib/kits.js`
+- drive: not animated (move it with at / rot / scale)
+- used in: what-if/part-02
+
+### airliner
+A simple airliner pointing along +x.
+
+- tags: plane, transport, air
+- build: `airliner(s = 1)` from `lib/kits.js`
+- drive: not animated (move it with at / rot / scale)
+- used in: what-if/part-02
+
+### tickerBoard
+A board of flickering currency rows that can freeze into NO TIME SIGNAL (not a bar chart).
+
+- tags: money, market, screen, freeze
+- build: `tickerBoard(w = 5, h = 3, seed = 4)` from `lib/kits.js`
+- drive: `.set` (t, frozen = 0 [0..1])
+- used in: what-if/part-02
+
+### microwave
+A microwave oven you can look into. `userData.plate` is a Group on the turntable: attach food (or a planet) to it.
+
+- tags: kitchen, heat, radio, appliance
+- build: `microwave(s = 1)` from `lib/kits.js`
+- drive: `.set` { glow = 0 [0..1], spin = 0, text = "0:00" }
+- attach points: plate
+- used in: what-if/part-02
+
+### pizza
+A plate with a pizza on it (food for the microwave).
+
+- tags: food, kitchen
+- build: `pizza(r = 0.5)` from `lib/kits.js`
+- drive: not animated (move it with at / rot / scale)
+- used in: what-if/part-02
+
+### waterGlass
+A glass of water that heats: bubbles, steam, colour.
+
+- tags: heat, water, kitchen
+- build: `waterGlass(h = 1.1, r = 0.45)` from `lib/kits.js`
+- drive: `.at` (t, heat = 0 [0..1])
+- used in: what-if/part-02
+
+### bolt
+A lightning bolt from a to b: white core, additive glow, branches. Fade it with the `strike` envelope.
+
+- tags: lightning, energy, strike
+- build: `bolt(a = [0,8,0], b = [0,0,0], { seed = 1, w = 0.04, branches = 5, glow = "#9cc8ff", seg = 16, amp = 0.07 })` from `lib/fx.js`
+- drive: `.set` (k = 1 [0..1])
+- used in: what-if/part-01
+
+### glow
+A soft additive glow sprite (sun, impact flash, screen glow). Driven through the generic `opacity` and `scale`.
+
+- tags: light, bloom, flash
+- build: `glow(col = "#fff0b0", s = 2, pos = [0,0,0], op = 1)` from `lib/fx.js`
+- drive: generic: opacity, scale
+- billboard: faces the camera
+- used in: what-if/part-01, what-if/part-02
+
+### sparks
+A spark burst from a point at time t0: particles fly out under gravity and fade.
+
+- tags: impact, burst, particles
+- build: `sparks(n = 120, { col = "#ffd36a", size = 0.06, speed = 4, gravity = 6, seed = 7, life = 1.1 })` from `lib/fx.js`
+- drive: `.at` (t, t0 = 0, origin = [0,0,0])
+- used in: what-if/part-01
+
+### fire
+A flame with smoke: additive sprites rising and shrinking.
+
+- tags: fire, burn, smoke
+- build: `fire(n = 22, { w = 0.5, h = 1.2, seed = 3, hot = "#ffd070", cool = "#ff4a10", smoke = true })` from `lib/fx.js`
+- drive: `.at` (t, k = 1 [0..1])
+- used in: what-if/part-01
+
+### rain
+Rain streaks in a box that follows a centre point.
+
+- tags: weather, storm
+- build: `rain(n = 700, box = [30,18,20], { speed = 22, col = "#bfd8ff", op = 0.5, slant = 0.15 })` from `lib/fx.js`
+- drive: `.at` (t, center = [0,0,0])
+- used in: what-if/part-01
+
+### planet
+Earth that can burn (green -> charred, lava glow, red rim), with city lights and optional stars.
+
+- tags: earth, planet, space, burn, disaster
+- build: `planet(R = 6, { sun = [1,0.35,0.7], stars = true })` from `lib/planet.js`
+- drive: `.set` { burn = 0 [0..1], glow = 0 [0..2], lights = 0 [0..2], spin = 0, halo [0..1] }
+- used in: what-if/part-01, what-if/part-02
+
+### farmland
+Farmland seen from the air: patchwork fields with rows, roads, barns, silos, trees; crops can green. Adds itself to the scene.
+
+- tags: farm, crops, food, aerial
+- build: `farmland(scene, { seed = 4, size = 120, cells = 7, grown = 1 [0..1] })` from `lib/farm.js`
+- drive: `.grow` (k = 1 [0..1.1])
+- used in: what-if/part-01, what-if/part-02
+
+### air
+A box of N2 (blue) and O2 (red) molecules; `split` breaks every N2 and bonds each N to an O.
+
+- tags: atoms, molecules, chemistry, nitrogen, oxygen
+- build: `air(n = 220, box = [10,7,8], { seed = 3, r = 0.13, bond = 0.17 })` from `lib/atoms.js`
+- drive: `.at` (t, split = 0 [0..1])
+- used in: what-if/part-01
+
+### phone
+A phone whose screen shows a battery percentage.
+
+- tags: phone, battery, device
+- build: `phone(h = 0.5)` from `lib/props.js`
+- drive: `.set` (pct = 100 [0..100], charging = false)
+- used in: what-if/part-01
+
+### car
+A toy-like car (body, glass, wheels).
+
+- tags: vehicle, road, street
+- build: `car(col = "#d9534f", { glass = "#9fd0ee" })` from `lib/env.js`
+- drive: not animated (move it with at / rot / scale)
+- used in: what-if/part-02
+
+### tree
+A low-poly tree.
+
+- tags: nature, plant, scenery
+- build: `tree(seed = 1, h = 4)` from `lib/env.js`
+- drive: not animated (move it with at / rot / scale)
+- used in: what-if/part-01
+
+### lamp
+A street lamp.
+
+- tags: street, light, scenery
+- build: `lamp(h = 4.5)` from `lib/env.js`
+- drive: not animated (move it with at / rot / scale)
+- used in: what-if/part-01
+
+### building
+A building with a painted facade and windows.
+
+- tags: city, architecture, scenery
+- build: `building(w = 4, h = 8, d = 4, seed = 1, { roof = "flat" })` from `lib/env.js`
+- drive: not animated (move it with at / rot / scale)
+- used in: what-if/part-01
+
+### box  (to extract)
+A plain block. Built into the composer (no lib file): enough for fences, counters, bars.
+
+- tags: primitive, block, fence, wall, table
+- lives in: composer; options: `{"size":[1,1,1],"color":"#888888","roughness":0.6,"metalness":0,"emissive":null}`
+- used in: what-if/part-02
+
+### plane  (to extract)
+A flat rectangle, lying (floor) or standing (wall). Built into the composer.
+
+- tags: primitive, floor, wall, road
+- lives in: composer; options: `{"size":[10,10],"color":"#888888","roughness":0.6,"metalness":0,"lying":true,"texture":null}`
+- used in: what-if/part-02
+
+### disc  (to extract)
+A flat disc (a round table top, a circular floor). Built into the composer.
+
+- tags: primitive, table, floor
+- lives in: composer; options: `{"radius":1,"color":"#888888","roughness":0.6,"metalness":0}`
+- used in: what-if/part-02
+
+### house  (to extract)
+A small house with a lit window and a door.
+
+- tags: building, home, neighbour
+- lives in: what-if/part-02/shots.js; options: `{"col":"#c9704a","w":3,"h":2.2,"d":2.6}`
+- used in: what-if/part-02
+
+### spectrumBar  (to extract)
+A labelled electromagnetic-spectrum ruler (light ... radio) with a marker that slides along it.
+
+- tags: spectrum, light, radio, diagram
+- lives in: what-if/part-02/shots.js (s06); options: `{}`
+- used in: what-if/part-02
+
+### skyBands  (to extract)
+A field of 12 wave ribbons across the sky that all swing to point at one spot (a hand).
+
+- tags: signals, sky, control, radio
+- lives in: what-if/part-02/shots.js (s07); options: `{}`
+- used in: what-if/part-02
+
+### runway  (to extract)
+A long runway with centre dashes and a line of approach lights.
+
+- tags: airport, plane, landing
+- lives in: what-if/part-02/shots.js (s10b); options: `{}`
+- used in: what-if/part-02
+
+### signalBars  (to extract)
+Five mobile signal bars that light up one by one.
+
+- tags: signal, phone, icon
+- lives in: what-if/part-02/shots.js (s22); options: `{}`
+- used in: what-if/part-02
+
+## Stages
+
+### boilingSea
+A whole stage: a sea seen from just above the water under a red sky; waves, bubbles and steam. Heat drives the colour.
+
+- tags: planet, ocean, heat, disaster
+- build: `boilingSea(S, { size = 320 })` from `lib/kits.js` (returns a world: { scene, update })
+- drive: `.update` (t, heat = 0 [0..1])
+- used in: what-if/part-02
+
+### night  (to extract)
+A hill at dusk or night: gradient sky, stars, cool key light, grass.
+
+- tags: outdoor, night, dusk, hill
+- lives in: what-if/part-02/shots.js; options: `{"top":"#070a1c","mid":"#1c2250","bot":"#4a3a6a","fog":"#1c2250","tint":"#6a7a98","sunI":0.9,"hemiI":0.75,"fogNear":25}`
+- used in: what-if/part-02
+
+### studio  (to extract)
+A dark backdrop with a glossy floor and a soft key light, for diagrams, counters and close props. (Written inline five times in part 2: s05, s06, s10c, s16, s20.)
+
+- tags: dark, diagram, indoor, floor
+- lives in: what-if/part-02/shots.js; options: `{"bg":"#0a0820","floor":"#10142a","floorY":0,"sunCol":"#ffffff","sunI":1,"sky":"#6a6aa8","ground":"#10101c","hemiI":0.6,"fog":null}`
+- used in: what-if/part-02
+
+### kitchen  (to extract)
+A kitchen wall, floor and counter for the microwave shots.
+
+- tags: indoor, kitchen, counter
+- lives in: what-if/part-02/shots.js; options: `{}`
+- used in: what-if/part-02
+
+### dayMeadow  (to extract)
+Open grass under a bright sky and strong sun (the square-metre shots).
+
+- tags: outdoor, day, sun, grass
+- lives in: what-if/part-02/shots.js; options: `{"groundTint":"#ffffff"}`
+- used in: what-if/part-02
+
+### farmDusk  (to extract)
+Farmland under a dusk sky with a low sun.
+
+- tags: outdoor, farm, dusk, aerial
+- lives in: what-if/part-02/shots.js; options: `{}`
+- used in: what-if/part-02
+
+### space  (to extract)
+A black scene with stars for planet shots, or a person standing in the dark with the planet behind them.
+
+- tags: space, planet, dark
+- lives in: what-if/part-02/shots.js; options: `{}`
+- used in: what-if/part-01, what-if/part-02
+
+### stormWorld
+A storm: dark sky and clouds, rain, lit ground, scripted strikes that flash the whole scene. Returns {scene, update(lt, center)}.
+
+- tags: storm, rain, lightning, outdoor
+- build: `stormWorld(S, { ground = "grass", strikes = [], rainN = 700, hemi = 0.55, fog = "#2b3447", far = 140, groundTint = "#8a96a8" })` from `lib/worlds.js` (returns a world: { scene, update })
+- drive: `.update` (lt, center = [0,0,0])
+- used in: what-if/part-01
+
+### orbitWorld  (to extract)
+The planet with 11 satellites on orbit, each sending a time pulse down, with a clock readout. `off` 0..1 kills the signals.
+
+- tags: space, satellites, orbit, planet, signal
+- lives in: what-if/part-02/shots.js; options: `{"off":0,"wrong":false}`
+- used in: what-if/part-02
+
+### cookingClouds  (to extract)
+A whole stage: a red sky of clouds that turn from white to orange-red as they cook, with beams from below.
+
+- tags: clouds, weather, heat, disaster
+- lives in: what-if/part-02/shots.js (s19); options: `{}`
+- used in: what-if/part-02
+
+## Labels
+
+### tag
+A text label that always faces the camera; the text and colour change per frame (counters, names, status words). Film format: kit `tag`.
+
+- tags: text, label, counter
+- build: `tag(S, scene, w = 3, h = 0.8, { size = 96, fill = "#ffffff", stroke = "#10131c", bg = null })` from `lib/kits.js`
+- drive: `.set` (text = "TEXT", color = "#ffffff")
+- billboard: faces the camera
+- used in: what-if/part-01, what-if/part-02
+
+## Helpers
+
+### climb
+A value that climbs from v0 to v1 between two local times (the Value type `count` in the film format wraps it).
+
+- tags: counter, number
+- used in: what-if/part-02
+
