@@ -64,9 +64,10 @@ def _rel(p: Path) -> str:
         return p.resolve().as_posix()
 
 
-def sync_config(pdir: Path) -> dict:
+def sync_config(pdir: Path, require_film: bool = True) -> dict:
     """film.json: where this part's voice, words, cast frames and folder are (the film tools read them from there).
-    Created when missing, rewritten only when a path changed. StageError when the film itself is not built yet."""
+    Created when missing, rewritten only when a path changed. StageError when the film itself is not built yet
+    (unless `require_film` is false: the Film tab checks a first draft before any shots.json exists)."""
     d = film_dir(pdir)
     if (d / "shots.json").is_file():   # a data film runs through the composer
         js = d / "shots.js"
@@ -74,9 +75,10 @@ def sync_config(pdir: Path) -> dict:
             raise StageError(f"{_rel(d)} has both shots.json and a hand-written shots.js: keep one (delete shots.js to use the data film)")
         if not js.is_file():
             js.write_text(STUB, encoding="utf-8")
-    if not (d / "shots.js").is_file():
+    if require_film and not (d / "shots.js").is_file():
         raise StageError(f"no film built for this part yet: write {_rel(d)}/shots.json (docs/film-format.md) or shots.js "
                          "(docs/film-engine.md), or switch the part back to the stick engine")
+    d.mkdir(parents=True, exist_ok=True)
     f = d / "film.json"
     cfg = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
     new = {**cfg, "series": pdir.parent.name, "part": part_id_of(pdir), "title": cfg.get("title") or load_part(pdir / "part.json").title,

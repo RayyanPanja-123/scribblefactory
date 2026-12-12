@@ -73,3 +73,19 @@ def test_a_still_needs_the_shots_step(client, scratch):  # noqa: F811
     r = client.post(URL + "/still", json={"shot": "a"})
     assert r.status_code == 409 and "Shots" in r.json()["detail"]
     assert client.get(URL + "/still.png").status_code == 404
+
+
+def test_the_ai_prompt_has_the_script_the_kits_and_the_rules(client, scratch):  # noqa: F811
+    t = client.get(URL + "/prompt").text
+    assert "s1 (" in t and "Hello there." in t and "s2 (" in t       # the script, one line per sentence with its length
+    assert "- studio [stage]" in t and "- waveRings [prop]" in t       # the kits
+    assert "SOUNDS" in t and "pop" in t and "ONE JSON object" in t
+
+
+def test_checking_a_draft_does_not_save_it(client, scratch):  # noqa: F811
+    bad = {**GOOD, "shots": [{**GOOD["shots"][0], "stage": {"use": "moon"}}]}
+    errs = client.post(URL + "/check", json={"spec": bad}).json()["errors"]
+    assert any("moon" in e for e in errs)
+    assert client.post(URL + "/check", json={"spec": GOOD}).json()["errors"] == []
+    f = film.film_dir(scratch)
+    assert not (f / "shots.json").exists() and not (f / "_work" / "draft-check.json").exists()

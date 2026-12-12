@@ -1,6 +1,7 @@
 // Checks a film's shots.json before any render: node film/tools/spec.mjs check <series>/<part>
 // Rules: docs/film-format.md section 8. Uses _work/anchors.json (tools/retime.py writes it), else works it out from the part's phrases.json
 // (so a film can be checked before the voice is retimed). Exit code 1 on any error.
+//   node film/tools/spec.mjs check <series>/<part> [file.json]   check another file (a draft) in place of the film's shots.json
 //   node film/tools/spec.mjs at <series>/<part> <shot id> [mid]   the time on the retimed film where that shot starts (or its middle), for a still
 import fs from 'node:fs'; import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,7 +39,7 @@ if (cmd === 'at') {
 }
 if (cmd !== 'check' || !film) { console.log('usage: node film/tools/spec.mjs check <series>/<part> | selftest'); process.exit(2); }
 const dir = path.join(ROOT, film || '.');
-const spec = rd(path.join(dir, 'shots.json')), catalog = rd(path.join(ROOT, 'catalog', 'kits.json')), an = anchorsOf(dir);
+const spec = rd(process.argv[4] ? path.resolve(process.argv[4]) : path.join(dir, 'shots.json')), catalog = rd(path.join(ROOT, 'catalog', 'kits.json')), an = anchorsOf(dir);
 const lib = rd(path.join(ROOT, '..', 'library', 'sfx', 'sfx.json')), sfx = new Set((lib.sfx || lib).map(s => s.id));
 const at = makeAnchors(an), { errors, warnings } = validate(spec, { catalog, at, sfx, total: an.total });
 warnings.forEach(w => console.log('warn ', w)); errors.forEach(e => console.log('ERROR', e));

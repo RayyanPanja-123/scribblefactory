@@ -9619,6 +9619,110 @@
         "summary": "Film Save"
       }
     },
+    "/api/series/{slug}/parts/{part}/film/check": {
+      "post": {
+        "description": "the checker's answer for a spec that is NOT saved (an AI's draft): nothing is written to the film",
+        "operationId": "film_check_api_series__slug__parts__part__film_check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "part",
+            "required": true,
+            "schema": {
+              "title": "Part",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpecBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Film Check"
+      }
+    },
+    "/api/series/{slug}/parts/{part}/film/prompt": {
+      "get": {
+        "description": "everything an AI needs to draft this part's shots.json: the script as sentences with their lengths, the kits, the format",
+        "operationId": "film_prompt_api_series__slug__parts__part__film_prompt_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "part",
+            "required": true,
+            "schema": {
+              "title": "Part",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Film Prompt"
+      }
+    },
     "/api/series/{slug}/parts/{part}/film/still": {
       "post": {
         "description": "one frame from the middle of a shot, saved shots.json as it is on disk; needs the Shots step (retimed voice, keyed cast) done",

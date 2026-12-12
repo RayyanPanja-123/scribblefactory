@@ -81,3 +81,22 @@ export const showLoose = (v: Json | undefined): string => (v === undefined ? '' 
 export function diagnosticsOf(lines: string[], i: number | null): string[] {
   return lines.filter((l) => { const m = /^shots\[(\d+)\]/.exec(l); return i === null ? !m : !!m && +m[1] === i })
 }
+
+/** the film in an AI's reply: the ```json block, else the first { ... } of the message. error says what is wrong with the reply itself (the checker judges the content) */
+export function parseFilmReply(reply: string): { spec?: Spec; error?: string } {
+  const fence = /```(?:json)?\s*([\s\S]*?)```/i.exec(reply)
+  let text = (fence ? fence[1] : reply).trim()
+  if (!fence) { const a = text.indexOf('{'), b = text.lastIndexOf('}'); if (a >= 0 && b > a) text = text.slice(a, b + 1) }
+  let v: unknown
+  try { v = JSON.parse(text) } catch (e) { return { error: `That is not valid JSON (${e instanceof Error ? e.message : e}). Ask the AI for the complete film in one json block.` } }
+  const o = v as { shots?: unknown }
+  if (!o || typeof o !== 'object' || !Array.isArray(o.shots) || !o.shots.length) return { error: 'The JSON has no "shots" list.' }
+  const spec = v as Spec
+  spec.format = 1
+  spec.cast = Array.isArray(spec.cast) ? spec.cast : []
+  return { spec }
+}
+
+/** what to send back to the AI when the checker rejected its film */
+export const fixPrompt = (spec: Spec, errors: string[]) =>
+  `The film you drafted has mistakes. The checker says:\n${errors.map((e) => `- ${e}`).join('\n')}\n\nFix exactly these, change nothing else, and reply with the COMPLETE corrected film in one json block.\n\n\`\`\`json\n${JSON.stringify(spec)}\n\`\`\``

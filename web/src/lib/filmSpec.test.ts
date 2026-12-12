@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anchorString, argFields, diagnosticsOf, driveFields, kitsOfKind, newShot, parseLoose, sentenceAnchor, sentenceOf, showLoose, starterSpec, uniqueId, type Kit } from './filmSpec'
+import { fixPrompt, parseFilmReply, anchorString, argFields, diagnosticsOf, driveFields, kitsOfKind, newShot, parseLoose, sentenceAnchor, sentenceOf, showLoose, starterSpec, uniqueId, type Kit } from './filmSpec'
 
 const kit = (o: Partial<Kit>): Kit => ({ src: 'kits.js', status: 'lib', kind: 'prop', tags: [], summary: '', ...o })
 const SENT = [{ n: 1, text: 'One.', start: 0, end: 1 }, { n: 2, text: 'Two.', start: 2, end: 3 }, { n: 3, text: 'Three.', start: 4, end: 5 }]
@@ -59,5 +59,29 @@ describe('film spec helpers', () => {
     const lines = ['shots[0] a.props[0]: bad', 'shots[1] b: worse', 'audio[0]: odd']
     expect(diagnosticsOf(lines, 1)).toEqual(['shots[1] b: worse'])
     expect(diagnosticsOf(lines, null)).toEqual(['audio[0]: odd'])
+  })
+})
+
+describe('an AI reply', () => {
+  const film = '{"format":1,"cast":["you"],"shots":[{"id":"a","from":0,"stage":{"use":"studio"},"camera":{}}]}'
+  it('is picked out of a json block or a whole message', () => {
+    expect(parseFilmReply('Here you go:\n```json\n' + film + '\n```\nEnjoy').spec?.shots).toHaveLength(1)
+    expect(parseFilmReply('Sure! ' + film + ' hope it helps').spec?.cast).toEqual(['you'])
+    expect(parseFilmReply('```\n' + film + '\n```').spec).toBeTruthy()
+  })
+  it('says what is wrong with a reply that is not a film', () => {
+    expect(parseFilmReply('no json here').error).toMatch(/not valid JSON/)
+    expect(parseFilmReply('{"a": 1}').error).toMatch(/no "shots"/)
+    expect(parseFilmReply('```json\n{"shots": [}\n```').error).toMatch(/not valid JSON/)
+  })
+  it('fills in format and cast', () => {
+    const s = parseFilmReply('{"shots":[{"id":"a"}]}').spec!
+    expect(s.format).toBe(1)
+    expect(s.cast).toEqual([])
+  })
+  it('asks for a fix with the errors and the film', () => {
+    const t = fixPrompt({ format: 1, cast: [], shots: [] }, ['shots[0] a: bad kit'])
+    expect(t).toContain('- shots[0] a: bad kit')
+    expect(t).toContain('```json')
   })
 })

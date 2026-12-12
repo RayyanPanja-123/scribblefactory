@@ -2,7 +2,7 @@
 // The Film tab: a film part made as data (shots.json, docs/film-format.md) instead of by hand. One shot per row on the left, the
 // selected shot's stage / props / cast / camera / post / sounds in the middle, a still on the right. The server's checker (the
 // one the pipeline runs) says what is wrong; saving never loses a half-finished shot.
-import { Camera, Copy, Plus, Save, Trash2 } from 'lucide-vue-next'
+import { Camera, Copy, Plus, Save, Sparkles, Trash2 } from 'lucide-vue-next'
 import { computed, ref, watch, type Ref } from 'vue'
 import { api, filmStillUrl } from '../api/client'
 import { toast } from '../composables/feedback'
@@ -11,6 +11,7 @@ import {
   anchorString, argFields, diagnosticsOf, driveFields, kitsOfKind, newShot, sentenceAnchor, sentenceOf, starterSpec, uniqueId,
   type Diagnostics, type FilmDetail, type Json, type Kit, type Obj, type Shot, type Spec,
 } from '../lib/filmSpec'
+import FilmDraft from './FilmDraft.vue'
 import LooseField from './LooseField.vue'
 
 const props = defineProps<{ slug: string; part: string; locked: string | null }>()
@@ -133,6 +134,11 @@ async function still() {
     stillBust.value++
   } catch (e) { toast(e instanceof Error ? e.message : String(e), 'error') } finally { drawing.value = false }
 }
+const drafting = ref(false)
+function useDraft(spec: Spec) { // the AI's film replaces the editor's, unsaved: Save is the writer's decision
+  draft.value = spec
+  sel.value = 0
+}
 function start() { if (d.value) draft.value = starterSpec(d.value.sentences, d.value.cast.map((c) => c.id)) }
 function onKey(e: KeyboardEvent) { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); void save() } }
 
@@ -157,7 +163,10 @@ defineExpose({ reload })
       <p class="font-semibold">No film yet</p>
       <p class="text-muted">A film here is a list of shots, one or more per sentence of the script, each built from the kits in the catalog (stage, props, cast, camera). Nothing to code.</p>
       <p v-if="!d?.sentences.length" class="text-amber">The voice is not there yet: shots start at sentences, so record or import the voice first.</p>
-      <div><button type="button" class="btn btn-primary" :disabled="!d?.sentences.length" @click="start"><Plus :size="16" aria-hidden="true" /> Start from the script ({{ d?.sentences.length }} sentences)</button></div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn btn-primary" :disabled="!d?.sentences.length" @click="start"><Plus :size="16" aria-hidden="true" /> Start from the script ({{ d?.sentences.length }} sentences)</button>
+        <button type="button" class="btn btn-secondary" :disabled="!d?.sentences.length" @click="drafting = true"><Sparkles :size="16" aria-hidden="true" /> Draft with AI</button>
+      </div>
     </div>
 
     <template v-else>
@@ -167,6 +176,7 @@ defineExpose({ reload })
         <span v-if="dirty" class="size-2.5 rounded-full bg-amber" title="Unsaved changes" aria-label="Unsaved changes" />
         <span class="text-xs" :class="diag.errors.length ? 'text-red-ink' : 'text-muted'">{{ diag.errors.length ? `${diag.errors.length} to fix` : dirty ? 'not saved' : 'saved, no mistakes' }}</span>
         <div class="ml-auto flex gap-2">
+          <button type="button" class="btn btn-secondary" :disabled="!!disabled" title="Replaces what is in the editor (unsaved until you Save)" @click="drafting = true"><Sparkles :size="16" aria-hidden="true" /> Draft with AI</button>
           <button type="button" class="btn btn-secondary" :disabled="!!disabled || !dirty || saving" :title="disabled ?? 'Ctrl+S'" @click="save"><Save :size="16" aria-hidden="true" /> Save</button>
         </div>
       </div>
@@ -324,5 +334,6 @@ defineExpose({ reload })
         </aside>
       </div>
     </template>
+    <FilmDraft :open="drafting" :slug="slug" :part="part" @close="drafting = false" @apply="useDraft" />
   </div>
 </template>

@@ -145,6 +145,15 @@ export const api = {
     call<PartModel>('PUT', `${part(slug, p)}/voice-source`, { source }),
   film: (slug: string, p: string) => call<FilmDetail>('GET', `${part(slug, p)}/film`),
   saveFilm: (slug: string, p: string, spec: Spec) => call<{ diagnostics: Diagnostics }>('PUT', `${part(slug, p)}/film`, { spec }),
+  /** the prompt that makes an AI draft this part's film: the script, the cast, the kits, the format */
+  filmPrompt: async (slug: string, p: string) => {
+    const r = await fetch(`${part(slug, p)}/film/prompt`).catch(() => null)
+    if (!r) throw new ApiError(0, 'The API is not reachable. Is uvicorn running on port 8765?')
+    if (!r.ok) throw new ApiError(r.status, await r.json().then((b) => String(b?.detail), () => `${r.status} ${r.statusText}`))
+    return r.text()
+  },
+  /** the checker's answer for a spec that is not saved (an AI's draft) */
+  checkFilm: (slug: string, p: string, spec: Spec) => call<Diagnostics>('POST', `${part(slug, p)}/film/check`, { spec }),
   filmStill: (slug: string, p: string, shot: string) => call<{ ok: boolean }>('POST', `${part(slug, p)}/film/still`, { shot }),
   setEngine: (slug: string, p: string, engine: 'stick' | 'film') => call<PartModel>('PUT', `${part(slug, p)}/engine`, { engine }),
   saveSettings: (body: Settings) => call<SettingsView>('PUT', '/api/settings', body),
