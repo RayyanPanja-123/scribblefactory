@@ -119,7 +119,7 @@ Builds the stage, then each prop through the catalog (positional args, then opti
 
 ## 8. What the checker rejects (before any render)
 
-Unknown kit, stage or pose key; `args` or `drive` names the catalog does not have; a Value of the wrong type; `ease` other than `step` on text or an enum; an anchor that does not resolve; shots out of order, overlapping or not covering the voice; a `parent` that does not exist; a cast `who` that is not approved in the series; an sfx id not in the library; a `to-extract` kit (not usable yet). Warnings: a prop outside the 9:16 view for the whole shot, an arm pose the cast art cannot draw, a label near the caption band (about 42-60% of the height), a shot shorter than 0.5 s.
+Unknown kit, stage or pose key; `args` or `drive` names the catalog does not have; a Value of the wrong type; `ease` other than `step` on text or an enum; an anchor that does not resolve; shots out of order, overlapping or not covering the voice; a `parent` that does not exist; a cast `who` that is not approved in the series; an sfx id not in the library; a kit whose catalog status is not `lib`. Warnings: a prop outside the 9:16 view for the whole shot, an arm pose the cast art cannot draw, a label near the caption band (about 42-60% of the height), a shot shorter than 0.5 s.
 
 ## 9. Escape hatch
 
@@ -183,7 +183,7 @@ Checked shot by shot against `film/what-if/part-02/shots.js`. "New" = does not e
 | s21 the planet is dead | space | planet (`burn` 1) | `space` |
 | s22 full signal | space | planet, 5 bars, tag, waveRings | **`signalBars`** |
 
-All 22 are expressible. Nothing needs the escape hatch. What has to be written, once: **8 stages** (`night`, `studio`, `kitchen`, `dayMeadow`, `farmDusk`, `space`, `orbitWorld`, `cookingClouds`), **5 props** (`house`, `spectrumBar`, `skyBands`, `runway`, `signalBars`) and **3 primitives** in the composer (`box`, `plane` (textured when a texture is named), `disc`). Today they live inside part 2's `shots.js`; they are listed in the catalog with status `to-extract`.
+All 22 are expressible. Nothing needs the escape hatch. What had to be written, once (done in phase 3, catalog status `lib`; part 2 now uses them with identical output): **8 stages** (`night`, `studio`, `kitchen`, `dayMeadow`, `farmDusk`, `space`, `orbitWorld`, `cookingClouds`), **5 props** (`house`, `spectrumBar`, `skyBands`, `runway`, `signalBars`) and **3 primitives** in the composer (`box`, `plane` (textured when a texture is named), `disc`). They used to live inside part 2's `shots.js`; they are now in `lib/stages.js`, `lib/prims.js` and `lib/kits.js`.
 
 Part 1 (sampled: s01, s07, s09, s10, s11, s16): stormWorld strikes, the sun-vs-bolt bars, antimatter, the air kit, farmland and the phone scene are the same shape. Its one-offs (the descent with the voltage counter, the boiling ocean, the antimatter spiral, the bars comparison) would become kits when a second film needs them.
 

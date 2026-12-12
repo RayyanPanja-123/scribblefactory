@@ -239,60 +239,68 @@ A building with a painted facade and windows.
 - drive: not animated (move it with at / rot / scale)
 - used in: what-if/part-01
 
-### box  (to extract)
-A plain block. Built into the composer (no lib file): enough for fences, counters, bars.
+### box
+A plain block. enough for fences, counters, bars.
 
 - tags: primitive, block, fence, wall, table
-- lives in: composer; options: `{"size":[1,1,1],"color":"#888888","roughness":0.6,"metalness":0,"emissive":null}`
+- build: `box({ size = [1,1,1], color = "#888888", roughness = 1, metalness = 0, emissive, shadow = false })` from `lib/prims.js`
+- drive: not animated (move it with at / rot / scale)
 - used in: what-if/part-02
 
-### plane  (to extract)
+### plane
 A flat rectangle, lying (floor) or standing (wall). Built into the composer.
 
 - tags: primitive, floor, wall, road
-- lives in: composer; options: `{"size":[10,10],"color":"#888888","roughness":0.6,"metalness":0,"lying":true,"texture":null}`
+- build: `plane({ size = [10,10], color = "#888888", roughness = 1, metalness = 0, lying = true, texture, shadow = false })` from `lib/prims.js`
+- drive: not animated (move it with at / rot / scale)
 - used in: what-if/part-02
 
-### disc  (to extract)
+### disc
 A flat disc (a round table top, a circular floor). Built into the composer.
 
 - tags: primitive, table, floor
-- lives in: composer; options: `{"radius":1,"color":"#888888","roughness":0.6,"metalness":0}`
+- build: `disc({ radius = 1, color = "#888888", roughness = 1, metalness = 0, shadow = false })` from `lib/prims.js`
+- drive: not animated (move it with at / rot / scale)
 - used in: what-if/part-02
 
-### house  (to extract)
+### house
 A small house with a lit window and a door.
 
 - tags: building, home, neighbour
-- lives in: what-if/part-02/shots.js; options: `{"col":"#c9704a","w":3,"h":2.2,"d":2.6}`
+- build: `house(col = "#c9704a", w = 3, h = 2.2, d = 2.6)` from `lib/kits.js`
+- drive: not animated (move it with at / rot / scale)
 - used in: what-if/part-02
 
-### spectrumBar  (to extract)
+### spectrumBar
 A labelled electromagnetic-spectrum ruler (light ... radio) with a marker that slides along it.
 
 - tags: spectrum, light, radio, diagram
-- lives in: what-if/part-02/shots.js (s06); options: `{}`
+- build: `spectrumBar()` from `lib/kits.js`
+- drive: `.set` (k = 0 [0..1])
 - used in: what-if/part-02
 
-### skyBands  (to extract)
+### skyBands
 A field of 12 wave ribbons across the sky that all swing to point at one spot (a hand).
 
 - tags: signals, sky, control, radio
-- lives in: what-if/part-02/shots.js (s07); options: `{}`
+- build: `skyBands({ n = 12, seed = 8, target = [0.5,0.95,0.1], len = 22 })` from `lib/kits.js`
+- drive: `.set` (k = 0 [0..1], t)
 - used in: what-if/part-02
 
-### runway  (to extract)
+### runway
 A long runway with centre dashes and a line of approach lights.
 
 - tags: airport, plane, landing
-- lives in: what-if/part-02/shots.js (s10b); options: `{}`
+- build: `runway()` from `lib/kits.js`
+- drive: `.set` (t, lights = 3 [0..8])
 - used in: what-if/part-02
 
-### signalBars  (to extract)
+### signalBars
 Five mobile signal bars that light up one by one.
 
 - tags: signal, phone, icon
-- lives in: what-if/part-02/shots.js (s22); options: `{}`
+- build: `signalBars()` from `lib/kits.js`
+- drive: `.set` (level = 5 [0..5])
 - used in: what-if/part-02
 
 ## Stages
@@ -305,46 +313,52 @@ A whole stage: a sea seen from just above the water under a red sky; waves, bubb
 - drive: `.update` (t, heat = 0 [0..1])
 - used in: what-if/part-02
 
-### night  (to extract)
+### night
 A hill at dusk or night: gradient sky, stars, cool key light, grass.
 
 - tags: outdoor, night, dusk, hill
-- lives in: what-if/part-02/shots.js; options: `{"top":"#070a1c","mid":"#1c2250","bot":"#4a3a6a","fog":"#1c2250","tint":"#6a7a98","sunI":0.9,"hemiI":0.75,"fogNear":25}`
+- build: `night(S, { top = "#070a1c", mid = "#1c2250", bot = "#4a3a6a", fog = "#1c2250", tint = 6978200, sunI = 0.9, hemiI = 0.75, fogNear = 25 })` from `lib/stages.js` (returns a world: { scene, update })
+- drive: not animated (move it with at / rot / scale)
 - used in: what-if/part-02
 
-### studio  (to extract)
+### studio
 A dark backdrop with a glossy floor and a soft key light, for diagrams, counters and close props. (Written inline five times in part 2: s05, s06, s10c, s16, s20.)
 
 - tags: dark, diagram, indoor, floor
-- lives in: what-if/part-02/shots.js; options: `{"bg":"#0a0820","floor":"#10142a","floorY":0,"sunCol":"#ffffff","sunI":1,"sky":"#6a6aa8","ground":"#10101c","hemiI":0.6,"fog":null}`
+- build: `studio(S, { bg = "#0a0820", envInt = 0.3, sun = [-3,6,8], sunCol = 16777215, sunI = 1, sky = 6974120, ground = 1052700, hemiI = 0.6, shadow = 6, fog, floor })` from `lib/stages.js` (returns a world: { scene, update })
+- drive: not animated (move it with at / rot / scale)
 - used in: what-if/part-02
 
-### kitchen  (to extract)
+### kitchen
 A kitchen wall, floor and counter for the microwave shots.
 
 - tags: indoor, kitchen, counter
-- lives in: what-if/part-02/shots.js; options: `{}`
+- build: `kitchen(S, { sunI = 1.6 })` from `lib/stages.js` (returns a world: { scene, update })
+- drive: not animated (move it with at / rot / scale)
 - used in: what-if/part-02
 
-### dayMeadow  (to extract)
+### dayMeadow
 Open grass under a bright sky and strong sun (the square-metre shots).
 
 - tags: outdoor, day, sun, grass
-- lives in: what-if/part-02/shots.js; options: `{"groundTint":"#ffffff"}`
+- build: `dayMeadow(S, { groundTint = 16777215 })` from `lib/stages.js` (returns a world: { scene, update })
+- drive: not animated (move it with at / rot / scale)
 - used in: what-if/part-02
 
-### farmDusk  (to extract)
+### farmDusk
 Farmland under a dusk sky with a low sun.
 
 - tags: outdoor, farm, dusk, aerial
-- lives in: what-if/part-02/shots.js; options: `{}`
+- build: `farmDusk(S)` from `lib/stages.js` (returns a world: { scene, update })
+- drive: not animated (move it with at / rot / scale)
 - used in: what-if/part-02
 
-### space  (to extract)
+### space
 A black scene with stars for planet shots, or a person standing in the dark with the planet behind them.
 
 - tags: space, planet, dark
-- lives in: what-if/part-02/shots.js; options: `{}`
+- build: `space(S, { bg, envInt = 0, fog, planet, pointLights = [] })` from `lib/stages.js` (returns a world: { scene, update })
+- drive: not animated (move it with at / rot / scale)
 - used in: what-if/part-01, what-if/part-02
 
 ### stormWorld
@@ -355,18 +369,20 @@ A storm: dark sky and clouds, rain, lit ground, scripted strikes that flash the 
 - drive: `.update` (lt, center = [0,0,0])
 - used in: what-if/part-01
 
-### orbitWorld  (to extract)
+### orbitWorld
 The planet with 11 satellites on orbit, each sending a time pulse down, with a clock readout. `off` 0..1 kills the signals.
 
 - tags: space, satellites, orbit, planet, signal
-- lives in: what-if/part-02/shots.js; options: `{"off":0,"wrong":false}`
+- build: `orbitWorld(S, { off, wrong = false })` from `lib/stages.js` (returns a world: { scene, update })
+- drive: `.update` (lt, t)
 - used in: what-if/part-02
 
-### cookingClouds  (to extract)
+### cookingClouds
 A whole stage: a red sky of clouds that turn from white to orange-red as they cook, with beams from below.
 
 - tags: clouds, weather, heat, disaster
-- lives in: what-if/part-02/shots.js (s19); options: `{}`
+- build: `cookingClouds(S)` from `lib/stages.js` (returns a world: { scene, update })
+- drive: `.update` (t, u = 0.5)
 - used in: what-if/part-02
 
 ## Labels

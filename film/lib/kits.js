@@ -216,3 +216,45 @@ export function boilingSea(S, { size = 320 } = {}) {
   };
   return { scene, update };
 }
+
+/* ---------- scenery props (extracted from What if part 2) ---------- */
+/** a small house with a lit window and a door; `.userData.win` is the window */
+export function house(col = '#c9704a', w = 3, h = 2.2, d = 2.6) {
+  const g = new T.Group(), m = new T.MeshStandardMaterial({ color: col, roughness: .8 });
+  const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.y = h / 2; b.castShadow = b.receiveShadow = true; g.add(b);
+  const r = new T.Mesh(new T.ConeGeometry(w * .78, 1.1, 4), new T.MeshStandardMaterial({ color: '#4a3a3a', roughness: .8 })); r.rotation.y = Math.PI / 4; r.scale.z = d / w; r.position.y = h + .55; r.castShadow = true; g.add(r);
+  const win = new T.Mesh(new T.PlaneGeometry(.9, .8), new T.MeshBasicMaterial({ color: 0xffd98a, toneMapped: false })); win.position.set(-.55, h * .55, d / 2 + .01); g.add(win);
+  const dr = new T.Mesh(new T.PlaneGeometry(.7, 1.3), new T.MeshStandardMaterial({ color: '#3a2a22' })); dr.position.set(.7, .65, d / 2 + .01); g.add(dr); g.userData.win = win; return g;
+}
+
+/** a ruler of the electromagnetic spectrum (light ... radio) with a marker. `.userData.set(k 0..1)` slides the marker along it */
+export function spectrumBar() {
+  const g = new T.Group(), bar = canvasTex(1536, 150, (c, w, h) => { const gr = c.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#1a1a2a'); gr.addColorStop(.36, '#2a2a4a'); [['#7a2aff', .4], ['#2a6aff', .43], ['#2aff6a', .46], ['#ffe02a', .49], ['#ff2a2a', .52]].forEach(([cl, p]) => gr.addColorStop(p, cl)); gr.addColorStop(.56, '#3a2a3a'); gr.addColorStop(1, '#2a3a5a'); c.fillStyle = gr; c.beginPath(); c.roundRect(0, 20, w, 80, 24); c.fill();
+    c.fillStyle = '#fff'; c.font = '700 60px Arial'; c.textAlign = 'center'; [['LIGHT', .44], ['RADIO', .88]].forEach(([s, p]) => c.fillText(s, p * w, 138)); });
+  const rb = new T.Mesh(new T.PlaneGeometry(4.3, .42), new T.MeshBasicMaterial({ map: bar, transparent: true, toneMapped: false })); rb.position.set(0, -.15, 0); g.add(rb);
+  const mk = new T.Mesh(new T.ConeGeometry(.2, .4, 3), new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); mk.rotation.z = Math.PI; g.add(mk);
+  g.userData.set = (k = 0) => { mk.position.set(lerp(.1, 1.9, k), .22, .1); }; g.userData.set(0); return g;
+}
+
+/** a field of wave ribbons across the sky that swing to point at one spot. `.userData.set(k 0..1, t)`: k = how much they have turned to `target` */
+export function skyBands({ n = 12, seed = 8, target = [.5, .95, .1], len = 22 } = {}) {
+  const R = rng(seed), cols = ['#6ad4ff', '#ff7ad0', '#9cff8a', '#ffe14a', '#a07aff'], hand = new T.Vector3(...target), g = new T.Group();
+  const bands = Array.from({ length: n }, (_, i) => { const w = waveRibbon({ len }); const p = new T.Vector3((R() - .5) * 20, 5 + R() * 9, -6 - R() * 14); w.position.copy(p); g.add(w); const base = new T.Quaternion().setFromEuler(new T.Euler((R() - .5) * .3, (R() - .5) * 1.6, (R() - .5) * .5));
+    const d = new T.Object3D(); d.position.copy(p); d.lookAt(hand); d.rotateY(-Math.PI / 2); return { w, p, base, aim: d.quaternion.clone(), col: cols[i % 5], lam: .8 + R() * 1.6, ph: R() * 9 }; });
+  g.userData.set = (k = 0, t = 0) => bands.forEach(b => { b.w.quaternion.slerpQuaternions(b.base, b.aim, k); b.w.userData.set({ lam: lerp(b.lam, .9, k), amp: lerp(.9, .35, k), ph: t * 3 + b.ph, col: b.col, fade: .8 }); });
+  g.userData.set(0, 0); return g;
+}
+
+/** a long runway with centre dashes and a line of approach lights. `.userData.set(t, lights)` blinks the first `lights` of them (0 = all dark) */
+export function runway() {
+  const g = new T.Group(), rw = new T.Mesh(new T.PlaneGeometry(10, 120), new T.MeshStandardMaterial({ color: '#2a2c34', roughness: .9 })); rw.rotation.x = -Math.PI / 2; rw.position.set(0, .02, -40); g.add(rw);
+  for (let i = 0; i < 20; i++) { const d = new T.Mesh(new T.PlaneGeometry(.35, 2.6), new T.MeshBasicMaterial({ color: 0xf0f0f0 })); d.rotation.x = -Math.PI / 2; d.position.set(0, .03, 8 - i * 6); g.add(d); }
+  const dots = Array.from({ length: 8 }, (_, i) => { const m = new T.Mesh(new T.SphereGeometry(.12, 8, 6), new T.MeshBasicMaterial({ color: 0x46e07a, toneMapped: false })); m.position.set(0, 2.4 + i * .5, -9 - i * 8.5); g.add(m); return m; });
+  g.userData.set = (t = 0, lights = 3) => dots.forEach((d, i) => { d.visible = Math.sin(t * 9 + i * 1.7) > 0 && i < lights; }); return g;
+}
+
+/** five mobile signal bars. `.userData.set(level 0..5)` lights the first `level` */
+export function signalBars() {
+  const g = new T.Group(), bars = [1, 2, 3, 4, 5].map(i => { const m = new T.Mesh(new T.BoxGeometry(.3, .3 + i * .24, .12), new T.MeshBasicMaterial({ color: 0x46e07a, toneMapped: false })); m.position.set(-1.35 + i * .45, 3.3 + (.3 + i * .24) / 2, -.6); g.add(m); return m; });
+  g.userData.set = (level = 5) => bars.forEach((b, i) => { b.material.color.setRGB(.27, .88, .48).multiplyScalar(i + 1 <= level ? .55 : .05); }); g.userData.set(0); return g;
+}
