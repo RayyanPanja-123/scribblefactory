@@ -1,11 +1,12 @@
 """Stages of a part whose engine is "film": a bespoke Three.js film built by hand in film/<series>/<part>/ (docs/film-engine.md).
 
-The film is code (shots.js, audio.py), so nothing here plans it; the stages map onto the same names the stick engine
+The film is code (shots.js + audio.py) or data (shots.json, docs/film-format.md: the stages write the shots.js stub, check the
+file and mix its audio list), so nothing here plans it; the stages map onto the same names the stick engine
 uses, so the CLI, the job steps and the Vue "Run next" chain stay the same:
-  shots     retime the voice (slower, pauses), key the approved cast art; needs film/<series>/<part>/shots.js
+  shots     retime the voice (slower, pauses), key the approved cast art, check shots.json; needs film/<series>/<part>/shots.js or shots.json
   validate  one smoke frame, no page errors
   render    frames at 1080x1920 (parallel node workers, resumable) -> film/<series>/<part>/_work/frames-1080
-  audio     the part's audio.py -> audio/mix.wav
+  audio     the part's audio.py (or the audio list of its shots.json) -> audio/mix.wav
   finish    captions + frames + mix -> final.mp4, qa.json
 plus render-stills (a 1 fps contact sheet -> stills-sheet.png). The Python tools need numpy, scipy and Pillow: the
 interpreter running this may not have them (the project venv has no scipy), so one that does is looked up (FILM_PYTHON
@@ -32,6 +33,8 @@ FILM = REPO / "film"
 WIDTH, FPS = 1080, 30
 TOOLS = ("film.mjs", "browser.mjs", "host.mjs", "keycast.py", "retime.py")
 DEFAULT_RETIME = {"stretch": 1.18, "pause": 0.3}
+STUB = ("// This film is data: see shots.json and docs/film-format.md. Written by the pipeline; nothing to edit here.\n"
+        "import { loadFilm } from '/lib/compose.js';\nexport const { shots, DURATION, warp } = await loadFilm(import.meta.url);\n")
 FONTS = "C:/Windows/Fonts"  # captions.py styles the film's captions in Arial Black
 
 
@@ -65,9 +68,15 @@ def sync_config(pdir: Path) -> dict:
     """film.json: where this part's voice, words, cast frames and folder are (the film tools read them from there).
     Created when missing, rewritten only when a path changed. StageError when the film itself is not built yet."""
     d = film_dir(pdir)
+    if (d / "shots.json").is_file():   # a data film runs through the composer
+        js = d / "shots.js"
+        if js.is_file() and js.read_text(encoding="utf-8") != STUB:
+            raise StageError(f"{_rel(d)} has both shots.json and a hand-written shots.js: keep one (delete shots.js to use the data film)")
+        if not js.is_file():
+            js.write_text(STUB, encoding="utf-8")
     if not (d / "shots.js").is_file():
-        raise StageError(f"no film built for this part yet: write {_rel(d)}/shots.js (docs/film-engine.md), "
-                         "or switch the part back to the stick engine")
+        raise StageError(f"no film built for this part yet: write {_rel(d)}/shots.json (docs/film-format.md) or shots.js "
+                         "(docs/film-engine.md), or switch the part back to the stick engine")
     f = d / "film.json"
     cfg = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
     new = {**cfg, "series": pdir.parent.name, "part": part_id_of(pdir), "title": cfg.get("title") or load_part(pdir / "part.json").title,
@@ -89,16 +98,16 @@ def render_hash(pdir: Path) -> str:
     """everything that changes a frame: the film, the shared film code, the voice it follows"""
     d = film_dir(pdir)
     return _hash([FILM / "stage.html", *sorted((FILM / "lib").glob("*.js")), *(FILM / "tools" / t for t in TOOLS),
-                  d / "shots.js", d / "film.json", pdir / "voice-tight.wav", pdir / "phrases.json"])
+                  FILM / "catalog" / "kits.json", d / "shots.js", d / "shots.json", d / "film.json", pdir / "voice-tight.wav", pdir / "phrases.json"])
 
 
 def audio_hash(pdir: Path) -> str:
     d = film_dir(pdir)
-    return _hash([FILM / "tools" / "audio_lib.py", FILM / "tools" / "retime.py", d / "audio.py", d / "film.json"])
+    return _hash([FILM / "tools" / "audio_lib.py", FILM / "tools" / "audio_spec.py", FILM / "tools" / "retime.py", d / "audio.py", d / "shots.json", d / "film.json"])
 
 
 def _plan_extra(pdir: Path) -> dict:
-    if (film_dir(pdir) / "shots.js").is_file():
+    if (film_dir(pdir) / "shots.js").is_file() or (film_dir(pdir) / "shots.json").is_file():
         sync_config(pdir)  # so the hash below is of the file the stages will see
     return {"film": render_hash(pdir)}
 
@@ -136,14 +145,14 @@ def node() -> str:
     return n
 
 
-def step(name: str, cmd: list) -> str:
+def step(name: str, cmd: list, tail: int = 400) -> str:
     """run a film tool (killed with its children if we are interrupted); its output is printed, StageError when it fails"""
     r = render.run_tree([str(c) for c in cmd])
     out = (r.stdout or "").strip()
     if out:
         print(out)
     if r.returncode != 0 or "PAGEERR" in out:
-        raise StageError(f"{name} failed: {(r.stderr or out).strip()[-400:]}")
+        raise StageError(f"{name} failed: {(r.stderr or out).strip()[-tail:]}")
     return out
 
 
@@ -181,6 +190,8 @@ def run_shots(pdir: Path) -> None:
     sync_config(pdir)
     for name in ("retime", "keycast"):
         step(name, [python(), "-I", FILM / "tools" / f"{name}.py", film_id(pdir)])
+    if (film_dir(pdir) / "shots.json").is_file():   # a data film: reject a bad file now, not after a render
+        step("shots.json check", [node(), FILM / "tools" / "spec.mjs", "check", film_id(pdir)], tail=3000)
     print(f"film plan: voice retimed ({frame_count(pdir)} frames), cast art keyed")
 
 
@@ -241,11 +252,12 @@ def run_render(pdir: Path, workers: int | None = None, swiftshader: bool = False
 
 def run_audio(pdir: Path) -> None:
     sync_config(pdir)
-    script = film_dir(pdir) / "audio.py"
+    data = (film_dir(pdir) / "shots.json").is_file()
+    script = FILM / "tools" / "audio_spec.py" if data else film_dir(pdir) / "audio.py"
     if not script.is_file():
         raise StageError(f"{_rel(script)} not found: the film's sound design is written there")
     frame_count(pdir)  # needs the retimed voice
-    step("audio", [python(), "-I", script])
+    step("audio", [python(), "-I", script, *([film_id(pdir)] if data else [])])
     out = pdir / "audio"
     out.mkdir(exist_ok=True)
     shutil.copyfile(work(pdir) / "mix.wav", out / "mix.wav")

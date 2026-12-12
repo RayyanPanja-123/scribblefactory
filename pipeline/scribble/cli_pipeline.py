@@ -69,8 +69,8 @@ def cmd_set_engine(args) -> int:
     p.engine = args.engine
     save_part(pdir / "part.json", p, drop_approvals=True)
     note = ""
-    if args.engine == "film" and not (film_stage.film_dir(pdir) / "shots.js").is_file():
-        note = f" (not built yet: write {film_stage._rel(film_stage.film_dir(pdir))}/shots.js, see docs/film-engine.md)"
+    if args.engine == "film" and not any((film_stage.film_dir(pdir) / n).is_file() for n in ("shots.js", "shots.json")):
+        note = f" (not built yet: write {film_stage._rel(film_stage.film_dir(pdir))}/shots.json, see docs/film-format.md)"
     print(f"{args.slug} {args.part} engine: {args.engine}{note}")
     return 0
 
