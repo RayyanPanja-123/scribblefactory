@@ -48,7 +48,7 @@ export interface paths {
         };
         /**
          * Get Guide
-         * @description the story guide for a chat AI: topic full (everything), story, tts, library, cast, script, stage, package or schemas
+         * @description the story guide for a chat AI: topic full (everything), story, tts, library, cast, script, stage, package or schemas; for films: film, film-shots, film-kits, film-sound, film-review or film-kit-dev
          */
         get: operations["get_guide_api_ai_guide_get"];
         put?: never;

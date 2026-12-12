@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel
 
-from api.core import part_path, series_path
+from api.core import ROOT, part_path, series_path
 from api.events import publish
 from api.jobs import check_free
 from pipeline.scribble.io import atomic_write_text, load_part, load_series
@@ -102,30 +102,10 @@ def catalog_text(kits: dict) -> str:
     return "\n".join(out)
 
 
-FORMAT_RULES = """A film is ONE JSON object: { "format": 1, "cast": [...ids used...], "shots": [...] }. It is drawn in 3D (vertical 9:16, Three.js) from KITS, never from code.
-
-SHOT: { "id": "s01", "from": <time>, "stage": { "use": "<stage kit>", ...stage options, "drive": {...} }, "props": [...], "cast": [...], "camera": {...}, "post": {...}, "sfx": [...] }
-- Shots are in time order, the first has "from": 0, and a shot lasts until the next one starts (do not write "until"). Cover the whole script.
-- TIME: a number of seconds, or an anchor: "s3" = the cut before sentence 3, "s3+0.8" = 0.8 s after it, "s3.end" = after sentence 3. Start shots on sentence anchors; split a long sentence into several shots ("s9", "s9+0.65", "s9+1.2"). Aim for shots of 1.5-4 seconds, never under 0.5.
-- Inside a shot every time is SECONDS SINCE THE SHOT STARTED.
-
-VALUES (anything animated; a constant is a plain number, list or text):
-  { "keys": [[0, 0], [0.5, 1]], "ease": "lin|io|out|in|smooth|step" }   (holds the first/last value outside the keys; "step" for text, booleans, words)
-  { "osc": { "base": 0, "amp": 1, "hz": 0.5, "phase": 0 } }   { "lin": { "base": 0, "rate": 1 } }
-  text only: { "steps": [[0, "FREE WIFI", "#ffe14a"], [1.4, "CONNECTED", "#46e07a"]] }  { "count": { "a": 0.4, "b": 1.9, "from": 0, "to": 1000, "ease": "out", "fmt": "int|group|mss|hms|ss", "suffix": " W" } }  or { "count": { "from": 300, "rate": -90, "fmt": "mss" } }
-
-PROP: { "id": "ring", "kit": "<prop kit>", "args": { ...only that kit's args }, "at": [x, y, z], "rot": [x, y, z], "scale": 1, "visible": <value>, "parent": "otherPropId" or "otherPropId.attachPoint", "drive": { "<animate name>": <value> } }
-- Use only kits, args and animate names listed in the catalog. Positions: x right, y up, z towards the camera; the ground is y = 0; a person is 1.8 tall.
-- "ref": "planet" (instead of "kit") drives the planet a stage like "space" made.
-- "tag" is a text label that always faces the camera: args { "w", "h", "size", "fill" }, drive { "text": <text value>, "color": "#fff" }.
-- { "repeat": 9, "seed": 14, "each": [ ...props... ] } makes 9 copies; inside, { "rand": [lo, hi], "as": "x" }, { "pick": [a, b] } and { "var": "x" } vary them; "$i" in an id is the index.
-CAST: { "id": "you", "who": "<cast id>", "at": [x, 0, z], "h": 1.8, "breathe": true, "pose": { "mouth": "smile|grin|open|o|sad|scream", "eyes": "dot|wide|half", "brow": -1..1, "armR": 0..2.7, "armL": -.3..2.7, "lean": 0..1, "sweat": true } } (pose values may be animated values; word values need "ease": "step").
-  Art limits: one raised arm needs armR between 0.9 and 1.8; above 1.8 on either arm shows both arms up; keep a person's x within about 2.5 of the camera axis.
-CAMERA: { "pos": [[x,y,z], [x,y,z]], "look": [[x,y,z], [x,y,z]], "fov": [50, 44], "ease": "io|out|in|lin", "drift": 0.02 }: it glides through the points over the shot. Never leave it still: push in, crane, orbit or track.
-POST: { "bloom": 0.45, "sat": 1.05, "vig": 0.5 } (also tint [r,g,b], flash, fade, ca; each may be animated).
-SFX: [{ "id": "<sound id>", "at": "+0.5", "gain": 0.5 }]  ("+0.5" = 0.5 s after the shot starts). Pick sounds that match what happens on screen.
-
-PLAN LIKE A DIRECTOR: a new stage or camera move for most shots, close-ups on the key prop, one idea per shot, a counter or label when a number matters, and the biggest visual on the last beat. Vary stages and framing; do not repeat one set-up."""
+def format_rules() -> str:
+    """the rules block of the film-shots guide (docs/film-writer/shots.md): one text for the guide and the Draft prompt"""
+    t = (ROOT / "docs" / "film-writer" / "shots.md").read_text(encoding="utf-8")
+    return t.split("<!-- rules -->", 1)[1].split("<!-- /rules -->", 1)[0].strip()
 
 
 @router.get("/api/series/{slug}/parts/{part}/film/prompt")
@@ -144,7 +124,7 @@ def film_prompt(slug: str, part: str):
     ids = ", ".join(_sfx_ids())
     return PlainTextResponse(
         "You are directing a short vertical film as data. Read the script, then reply with ONE ```json block holding the complete film "
-        "(no other text).\n\n" + FORMAT_RULES + f"\n\nCAST (use these ids in \"who\"): " + ", ".join(f"{c.id} ({c.name})" for c in cast)
+        "(no other text).\n\n" + format_rules() + f"\n\nCAST (use these ids in \"who\"): " + ", ".join(f"{c.id} ({c.name})" for c in cast)
         + f"\n\nSCRIPT: sentence number (spoken length): text\n{script}\n\nKITS (a stage kit for \"stage.use\", prop and label kits for props):\n{catalog_text(kits)}\n\nSOUNDS (ids only from this list): {ids}"
         + example)
 

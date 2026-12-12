@@ -27,7 +27,7 @@ router = APIRouter()
 
 RO = {"readOnlyHint": True}
 S = {"type": "string"}
-TOPICS = ["stage", "tts", "script", "cast", "library"]  # the per-part guides; "full" and "package" describe the retired Story Writer paste
+TOPICS = ["stage", "tts", "script", "cast", "library", "film", "film-shots", "film-kits", "film-sound", "film-review", "film-kit-dev"]  # the per-part guides; "full" and "package" describe the retired Story Writer paste
 
 
 def tool(name, description, props=None, required=(), annotations=RO):
@@ -37,7 +37,7 @@ def tool(name, description, props=None, required=(), annotations=RO):
 
 TOOLS = [
     tool("get_story_guide", "scribblefactory's rules for one step: 'stage' (narration -> staged story.md with directives), 'tts' (writing the narration), "
-         "'script' (the full directive reference), 'cast', 'library'. Read the topic before writing.", {"topic": {"type": "string", "enum": TOPICS}}),
+         "'script' (the full directive reference), 'cast', 'library'; for bespoke films: 'film' (start here), 'film-shots' (the shots.json format), 'film-kits' (kit catalog), 'film-sound', 'film-review', 'film-kit-dev'. Read the topic before writing.", {"topic": {"type": "string", "enum": TOPICS}}),
     tool("get_library_list", "The live library inventory: every set, prop, creature, action, wardrobe item, sound, world item, cast member and TTS "
          "voice by id. Read it before staging; never use an id that is not listed."),
     tool("list_series", "Existing series (slug, title, status, part count)."),

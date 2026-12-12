@@ -2,7 +2,7 @@
 // The Film tab: a film part made as data (shots.json, docs/film-format.md) instead of by hand. One shot per row on the left, the
 // selected shot's stage / props / cast / camera / post / sounds in the middle, a still on the right. The server's checker (the
 // one the pipeline runs) says what is wrong; saving never loses a half-finished shot.
-import { Camera, Copy, Plus, Save, Sparkles, Trash2 } from 'lucide-vue-next'
+import { BookOpenText, Camera, Copy, Plus, Save, Sparkles, Trash2 } from 'lucide-vue-next'
 import { computed, ref, watch, type Ref } from 'vue'
 import { api, filmStillUrl } from '../api/client'
 import { toast } from '../composables/feedback'
@@ -134,6 +134,18 @@ async function still() {
     stillBust.value++
   } catch (e) { toast(e instanceof Error ? e.message : String(e), 'error') } finally { drawing.value = false }
 }
+// the guides a chat AI reads to direct a film (any AI chat: it then asks for the script and answers with a film)
+async function copyGuides() {
+  try {
+    const parts = await Promise.all(['film', 'film-shots', 'film-kits', 'film-sound', 'film-review'].map(async (t) => {
+      const r = await fetch(`/api/ai/guide?topic=${t}`)
+      if (!r.ok) throw new Error(`the ${t} guide is not available (${r.status})`)
+      return r.text()
+    }))
+    await navigator.clipboard.writeText(parts.join('\n\n---\n\n'))
+    toast('Film guides copied: paste them at the start of a new AI chat', 'ok')
+  } catch (e) { toast(e instanceof Error ? e.message : 'Could not copy the guides', 'error') }
+}
 const drafting = ref(false)
 function useDraft(spec: Spec) { // the AI's film replaces the editor's, unsaved: Save is the writer's decision
   draft.value = spec
@@ -166,6 +178,7 @@ defineExpose({ reload })
       <div class="flex flex-wrap gap-2">
         <button type="button" class="btn btn-primary" :disabled="!d?.sentences.length" @click="start"><Plus :size="16" aria-hidden="true" /> Start from the script ({{ d?.sentences.length }} sentences)</button>
         <button type="button" class="btn btn-secondary" :disabled="!d?.sentences.length" @click="drafting = true"><Sparkles :size="16" aria-hidden="true" /> Draft with AI</button>
+        <button type="button" class="btn btn-secondary" title="Paste at the start of a new AI chat: that chat learns how films work and can direct one" @click="copyGuides"><BookOpenText :size="16" aria-hidden="true" /> Copy film guides</button>
       </div>
     </div>
 
@@ -176,6 +189,7 @@ defineExpose({ reload })
         <span v-if="dirty" class="size-2.5 rounded-full bg-amber" title="Unsaved changes" aria-label="Unsaved changes" />
         <span class="text-xs" :class="diag.errors.length ? 'text-red-ink' : 'text-muted'">{{ diag.errors.length ? `${diag.errors.length} to fix` : dirty ? 'not saved' : 'saved, no mistakes' }}</span>
         <div class="ml-auto flex gap-2">
+          <button type="button" class="btn btn-secondary" title="Paste at the start of a new AI chat: that chat learns how films work and can direct one" @click="copyGuides"><BookOpenText :size="16" aria-hidden="true" /> Film guides</button>
           <button type="button" class="btn btn-secondary" :disabled="!!disabled" title="Replaces what is in the editor (unsaved until you Save)" @click="drafting = true"><Sparkles :size="16" aria-hidden="true" /> Draft with AI</button>
           <button type="button" class="btn btn-secondary" :disabled="!!disabled || !dirty || saving" :title="disabled ?? 'Ctrl+S'" @click="save"><Save :size="16" aria-hidden="true" /> Save</button>
         </div>

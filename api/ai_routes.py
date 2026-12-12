@@ -24,6 +24,7 @@ from pipeline.scribble.schemas import WARDROBE_SLOTS
 router = APIRouter()
 DOCS = ROOT / "docs"
 WRITER = DOCS / "story-writter"
+FILMW = DOCS / "film-writer"
 SCHEMAS = ["props", "sets", "creatures", "actions", "wardrobe", "objects"]
 
 # topic -> files, in the order the web app's storyGuide() always used
@@ -34,8 +35,15 @@ GUIDE_FILES = {
     "cast": [WRITER / "cast.md"],
     "script": [WRITER / "script.md"],
     "stage": [WRITER / "stage.md"],
+    "film": [FILMW / "FILM_GUIDE.md"],
+    "film-shots": [FILMW / "shots.md"],
+    "film-kits": [FILMW / "kits.md"],       # + the live catalog
+    "film-sound": [FILMW / "sound.md"],     # + the live sound list
+    "film-review": [FILMW / "review.md"],
+    "film-kit-dev": [FILMW / "kit-dev.md"],
 }
-TOPICS = ["full", *GUIDE_FILES, "package", "schemas"]
+FILM_TOPICS = [k for k in GUIDE_FILES if k.startswith("film")]
+TOPICS = ["full", *(k for k in GUIDE_FILES if k not in FILM_TOPICS), *FILM_TOPICS, "package", "schemas"]
 
 
 def _read(p) -> str:
@@ -53,13 +61,24 @@ def _schemas() -> str:
     return "\n\n".join(lines)
 
 
+def film_catalog() -> str:
+    from api.film_routes import catalog_text  # late: film_routes needs the pipeline's film stage
+
+    return catalog_text(json.loads((ROOT / "film" / "catalog" / "kits.json").read_text(encoding="utf-8"))["kits"])
+
+
 def guide_text(topic: str = "full") -> str:
     if topic == "package":
         return _package()
     if topic == "schemas":
         return _schemas()
     if topic in GUIDE_FILES:
-        return "\n\n".join(_read(p) for p in GUIDE_FILES[topic])
+        text = "\n\n".join(_read(p) for p in GUIDE_FILES[topic])
+        if topic == "film-kits":
+            return text + "\n" + film_catalog()
+        if topic == "film-sound":
+            return text + "\n" + "\n".join(f"- {e.id}: {e.purpose or e.name}" for e in sfx_catalog().sfx if not e.missing)
+        return text
     if topic == "full":
         base = [_read(p) for k in ("story", "tts", "library", "cast", "script") for p in GUIDE_FILES[k]]
         return "\n\n".join([*base, "---", _package(), "---", _schemas(), ""])
@@ -154,7 +173,7 @@ def library_list(standalone: bool = True) -> str:
 
 @router.get("/api/ai/guide", response_class=PlainTextResponse)
 def get_guide(topic: str = "full"):
-    """the story guide for a chat AI: topic full (everything), story, tts, library, cast, script, stage, package or schemas"""
+    """the story guide for a chat AI: topic full (everything), story, tts, library, cast, script, stage, package or schemas; for films: film, film-shots, film-kits, film-sound, film-review or film-kit-dev"""
     try:
         return guide_text(topic)
     except KeyError:
