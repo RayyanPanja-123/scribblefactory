@@ -55,4 +55,6 @@ for o, n in zip(old, new):
     pairs.append((round(o, 6), round(n, 6)))
 json.dump({'old': [p[0] for p in pairs], 'new': [p[1] for p in pairs], 'duration': round(dur, 3)}, open(os.path.join(d, '_work', 'timemap.json'), 'w'))
 json.dump({'words': nw, 'duration': round(dur, 3)}, open(os.path.join(d, '_work', 'words.json'), 'w'))
+# the voice's own timeline, for the film format's anchors (s3, w12, ...): see lib/spec.js
+json.dump({'words': [[w['start'], w['end']] for w in words], 'sentences': [[s[0]['start'], s[-1]['end']] for s in sents], 'total': round(total, 3)}, open(os.path.join(d, '_work', 'anchors.json'), 'w'))
 print('sentences %d, %.2f s -> %.2f s' % (len(sents), total, dur))

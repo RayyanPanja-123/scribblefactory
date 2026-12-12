@@ -1,0 +1,503 @@
+{
+  "format": 1,
+  "cast": ["you", "friend"],
+  "shots": [
+    {
+      "id": "s01",
+      "from": 0,
+      "stage": {"use": "night", "top": "#1a1740", "mid": "#7a3a6a", "bot": "#ffa070", "fog": "#6a3a5a", "sunI": 1.3},
+      "props": [
+        {"id": "mast", "kit": "mast", "at": [-3.2, 0, -8], "args": {"h": 9}},
+        {"id": "r1", "kit": "waveRings", "args": {"col": "#7ad0ff", "maxR": 6}, "drive": {"pos": [-3.2, 9.2, -8], "on": 1}},
+        {"id": "r2", "kit": "waveRings", "args": {"col": "#7ad0ff", "maxR": 1.8, "n": 4, "speed": 1.3}, "drive": {"pos": [0.5, 0.95, 0.1], "on": {"keys": [[0, 0], [0.5, 1]], "ease": "lin"}}}
+      ],
+      "cast": [
+        {"id": "you", "who": "you", "at": [0, 0, 0], "breathe": true, "pose": {"mouth": "grin", "brow": -1, "armR": 1.3}}
+      ],
+      "camera": {"pos": [[2.2, 1.2, 12], [0.9, 1.6, 8.4]], "look": [[-1.6, 4.4, -6], [-0.3, 2.6, 0]], "fov": [56, 46], "ease": "io", "drift": 0.02},
+      "post": {"bloom": 0.45, "sat": 1.05, "vig": 0.5}
+    },
+    {
+      "id": "s02",
+      "from": "s2",
+      "stage": {"use": "night", "top": "#0c0e28", "mid": "#26306a", "bot": "#5a4a7a"},
+      "props": [
+        {"id": "h1", "kit": "house", "at": [-2.7, 0, -3], "args": {"col": "#8a9ac0", "w": 2.4, "h": 2.0, "d": 2.4}},
+        {"id": "h2", "kit": "house", "at": [2.7, 0, -3], "args": {"col": "#c9704a", "w": 2.4, "h": 2.0, "d": 2.4}},
+        {"id": "fence", "kit": "box", "at": [0, 0.3, -0.4], "args": {"size": [5.5, 0.5, 0.08], "color": "#8a6a4a"}},
+        {"id": "ring", "kit": "waveRings", "args": {"col": "#6ad4ff", "maxR": 3.2, "n": 4, "speed": 0.9}, "drive": {"pos": [2.7, 1.4, -1.4], "on": 1}},
+        {"id": "w1", "kit": "wifi", "at": [2.7, 3.7, -1], "args": {"col": "#6ad4ff", "s": 1.3}, "drive": {"level": 3, "glow": 0.9}},
+        {"id": "w2", "kit": "wifi", "at": [-0.2, 3.4, 0], "args": {"col": "#6ad4ff", "s": 1.3}, "drive": {"level": {"keys": [[0, 0], [0.8, 1], [1.1, 2], [1.4, 3]], "ease": "step"}, "glow": {"keys": [[0.5, 0], [1.1, 1]], "ease": "lin"}}},
+        {"id": "name", "kit": "tag", "args": {"w": 3.6, "h": 0.6, "size": 80, "fill": "#ffe14a"}, "at": [0, 5, 0], "visible": {"keys": [[0, 0], [0.5, 1]], "ease": "step"}, "drive": {"text": {"steps": [[0, "FREE WIFI", "#ffe14a"], [1.4, "CONNECTED", "#46e07a"]]}}}
+      ],
+      "cast": [
+        {"id": "you", "who": "you", "at": [-0.2, 0, 0], "breathe": true, "pose": {"mouth": "smile", "brow": -1, "eyes": "half", "armR": 1.3}}
+      ],
+      "camera": {"pos": [[0, 2.6, 13], [-0.2, 2.4, 10]], "look": [[0, 2.6, 0], [-0.2, 2.6, 0]], "fov": [50, 46], "ease": "io", "drift": 0.02},
+      "post": {"bloom": 0.45, "sat": 1.05, "vig": 0.5}
+    },
+    {
+      "id": "s03",
+      "from": "s3",
+      "stage": {"use": "night", "top": "#0e1030", "mid": "#3a2a6a", "bot": "#9a5a7a", "fog": "#3a2a5a"},
+      "props": [
+        {"id": "road", "kit": "plane", "at": [0, 0.01, 1], "args": {"size": [40, 9], "color": "#ffffff", "texture": "asphalt", "shadow": true}},
+        {"id": "car", "kit": "car", "at": [0, 0, -2.4], "args": {"col": "#d9534f"}, "rot": [0, -0.45, 0], "scale": 0.62},
+        {"id": "notes", "kit": "notes", "args": {"n": 14, "rise": 3.2, "spread": 1.4}, "drive": {"pos": [0, 1.3, -2.4], "on": {"keys": [[0, 0], [0.9, 1]], "ease": "step"}}},
+        {"id": "ring", "kit": "waveRings", "args": {"col": "#ffe14a", "maxR": 3, "n": 3, "speed": 1}, "drive": {"pos": [-0.8, 0.95, 0.9], "on": {"keys": [[0, 0], [0.9, 1]], "ease": "step"}}}
+      ],
+      "cast": [
+        {"id": "friend", "who": "friend", "at": [1.15, 0, 0.6], "pose": {"mouth": {"keys": [[0, "smile"], [0.9, "scream"], [1.4, "grin"]], "ease": "step"}, "eyes": {"keys": [[0, "dot"], [0.9, "wide"]], "ease": "step"}, "brow": {"keys": [[0, 0], [0.9, 1], [1.4, 0]], "ease": "step"}, "bob": {"osc": {"base": 2.5, "amp": 2.5, "hz": 1.432, "phase": 0}}}},
+        {"id": "you", "who": "you", "at": [-1.25, 0, 0.9], "pose": {"mouth": "grin", "armR": 1.3, "bob": {"osc": {"base": 0, "amp": 3, "hz": 2.387, "phase": 0}}}}
+      ],
+      "camera": {"pos": [[0, 2, 11], [0, 1.7, 8.6]], "look": [[0, 1.2, 0], [0, 1.3, 0]], "fov": [52, 46], "ease": "out", "drift": 0.02},
+      "post": {"bloom": 0.45, "sat": 1.05, "vig": 0.5}
+    },
+    {
+      "id": "s04",
+      "from": "s4",
+      "stage": {"use": "night", "top": "#070a1c", "mid": "#1c2250", "bot": "#4a3a6a"},
+      "props": [
+        {"repeat": 9, "seed": 14, "each": [{"id": "mast$i", "kit": "mast", "at": [{"rand": [-30, 30], "as": "x"}, 0, {"rand": [-14, -40], "as": "z"}], "args": {"h": {"rand": [8, 13]}}}, {"id": "ring$i", "kit": "waveRings", "args": {"col": {"pick": ["#6ad4ff", "#ff7ad0", "#9cff8a", "#ffe14a"]}, "maxR": {"rand": [9, 15]}, "n": 5, "speed": {"rand": [0.5, 0.8]}}, "phase": {"rand": [0, 3]}, "drive": {"pos": [{"var": "x"}, 11, {"var": "z"}], "on": {"keys": [[0, 0], [1.165, 1]], "ease": "smooth"}}}]}
+      ],
+      "cast": [
+        {"id": "you", "who": "you", "at": [0, 0, 0], "breathe": true, "pose": {"mouth": "sad", "brow": 0.8, "lean": 0.4}}
+      ],
+      "camera": {"pos": [[0.2, 1.2, 3.2], [0.4, 4, 9], [0.6, 14, 22]], "look": [[0, 1.3, 0], [0, 6, -10], [0, 12, -30]], "fov": [44, 56], "ease": "io", "drift": 0.015},
+      "post": {"bloom": 0.5, "sat": 1.05, "vig": 0.5}
+    },
+    {
+      "id": "s05",
+      "from": "s5",
+      "stage": {"use": "studio", "floor": {"color": "#10142a"}},
+      "props": [
+        {"id": "wave", "kit": "waveRibbon", "at": [0, 2.3, -1], "args": {"len": 18}, "drive": {"lam": 0.62, "amp": 0.7, "ph": {"lin": {"base": 0, "rate": -9}}, "rb": 1}},
+        {"id": "lb", "kit": "tag", "args": {"w": 3.4, "h": 0.8, "size": 100, "fill": "#ffffff"}, "at": [0, 4.2, 0], "drive": {"text": "LIGHT"}}
+      ],
+      "cast": [
+        {"id": "you", "who": "you", "at": [-1, 0, 0.2], "h": 1.6, "breathe": true, "pose": {"mouth": "open", "brow": -0.3}}
+      ],
+      "camera": {"pos": [[0, 2.4, 9], [0, 2.4, 7.6]], "look": [[0, 2.3, 0], [0, 2.3, 0]], "fov": [46, 42], "ease": "io", "drift": 0.015},
+      "post": {"bloom": 0.7, "sat": 1.1, "vig": 0.5}
+    },
+    {
+      "id": "s06",
+      "from": "s6",
+      "stage": {"use": "studio", "floor": {"color": "#10142a", "y": -1.2}},
+      "props": [
+        {"id": "wave", "kit": "waveRibbon", "at": [0, 2.3, -1], "args": {"len": 18}, "drive": {"lam": {"keys": [[0.0, 0.62], [0.101, 0.62], [0.203, 0.62], [0.304, 0.62], [0.406, 0.62], [0.507, 0.62], [0.609, 0.62], [0.71, 0.62], [0.811, 0.621], [0.913, 0.627], [1.014, 0.647], [1.116, 0.7], [1.217, 0.819], [1.319, 1.061], [1.42, 1.508], [1.521, 2.284], [1.623, 3.542], [1.724, 5.02], [1.826, 6.442], [1.927, 7.712], [2.029, 8.774], [2.13, 9.606], [2.231, 10.213], [2.333, 10.618], [2.434, 10.854], [2.536, 10.965], [2.637, 10.998], [2.739, 11.0], [2.84, 11.0], [2.941, 11.0], [3.043, 11.0], [3.144, 11.0], [3.246, 11.0], [3.347, 11.0], [3.449, 11.0], [3.55, 11.0]], "ease": "lin"}, "amp": {"keys": [[0.0, 0.7], [0.101, 0.7], [0.203, 0.7], [0.304, 0.7], [0.406, 0.7], [0.507, 0.7], [0.609, 0.7], [0.71, 0.701], [0.811, 0.703], [0.913, 0.708], [1.014, 0.715], [1.116, 0.726], [1.217, 0.742], [1.319, 0.762], [1.42, 0.788], [1.521, 0.82], [1.623, 0.859], [1.724, 0.895], [1.826, 0.925], [1.927, 0.948], [2.029, 0.966], [2.13, 0.979], [2.231, 0.988], [2.333, 0.994], [2.434, 0.998], [2.536, 1.0], [2.637, 1.0], [2.739, 1.0], [2.84, 1.0], [2.941, 1.0], [3.043, 1.0], [3.144, 1.0], [3.246, 1.0], [3.347, 1.0], [3.449, 1.0], [3.55, 1.0]], "ease": "lin"}, "ph": {"lin": {"base": 0, "rate": -9}}, "rb": {"keys": [[0.0, 1], [0.101, 1], [0.203, 1], [0.304, 1], [0.406, 1], [0.507, 1.0], [0.609, 0.999], [0.71, 0.99], [0.811, 0.966], [0.913, 0.921], [1.014, 0.847], [1.116, 0.737], [1.217, 0.584], [1.319, 0.382], [1.42, 0.122], [1.521, 0], [1.623, 0], [1.724, 0], [1.826, 0], [1.927, 0], [2.029, 0], [2.13, 0], [2.231, 0], [2.333, 0], [2.434, 0], [2.536, 0], [2.637, 0], [2.739, 0], [2.84, 0], [2.941, 0], [3.043, 0], [3.144, 0], [3.246, 0], [3.347, 0], [3.449, 0], [3.55, 0]], "ease": "lin"}, "col": "#8fb0ff", "fade": {"keys": [[0.0, 1.0], [0.101, 1.0], [0.203, 1.0], [0.304, 1.0], [0.406, 1.0], [0.507, 1.0], [0.609, 1.0], [0.71, 1.0], [0.811, 1.0], [0.913, 1.0], [1.014, 1.0], [1.116, 1.0], [1.217, 1.0], [1.319, 1.0], [1.42, 1.0], [1.521, 0.975], [1.623, 0.886], [1.724, 0.774], [1.826, 0.682], [1.927, 0.619], [2.029, 0.582], [2.13, 0.562], [2.231, 0.554], [2.333, 0.551], [2.434, 0.55], [2.536, 0.55], [2.637, 0.55], [2.739, 0.55], [2.84, 0.55], [2.941, 0.55], [3.043, 0.55], [3.144, 0.55], [3.246, 0.55], [3.347, 0.55], [3.449, 0.55], [3.55, 0.55]], "ease": "lin"}}},
+        {"id": "lb", "kit": "tag", "args": {"w": 3.6, "h": 0.7, "size": 90, "fill": "#ffffff"}, "at": [0, 4.3, 0], "drive": {"text": {"steps": [[0, "VISIBLE LIGHT"], [1.428, "STRETCHING"], [2.189, "RADIO WAVE"]]}, "color": {"keys": [[0, "#ffffff"], [2.189, "#8fb0ff"]], "ease": "step"}}},
+        {"id": "ruler", "kit": "spectrumBar", "at": [0, 0, 0], "drive": {"k": {"keys": [[0.0, 0], [0.101, 0], [0.203, 0], [0.304, 0], [0.406, 0], [0.507, 0.0], [0.609, 0.0], [0.71, 0.003], [0.811, 0.011], [0.913, 0.026], [1.014, 0.051], [1.116, 0.088], [1.217, 0.139], [1.319, 0.206], [1.42, 0.293], [1.521, 0.4], [1.623, 0.531], [1.724, 0.651], [1.826, 0.749], [1.927, 0.827], [2.029, 0.886], [2.13, 0.93], [2.231, 0.961], [2.333, 0.981], [2.434, 0.993], [2.536, 0.998], [2.637, 1.0], [2.739, 1.0], [2.84, 1.0], [2.941, 1.0], [3.043, 1.0], [3.144, 1.0], [3.246, 1.0], [3.347, 1.0], [3.449, 1.0], [3.55, 1.0]], "ease": "lin"}}}
+      ],
+      "cast": [
+        {"id": "you", "who": "you", "at": [-1.1, -1.2, 0.2], "h": 1.5, "breathe": true, "pose": {"mouth": {"keys": [[0, "o"], [1.428, "scream"]], "ease": "step"}, "eyes": "wide"}}
+      ],
+      "camera": {"pos": [[0, 2, 9.4], [0, 2, 8.6]], "look": [[0, 1.8, 0], [0, 1.8, 0]], "fov": [48, 46], "ease": "io", "drift": 0.012},
+      "post": {"bloom": 0.7, "sat": 1.1, "vig": 0.5}
+    },
+    {
+      "id": "s07",
+      "from": "s7",
+      "stage": {"use": "night", "top": "#04061a", "mid": "#141a48", "bot": "#2a2a5a"},
+      "props": [
+        {"id": "sky", "kit": "skyBands", "drive": {"k": {"keys": [[1.0, 0], [1.1, 0.002], [1.2, 0.015], [1.3, 0.049], [1.4, 0.117], [1.5, 0.228], [1.6, 0.393], [1.7, 0.607], [1.8, 0.772], [1.9, 0.883], [2.0, 0.951], [2.1, 0.985], [2.2, 0.998], [2.3, 1.0]], "ease": "lin"}}},
+        {"id": "ring", "kit": "waveRings", "args": {"col": "#9ae0ff", "maxR": 1.6, "n": 4}, "drive": {"pos": [0.5, 0.95, 0.1], "on": {"keys": [[1.0, 0], [1.1, 0.002], [1.2, 0.015], [1.3, 0.049], [1.4, 0.117], [1.5, 0.228], [1.6, 0.393], [1.7, 0.607], [1.8, 0.772], [1.9, 0.883], [2.0, 0.951], [2.1, 0.985], [2.2, 0.998], [2.3, 1.0]], "ease": "lin"}}}
+      ],
+      "cast": [
+        {"id": "you", "who": "you", "at": [0, 0, 0], "breathe": true, "pose": {"mouth": "grin", "brow": -1, "armR": 1.3}}
+      ],
+      "camera": {"pos": [[0.8, 1.1, 6.5], [0.2, 1.8, 5]], "look": [[0, 8, -10], [0, 4, -6]], "fov": [62, 56], "ease": "io", "drift": 0.02},
+      "post": {"bloom": 0.85, "sat": 1.1, "vig": 0.55}
+    },
+    {
+      "id": "s08",
+      "from": "s8",
+      "stage": {"use": "orbitWorld"},
+      "camera": {"pos": [[-3, 3, 34], [-1, 2, 30]], "look": [[0, 0, 0], [0, -1, 0]], "fov": [46, 46], "ease": "io", "drift": 0.01},
+      "post": {"bloom": 0.55, "sat": 1.05, "vig": 0.5}
+    },
+    {
+      "id": "s09a",
+      "from": "s9",
+      "until": "s9+0.65",
+      "stage": {"use": "night", "top": "#070a1c", "mid": "#1c2250", "bot": "#3a3a6a"},
+      "props": [
+        {"id": "bank", "kit": "bank", "at": [-6.5, 0, 0]},
+        {"id": "pylon", "kit": "pylon", "at": [0, 0, 0], "args": {"h": 9}},
+        {"id": "mast", "kit": "mast", "at": [6.5, 0, 0], "args": {"h": 10}},
+        {"id": "sat0", "kit": "satellite", "at": [-5.0, 10.5, -2], "args": {"s": 0.5}, "visible": true},
+        {"id": "ring0", "kit": "waveRings", "args": {"col": "#6ad4ff", "maxR": 2.2, "n": 3, "speed": 0.9}, "drive": {"pos": [-5.0, 10.5, -2], "on": 1}, "visible": true},
+        {"id": "clock0", "kit": "tag", "args": {"w": 2.6, "h": 0.6, "size": 86, "fill": "#6ad4ff"}, "at": [-6.5, 6.2, 1], "visible": true, "drive": {"text": {"count": {"global": true, "from": 1, "rate": 3, "fmt": "ss", "prefix": "12:00:"}}}},
+        {"id": "name0", "kit": "tag", "args": {"w": 3, "h": 0.5, "size": 62, "fill": "#ffe14a"}, "at": [-6.5, -0.8, 3], "drive": {"text": "BANK"}},
+        {"id": "sat1", "kit": "satellite", "at": [1.5, 10.5, -2], "args": {"s": 0.5}, "visible": false},
+        {"id": "ring1", "kit": "waveRings", "args": {"col": "#6ad4ff", "maxR": 2.2, "n": 3, "speed": 0.9}, "drive": {"pos": [1.5, 10.5, -2], "on": 1}, "visible": false},
+        {"id": "clock1", "kit": "tag", "args": {"w": 2.6, "h": 0.6, "size": 86, "fill": "#6ad4ff"}, "at": [0, 6.2, 1], "visible": false, "drive": {"text": {"count": {"global": true, "from": 1, "rate": 3, "fmt": "ss", "prefix": "12:00:"}}}},
+        {"id": "name1", "kit": "tag", "args": {"w": 3, "h": 0.5, "size": 62, "fill": "#ffe14a"}, "at": [0, -0.8, 3], "drive": {"text": "POWER GRID"}},
+        {"id": "sat2", "kit": "satellite", "at": [8.0, 10.5, -2], "args": {"s": 0.5}, "visible": false},
+        {"id": "ring2", "kit": "waveRings", "args": {"col": "#6ad4ff", "maxR": 2.2, "n": 3, "speed": 0.9}, "drive": {"pos": [8.0, 10.5, -2], "on": 1}, "visible": false},
+        {"id": "clock2", "kit": "tag", "args": {"w": 2.6, "h": 0.6, "size": 86, "fill": "#6ad4ff"}, "at": [6.5, 6.2, 1], "visible": false, "drive": {"text": {"count": {"global": true, "from": 1, "rate": 3, "fmt": "ss", "prefix": "12:00:"}}}},
+        {"id": "name2", "kit": "tag", "args": {"w": 3, "h": 0.5, "size": 62, "fill": "#ffe14a"}, "at": [6.5, -0.8, 3], "drive": {"text": "PHONE TOWER"}}
+      ],
+      "camera": {"pos": [[-6.9, 4.2, 12.5], [-6.1, 4.4, 10.6]], "look": [[-6.5, 5.5, 0], [-6.5, 5.6, 0]], "fov": [58, 56], "ease": "out", "drift": 0.02},
+      "post": {"bloom": 0.5, "sat": 1.05, "vig": 0.5}
+    },
+    {
+      "id": "s09b",
+      "from": "s9+0.65",
+      "until": "s9+1.13",
+      "stage": {"use": "night", "top": "#070a1c", "mid": "#1c2250", "bot": "#3a3a6a"},
+      "props": [
+        {"id": "bank", "kit": "bank", "at": [-6.5, 0, 0]},
+        {"id": "pylon", "kit": "pylon", "at": [0, 0, 0], "args": {"h": 9}},
+        {"id": "mast", "kit": "mast", "at": [6.5, 0, 0], "args": {"h": 10}},
+        {"id": "sat0", "kit": "satellite", "at": [-5.0, 10.5, -2], "args": {"s": 0.5}, "visible": false},
+        {"id": "ring0", "kit": "waveRings", "args": {"col": "#6ad4ff", "maxR": 2.2, "n": 3, "speed": 0.9}, "drive": {"pos": [-5.0, 10.5, -2], "on": 1}, "visible": false},
+        {"id": "clock0", "kit": "tag", "args": {"w": 2.6, "h": 0.6, "size": 86, "fill": "#6ad4ff"}, "at": [-6.5, 6.2, 1], "visible": false, "drive": {"text": {"count": {"global": true, "from": 1, "rate": 3, "fmt": "ss", "prefix": "12:00:"}}}},
+        {"id": "name0", "kit": "tag", "args": {"w": 3, "h": 0.5, "size": 62, "fill": "#ffe14a"}, "at": [-6.5, -0.8, 3], "drive": {"text": "BANK"}},
+        {"id": "sat1", "kit": "satellite", "at": [1.5, 10.5, -2], "args": {"s": 0.5}, "visible": true},
+        {"id": "ring1", "kit": "waveRings", "args": {"col": "#6ad4ff", "maxR": 2.2, "n": 3, "speed": 0.9}, "drive": {"pos": [1.5, 10.5, -2], "on": 1}, "visible": true},
+        {"id": "clock1", "kit": "tag", "args": {"w": 2.6, "h": 0.6, "size": 86, "fill": "#6ad4ff"}, "at": [0, 6.2, 1], "visible": true, "drive": {"text": {"count": {"global": true, "from": 1, "rate": 3, "fmt": "ss", "prefix": "12:00:"}}}},
+        {"id": "name1", "kit": "tag", "args": {"w": 3, "h": 0.5, "size": 62, "fill": "#ffe14a"}, "at": [0, -0.8, 3], "drive": {"text": "POWER GRID"}},
+        {"id": "sat2", "kit": "satellite", "at": [8.0, 10.5, -2], "args": {"s": 0.5}, "visible": false},
+        {"id": "ring2", "kit": "waveRings", "args": {"col": "#6ad4ff", "maxR": 2.2, "n": 3, "speed": 0.9}, "drive": {"pos": [8.0, 10.5, -2], "on": 1}, "visible": false},
+        {"id": "clock2", "kit": "tag", "args": {"w": 2.6, "h": 0.6, "size": 86, "fill": "#6ad4ff"}, "at": [6.5, 6.2, 1], "visible": false, "drive": {"text": {"count": {"global": true, "from": 1, "rate": 3, "fmt": "ss", "prefix": "12:00:"}}}},
+        {"id": "name2", "kit": "tag", "args": {"w": 3, "h": 0.5, "size": 62, "fill": "#ffe14a"}, "at": [6.5, -0.8, 3], "drive": {"text": "PHONE TOWER"}}
+      ],
+      "camera": {"pos": [[-0.4, 4.2, 12.5], [0.4, 4.4, 10.6]], "look": [[0, 5.5, 0], [0, 5.6, 0]], "fov": [58, 56], "ease": "out", "drift": 0.02},
+      "post": {"bloom": 0.5, "sat": 1.05, "vig": 0.5}
+    },
+    {
+      "id": "s09c",
+      "from": "s9+1.13",
+      "until": "s9+1.69",
+      "stage": {"use": "night", "top": "#070a1c", "mid": "#1c2250", "bot": "#3a3a6a"},
+      "props": [
+        {"id": "bank", "kit": "bank", "at": [-6.5, 0, 0]},
+        {"id": "pylon", "kit": "pylon", "at": [0, 0, 0], "args": {"h": 9}},
+        {"id": "mast", "kit": "mast", "at": [6.5, 0, 0], "args": {"h": 10}},
+        {"id": "sat0", "kit": "satellite", "at": [-5.0, 10.5, -2], "args": {"s": 0.5}, "visible": false},
+        {"id": "ring0", "kit": "waveRings", "args": {"col": "#6ad4ff", "maxR": 2.2, "n": 3, "speed": 0.9}, "drive": {"pos": [-5.0, 10.5, -2], "on": 1}, "visible": false},
+        {"id": "clock0", "kit": "tag", "args": {"w": 2.6, "h": 0.6, "size": 86, "fill": "#6ad4ff"}, "at": [-6.5, 6.2, 1], "visible": false, "drive": {"text": {"count": {"global": true, "from": 1, "rate": 3, "fmt": "ss", "prefix": "12:00:"}}}},
+        {"id": "name0", "kit": "tag", "args": {"w": 3, "h": 0.5, "size": 62, "fill": "#ffe14a"}, "at": [-6.5, -0.8, 3], "drive": {"text": "BANK"}},
+        {"id": "sat1", "kit": "satellite", "at": [1.5, 10.5, -2], "args": {"s": 0.5}, "visible": false},
+        {"id": "ring1", "kit": "waveRings", "args": {"col": "#6ad4ff", "maxR": 2.2, "n": 3, "speed": 0.9}, "drive": {"pos": [1.5, 10.5, -2], "on": 1}, "visible": false},
+        {"id": "clock1", "kit": "tag", "args": {"w": 2.6, "h": 0.6, "size": 86, "fill": "#6ad4ff"}, "at": [0, 6.2, 1], "visible": false, "drive": {"text": {"count": {"global": true, "from": 1, "rate": 3, "fmt": "ss", "prefix": "12:00:"}}}},
+        {"id": "name1", "kit": "tag", "args": {"w": 3, "h": 0.5, "size": 62, "fill": "#ffe14a"}, "at": [0, -0.8, 3], "drive": {"text": "POWER GRID"}},
+        {"id": "sat2", "kit": "satellite", "at": [8.0, 10.5, -2], "args": {"s": 0.5}, "visible": true},
+        {"id": "ring2", "kit": "waveRings", "args": {"col": "#6ad4ff", "maxR": 2.2, "n": 3, "speed": 0.9}, "drive": {"pos": [8.0, 10.5, -2], "on": 1}, "visible": true},
+        {"id": "clock2", "kit": "tag", "args": {"w": 2.6, "h": 0.6, "size": 86, "fill": "#6ad4ff"}, "at": [6.5, 6.2, 1], "visible": true, "drive": {"text": {"count": {"global": true, "from": 1, "rate": 3, "fmt": "ss", "prefix": "12:00:"}}}},
+        {"id": "name2", "kit": "tag", "args": {"w": 3, "h": 0.5, "size": 62, "fill": "#ffe14a"}, "at": [6.5, -0.8, 3], "drive": {"text": "PHONE TOWER"}}
+      ],
+      "camera": {"pos": [[6.1, 4.2, 12.5], [6.9, 4.4, 10.6]], "look": [[6.5, 5.5, 0], [6.5, 5.6, 0]], "fov": [58, 56], "ease": "out", "drift": 0.02},
+      "post": {"bloom": 0.5, "sat": 1.05, "vig": 0.5}
+    },
+    {
+      "id": "s09d",
+      "from": "s9+1.69",
+      "until": "s10",
+      "stage": {"use": "night", "top": "#070a1c", "mid": "#1c2250", "bot": "#3a3a6a"},
+      "props": [
+        {"id": "bank", "kit": "bank", "at": [-6.5, 0, 0]},
+        {"id": "pylon", "kit": "pylon", "at": [0, 0, 0], "args": {"h": 9}},
+        {"id": "mast", "kit": "mast", "at": [6.5, 0, 0], "args": {"h": 10}},
+        {"id": "sat0", "kit": "satellite", "at": [-6.5, 14, -2], "args": {"s": 1.1}, "visible": true},
+        {"id": "ring0", "kit": "waveRings", "args": {"col": "#6ad4ff", "maxR": 4, "n": 3, "speed": 0.9}, "drive": {"pos": [-6.5, 14, -2], "on": 1}, "visible": true},
+        {"id": "clock0", "kit": "tag", "args": {"w": 4.4, "h": 1, "size": 86, "fill": "#6ad4ff"}, "at": [-6.5, 8, 1], "visible": true, "drive": {"text": {"count": {"global": true, "from": 1, "rate": 3, "fmt": "ss", "prefix": "12:00:"}}}},
+        {"id": "name0", "kit": "tag", "args": {"w": 5, "h": 0.8, "size": 62, "fill": "#ffe14a"}, "at": [-6.5, -1.2, 3], "drive": {"text": "BANK"}},
+        {"id": "sat1", "kit": "satellite", "at": [0, 14, -2], "args": {"s": 1.1}, "visible": true},
+        {"id": "ring1", "kit": "waveRings", "args": {"col": "#6ad4ff", "maxR": 4, "n": 3, "speed": 0.9}, "drive": {"pos": [0, 14, -2], "on": 1}, "visible": true},
+        {"id": "clock1", "kit": "tag", "args": {"w": 4.4, "h": 1, "size": 86, "fill": "#6ad4ff"}, "at": [0, 8, 1], "visible": true, "drive": {"text": {"count": {"global": true, "from": 1, "rate": 3, "fmt": "ss", "prefix": "12:00:"}}}},
+        {"id": "name1", "kit": "tag", "args": {"w": 5, "h": 0.8, "size": 62, "fill": "#ffe14a"}, "at": [0, -1.2, 3], "drive": {"text": "POWER GRID"}},
+        {"id": "sat2", "kit": "satellite", "at": [6.5, 14, -2], "args": {"s": 1.1}, "visible": true},
+        {"id": "ring2", "kit": "waveRings", "args": {"col": "#6ad4ff", "maxR": 4, "n": 3, "speed": 0.9}, "drive": {"pos": [6.5, 14, -2], "on": 1}, "visible": true},
+        {"id": "clock2", "kit": "tag", "args": {"w": 4.4, "h": 1, "size": 86, "fill": "#6ad4ff"}, "at": [6.5, 8, 1], "visible": true, "drive": {"text": {"count": {"global": true, "from": 1, "rate": 3, "fmt": "ss", "prefix": "12:00:"}}}},
+        {"id": "name2", "kit": "tag", "args": {"w": 5, "h": 0.8, "size": 62, "fill": "#ffe14a"}, "at": [6.5, -1.2, 3], "drive": {"text": "PHONE TOWER"}}
+      ],
+      "camera": {"pos": [[0, 5, 46], [0, 4.6, 38]], "look": [[0, 6, 0], [0, 6, 0]], "fov": [50, 50], "ease": "out", "drift": 0.02},
+      "post": {"bloom": 0.5, "sat": 1.05, "vig": 0.5}
+    },
+    {
+      "id": "s10a",
+      "from": "s10",
+      "until": "s10+1.6",
+      "stage": {"use": "orbitWorld", "off": {"keys": [[0.3, 0], [0.8, 1]], "ease": "lin"}, "wrong": true, "phase": 3},
+      "camera": {"pos": [[2, 2, 34], [3, 1, 31]], "look": [[0, 0, 0], [0, -0.4, 0]], "fov": [46, 44], "ease": "out", "drift": 0.01},
+      "post": {"bloom": 0.55, "sat": {"keys": [[0, 1.05], [1.6, 0.89]], "ease": "lin"}, "vig": 0.55, "flash": {"keys": [[0, 0], [0.3, 0.08], [0.38, 0]], "ease": "step"}}
+    },
+    {
+      "id": "s10b",
+      "from": "s10+1.6",
+      "until": "s10+3.0",
+      "stage": {"use": "night", "top": "#0a0a24", "mid": "#3a2a5a", "bot": "#c07a6a", "fog": "#4a3a5a", "fogNear": 40},
+      "props": [
+        {"id": "runway", "kit": "runway", "drive": {"lights": 3}},
+        {"id": "plane", "kit": "airliner", "at": [{"osc": {"base": -0.3, "amp": 2.6, "hz": 0.143, "phase": -1.6}}, {"osc": {"base": 5.2, "amp": 0.25, "hz": 0.207, "phase": 0}}, {"osc": {"base": -12, "amp": 2.5, "hz": 0.143, "phase": -0.02920367320510353}}], "args": {"s": 2}, "rot": [0, {"lin": {"base": -1.6, "rate": 0.9}}, {"osc": {"base": 0, "amp": 0.15, "hz": 0.207, "phase": 0}}]},
+        {"id": "lb", "kit": "tag", "args": {"w": 6, "h": 1.2, "size": 104, "fill": "#ff5a5a"}, "at": [{"osc": {"base": -0.3, "amp": 2.6, "hz": 0.143, "phase": -1.6}}, {"osc": {"base": 8.5, "amp": 0.25, "hz": 0.207, "phase": 0}}, {"osc": {"base": -11, "amp": 2.5, "hz": 0.143, "phase": -0.02920367320510353}}], "drive": {"text": "NO SIGNAL"}}
+      ],
+      "camera": {"pos": [[2, 1.4, 12], [1, 1.2, 9]], "look": [[0, 5.5, -10], [0, 5.5, -10]], "fov": [58, 54], "ease": "io", "drift": 0.03},
+      "post": {"bloom": 0.5, "sat": 1, "vig": 0.55}
+    },
+    {
+      "id": "s10c",
+      "from": "s10+3.0",
+      "until": "s11",
+      "stage": {"use": "studio", "bg": "#05060c", "envInt": 0.15, "sun": [2, 6, 8], "sunCol": 11189247, "sunI": 0.8, "sky": 4872840, "ground": 1052700, "hemiI": 0.5, "shadow": 6, "floor": {"color": "#10141f", "roughness": 0.35, "metalness": 0.4}},
+      "props": [
+        {"id": "board", "kit": "tickerBoard", "at": [0, 2.2, 0], "args": {"w": 4.2, "h": 2.8}, "drive": {"frozen": {"keys": [[0, 0], [0.75, 1]], "ease": "step"}}}
+      ],
+      "cast": [
+        {"id": "friend", "who": "friend", "at": [-0.95, 0, 3.8], "h": 1.5, "breathe": true, "pose": {"mouth": "sad", "brow": 0.8}}
+      ],
+      "camera": {"pos": [[0, 2, 11.5], [0, 2, 9.8]], "look": [[0, 1.8, 0], [0, 1.8, 0]], "fov": [46, 46], "ease": "out", "drift": 0.015},
+      "post": {"bloom": {"keys": [[0, 0.75], [0.75, 0.55]], "ease": "step"}, "sat": {"keys": [[0, 1.1], [0.75, 0.7]], "ease": "step"}, "tint": {"keys": [[0, [1, 1, 1]], [0.75, [1, 0.85, 0.9]]], "ease": "step"}, "vig": 0.55, "flash": {"keys": [[0, 0], [0.75, 0.15], [0.82, 0]], "ease": "step"}}
+    },
+    {
+      "id": "s11",
+      "from": "s11",
+      "stage": {"use": "night", "top": "#060818", "mid": "#2a1a48", "bot": "#7a3a5a", "fog": "#2a1a40"},
+      "props": [
+        {"id": "dish", "kit": "dish", "at": [-1.7, 0, -3], "args": {"r": 2.2}, "drive": {"pitch": 0.45, "yaw": 0.5}},
+        {"id": "ring", "kit": "waveRings", "args": {"col": "#ff9a3a", "maxR": 6, "n": 5, "speed": 0.8}, "drive": {"pos": [-1.7, 3.8, -2.6], "on": {"keys": [[0, 0], [0.5, 1]], "ease": "smooth"}}}
+      ],
+      "cast": [
+        {"id": "you", "who": "you", "at": [0.9, 0, 1.2], "breathe": true, "pose": {"mouth": "grin", "brow": -1, "eyes": "half"}}
+      ],
+      "camera": {"pos": [[2.4, 1.2, 11], [0.6, 1.8, 9]], "look": [[-1, 2.6, -2], [-0.3, 2.4, -1]], "fov": [58, 52], "ease": "io", "drift": 0.02},
+      "post": {"bloom": 0.6, "sat": 1.05, "vig": 0.55}
+    },
+    {
+      "id": "s12",
+      "from": "s12",
+      "stage": {"use": "kitchen"},
+      "props": [
+        {"id": "mw", "kit": "microwave", "at": [-0.5, 1.855, -0.7], "args": {"s": 1.15}, "drive": {"glow": {"keys": [[0, 0], [0.4, 0], [1.2, 0.9]], "ease": "lin"}, "spin": {"lin": {"base": 0, "rate": 1.3}}, "text": {"count": {"from": 300, "rate": -90, "fmt": "mss"}}}},
+        {"id": "pizza", "kit": "pizza", "args": {"r": 0.5}, "parent": "mw.plate"},
+        {"id": "ring", "kit": "waveRings", "args": {"col": "#ff9a3a", "maxR": 0.75, "n": 3, "speed": 1.4}, "drive": {"pos": [-0.95, 1.95, -0.1], "on": {"keys": [[0, 0], [0.4, 1]], "ease": "step"}}},
+        {"id": "watts", "kit": "tag", "args": {"w": 2.6, "h": 0.62, "size": 84, "fill": "#ffe14a"}, "at": [-0.3, 3.05, 0], "drive": {"text": {"count": {"a": 0.4, "b": 1.9, "from": 0, "to": 1000, "ease": "out", "fmt": "group", "suffix": " W"}}}}
+      ],
+      "camera": {"pos": [[1.2, 2.6, 9], [-0.2, 2.1, 6.6], [-0.5, 1.95, 4.4]], "look": [[0, 1.9, 0], [-0.5, 1.95, 0], [-0.7, 1.9, 0]], "fov": [52, 42, 36], "ease": "io", "drift": 0.012},
+      "post": {"bloom": {"keys": [[0, 0.4], [0.4, 0.5]], "ease": "step"}, "sat": 1, "vig": 0.5}
+    },
+    {
+      "id": "s13",
+      "from": "s13",
+      "stage": {"use": "farmDusk"},
+      "props": [
+        {"id": "beams", "kit": "beams", "at": [0, 0, -14], "args": {"n": 9, "col": "#ffa030", "h": 90, "r": 0.4, "spread": [18, 12], "seed": 3, "y0": 0}, "drive": {"on": {"keys": [[0, 0], [0.5, 1]], "ease": "smooth"}}}
+      ],
+      "cast": [
+        {"id": "you", "who": "you", "at": [0.8, 0, 4], "breathe": true, "pose": {"mouth": "grin", "brow": -1, "armR": 1.2}}
+      ],
+      "camera": {"pos": [[-2, 1.2, 11], [0, 2.6, 14]], "look": [[0, 4, -12], [0, 8, -14]], "fov": [62, 62], "ease": "io", "drift": 0.02},
+      "post": {"bloom": 0.5, "sat": 1.1, "tint": [1.03, 1, 0.97], "vig": 0.5}
+    },
+    {
+      "id": "s14",
+      "from": "s14",
+      "until": "s15",
+      "stage": {"use": "dayMeadow", "groundTint": 16777215},
+      "props": [
+        {"id": "square", "kit": "squareMetre", "at": [0, 0, 0], "args": {"s": 1.6}, "drive": {"heat": 0.05}},
+        {"id": "sun", "kit": "glow", "args": {"col": "#fff0b0", "s": 10, "pos": [3, 14, -10], "op": 1}},
+        {"id": "beams", "kit": "beams", "args": {"n": 3, "col": "#ff8a30", "h": 30, "r": 0.16, "spread": [0.5, 0.5], "seed": 9, "speed": 8}, "drive": {"on": 0}},
+        {"id": "watts", "kit": "tag", "args": {"w": 3.0, "h": 0.7, "size": 104, "fill": "#ffe14a"}, "at": [0.2, 2.3, 1.2], "drive": {"text": {"count": {"a": 0.3, "b": 1.7, "from": 0, "to": 1000, "ease": "out", "fmt": "group", "suffix": " W"}}, "color": "#ffe14a"}},
+        {"id": "m2", "kit": "tag", "args": {"w": 1.5, "h": 0.4, "size": 70, "fill": "#ffffff"}, "at": [-0.9, 0.15, 1.2], "drive": {"text": "1 m²"}}
+      ],
+      "cast": [
+        {"id": "you", "who": "you", "at": [1.05, 0, -1.0], "breathe": true, "pose": {"mouth": "grin", "brow": -1, "eyes": "half"}}
+      ],
+      "camera": {"pos": [[-1, 3, 7], [-0.5, 2.4, 5.8]], "look": [[0.1, 0.8, -0.4], [0.1, 1, -0.4]], "fov": [50, 48], "ease": "io", "drift": 0.015},
+      "post": {"bloom": 0.41, "sat": 1.05, "tint": [1.003, 0.998, 0.995], "vig": 0.5}
+    },
+    {
+      "id": "s15",
+      "from": "s15",
+      "until": "s16",
+      "stage": {"use": "dayMeadow", "groundTint": 13412480},
+      "props": [
+        {"id": "square", "kit": "squareMetre", "at": [0, 0, 0], "args": {"s": 1.6}, "drive": {"heat": {"keys": [[0, 0], [1.2, 1]], "ease": "smooth"}}},
+        {"id": "sun", "kit": "glow", "args": {"col": "#fff0b0", "s": 5, "pos": [3, 14, -10], "op": 1}, "drive": {"opacity": {"keys": [[0, 1], [1.2, 0.5]], "ease": "smooth"}}},
+        {"id": "beams", "kit": "beams", "args": {"n": 3, "col": "#ff8a30", "h": 30, "r": 0.16, "spread": [0.5, 0.5], "seed": 9, "speed": 8}, "drive": {"on": {"keys": [[0, 0], [0.4, 1]], "ease": "smooth"}}},
+        {"id": "watts", "kit": "tag", "args": {"w": 3.0, "h": 0.7, "size": 104, "fill": "#ffffff"}, "at": [0.2, 2.3, 1.2], "drive": {"text": {"count": {"a": 0.1, "b": 1.5, "from": 1000, "to": 1000000.0, "ease": "out", "fmt": "group", "suffix": " W"}}, "color": "#ffffff"}},
+        {"id": "m2", "kit": "tag", "args": {"w": 1.5, "h": 0.4, "size": 70, "fill": "#ffffff"}, "at": [-0.9, 0.15, 1.2], "drive": {"text": "1 m²"}},
+        {"id": "mul", "kit": "tag", "args": {"w": 2.6, "h": 1, "size": 130, "fill": "#ffe14a"}, "at": [0.2, 3.2, 1.2], "visible": {"keys": [[0, 0], [0.5, 1]], "ease": "step"}, "scale": {"keys": [[0.5, 0.4], [0.75, 1]], "ease": "out"}, "drive": {"text": "×1000"}}
+      ],
+      "cast": [
+        {"id": "you", "who": "you", "at": [1.05, 0, -1.0], "pose": {"mouth": "scream", "eyes": "wide", "brow": 1, "sweat": true, "lean": {"osc": {"base": 0, "amp": 0.2, "hz": 4.775, "phase": 0}}}}
+      ],
+      "camera": {"pos": [[-1.2, 2.8, 7.4], [-0.4, 3.8, 9.6]], "look": [[0.1, 0.8, -0.4], [0.1, 1, -0.4]], "fov": [50, 56], "ease": "io", "drift": 0.015},
+      "post": {"bloom": {"keys": [[0, 0.4], [1.2, 0.52]], "ease": "smooth"}, "sat": 1.05, "tint": {"keys": [[0, [1, 1, 1]], [1.2, [1.06, 0.96, 0.9]]], "ease": "smooth"}, "vig": 0.5, "flash": {"keys": [[0, 0], [0.5, 0.2], [0.6, 0]], "ease": "step"}}
+    },
+    {
+      "id": "s16",
+      "from": "s16",
+      "stage": {"use": "studio", "bg": "#1a1018", "fog": ["#1a1018", 8, 30], "sun": [-3, 6, 8], "sunCol": 16765088, "sunI": 1.4, "sky": 12618352, "ground": 2759188, "hemiI": 0.6, "shadow": 6},
+      "props": [
+        {"id": "table", "kit": "disc", "at": [0, 0, 0], "args": {"radius": 9, "color": "#2a2a32", "roughness": 0.3, "metalness": 0.5}},
+        {"id": "glass", "kit": "waterGlass", "at": [0, 0, 0], "args": {"h": 1.5, "r": 0.6}, "drive": {"heat": {"keys": [[0.2, 0], [1.9, 1]], "ease": "smooth"}}},
+        {"id": "ring", "kit": "waveRings", "args": {"col": "#ff9a3a", "maxR": 2.2, "n": 4, "speed": 0.9}, "drive": {"pos": [0, 0.8, -1.5], "on": 1}},
+        {"id": "backglow", "kit": "glow", "args": {"col": "#ff7a30", "s": 9, "pos": [0, 1.2, -2.5], "op": 0.4}, "drive": {"opacity": {"keys": [[0.2, 0.3], [1.9, 0.9]], "ease": "smooth"}}},
+        {"id": "temp", "kit": "tag", "args": {"w": 3.4, "h": 0.8, "size": 100, "fill": "#ffe14a"}, "at": [0, 3.5, 0], "drive": {"text": {"count": {"a": 0.2, "b": 1.9, "from": 20, "to": 100, "ease": "smooth", "fmt": "int", "suffix": " °C"}}, "color": {"keys": [[0, "#ffe14a"], [1.485, "#ff5a2a"]], "ease": "step"}}}
+      ],
+      "cast": [
+        {"id": "you", "who": "you", "at": [-1.15, 0, 2.4], "h": 1.3, "breathe": true, "pose": {"mouth": {"keys": [[0, "o"], [1.05, "scream"]], "ease": "step"}, "eyes": "wide", "brow": 1, "sweat": {"keys": [[0, false], [1.164, true]], "ease": "step"}}}
+      ],
+      "camera": {"pos": [[0, 2, 10], [0, 1.8, 8.6]], "look": [[0, 1.5, 0], [0, 1.5, 0]], "fov": [46, 42], "ease": "io", "drift": 0.015},
+      "post": {"bloom": {"keys": [[0.2, 0.5], [1.9, 0.9]], "ease": "smooth"}, "sat": 1.05, "vig": 0.55}
+    },
+    {
+      "id": "s17",
+      "from": "s17",
+      "stage": {"use": "space", "planet": {"sun": [0.7, 0.3, 1]}},
+      "props": [
+        {"id": "earth", "ref": "planet", "drive": {"burn": 0, "glow": 0, "spin": {"lin": {"base": 2.4, "rate": 0.12}}}},
+        {"id": "lb", "kit": "tag", "args": {"w": 4.2, "h": 0.9, "size": 110, "fill": "#6ad4ff"}, "at": [0, -8.2, 6], "scale": 1.3, "drive": {"text": "71% WATER"}},
+        {"id": "glow", "kit": "glow", "args": {"col": "#ff8a30", "s": 16, "pos": [0, 0, 8], "op": 0}, "drive": {"opacity": {"keys": [[0, 0], [1.7, 0.25]], "ease": "lin"}}}
+      ],
+      "camera": {"pos": [[3, 3, 38], [-1, 1.5, 30]], "look": [[0, 0, 0], [0, -0.2, 0]], "fov": [42, 42], "ease": "io", "drift": 0.01},
+      "post": {"bloom": 0.45, "sat": 1.1, "vig": 0.5}
+    },
+    {
+      "id": "s18",
+      "from": "s18",
+      "stage": {"use": "boilingSea", "drive": {"heat": {"keys": [[0, 0.35], [1.05, 1]], "ease": "lin"}}},
+      "camera": {"pos": [[0, 3, 30], [0, 8, 44]], "look": [[0, 3, -10], [0, 4, -20]], "fov": [60, 64], "ease": "io", "drift": 0.06},
+      "post": {"bloom": 0.6, "sat": 1.05, "tint": [1.08, 0.96, 0.86], "vig": 0.5}
+    },
+    {
+      "id": "s19",
+      "from": "s19",
+      "stage": {"use": "cookingClouds"},
+      "camera": {"pos": [[0, 4, 30], [0, 20, 14]], "look": [[0, 30, -40], [0, 34, -60]], "fov": [64, 70], "ease": "io", "drift": 0.05},
+      "post": {"bloom": 0.4, "sat": 1.1, "tint": [1.05, 0.97, 0.9], "vig": 0.55, "ca": 0.004}
+    },
+    {
+      "id": "s20",
+      "from": "s20",
+      "stage": {"use": "studio", "bg": "#2a2a36", "envInt": 0.35, "sun": [-4, 8, 8], "sunCol": 16773584, "sunI": 1.4, "sky": 12107992, "ground": 4864560, "hemiI": 0.8, "shadow": 8},
+      "props": [
+        {"id": "mw", "kit": "microwave", "at": [0, 1, 0], "args": {"s": 1.25}, "drive": {"glow": 0.95, "spin": {"lin": {"base": 0, "rate": 1.6}}, "text": {"count": {"from": 5, "rate": -2.6, "fmt": "mss"}}}},
+        {"id": "earth", "kit": "planet", "at": [0, 0.55, 0], "args": {"R": 0.52, "stars": false}, "parent": "mw.plate", "drive": {"burn": {"keys": [[0.2, 0], [1.9, 1]], "ease": "smooth"}, "glow": {"keys": [[0.3, 0], [1.9, 1.1]], "ease": "smooth"}, "spin": {"lin": {"base": 0, "rate": 1.2}}, "halo": 0}},
+        {"id": "ring", "kit": "waveRings", "args": {"col": "#ff9a3a", "maxR": 0.8, "n": 3, "speed": 1.5}, "drive": {"pos": [-0.28, 1.25, 0], "on": 1}}
+      ],
+      "camera": {"pos": [[0, 1.3, 8.2], [0, 1.2, 6.4]], "look": [[0, 1, 0], [-0.3, 1, 0]], "fov": [44, 40], "ease": "io", "drift": 0.012},
+      "post": {"bloom": 0.6, "sat": 1.05, "vig": 0.5}
+    },
+    {
+      "id": "s21",
+      "from": "s21",
+      "stage": {"use": "space", "planet": {"sun": [0.9, 0.35, 0.8]}},
+      "props": [
+        {"id": "earth", "ref": "planet", "drive": {"burn": 1, "glow": {"keys": [[0.0, 1.2], [0.098, 1.037], [0.196, 0.893], [0.295, 0.767], [0.393, 0.658], [0.491, 0.565], [0.589, 0.485], [0.688, 0.419], [0.786, 0.365], [0.884, 0.322], [0.982, 0.288], [1.081, 0.263], [1.179, 0.245], [1.277, 0.233], [1.375, 0.225], [1.474, 0.222], [1.572, 0.22], [1.67, 0.22]], "ease": "lin"}, "spin": {"lin": {"base": 1.4, "rate": 0.04}}, "halo": {"keys": [[0, 0.9], [1.67, 0.15]], "ease": "lin"}}}
+      ],
+      "camera": {"pos": [[2, 1.2, 24], [0, 0.4, 30]], "look": [[0, 0, 0], [0, 0, 0]], "fov": [42, 38], "ease": "out", "drift": 0.01},
+      "post": {"bloom": 0.5, "sat": 0.9, "vig": 0.6}
+    },
+    {
+      "id": "s22",
+      "from": "s22",
+      "until": 70,
+      "stage": {"use": "space", "bg": "#020306", "envInt": 0.08, "fog": ["#020306", 14, 60], "planet": {"R": 4, "sun": [-0.4, 0.1, 1], "stars": true, "pos": [-12, 8, -34]}, "pointLights": [{"col": 4644986, "i": 5, "dist": 10, "pos": [1.8, 2.5, 1]}, {"col": 4876968, "i": 3, "dist": 14, "pos": [-3, 3, -2]}]},
+      "props": [
+        {"id": "earth", "ref": "planet", "drive": {"burn": 1, "glow": 0.15, "spin": 0.8, "halo": 0.1}},
+        {"id": "bars", "kit": "signalBars", "at": [0, 0, 0], "drive": {"level": {"keys": [[0, 0], [0.1, 1], [0.25, 2], [0.4, 3], [0.55, 4], [0.7, 5]], "ease": "step"}}},
+        {"id": "lb", "kit": "tag", "args": {"w": 4.2, "h": 0.8, "size": 96, "fill": "#46e07a"}, "at": [0, 5.5, -0.6], "drive": {"text": "FULL SIGNAL"}},
+        {"id": "ring", "kit": "waveRings", "args": {"col": "#46e07a", "maxR": 2.6, "n": 4, "speed": 0.8}, "drive": {"pos": [0, 1.2, 0.2], "on": {"keys": [[0.1, 0], [0.8, 1]], "ease": "smooth"}}}
+      ],
+      "cast": [
+        {"id": "you", "who": "you", "at": [0, 0, 0], "breathe": 0.6, "pose": {"mouth": "grin", "brow": -1, "eyes": "half", "armL": -0.3, "armR": 2.7}}
+      ],
+      "camera": {"pos": [[0, 1.8, 8.6], [0, 2.1, 7.4]], "look": [[0, 2.8, 0], [0, 3, 0]], "fov": [52, 50], "ease": "io", "drift": 0.012},
+      "post": {"bloom": 0.6, "sat": 1, "vig": 0.65}
+    }
+  ],
+  "audio": [
+    {"op": "loop", "id": "crickets_night", "from": 0.0, "until": 7.2, "gain": 0.25, "fi": 0.3, "fo": 0.6},
+    {"op": "cue", "id": "magic_sparkle", "at": 0.9, "gain": 0.6},
+    {"op": "cue", "id": "whoosh", "at": 0.1, "gain": 0.35, "rate": 0.8},
+    {"op": "cue", "id": "click", "at": 2.4, "gain": 0.6},
+    {"op": "cue", "id": "pop", "at": 3.1, "gain": 0.5},
+    {"op": "cue", "id": "magic_sparkle", "at": 3.3, "gain": 0.5},
+    {"op": "cue", "id": "glitch", "at": 4.75, "gain": 0.5},
+    {"op": "cue", "id": "pop", "at": 4.95, "gain": 0.5},
+    {"op": "cue", "id": "magic_sparkle", "at": 5.2, "gain": 0.4},
+    {"op": "cue", "id": "pop_2", "at": 6.0, "gain": 0.4},
+    {"op": "cue", "id": "pop_2", "at": 6.4, "gain": 0.4},
+    {"op": "pluck", "note": [72, 76, 79, 76, 72, 79, 84, 79], "at": [4.95, 5.2, 5.45, 5.7, 5.95, 6.2, 6.45, 6.7], "gain": 0.2},
+    {"op": "cue", "id": "whoosh", "at": 7.2, "gain": 0.6},
+    {"op": "cue", "id": "riser_2", "gain": 0.6, "until": 9.45, "fo": 0.02},
+    {"op": "loop", "id": "tension_drone", "from": 7.5, "until": 14.9, "gain": 0.28, "fi": 0.6, "fo": 0.8},
+    {"op": "cue", "id": "magic_sparkle", "at": 9.6, "gain": 0.6},
+    {"op": "cue", "id": "whoosh", "at": 11.2, "gain": 0.6, "rate": 0.8},
+    {"op": "cue", "id": "reverse_cymbal", "gain": 0.5, "until": 14.7, "skip": 1.2},
+    {"op": "cue", "id": "camera_shutter", "at": 14.75, "gain": 0.6},
+    {"op": "cue", "id": "magic_sparkle", "at": 15.1, "gain": 0.6},
+    {"op": "cue", "id": "riser_2", "gain": 0.6, "until": 16.6, "fo": 0.02},
+    {"op": "cue", "id": "bass_impact", "at": 16.6, "gain": 0.7},
+    {"op": "loop", "id": "clock_ticking_fast", "from": 17.5, "until": 22.9, "gain": 0.22, "fi": 0.2},
+    {"op": "cue", "id": "pop", "at": 19.82, "gain": 0.5},
+    {"op": "cue", "id": "pop", "at": 20.46, "gain": 0.5},
+    {"op": "cue", "id": "pop", "at": 20.95, "gain": 0.5},
+    {"op": "cue", "id": "whoosh", "at": 21.5, "gain": 0.5, "rate": 0.8},
+    {"op": "cue", "id": "glitch", "at": 23.2, "gain": 0.7},
+    {"op": "cue", "id": "bass_drop", "at": 23.3, "gain": 0.8},
+    {"op": "cue", "id": "fail_trumpet", "at": 25.0, "gain": 0.3, "dur": 1.2, "fo": 0.4},
+    {"op": "loop", "id": "engine_noise", "from": 24.5, "until": 25.95, "gain": 0.3, "fi": 0.2, "fo": 0.4},
+    {"op": "cue", "id": "wrong", "at": 24.6, "gain": 0.4},
+    {"op": "cue", "id": "wrong", "at": 24.95, "gain": 0.4},
+    {"op": "cue", "id": "record_scratch", "at": 26.55, "gain": 0.7},
+    {"op": "cue", "id": "glitch", "at": 26.5, "gain": 0.5},
+    {"op": "cue", "id": "impact_boom", "at": 27.45, "gain": 0.8},
+    {"op": "loop", "id": "tension_drone", "from": 27.5, "until": 33.4, "gain": 0.3, "fi": 0.5, "fo": 0.6},
+    {"op": "cue", "id": "riser_2", "gain": 0.55, "until": 28.75, "fo": 0.02},
+    {"op": "cue", "id": "click", "at": 29.15, "gain": 0.7},
+    {"op": "pad", "notes": [35, 42], "at": 29.3, "dur": 4.0, "gain": 0.1, "fi": 0.4, "fo": 0.8},
+    {"op": "cue", "id": "pop", "at": 31.0, "gain": 0.5},
+    {"op": "cue", "id": "magic_sparkle", "at": 31.3, "gain": 0.5},
+    {"op": "cue", "id": "riser_2", "gain": 0.8, "until": 35.2, "fo": 0.02},
+    {"op": "cue", "id": "bass_impact", "at": 35.25, "gain": 0.9},
+    {"op": "loop", "id": "peaceful_mood", "from": 35.3, "until": 37.9, "gain": 0.25, "fo": 0.4},
+    {"op": "cue", "id": "pop", "at": 36.4, "gain": 0.5},
+    {"op": "cue", "id": "riser_2", "gain": 0.8, "until": 38.05, "fo": 0.02},
+    {"op": "cue", "id": "bass_drop", "at": 38.05, "gain": 0.9},
+    {"op": "cue", "id": "impact_boom", "at": 38.3, "gain": 1.0},
+    {"op": "loop", "id": "fire_crackle", "from": 38.3, "until": 39.9, "gain": 0.4, "fi": 0.1, "fo": 0.3},
+    {"op": "loop", "id": "sizzle_loop", "from": 40.2, "until": 42.0, "gain": 0.4, "fi": 0.2, "fo": 0.3},
+    {"op": "cue", "id": "pop_2", "at": 40.3, "gain": 0.25},
+    {"op": "cue", "id": "pop_2", "at": 40.57, "gain": 0.25},
+    {"op": "cue", "id": "pop_2", "at": 40.839999999999996, "gain": 0.25},
+    {"op": "cue", "id": "pop_2", "at": 41.11, "gain": 0.25},
+    {"op": "cue", "id": "pop_2", "at": 41.379999999999995, "gain": 0.25},
+    {"op": "cue", "id": "pop_2", "at": 41.65, "gain": 0.25},
+    {"op": "cue", "id": "pop_2", "at": 41.919999999999995, "gain": 0.25},
+    {"op": "loop", "id": "ocean_waves", "from": 42.05, "until": 43.75, "gain": 0.3, "fi": 0.3, "fo": 0.2},
+    {"op": "cue", "id": "fire_whoosh", "at": 43.8, "gain": 0.8},
+    {"op": "loop", "id": "sizzle_loop", "from": 43.8, "until": 46.0, "gain": 0.5, "fi": 0.05, "fo": 0.3},
+    {"op": "loop", "id": "fire_crackle", "from": 44.8, "until": 47.9, "gain": 0.45, "fi": 0.3, "fo": 0.1},
+    {"op": "cue", "id": "whoosh", "at": 44.8, "gain": 0.6},
+    {"op": "loop", "id": "tension_drone", "from": 45.97, "until": 47.9, "gain": 0.3, "fi": 0.3, "fo": 0.1},
+    {"op": "cue", "id": "click", "at": 46.0, "gain": 0.4},
+    {"op": "cue", "id": "click", "at": 46.38, "gain": 0.4},
+    {"op": "cue", "id": "click", "at": 46.76, "gain": 0.4},
+    {"op": "cue", "id": "click", "at": 47.14, "gain": 0.4},
+    {"op": "cue", "id": "click", "at": 47.52, "gain": 0.4},
+    {"op": "cue", "id": "ding_notification", "at": 47.9, "gain": 1.0, "fo": 0.8},
+    {"op": "cue", "id": "earthquake_2", "at": 48.0, "gain": 0.8, "dur": 2.6, "fo": 0.7},
+    {"op": "cue", "id": "bass_drop", "at": 48.05, "gain": 0.8},
+    {"op": "loop", "id": "peaceful_mood", "from": 49.6, "until": 51.7, "gain": 0.3, "fi": 0.5, "fo": 0.6},
+    {"op": "pluck", "note": [72, 76, 79, 84, 88], "at": [49.7, 49.85, 50.0, 50.15, 50.3], "gain": 0.22},
+    {"op": "cue", "id": "magic_sparkle", "at": 50.35, "gain": 0.6},
+    {"op": "cue", "id": "ding_notification", "at": 50.75, "gain": 0.8, "fo": 0.6},
+    {"op": "pad", "notes": [38, 45, 50], "at": 7.3, "dur": 3.2, "gain": 0.12},
+    {"op": "pad", "notes": [38, 45, 50], "at": 10.0, "dur": 3.2, "gain": 0.12},
+    {"op": "pad", "notes": [38, 45, 50], "at": 12.7, "dur": 3.2, "gain": 0.12},
+    {"op": "pad", "notes": [36, 43, 48], "at": 27.5, "dur": 2.6, "gain": 0.13},
+    {"op": "pad", "notes": [36, 43, 48], "at": 30.0, "dur": 2.6, "gain": 0.13},
+    {"op": "pad", "notes": [36, 43, 48], "at": 32.4, "dur": 2.6, "gain": 0.13},
+    {"op": "pad", "notes": [36, 43, 48], "at": 35.3, "dur": 2.6, "gain": 0.13},
+    {"op": "pad", "notes": [36, 43, 48], "at": 38.0, "dur": 2.6, "gain": 0.13},
+    {"op": "pad", "notes": [72], "at": 50.5, "dur": 1.5, "gain": 0.12, "fi": 0.1},
+    {"op": "pad", "notes": [76], "at": 50.7, "dur": 1.5, "gain": 0.12, "fi": 0.1},
+    {"op": "pad", "notes": [79], "at": 50.9, "dur": 1.5, "gain": 0.12, "fi": 0.1}
+  ]
+}

@@ -1,6 +1,6 @@
 # Film format (draft 1): a film as data
 
-Status: **spec only, nothing implements it yet.** It exists so a film can be written, edited, checked and generated without writing Three.js: one `shots.json` per film instead of a hand-written `shots.js` + `audio.py`. Plan and phases: [plans/film-authoring.md](plans/film-authoring.md). The things a film is built from: [film-kits.md](film-kits.md) (generated from `film/catalog/kits.json`). The engine: [film-engine.md](film-engine.md).
+Status: **implemented** (phase 4: `film/lib/spec.js` validator, `film/lib/compose.js` composer, `film/tools/spec.mjs` checker, `film/tools/audio_spec.py` mixer). What if part 2 exists in this format as `film/what-if/part-02-spec/` (see section 12). It exists so a film can be written, edited, checked and generated without writing Three.js: one `shots.json` per film instead of a hand-written `shots.js` + `audio.py`. Plan and phases: [plans/film-authoring.md](plans/film-authoring.md). The things a film is built from: [film-kits.md](film-kits.md) (generated from `film/catalog/kits.json`). The engine: [film-engine.md](film-engine.md).
 
 It was designed against the 22 shots of What if part 2 (all read, see "Coverage") and sampled against part 1. It is honest about its cost: a film in this format is **not shorter** than the JS (about 20-30 lines of JSON per shot). What it buys is that a person who cannot write Three.js can edit it, a program can check it, and Gemini can draft it.
 
@@ -28,14 +28,17 @@ A time is a number of seconds on the recorded timeline, or an **anchor** string 
 
 | anchor | means |
 |---|---|
-| `"s3"` | start of sentence 3 (1-based; a sentence ends at a word ending `.` `?` `!`, the same rule retime uses) |
-| `"s3.end"` | end of sentence 3's last word |
+| `"s3"` | the **cut point before sentence 3**: the middle of the silence between sentence 2 and 3 (1-based; a sentence ends at a word ending `.` `?` `!`, the same rule retime uses). `"s1"` is 0 |
+| `"s3.end"` | the cut point after sentence 3 (the end of the voice for the last sentence) |
+| `"s3.start"`, `"s3.last"` | the first word's start / the last word's end of sentence 3 (when something must land on the spoken word) |
 | `"w12"`, `"w12.end"` | start / end of word 12 (1-based) |
 | `"end"` | end of the voice |
 | `"s3+0.2"`, `"w12-0.1"` | an anchor plus or minus seconds |
 | `"+0.5"` | (inside a shot's `sfx` only) 0.5 s after the shot starts |
 
-Why: re-recording the voice, or fixing a word, moves the anchors; a film written in seconds would break. A shot lasts from its `from` to its `until`; `until` defaults to the next shot's `from` (the last: `"end"`). Shots must be in order, must not overlap, and together must cover the voice.
+Why: re-recording the voice, or fixing a word, moves the anchors; a film written in seconds would break. A shot lasts from its `from` to its `until`; `until` defaults to the next shot's `from` (the last: `"end"`). Shots must be in order, must not overlap, must not leave a gap, and together must cover the voice. `until` may be later than the voice (the last shot of part 2 uses `70`): a shot's camera moves over its whole length, so a longer last shot makes a slower final move.
+
+The anchors come from `_work/anchors.json` (`{words, sentences, total}` on the recorded timeline), which `tools/retime.py` writes next to `timemap.json`.
 
 ## 4. Values (anything that can change over a shot)
 
@@ -46,7 +49,7 @@ Value := constant                                  number | [numbers] | "text" |
        | { "keys": [[t, v], ...], "ease": "io" }   hold the first value before the first key, the last after it
        | { "osc": { "base": n, "amp": n, "hz": n, "phase": n } }     base + amp * sin(2*pi*hz*T + phase)     (T = film time)
        | { "lin": { "base": n, "rate": n } }                          base + rate * T                        (spin, travelling phase)
-       | { "env": "strike" | "flash", "t0": n, "d": n }               lightning envelopes (sharp rise, flicker, decay)
+       | { "env": ... }                                                 reserved (lightning envelopes); the validator rejects it until it exists
 ```
 `ease` is `lin` (default), `io`, `out`, `in` or `step` (hold the previous key's value; the only one allowed for text, booleans and enums). Array values (positions, colours) interpolate per component.
 
@@ -54,9 +57,10 @@ Value := constant                                  number | [numbers] | "text" |
 ```
 { "steps": [[t, "FREE WIFI", "#ffe14a"], [1.4, "CONNECTED", "#46e07a"]] }        the text (and optional colour) from time t
 { "count": { "a": 0.4, "b": 1.9, "from": 0, "to": 1000, "ease": "out", "fmt": "group", "suffix": " W" } }
-{ "count": { "from": 43201, "rate": 3, "fmt": "hms" } }                           from + rate * t instead of a to-value
+{ "count": { "from": 300, "rate": -90, "fmt": "mss" } }                           from + rate * t instead of a to-value
+{ "count": { "global": true, "from": 1, "rate": 3, "fmt": "ss", "prefix": "12:00:" } }   uses the film time, not the shot time (a clock that keeps running across cuts)
 ```
-`fmt`: `int`, `group` (1,000,000), `mss` (4:59 from seconds), `hms` (12:00:01 from seconds).
+`fmt`: `int`, `group` (1,000,000), `mss` (4:59 from seconds; counts down as a timer, so 4.2 shows 5), `hms` (12:00:01 from seconds), `ss` (seconds mod 60). `ease` defaults to `out`, `prefix` and `suffix` are added around the text. Values may use the easing `smooth` (smoothstep) as well.
 
 Randomness is always **seeded** (the shot id and the `seed` field). The composer must never call `Math.random` or read the clock: a frame must be a pure function of time, or resumed renders disagree.
 
@@ -84,14 +88,16 @@ Randomness is always **seeded** (the shot id and the `seed` field). The composer
 
 A `tag` prop (a label) takes `drive: { "text": Text, "color": Value }`.
 
-**repeat**: many of the same thing with seeded variation.
+**repeat**: a group of props made n times with seeded variation.
 ```json
-{ "repeat": 9, "seed": 14, "id": "mast$i",
-  "kit": "mast", "args": { "h": { "rand": [8, 13] } },
-  "at": [{ "rand": [-30, 30] }, 0, { "rand": [-40, -14] }],
-  "drive": { "pos": ... } }
+{ "repeat": 9, "seed": 14, "each": [
+  { "id": "mast$i", "kit": "mast", "at": [{ "rand": [-30, 30], "as": "x" }, 0, { "rand": [-14, -40], "as": "z" }], "args": { "h": { "rand": [8, 13] } } },
+  { "id": "ring$i", "kit": "waveRings", "args": { "col": { "pick": ["#6ad4ff", "#ff7ad0"] } }, "phase": { "rand": [0, 3] },
+    "drive": { "pos": [{ "var": "x" }, 11, { "var": "z" }] } } ] }
 ```
-Any constant may be `{ "rand": [lo, hi] }` (uniform, seeded) or `{ "pick": [a, b, c] }` (cycles by index); `$i` in an id is the index.
+Any constant inside may be `{ "rand": [lo, hi] }` (uniform, drawn from one seeded stream in key order, so put `at` before `args` if the order matters), `{ "pick": [a, b, c] }` (cycles by index) or `{ "var": "x" }` (a value an earlier `rand`/`pick` stored with `"as": "x"`); `$i` in an id is the index. rand, pick and var work only inside a repeat.
+
+**phase**: `"phase": 2.5` (a prop, or a stage) shifts the film time its time arguments see, so copies of one kit are out of step. **ref**: `{ "id": "earth", "ref": "planet", "drive": {...} }` drives a part a stage made (the catalog's `handles`: `space` makes a `planet`, `farmDusk` a `farmland`) instead of building a new prop. A prop that is not driven by a time-varying argument keeps the kit's own default for trailing arguments (so a `tag` without `color` keeps its `fill`).
 
 **cast**: `{ "id": "you", "who": "you", "at": [x, y, z], "h": 1.8, "breathe": true, "pose": { "mouth": "grin", "brow": -1, "armR": 1.3 } }`. `who` is a series cast id (approved art). `pose` keys (each a Value; enums need `step`): `mouth` (smile, grin, open, o, sad, scream), `eyes` (wide, half), `brow` (-1 .. 1), `armR`, `armL`, `lean`, `bob`, `sweat`, `blush`. Cast-art limits the format must respect (the validator warns): one raised arm needs `armR` between 0.9 and 1.8 (`give` frame; the hand sits near hip height), more than 1.8 on either arm shows both arms up (`cheer`), and there is no frame with one arm raised high.
 
@@ -105,6 +111,7 @@ Any constant may be `{ "rand": [lo, hi] }` (uniform, seeded) or `{ "pick": [a, b
 
 `audio` is a list of operations that map one to one onto `film/tools/audio_lib.py` (`Mix`), so the composer needs no new sound code. Times are anchors or seconds (recorded timeline; the mixer maps them to the retimed voice).
 ```json
+{ "op": "cue",   "id": "riser_2", "until": "s7.end", "gain": 0.6 }                (a cue that ENDS at the time, like Mix.cue(end=))
 { "op": "loop",  "id": "crickets_night", "from": "s1", "until": "s3", "gain": 0.25, "fi": 0.3, "fo": 0.6 }
 { "op": "cue",   "id": "thunder_strike", "at": "s1+0.9", "gain": 0.9, "dur": 1.8, "fo": 0.5 }
 { "op": "pad",   "notes": [38, 45, 50], "at": "s4", "dur": 3.2, "gain": 0.12 }
@@ -187,7 +194,16 @@ All 22 are expressible. Nothing needs the escape hatch. What had to be written, 
 
 Part 1 (sampled: s01, s07, s09, s10, s11, s16): stormWorld strikes, the sun-vs-bolt bars, antimatter, the air kit, farmland and the phone scene are the same shape. Its one-offs (the descent with the voltage counter, the boiling ocean, the antimatter spiral, the bars comparison) would become kits when a second film needs them.
 
-## 12. What is not decided
+## 12. Phase 4 results (What if part 2 as data)
+
+`film/what-if/part-02-spec/` is part 2 re-expressed in this format: 27 shots (the 22 sentences, with the three cuts inside sentence 9 and the three beats inside sentence 10), 87 audio ops. `node film/tools/spec.mjs check what-if/part-02-spec` passes; `selftest` shows the validator catches 20 different bad edits of it.
+
+- **Sound:** `tools/audio_spec.py` renders a mix **sample-for-sample identical** to the hand-written `audio.py` (maximum difference 0.0). The audio list was produced by recording the calls `audio.py` makes, so nothing was re-listened to or re-mixed.
+- **Picture:** 79 stills (one every 0.75 s of the finished film) compared with the hand-written film's: 16 are identical, 68 differ by less than 2/255 on average, 74 by less than 5. Of the other 5: one is the first frame of a shot (the hand-written cut time 35.26 and the format's cut point 35.2655 fall either side of that frame), and four are the stretching light wave and the swinging sky bands, where the format approximates the hand-written formulas with keys (the wave's phase speed and a slightly different easing): same look, different phase. I looked at the worst pairs; I did not watch the whole film.
+- **Hand translation, not automatic:** the curves written as formulas in `shots.js` were sampled to keys by a scratch script; a person or Gemini writing a film from scratch would choose simple keys instead. The format is about 500 lines of JSON for what was 266 lines of JS.
+- **Known approximations:** the friend's hop in the car shot is a bob instead of a body lift; the wave's phase slow-down in the stretching shot is not reproduced; clock texts show the film clock from 1 s rather than the hand-written start.
+
+## 13. What is not decided
 
 1. **JSON or YAML.** JSON now: strict, validates, Gemini and the UI emit it. YAML is easier to hand-edit; the Film tab (step 3) makes that moot.
 2. **Camera presets** (`push-in`, `crane-up`, `orbit`): a shorthand over `pos`/`look`, once enough films show which ones repeat.

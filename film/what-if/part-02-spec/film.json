@@ -1,0 +1,10 @@
+{
+  "series": "what-if",
+  "part": "part-02-spec",
+  "title": "What if you could control radio waves",
+  "voice": "library/database/storage/what-if/02-what-if-you-could-control-radio-waves/voice-tight.wav",
+  "words": "library/database/storage/what-if/02-what-if-you-could-control-radio-waves/phrases.json",
+  "retime": { "stretch": 1.18, "pause": 0.3 },
+  "part_dir": "library/database/storage/what-if/02-what-if-you-could-control-radio-waves",
+  "cast_dir": "library/database/storage/what-if/cast-frames"
+}
