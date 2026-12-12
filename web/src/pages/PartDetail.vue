@@ -235,6 +235,14 @@ async function uploadVoice(e: Event) {
   }
 }
 
+// ---- engine: stick (the story engine) or film (a bespoke Three.js film built by hand in film/) ----
+const engine = computed(() => p.value?.engine ?? 'stick')
+async function setEngine(e: 'stick' | 'film') {
+  if (e === engine.value) return
+  const ok = await act(() => api.setEngine(props.slug, props.part, e), e === 'film' ? 'Engine: film (built by hand in film/)' : 'Engine: stick')
+  if (ok) refresh()
+}
+
 // ---- TTS voice: made line by line on the TTS server (the tts stage), the recording kept as voice-recorded.mp3 ----
 async function setSource(source: 'recorded' | 'tts') {
   if (source === (tts.value ? 'tts' : 'recorded')) return
@@ -461,7 +469,14 @@ watch(() => props.part, () => { chosen.value = null })
       <RouterLink :to="`/series/${slug}`" class="btn btn-secondary shrink-0 !rounded-full pr-4 pl-3 font-semibold" :aria-label="`Back to ${series.title}`" :title="series.title"><ArrowLeft :size="16" aria-hidden="true" /> Series</RouterLink>
       <div class="min-w-0 flex-1 basis-48">
         <h1 class="font-display truncate text-2xl leading-tight font-normal tracking-tight">{{ p.title || `Part ${p.number}` }}</h1>
-        <p class="colhead">Part {{ String(p.number).padStart(2, '0') }} · {{ series.title }}</p>
+        <p class="colhead flex items-center gap-2">
+          <span>Part {{ String(p.number).padStart(2, '0') }} · {{ series.title }}</span>
+          <span class="inline-flex rounded border border-rule p-px normal-case" role="group" aria-label="Engine that makes this part"
+            title="Stick: the story engine. Film: a bespoke Three.js film built by hand in film/ (docs/film-engine.md)">
+            <button v-for="e in (['stick', 'film'] as const)" :key="e" type="button" class="rounded-sm px-1.5 text-xs font-semibold capitalize"
+              :class="engine === e ? 'bg-ink text-[var(--on-ink)]' : 'text-muted hover:text-ink'" :aria-pressed="engine === e" :disabled="!!busy" @click="setEngine(e)">{{ e }}</button>
+          </span>
+        </p>
       </div>
       <div class="flex min-w-0 gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]" role="tablist" aria-label="Steps">
         <button v-for="t in tabs" :id="`tab-${t.id}`" :key="t.id" type="button" role="tab" :aria-selected="tab === t.id" :aria-controls="`panel-${t.id}`" :disabled="!t.ok"

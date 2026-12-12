@@ -18,9 +18,9 @@ if (cmd === 'shoot' || cmd === 'sheet') {
   console.log('frames', ts.length, 'ms/frame', ((Date.now() - t0) / ts.length) | 0);
   await br.close();
   if (cmd === 'sheet') execFileSync(FF, ['-y', '-loglevel', 'error', '-framerate', '1', '-i', path.join(out, '%05d.png'), '-vf', `tile=6x${Math.ceil(ts.length / 6)}`, '-frames:v', '1', path.join(work, 'sheet.png')]);
-  if (cmd === 'sheet' && loadFilm(film).part_dir) { fs.copyFileSync(path.join(work, 'sheet.png'), path.join(REPO, loadFilm(film).part_dir, 'stills-sheet.png')); console.log('copied to the part: stills-sheet.png (shown in the app)'); }
+  if (cmd === 'sheet' && loadFilm(film).part_dir) { fs.copyFileSync(path.join(work, 'sheet.png'), path.resolve(REPO, loadFilm(film).part_dir, 'stills-sheet.png')); console.log('copied to the part: stills-sheet.png (shown in the app)'); }
 } else if (cmd === 'render') {
-  const [k, n] = [+b, +c], { br, page } = await open(film, W); const dur = await page.evaluate('DURATION');
+  const [k, n] = [+b, +c], { br, page } = await open(film, W, { software: process.env.FILM_SOFTWARE === '1' }); const dur = await page.evaluate('DURATION');
   const total = Math.round(dur * FPS), per = Math.ceil(total / n), s = k * per, e = Math.min(total, s + per), out = path.join(work, 'frames-' + W);
   fs.mkdirSync(out, { recursive: true }); let done = 0;
   for (let i = s; i < e; i++) { const f = path.join(out, pad(i) + '.png'); if (fs.existsSync(f)) continue; await page.evaluate(t => renderFrame(t), i / FPS); await page.locator('canvas').screenshot({ path: f }); done++; }

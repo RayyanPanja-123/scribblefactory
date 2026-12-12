@@ -163,6 +163,13 @@ def _pipeline_commands(sub, common, cmds) -> None:
     c.add_argument("--force", action="store_true", help="re-run even if up to date")
     c.set_defaults(func=cmds.cmd_run)
 
+    c = sub.add_parser("set-engine", parents=[common],
+                       help="a part's engine: stick (the story engine) or film (a bespoke Three.js film in film/)")
+    c.add_argument("slug")
+    c.add_argument("part")
+    c.add_argument("engine", choices=["stick", "film"])
+    c.set_defaults(func=cmds.cmd_set_engine)
+
     c = sub.add_parser("check-story", parents=[common],
                        help="check story.md (directives, cast, sets, actions, props, approvals, changed words) "
                             "without voice or timing; exit 0 ready, 1 problems")

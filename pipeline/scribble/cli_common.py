@@ -6,9 +6,10 @@ from pathlib import Path
 
 from pydantic import TypeAdapter, ValidationError
 
-from .io import (part_dir_of, part_exists, series_exists, storage_root, load_series)
+from .io import (part_dir_of, part_exists, series_exists, storage_root, load_part, load_series)
 from .schemas import PartId, SeriesModel, Slug
 from .cli_parser import VOICE_TEST_TEXT, Parser  # noqa: F401 (re-exported)
+from .stages import film as film_stage
 from .stages import render as render_stage
 from .stages.runner import StageError
 
@@ -53,6 +54,6 @@ def gate(pdir: Path, needs: tuple[str, ...]) -> None:
     if pid:
         raise UserError(f"another render is running on {pdir.parent.name} {pdir.name} (pid {pid}); wait for it or stop it")
     try:
-        render_stage.check_gate(pdir, needs)
+        (film_stage if load_part(pdir / "part.json").engine == "film" else render_stage).check_gate(pdir, needs)
     except StageError as e:
         raise UserError(str(e))

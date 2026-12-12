@@ -477,12 +477,12 @@ def _spans(log: str, kind: str, total: float) -> list[tuple[float, float]]:
     return list(zip(starts, ends + [total] * (len(starts) - len(ends))))
 
 
-def scan(frames: Path, count: int) -> tuple[float, float]:
+def scan(frames: Path, count: int, pattern: str = "%06d.png") -> tuple[float, float]:
     """longest frozen and longest black span (seconds) in the rendered frames final.mp4 is made from: the
     caption-free picture (moving captions would hide a frozen or black picture, and no crop can dodge them
     when the only motion is a character inside the caption band)"""
     total = count / FPS
-    log = _ffmpeg("-framerate", FPS, "-i", frames / "%06d.png", "-frames:v", count, "-vf",
+    log = _ffmpeg("-framerate", FPS, "-i", frames / pattern, "-frames:v", count, "-vf",
                   f"freezedetect=n={QA_FREEZE_NOISE}:d={QA_FREEZE_S},blackdetect=d={QA_BLACK_S}",
                   "-f", "null", "-").stderr
     longest = lambda spans: round(max([b - a for a, b in spans], default=0.0), 3)  # noqa: E731

@@ -760,6 +760,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/series/{slug}/parts/{part}/engine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Engine
+         * @description which engine makes this part: stick (engine/) or film (film/<series>/<part>/, built by hand)
+         */
+        put: operations["set_engine_api_series__slug__parts__part__engine_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/series/{slug}/parts/{part}/export": {
         parameters: {
             query?: never;
@@ -2164,6 +2184,14 @@ export interface components {
              */
             water?: boolean | null;
         };
+        /** EngineBody */
+        EngineBody: {
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "stick" | "film";
+        };
         /** GalleryEntry */
         GalleryEntry: {
             /** Created At */
@@ -2796,6 +2824,13 @@ export interface components {
              *     }
              */
             approvals: components["schemas"]["Approvals"];
+            /**
+             * Engine
+             * @description stick: the story engine (engine/), stickmen on set backdrops; film: a bespoke Three.js film built by hand in film/<series>/<part>/ (docs/film-engine.md)
+             * @default stick
+             * @enum {string}
+             */
+            engine: "stick" | "film";
             /** Id */
             id: string;
             /** Number */
@@ -6067,6 +6102,42 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartModel"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_engine_api_series__slug__parts__part__engine_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EngineBody"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

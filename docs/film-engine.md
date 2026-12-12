@@ -17,3 +17,18 @@ A second engine next to the story engine, for parts that need a different 3D sce
 Characters: `python film/tools/keycast.py <series>/<part>` keys the part's approved cast frames (`cast_dir` in film.json) into `_work/cast-keyed`; the engine then draws You/Friend from those frames (body frame from the arms, face lent from the expression frames) instead of the paper-doll. Run it before shooting.
 
 Run `npm install` in `film/` once. Do not render while an app render job is using the GPU.
+
+## In the app (engine choice)
+A part has an `engine`: `stick` (the story engine, the default and omitted from part.json) or `film`. Set it in the part header (Stick | Film), `PUT /api/series/<slug>/parts/<part>/engine`, or `set-engine <slug> <part> film`. The job steps are the same for both (`run --stage X`, `render-stills`, `render`), so "Run next" and the stage chips work unchanged; `pipeline/scribble/cli_pipeline.py: stage_of` picks the stage by engine and `pipeline/scribble/stages/film.py` holds the film ones:
+
+| stage | stick | film |
+|---|---|---|
+| prep, tts, import_check, timing | story.md, voice | same (the voice is shared; `voice-tight.wav` + `phrases.json` feed the film) |
+| shots | plans story.json | retime the voice, key the approved cast art; needs `film/<series>/<part>/shots.js` |
+| validate | checks story.json | one smoke frame, no page errors |
+| render-stills | engine stills sheet | 1 fps contact sheet -> `stills-sheet.png` (needs cast approved) |
+| render | engine frames | `film.mjs render` workers -> `film/<series>/<part>/_work/frames-1080` (needs stills approved) |
+| audio | engine sfx + music | the part's `audio.py` -> `audio/mix.wav` |
+| finish | captions + encode + QA | film captions + encode -> `final.mp4`, `qa.json` (same checks, minus the story-engine ones) |
+
+What you still write by hand per film: `shots.js`, `audio.py`. `film.json`'s voice/words/part_dir/cast_dir are kept in sync by the stages. Frames are kept while the film is unchanged (a hash of shots.js, film/lib, stage.html, the tools and the voice is stored next to them); change any of those and the next render deletes them and starts over. The Python tools need numpy, scipy and Pillow: the stages use the interpreter running them if it has these, else `FILM_PYTHON`, else `python` on PATH (the project venv has no scipy). Approving the final deletes the part's `frames/` and `audio/` as for any part, but not `film/.../_work`.

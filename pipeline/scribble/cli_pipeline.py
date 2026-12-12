@@ -8,12 +8,13 @@ from pathlib import Path
 
 
 from . import sheet, storycheck
-from .io import (atomic_write_json, cast_files, cast_key, load_part, save_series)
-from .schemas import StoryModel
+from .io import (atomic_write_json, cast_files, cast_key, load_part, save_part, save_series)
+from .schemas import Approvals, Stage, StoryModel
 from .cli_parser import VOICE_TEST_TEXT, Parser  # noqa: F401 (re-exported)
 from .stages import STAGES
+from .stages import film as film_stage
 from .stages import render as render_stage
-from .stages.runner import run_stage
+from .stages.runner import StageError, run_stage
 from .cli_common import UserError, gate, load_existing_series, part_dir
 
 
@@ -37,12 +38,41 @@ def cmd_set_style(args) -> int:
     return 0
 
 
+def stage_of(pdir: Path, name: str):
+    """the module (or film stage) that runs stage `name` for this part's engine: run, INPUTS, OUTPUTS, extra_inputs"""
+    if load_part(pdir / "part.json").engine == "film" and name in film_stage.STAGES:
+        return film_stage.STAGES[name]
+    return STAGES[name]
+
+
 def cmd_run(args) -> int:
     pdir = part_dir(args)
-    stage = STAGES[args.stage]
+    stage = stage_of(pdir, args.stage)
     result = run_stage(pdir, args.stage, stage.run, force=args.force, inputs=stage.INPUTS, outputs=stage.OUTPUTS,
                        extra=getattr(stage, "extra_inputs", None))
     return 1 if result == "failed" else 0
+
+
+def cmd_set_engine(args) -> int:
+    pdir = part_dir(args)
+    p = load_part(pdir / "part.json")
+    if p.engine != args.engine:
+        # the other engine's frames, mix and stills do not carry over: the planning-and-render stages and the stills
+        # approval start over (the voice, its approval and the voice stages are shared); an approved video is not touched
+        if p.approvals.final.approved_at:
+            raise UserError(f"{args.part} has an approved final: reopen it first, then change its engine")
+        if pid := render_stage.lock_owner(pdir):
+            raise UserError(f"a render is running on {args.slug} {args.part} (pid {pid}); wait for it or stop it")
+        for name in ("shots", "validate_", "render", "audio", "finish"):
+            setattr(p.stages, name, Stage())
+        p.approvals = Approvals(voice=p.approvals.voice)
+    p.engine = args.engine
+    save_part(pdir / "part.json", p, drop_approvals=True)
+    note = ""
+    if args.engine == "film" and not (film_stage.film_dir(pdir) / "shots.js").is_file():
+        note = f" (not built yet: write {film_stage._rel(film_stage.film_dir(pdir))}/shots.js, see docs/film-engine.md)"
+    print(f"{args.slug} {args.part} engine: {args.engine}{note}")
+    return 0
 
 
 def cmd_check_story(args) -> int:
@@ -61,12 +91,12 @@ def replan(pdir: Path, args) -> None:
     for name in ("prep", "tts", "import_check", "timing"):  # a stage that ran and whose inputs changed (story.md edited) runs again
         part = load_part(pdir / "part.json")
         if getattr(part.stages, name) and getattr(part.stages, name).status == "done":
-            stage = STAGES[name]
+            stage = stage_of(pdir, name)
             if run_stage(pdir, name, stage.run, inputs=stage.INPUTS, outputs=stage.OUTPUTS,
                          extra=getattr(stage, "extra_inputs", None)) == "failed":
                 raise UserError(f"{name} failed: fix story.md or the voice")
     for name in ("shots", "validate"):
-        stage = STAGES[name]
+        stage = stage_of(pdir, name)
         if run_stage(pdir, name, stage.run, force=True, inputs=stage.INPUTS, outputs=stage.OUTPUTS,
                      extra=getattr(stage, "extra_inputs", None)) == "failed":
             raise UserError(f"{name} failed: fix story.md (or render with --keep-plan to use the current story.json)")
@@ -76,8 +106,10 @@ def cmd_render(args) -> int:
     pdir = part_dir(args)
     gate(pdir, ("stills",))
     replan(pdir, args)
-    fn = functools.partial(render_stage.run, workers=args.workers, swiftshader=args.swiftshader, force=args.force)
-    result = run_stage(pdir, "render", fn, force=args.force, inputs=render_stage.INPUTS, outputs=render_stage.OUTPUTS)
+    stage = stage_of(pdir, "render")
+    fn = functools.partial(stage.run, workers=args.workers, swiftshader=args.swiftshader, force=args.force)
+    result = run_stage(pdir, "render", fn, force=args.force, inputs=stage.INPUTS, outputs=stage.OUTPUTS,
+                       extra=getattr(stage, "extra_inputs", None))
     return 1 if result == "failed" else 0
 
 
@@ -130,6 +162,12 @@ def cmd_cast_sheet(args) -> int:
 def cmd_render_stills(args) -> int:
     pdir = part_dir(args)
     replan(pdir, args)
+    if load_part(pdir / "part.json").engine == "film":
+        try:
+            film_stage.run_stills(pdir)
+        except StageError as e:
+            raise UserError(str(e))
+        return 0
     if not (pdir / "story.json").exists():
         raise UserError(f"{pdir / 'story.json'} not found: run --stage shots first")
     story = StoryModel.model_validate_json((pdir / "story.json").read_bytes())

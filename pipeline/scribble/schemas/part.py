@@ -77,11 +77,17 @@ class PartModel(Strict):
     voice_source: Literal["recorded", "tts"] = Field(default="recorded", description="recorded: an uploaded voice.mp3; "
                                                      "tts: the tts stage makes voice.mp3 from the script")
 
+    engine: Literal["stick", "film"] = Field(default="stick", description="stick: the story engine (engine/), "
+                                             "stickmen on set backdrops; film: a bespoke Three.js film built by hand "
+                                             "in film/<series>/<part>/ (docs/film-engine.md)")
+
     @model_serializer(mode="wrap")
-    def _omit_recorded(self, handler):
+    def _omit_defaults(self, handler):
         d = handler(self)
         if d.get("voice_source") == "recorded":
             d.pop("voice_source")  # part.json as before
+        if d.get("engine") == "stick":
+            d.pop("engine")
         return d
 
     @model_validator(mode="before")

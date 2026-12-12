@@ -174,6 +174,16 @@ def export_final(slug: str, part: str):
     return {"path": str(destination), "filename": destination.name}
 
 
+class EngineBody(BaseModel):
+    engine: Literal["stick", "film"]
+
+
+@router.put("/api/series/{slug}/parts/{part}/engine", response_model=PartModel)
+def set_engine(slug: str, part: str, body: EngineBody):
+    """which engine makes this part: stick (engine/) or film (film/<series>/<part>/, built by hand)"""
+    return part_action(slug, part, "set-engine", slug, part, body.engine)
+
+
 @router.post("/api/series/{slug}/parts/{part}/approve/{what}", response_model=PartModel)
 def approve(slug: str, part: str, what: Literal["voice", "stills", "final"]):
     pdir = part_path(slug, part)

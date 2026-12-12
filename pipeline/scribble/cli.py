@@ -50,6 +50,7 @@ from .cli_pipeline import (
     cmd_render,
     cmd_render_stills,
     cmd_run,
+    cmd_set_engine,
     cmd_set_style,
 )
 from .cli_review import (

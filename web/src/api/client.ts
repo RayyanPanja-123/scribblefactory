@@ -141,6 +141,7 @@ export const api = {
   setNarrator: (slug: string, tts: TtsVoice | null) => call<SeriesModel>('PUT', `/api/series/${e(slug)}/voice`, { tts }),
   setVoiceSource: (slug: string, p: string, source: 'recorded' | 'tts') =>
     call<PartModel>('PUT', `${part(slug, p)}/voice-source`, { source }),
+  setEngine: (slug: string, p: string, engine: 'stick' | 'film') => call<PartModel>('PUT', `${part(slug, p)}/engine`, { engine }),
   saveSettings: (body: Settings) => call<SettingsView>('PUT', '/api/settings', body),
   saveGeminiKey: (key: string) => call<SettingsView>('PUT', '/api/settings/gemini-key', { key }),
   jobs: () => call<Job[]>('GET', '/api/jobs'),
