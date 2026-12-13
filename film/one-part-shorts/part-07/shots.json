@@ -1,0 +1,4753 @@
+{
+ "format": 1,
+ "look": "toy",
+ "audio": [
+  {
+   "op": "loop",
+   "id": "birds_day",
+   "from": "s1",
+   "until": "s14",
+   "gain": 0.2,
+   "fi": 0.3,
+   "fo": 0.5
+  },
+  {
+   "op": "pluck",
+   "note": [
+    67,
+    72,
+    76,
+    72,
+    67,
+    72,
+    76,
+    79
+   ],
+   "at": [
+    "s2",
+    "s2+.4",
+    "s2+.8",
+    "s2+1.2",
+    "s3",
+    "s3+.4",
+    "s3+.8",
+    "s3+1.2"
+   ],
+   "gain": 0.16
+  },
+  {
+   "op": "pad",
+   "notes": [
+    38,
+    45,
+    50
+   ],
+   "at": "s12",
+   "dur": 3,
+   "gain": 0.12
+  },
+  {
+   "op": "cue",
+   "id": "riser",
+   "until": "s15",
+   "gain": 0.5,
+   "fo": 0.02,
+   "dur": 2.0
+  },
+  {
+   "op": "cue",
+   "id": "bass_impact",
+   "at": "s15",
+   "gain": 0.7
+  },
+  {
+   "op": "pad",
+   "notes": [
+    72,
+    76,
+    79,
+    84
+   ],
+   "at": "s16",
+   "dur": 2.0,
+   "gain": 0.12
+  },
+  {
+   "op": "pluck",
+   "note": [
+    67,
+    72,
+    76,
+    72,
+    67,
+    72,
+    76,
+    79
+   ],
+   "at": [
+    "s21",
+    "s21+.4",
+    "s21+.8",
+    "s21+1.2",
+    "s21+1.6",
+    "s21+2.0",
+    "s21+2.4",
+    "s21+2.8"
+   ],
+   "gain": 0.16
+  }
+ ],
+ "cast": [
+  "tesla",
+  "rep"
+ ],
+ "shots": [
+  {
+   "id": "s01",
+   "from": 0,
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "wf",
+     "kit": "wifi",
+     "args": {
+      "col": "#ff4a4a",
+      "s": 1.1
+     },
+     "at": [
+      0.9,
+      2.5,
+      -0.5
+     ],
+     "drive": {
+      "level": 0,
+      "glow": 1
+     }
+    },
+    {
+     "id": "bill",
+     "kit": "tag",
+     "args": {
+      "w": 2.3,
+      "h": 0.42,
+      "size": 44,
+      "fill": "#ffffff",
+      "bg": "#e8333a"
+     },
+     "at": [
+      0,
+      2.35,
+      0
+     ],
+     "drive": {
+      "text": "WI-FI BILL: $99"
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.5,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "tesla",
+     "who": "tesla",
+     "at": [
+      {
+       "keys": [
+        [
+         0,
+         -2.0
+        ],
+        [
+         0.7,
+         -0.15
+        ]
+       ],
+       "ease": "out"
+      },
+      0,
+      {
+       "keys": [
+        [
+         0,
+         1.6
+        ],
+        [
+         0.7,
+         0
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "mouth": "open",
+      "talk": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.3,
+         1
+        ],
+        [
+         2.4,
+         0
+        ]
+       ],
+       "ease": "step"
+      },
+      "eyes": "wide",
+      "brow": -1,
+      "armR": {
+       "osc": {
+        "base": 1.45,
+        "amp": 0.3,
+        "hz": 2.6,
+        "phase": 0
+       }
+      },
+      "hop": {
+       "osc": {
+        "base": 0.03,
+        "amp": 0.03,
+        "hz": 2.2,
+        "phase": 0
+       }
+      },
+      "tilt": {
+       "osc": {
+        "base": 0,
+        "amp": 3,
+        "hz": 1.3,
+        "phase": 0
+       }
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      2.8,
+      0.55,
+      4.4
+     ],
+     [
+      0.8,
+      1.15,
+      4.5
+     ],
+     [
+      0,
+      1.45,
+      3.6
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.2,
+      0
+     ],
+     [
+      0,
+      1.4,
+      0
+     ],
+     [
+      0,
+      1.5,
+      0
+     ]
+    ],
+    "fov": [
+     58,
+     48,
+     40
+    ],
+    "ease": "out",
+    "drift": 0.02
+   },
+   "post": {
+    "blur": 1.5
+   },
+   "sfx": [
+    {
+     "id": "vine_boom",
+     "at": "+0.1",
+     "gain": 0.5
+    },
+    {
+     "id": "pop",
+     "at": "+0.5",
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "s02",
+   "from": "s2",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "ph",
+     "kit": "phone",
+     "args": {
+      "h": 1.2
+     },
+     "at": [
+      1.6,
+      0.65,
+      -0.6
+     ],
+     "drive": {
+      "pct": 100
+     }
+    },
+    {
+     "id": "nt",
+     "kit": "notes",
+     "args": {
+      "n": 10,
+      "col": "#ff7ad0",
+      "rise": 3.5
+     },
+     "drive": {
+      "pos": [
+       1.6,
+       1.4,
+       -0.6
+      ],
+      "on": 1
+     }
+    },
+    {
+     "id": "hold",
+     "kit": "tag",
+     "args": {
+      "w": 2.4,
+      "h": 0.42,
+      "size": 36,
+      "fill": "#ffffff",
+      "bg": "#7b3fa0"
+     },
+     "at": [
+      0.3,
+      2.4,
+      0
+     ],
+     "drive": {
+      "text": {
+       "count": {
+        "a": 0,
+        "b": 2.6,
+        "from": 0,
+        "to": 40,
+        "ease": "lin",
+        "fmt": "int",
+        "suffix": " MIN ON HOLD"
+       }
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "tesla",
+     "who": "tesla",
+     "at": [
+      {
+       "keys": [
+        [
+         0,
+         -1.3
+        ],
+        [
+         2.6,
+         0.6
+        ]
+       ],
+       "ease": "lin"
+      },
+      0,
+      0
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "mouth": "grin",
+      "brow": 0,
+      "armR": 1.3,
+      "tilt": {
+       "osc": {
+        "base": 0,
+        "amp": 2,
+        "hz": 1.7,
+        "phase": 0
+       }
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      -2.4,
+      1.1,
+      4.8
+     ],
+     [
+      0.9,
+      1.1,
+      4.6
+     ]
+    ],
+    "look": [
+     [
+      -1.3,
+      1.2,
+      0
+     ],
+     [
+      0.6,
+      1.2,
+      0
+     ]
+    ],
+    "fov": [
+     46,
+     40
+    ],
+    "ease": "lin",
+    "drift": 0.012
+   },
+   "post": {
+    "blur": 1.3
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "right",
+    "dur": 0.25,
+    "power": 0.9
+   },
+   "sfx": [
+    {
+     "id": "click",
+     "at": "+0.2",
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s03",
+   "from": "s3",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "nt",
+     "kit": "notes",
+     "args": {
+      "n": 12,
+      "col": "#6ad4ff",
+      "rise": 3
+     },
+     "drive": {
+      "pos": [
+       1,
+       1.4,
+       0
+      ],
+      "on": 1
+     }
+    },
+    {
+     "id": "hold",
+     "kit": "tag",
+     "args": {
+      "w": 1.9,
+      "h": 0.42,
+      "size": 44,
+      "fill": "#ffffff",
+      "bg": "#7b3fa0"
+     },
+     "at": [
+      0,
+      2.4,
+      0
+     ],
+     "drive": {
+      "text": {
+       "count": {
+        "a": 0,
+        "b": 1.7,
+        "from": 10,
+        "to": 40,
+        "ease": "lin",
+        "fmt": "int",
+        "suffix": " MIN"
+       }
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "tesla",
+     "who": "tesla",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "mouth": {
+       "keys": [
+        [
+         0,
+         "sad"
+        ],
+        [
+         1,
+         "o"
+        ],
+        [
+         1.4,
+         "sad"
+        ]
+       ],
+       "ease": "step"
+      },
+      "eyes": {
+       "keys": [
+        [
+         0,
+         "dot"
+        ],
+        [
+         0.8,
+         "half"
+        ]
+       ],
+       "ease": "step"
+      },
+      "brow": 0.8,
+      "armR": 0,
+      "squash": {
+       "osc": {
+        "base": 0.96,
+        "amp": 0.035,
+        "hz": 0.45,
+        "phase": 0
+       }
+      },
+      "tilt": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         1.2,
+         9
+        ],
+        [
+         1.8,
+         6
+        ]
+       ],
+       "ease": "smooth"
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      1.2,
+      1.1,
+      4.5
+     ],
+     [
+      0,
+      1.2,
+      3.9
+     ],
+     [
+      -1,
+      0.8,
+      3.5
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.2,
+      0
+     ],
+     [
+      0,
+      1.0,
+      0
+     ],
+     [
+      0,
+      0.9,
+      0
+     ]
+    ],
+    "fov": [
+     44,
+     40,
+     36
+    ],
+    "ease": "io",
+    "drift": 0.012
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "left",
+    "dur": 0.25,
+    "power": 0.9
+   },
+   "sfx": [
+    {
+     "id": "wrong",
+     "at": "+1.4",
+     "gain": 0.3
+    }
+   ]
+  },
+  {
+   "id": "s04",
+   "from": "s4",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "wf",
+     "kit": "wifi",
+     "args": {
+      "col": "#6ad4ff",
+      "s": 0.9
+     },
+     "at": [
+      -0.6,
+      2.9,
+      -0.5
+     ],
+     "drive": {
+      "level": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.8,
+         1
+        ],
+        [
+         1.2,
+         2
+        ],
+        [
+         1.6,
+         3
+        ]
+       ],
+       "ease": "step"
+      },
+      "glow": 1
+     }
+    },
+    {
+     "id": "inv",
+     "kit": "tag",
+     "args": {
+      "w": 2.4,
+      "h": 0.42,
+      "size": 40,
+      "fill": "#ffffff",
+      "bg": "#ff8a1f"
+     },
+     "at": [
+      0,
+      2.45,
+      0
+     ],
+     "drive": {
+      "text": "I INVENTED THIS!"
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.6,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "tesla",
+     "who": "tesla",
+     "at": [
+      -0.55,
+      0,
+      0
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "facing": "right",
+      "mouth": "open",
+      "talk": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.2,
+         1
+        ],
+        [
+         2.0,
+         0
+        ]
+       ],
+       "ease": "step"
+      },
+      "eyes": "wide",
+      "brow": -1,
+      "armR": {
+       "osc": {
+        "base": 1.4,
+        "amp": 0.35,
+        "hz": 3,
+        "phase": 0
+       }
+      },
+      "hop": {
+       "osc": {
+        "base": 0.04,
+        "amp": 0.04,
+        "hz": 3,
+        "phase": 0
+       }
+      },
+      "tilt": {
+       "osc": {
+        "base": 0,
+        "amp": 4,
+        "hz": 2,
+        "phase": 0
+       }
+      }
+     }
+    },
+    {
+     "id": "rep",
+     "who": "rep",
+     "at": [
+      0.55,
+      0,
+      0
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "facing": "left",
+      "mouth": "smile",
+      "eyes": "half",
+      "brow": 0.3,
+      "tilt": {
+       "osc": {
+        "base": 0,
+        "amp": 2,
+        "hz": 0.6,
+        "phase": 0
+       }
+      },
+      "squash": {
+       "osc": {
+        "base": 1,
+        "amp": 0.015,
+        "hz": 0.8,
+        "phase": 0
+       }
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      -2.8,
+      1.3,
+      5.2
+     ],
+     [
+      0,
+      1.4,
+      4.7
+     ],
+     [
+      2.5,
+      1.2,
+      5
+     ]
+    ],
+    "look": [
+     [
+      -0.5,
+      1.1,
+      0
+     ],
+     [
+      0,
+      1.15,
+      0
+     ],
+     [
+      0.5,
+      1.1,
+      0
+     ]
+    ],
+    "fov": [
+     46,
+     42,
+     46
+    ],
+    "ease": "io",
+    "drift": 0.012
+   },
+   "post": {
+    "blur": 1.2
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "right",
+    "dur": 0.25,
+    "power": 0.9
+   },
+   "sfx": [
+    {
+     "id": "pop",
+     "at": "+0.6",
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "s05",
+   "from": "s5",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "rep",
+     "who": "rep",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "mouth": {
+       "keys": [
+        [
+         0,
+         "o"
+        ],
+        [
+         0.5,
+         "smile"
+        ],
+        [
+         0.9,
+         "sad"
+        ]
+       ],
+       "ease": "step"
+      },
+      "eyes": "half",
+      "brow": 0.6,
+      "armR": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.4,
+         1.2
+        ],
+        [
+         0.9,
+         0
+        ]
+       ],
+       "ease": "smooth"
+      },
+      "tilt": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.4,
+         -5
+        ],
+        [
+         0.9,
+         4
+        ]
+       ],
+       "ease": "smooth"
+      },
+      "squash": {
+       "keys": [
+        [
+         0,
+         1
+        ],
+        [
+         0.4,
+         1.04
+        ],
+        [
+         0.9,
+         0.97
+        ]
+       ],
+       "ease": "smooth"
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      2.4,
+      3.6
+     ],
+     [
+      0,
+      1.1,
+      4.4
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.6,
+      0
+     ],
+     [
+      0,
+      1.0,
+      0
+     ]
+    ],
+    "fov": [
+     38,
+     42
+    ],
+    "ease": "io",
+    "drift": 0.012
+   },
+   "post": {
+    "blur": 1
+   },
+   "sfx": [
+    {
+     "id": "record_scratch",
+     "at": "+0.0",
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "s06",
+   "from": "s6",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "paper",
+     "kit": "tag",
+     "args": {
+      "w": 1.5,
+      "h": 0.8,
+      "size": 60,
+      "fill": "#222",
+      "bg": "#fffbe0"
+     },
+     "at": [
+      0.5,
+      2.2,
+      0
+     ],
+     "drive": {
+      "text": "BILL"
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.1,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "rep",
+     "who": "rep",
+     "at": [
+      -0.1,
+      0,
+      0
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "mouth": "smile",
+      "talk": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.05,
+         1
+        ],
+        [
+         0.7,
+         0
+        ]
+       ],
+       "ease": "step"
+      },
+      "eyes": "dot",
+      "brow": 0,
+      "armR": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.25,
+         1.3
+        ]
+       ],
+       "ease": "out"
+      },
+      "hop": {
+       "osc": {
+        "base": 0.01,
+        "amp": 0.02,
+        "hz": 2,
+        "phase": 0
+       }
+      },
+      "tilt": {
+       "osc": {
+        "base": 0,
+        "amp": 3,
+        "hz": 2,
+        "phase": 0
+       }
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      -0.8,
+      0.5,
+      4.2
+     ],
+     [
+      0.3,
+      2.0,
+      4.4
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.1,
+      0
+     ],
+     [
+      0.3,
+      1.5,
+      0
+     ]
+    ],
+    "fov": [
+     46,
+     40
+    ],
+    "ease": "out",
+    "drift": 0.012
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "up",
+    "dur": 0.2,
+    "power": 0.9
+   },
+   "sfx": [
+    {
+     "id": "click",
+     "at": "+0.1",
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s07",
+   "from": "s7",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "rt",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.6,
+       0.3,
+       1.0
+      ],
+      "color": "#2a2a38"
+     },
+     "at": [
+      0,
+      0.15,
+      0
+     ]
+    },
+    {
+     "id": "ra1",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.08,
+       1.1,
+       0.08
+      ],
+      "color": "#2a2a38"
+     },
+     "at": [
+      -0.6,
+      0.8,
+      -0.3
+     ]
+    },
+    {
+     "id": "ra2",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.08,
+       1.1,
+       0.08
+      ],
+      "color": "#2a2a38"
+     },
+     "at": [
+      0.6,
+      0.8,
+      -0.3
+     ]
+    },
+    {
+     "id": "led1",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.12,
+       0.06,
+       0.06
+      ],
+      "color": "#44ff77",
+      "emissive": "#44ff77"
+     },
+     "at": [
+      -0.3,
+      0.31,
+      0.5
+     ]
+    },
+    {
+     "id": "led2",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.12,
+       0.06,
+       0.06
+      ],
+      "color": "#ff4444",
+      "emissive": "#ff4444"
+     },
+     "at": [
+      0,
+      0.31,
+      0.5
+     ]
+    },
+    {
+     "id": "fee",
+     "kit": "tag",
+     "args": {
+      "w": 2.4,
+      "h": 0.42,
+      "size": 36,
+      "fill": "#ffffff",
+      "bg": "#e8333a"
+     },
+     "at": [
+      0,
+      2.35,
+      0
+     ],
+     "drive": {
+      "text": "ROUTER RENTAL  $12.99"
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.1,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "wr",
+     "kit": "waveRings",
+     "args": {
+      "col": "#6ad4ff",
+      "maxR": 2.2
+     },
+     "drive": {
+      "pos": [
+       0,
+       1.4,
+       0
+      ],
+      "on": 1
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "tesla",
+     "who": "tesla",
+     "at": [
+      0.75,
+      0,
+      -1.2
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "mouth": "o",
+      "eyes": "wide",
+      "brow": 0.8,
+      "hop": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.1,
+         0
+        ],
+        [
+         0.32,
+         0.34
+        ],
+        [
+         0.55,
+         0
+        ],
+        [
+         0.55,
+         0
+        ],
+        [
+         0.77,
+         0.34
+        ],
+        [
+         1.0,
+         0
+        ]
+       ],
+       "ease": "smooth"
+      },
+      "tilt": {
+       "osc": {
+        "base": 0,
+        "amp": 5,
+        "hz": 3,
+        "phase": 0
+       }
+      },
+      "squash": {
+       "osc": {
+        "base": 1,
+        "amp": 0.05,
+        "hz": 3,
+        "phase": 0
+       }
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      -2.6,
+      1.0,
+      4.6
+     ],
+     [
+      0,
+      1.5,
+      4.2
+     ],
+     [
+      2.0,
+      1.3,
+      4.0
+     ]
+    ],
+    "look": [
+     [
+      0.2,
+      0.9,
+      0
+     ],
+     [
+      0.3,
+      1.0,
+      0
+     ],
+     [
+      0.4,
+      1.0,
+      0
+     ]
+    ],
+    "fov": [
+     48,
+     42,
+     44
+    ],
+    "ease": "io",
+    "drift": 0.012
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "left",
+    "dur": 0.2,
+    "power": 0.9
+   },
+   "sfx": [
+    {
+     "id": "money",
+     "at": "+0.1",
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s08",
+   "from": "s8",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "fee",
+     "kit": "tag",
+     "args": {
+      "w": 2.4,
+      "h": 0.42,
+      "size": 36,
+      "fill": "#ffffff",
+      "bg": "#e8333a"
+     },
+     "at": [
+      0,
+      2.45,
+      0
+     ],
+     "drive": {
+      "text": "DATA CAP FEE  $9.99"
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.1,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "sb",
+     "kit": "signalBars",
+     "at": [
+      0,
+      1.7,
+      -0.4
+     ],
+     "args": {},
+     "scale": 1.3,
+     "drive": {
+      "level": {
+       "keys": [
+        [
+         0,
+         5
+        ],
+        [
+         0.4,
+         3
+        ],
+        [
+         0.7,
+         1
+        ]
+       ],
+       "ease": "step"
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "tesla",
+     "who": "tesla",
+     "at": [
+      -0.4,
+      0,
+      0
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "mouth": "scream",
+      "eyes": "wide",
+      "brow": -0.4,
+      "armL": 1.3,
+      "hop": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.3,
+         0
+        ],
+        [
+         0.52,
+         0.34
+        ],
+        [
+         0.75,
+         0
+        ]
+       ],
+       "ease": "smooth"
+      },
+      "squash": {
+       "keys": [
+        [
+         0,
+         1
+        ],
+        [
+         0.25,
+         1.08
+        ],
+        [
+         0.5,
+         0.92
+        ],
+        [
+         0.8,
+         1
+        ]
+       ],
+       "ease": "smooth"
+      },
+      "sweat": true
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      1.5,
+      7.5
+     ],
+     [
+      0,
+      1.5,
+      3.8
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.3,
+      0
+     ],
+     [
+      0,
+      1.3,
+      0
+     ]
+    ],
+    "fov": [
+     30,
+     54
+    ],
+    "ease": "in",
+    "drift": 0.02
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "right",
+    "dur": 0.2,
+    "power": 0.9
+   },
+   "sfx": [
+    {
+     "id": "money",
+     "at": "+0.1",
+     "gain": 0.5
+    },
+    {
+     "id": "wrong",
+     "at": "+0.5",
+     "gain": 0.3
+    }
+   ]
+  },
+  {
+   "id": "s09",
+   "from": "s9",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "fee",
+     "kit": "tag",
+     "args": {
+      "w": 2.4,
+      "h": 0.42,
+      "size": 34,
+      "fill": "#ffffff",
+      "bg": "#e8333a"
+     },
+     "at": [
+      0,
+      2.45,
+      0
+     ],
+     "drive": {
+      "text": "CONVENIENCE FEE  $4.99"
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.1,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "star",
+     "kit": "starburst",
+     "args": {
+      "size": 1.6
+     },
+     "drive": {
+      "t0": 0.15,
+      "origin": [
+       0,
+       1.9,
+       0.5
+      ],
+      "hold": 0.5
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "rep",
+     "who": "rep",
+     "at": [
+      0.42,
+      0,
+      0
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "facing": "left",
+      "mouth": "grin",
+      "talk": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.1,
+         1
+        ],
+        [
+         0.8,
+         0
+        ]
+       ],
+       "ease": "step"
+      },
+      "eyes": "half",
+      "brow": 0.2,
+      "armR": 1.1,
+      "hop": {
+       "osc": {
+        "base": 0.02,
+        "amp": 0.02,
+        "hz": 2.5,
+        "phase": 0
+       }
+      },
+      "tilt": {
+       "osc": {
+        "base": 0,
+        "amp": 3,
+        "hz": 2,
+        "phase": 0
+       }
+      }
+     }
+    },
+    {
+     "id": "tesla",
+     "who": "tesla",
+     "at": [
+      -0.42,
+      0,
+      0
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "facing": "right",
+      "mouth": "scream",
+      "eyes": "wide",
+      "brow": -1,
+      "sweat": true,
+      "tilt": {
+       "osc": {
+        "base": 0,
+        "amp": 8,
+        "hz": 5,
+        "phase": 0
+       }
+      },
+      "hop": {
+       "osc": {
+        "base": 0.03,
+        "amp": 0.03,
+        "hz": 5,
+        "phase": 0
+       }
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      1.0,
+      6.4
+     ],
+     [
+      0,
+      1.5,
+      4.0
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.2,
+      0
+     ],
+     [
+      0,
+      1.3,
+      0
+     ]
+    ],
+    "fov": [
+     44,
+     44
+    ],
+    "ease": "out",
+    "drift": 0.02
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "left",
+    "dur": 0.2,
+    "power": 0.9
+   },
+   "sfx": [
+    {
+     "id": "money",
+     "at": "+0.1",
+     "gain": 0.5
+    },
+    {
+     "id": "vine_boom",
+     "at": "+0.3",
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "s10",
+   "from": "s10",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "q",
+     "kit": "tag",
+     "args": {
+      "w": 2.4,
+      "h": 0.42,
+      "size": 36,
+      "fill": "#ffffff",
+      "bg": "#7b3fa0"
+     },
+     "at": [
+      0,
+      2.45,
+      0
+     ],
+     "drive": {
+      "text": "CONVENIENT FOR WHO?"
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.2,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "tesla",
+     "who": "tesla",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "mouth": "open",
+      "talk": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.05,
+         1
+        ],
+        [
+         1.0,
+         0
+        ]
+       ],
+       "ease": "step"
+      },
+      "eyes": "dot",
+      "brow": -0.6,
+      "armR": {
+       "osc": {
+        "base": 1.5,
+        "amp": 0.3,
+        "hz": 2.5,
+        "phase": 0
+       }
+      },
+      "hop": {
+       "osc": {
+        "base": 0.02,
+        "amp": 0.02,
+        "hz": 3,
+        "phase": 0
+       }
+      },
+      "tilt": {
+       "keys": [
+        [
+         0,
+         -5
+        ],
+        [
+         0.5,
+         5
+        ],
+        [
+         1,
+         -3
+        ]
+       ],
+       "ease": "smooth"
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      -1.6,
+      1.2,
+      4.6
+     ],
+     [
+      1.6,
+      1.3,
+      4.2
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.1,
+      0
+     ],
+     [
+      0,
+      1.2,
+      0
+     ]
+    ],
+    "fov": [
+     46,
+     42
+    ],
+    "ease": "io",
+    "drift": 0.012
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "right",
+    "dur": 0.2,
+    "power": 0.9
+   }
+  },
+  {
+   "id": "s11",
+   "from": "s11",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "a",
+     "kit": "tag",
+     "args": {
+      "w": 2.4,
+      "h": 0.42,
+      "size": 38,
+      "fill": "#ffffff",
+      "bg": "#e8333a"
+     },
+     "at": [
+      0,
+      2.35,
+      0
+     ],
+     "drive": {
+      "text": "FOR THE COMPANY"
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.15,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "rep",
+     "who": "rep",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "mouth": "grin",
+      "talk": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0,
+         1
+        ],
+        [
+         0.45,
+         0
+        ]
+       ],
+       "ease": "step"
+      },
+      "eyes": "half",
+      "brow": 0.4,
+      "flip": true,
+      "hop": {
+       "osc": {
+        "base": 0.02,
+        "amp": 0.02,
+        "hz": 3,
+        "phase": 0
+       }
+      },
+      "tilt": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.3,
+         -6
+        ],
+        [
+         0.45,
+         4
+        ]
+       ],
+       "ease": "smooth"
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      0.45,
+      4.0
+     ],
+     [
+      0,
+      0.9,
+      3.2
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.3,
+      0
+     ],
+     [
+      0,
+      1.4,
+      0
+     ]
+    ],
+    "fov": [
+     46,
+     40
+    ],
+    "ease": "in",
+    "drift": 0.012
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "left",
+    "dur": 0.15,
+    "power": 0.9
+   },
+   "sfx": [
+    {
+     "id": "right",
+     "at": "+0.1",
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "s12",
+   "from": "s12",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "star",
+     "kit": "starburst",
+     "args": {
+      "size": 2.0
+     },
+     "drive": {
+      "t0": 0.1,
+      "origin": [
+       0,
+       2.0,
+       0.5
+      ],
+      "hold": 0.5
+     }
+    },
+    {
+     "id": "sp",
+     "kit": "sparks",
+     "args": {
+      "n": 80,
+      "col": "#9cc8ff"
+     },
+     "drive": {
+      "t0": 0.1,
+      "origin": [
+       0,
+       1.6,
+       0
+      ]
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "tesla",
+     "who": "tesla",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "mouth": "scream",
+      "eyes": "wide",
+      "brow": -1,
+      "armR": 2.0,
+      "armL": 2.0,
+      "sweat": true,
+      "hop": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.12,
+         0.26
+        ],
+        [
+         0.5,
+         0
+        ],
+        [
+         0.62,
+         0.15
+        ],
+        [
+         0.8,
+         0
+        ]
+       ],
+       "ease": "smooth"
+      },
+      "squash": {
+       "keys": [
+        [
+         0,
+         0.9
+        ],
+        [
+         0.12,
+         1.15
+        ],
+        [
+         0.5,
+         0.88
+        ],
+        [
+         0.62,
+         1.05
+        ],
+        [
+         0.8,
+         1
+        ]
+       ],
+       "ease": "smooth"
+      },
+      "tilt": {
+       "osc": {
+        "base": 0,
+        "amp": 5,
+        "hz": 6,
+        "phase": 0
+       }
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      1.1,
+      4.6
+     ],
+     [
+      0,
+      1.7,
+      7.0
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.5,
+      0
+     ],
+     [
+      0,
+      1.5,
+      0
+     ]
+    ],
+    "fov": [
+     56,
+     40
+    ],
+    "ease": "out",
+    "drift": 0.04
+   },
+   "post": {
+    "blur": 1.4,
+    "flash": {
+     "keys": [
+      [
+       0,
+       0.4
+      ],
+      [
+       0.3,
+       0
+      ]
+     ],
+     "ease": "lin"
+    }
+   },
+   "cut": {
+    "type": "ghost",
+    "dur": 0.45,
+    "face": "tesla"
+   },
+   "sfx": [
+    {
+     "id": "bass_impact",
+     "at": "+0.05",
+     "gain": 0.7
+    },
+    {
+     "id": "glitch",
+     "at": "+0.1",
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "s13",
+   "from": "s13",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "free",
+     "kit": "tag",
+     "args": {
+      "w": 2.4,
+      "h": 0.42,
+      "size": 40,
+      "fill": "#ffffff",
+      "bg": "#e8333a"
+     },
+     "at": [
+      0,
+      2.4,
+      0
+     ],
+     "drive": {
+      "text": "FREE ENERGY!"
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.2,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "g",
+     "kit": "glow",
+     "args": {
+      "col": "#9cc8ff",
+      "s": 5
+     },
+     "at": [
+      0,
+      1.7,
+      -1
+     ],
+     "drive": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.8,
+         0.8
+        ]
+       ],
+       "ease": "io"
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "tesla",
+     "who": "tesla",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "mouth": "open",
+      "talk": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.05,
+         1
+        ],
+        [
+         1.45,
+         0
+        ]
+       ],
+       "ease": "step"
+      },
+      "eyes": "wide",
+      "brow": -1,
+      "armR": {
+       "osc": {
+        "base": 1.55,
+        "amp": 0.25,
+        "hz": 2.8,
+        "phase": 0
+       }
+      },
+      "hop": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.15,
+         0
+        ],
+        [
+         0.37,
+         0.34
+        ],
+        [
+         0.6,
+         0
+        ],
+        [
+         0.8,
+         0
+        ],
+        [
+         1.02,
+         0.34
+        ],
+        [
+         1.25,
+         0
+        ]
+       ],
+       "ease": "smooth"
+      },
+      "tilt": {
+       "osc": {
+        "base": 0,
+        "amp": 4,
+        "hz": 2.4,
+        "phase": 0
+       }
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      -2.8,
+      1.2,
+      4.4
+     ],
+     [
+      0,
+      1.7,
+      4.0
+     ],
+     [
+      2.8,
+      1.2,
+      4.4
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.4,
+      0
+     ],
+     [
+      0,
+      1.5,
+      0
+     ],
+     [
+      0,
+      1.4,
+      0
+     ]
+    ],
+    "fov": [
+     50,
+     44,
+     50
+    ],
+    "ease": "io",
+    "drift": 0.012
+   },
+   "post": {
+    "bloom": 0.35,
+    "blur": 1.3
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "up",
+    "dur": 0.25,
+    "power": 0.9
+   }
+  },
+  {
+   "id": "s14",
+   "from": "s14",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "hs",
+     "kit": "house",
+     "args": {
+      "col": "#c9704a",
+      "w": 3.2,
+      "h": 2.4,
+      "d": 2.8
+     },
+     "at": [
+      -4.2,
+      0,
+      -6
+     ]
+    },
+    {
+     "id": "tb",
+     "kit": "box",
+     "args": {
+      "size": [
+       3.2,
+       1.0,
+       3.2
+      ],
+      "color": "#b5472f"
+     },
+     "at": [
+      1.5,
+      0.5,
+      -10
+     ]
+    },
+    {
+     "id": "ts1",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.8,
+       4.0,
+       1.8
+      ],
+      "color": "#d98a3d"
+     },
+     "at": [
+      1.5,
+      3.0,
+      -10
+     ]
+    },
+    {
+     "id": "ts2",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.2,
+       4.0,
+       1.2
+      ],
+      "color": "#c4742a"
+     },
+     "at": [
+      1.5,
+      7.0,
+      -10
+     ]
+    },
+    {
+     "id": "ts3",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.7,
+       2.5,
+       0.7
+      ],
+      "color": "#a85e22"
+     },
+     "at": [
+      1.5,
+      10.2,
+      -10
+     ]
+    },
+    {
+     "id": "tcap",
+     "kit": "box",
+     "args": {
+      "size": [
+       3.4,
+       0.5,
+       3.4
+      ],
+      "color": "#e8c15a"
+     },
+     "at": [
+      1.5,
+      11.7,
+      -10
+     ]
+    },
+    {
+     "id": "tring",
+     "kit": "box",
+     "args": {
+      "size": [
+       2.2,
+       0.5,
+       2.2
+      ],
+      "color": "#35d6c4",
+      "emissive": "#35d6c4"
+     },
+     "at": [
+      1.5,
+      12.15,
+      -10
+     ]
+    },
+    {
+     "id": "orb",
+     "kit": "glow",
+     "args": {
+      "col": "#9cc8ff",
+      "s": 3.4
+     },
+     "at": [
+      1.5,
+      12.8,
+      -10
+     ],
+     "drive": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         1.4,
+         0.9
+        ]
+       ],
+       "ease": "smooth"
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "tesla",
+     "who": "tesla",
+     "at": [
+      {
+       "keys": [
+        [
+         0,
+         -2.4
+        ],
+        [
+         1.7,
+         0.8
+        ]
+       ],
+       "ease": "io"
+      },
+      0,
+      1
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "mouth": "grin",
+      "eyes": "dot",
+      "brow": -0.8,
+      "armR": 1.5,
+      "hop": 0.02
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      -1.2,
+      1.3,
+      7
+     ],
+     [
+      0.4,
+      5,
+      13
+     ],
+     [
+      0,
+      9,
+      20
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.8,
+      0
+     ],
+     [
+      1,
+      5,
+      -8
+     ],
+     [
+      1,
+      7,
+      -10
+     ]
+    ],
+    "fov": [
+     50,
+     50,
+     52
+    ],
+    "ease": "io",
+    "drift": 0.012
+   },
+   "post": {
+    "bloom": 0.3,
+    "blur": 1.2
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "up",
+    "dur": 0.3,
+    "power": 0.9
+   },
+   "sfx": [
+    {
+     "id": "riser",
+     "at": "+0.0",
+     "gain": 0.45
+    }
+   ]
+  },
+  {
+   "id": "s15",
+   "from": "s15",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "tb",
+     "kit": "box",
+     "args": {
+      "size": [
+       3.2,
+       1.0,
+       3.2
+      ],
+      "color": "#b5472f"
+     },
+     "at": [
+      0,
+      0.5,
+      -10
+     ]
+    },
+    {
+     "id": "ts1",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.8,
+       4.0,
+       1.8
+      ],
+      "color": "#d98a3d"
+     },
+     "at": [
+      0,
+      3.0,
+      -10
+     ]
+    },
+    {
+     "id": "ts2",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.2,
+       4.0,
+       1.2
+      ],
+      "color": "#c4742a"
+     },
+     "at": [
+      0,
+      7.0,
+      -10
+     ]
+    },
+    {
+     "id": "ts3",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.7,
+       2.5,
+       0.7
+      ],
+      "color": "#a85e22"
+     },
+     "at": [
+      0,
+      10.2,
+      -10
+     ]
+    },
+    {
+     "id": "tcap",
+     "kit": "box",
+     "args": {
+      "size": [
+       3.4,
+       0.5,
+       3.4
+      ],
+      "color": "#e8c15a"
+     },
+     "at": [
+      0,
+      11.7,
+      -10
+     ]
+    },
+    {
+     "id": "tring",
+     "kit": "box",
+     "args": {
+      "size": [
+       2.2,
+       0.5,
+       2.2
+      ],
+      "color": "#35d6c4",
+      "emissive": "#35d6c4"
+     },
+     "at": [
+      0,
+      12.15,
+      -10
+     ]
+    },
+    {
+     "id": "orb",
+     "kit": "glow",
+     "args": {
+      "col": "#ffffff",
+      "s": 5
+     },
+     "at": [
+      0,
+      12.8,
+      -10
+     ],
+     "drive": {
+      "opacity": 1
+     }
+    },
+    {
+     "id": "b1",
+     "kit": "bolt",
+     "args": {
+      "a": [
+       0,
+       12.8,
+       -10
+      ],
+      "b": [
+       -7,
+       9,
+       -10
+      ],
+      "seed": 2,
+      "w": 0.12
+     },
+     "drive": {
+      "k": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.15,
+         1
+        ],
+        [
+         0.5,
+         0.1
+        ],
+        [
+         0.7,
+         1
+        ],
+        [
+         1.0,
+         0
+        ]
+       ],
+       "ease": "step"
+      }
+     }
+    },
+    {
+     "id": "b2",
+     "kit": "bolt",
+     "args": {
+      "a": [
+       0,
+       12.8,
+       -10
+      ],
+      "b": [
+       7,
+       10,
+       -10
+      ],
+      "seed": 5,
+      "w": 0.12
+     },
+     "drive": {
+      "k": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.3,
+         1
+        ],
+        [
+         0.6,
+         0.1
+        ],
+        [
+         0.8,
+         1
+        ],
+        [
+         1.2,
+         0
+        ]
+       ],
+       "ease": "step"
+      }
+     }
+    },
+    {
+     "id": "b3",
+     "kit": "bolt",
+     "args": {
+      "a": [
+       0,
+       12.8,
+       -10
+      ],
+      "b": [
+       0,
+       18,
+       -10
+      ],
+      "seed": 8,
+      "w": 0.14
+     },
+     "drive": {
+      "k": {
+       "keys": [
+        [
+         0,
+         1
+        ],
+        [
+         0.4,
+         0.2
+        ],
+        [
+         0.9,
+         1
+        ]
+       ],
+       "ease": "step"
+      }
+     }
+    },
+    {
+     "id": "wr",
+     "kit": "waveRings",
+     "args": {
+      "col": "#9cc8ff",
+      "maxR": 8
+     },
+     "drive": {
+      "pos": [
+       0,
+       12.8,
+       -10
+      ],
+      "on": 1
+     }
+    }
+   ],
+   "cast": [],
+   "camera": {
+    "pos": [
+     [
+      0,
+      4,
+      13
+     ],
+     [
+      0,
+      10,
+      9
+     ]
+    ],
+    "look": [
+     [
+      0,
+      11,
+      -10
+     ],
+     [
+      0,
+      12.6,
+      -10
+     ]
+    ],
+    "fov": [
+     54,
+     40
+    ],
+    "ease": "io",
+    "drift": 0.18
+   },
+   "post": {
+    "bloom": 0.6,
+    "blur": 1.4,
+    "flash": {
+     "keys": [
+      [
+       0,
+       0.5
+      ],
+      [
+       0.25,
+       0
+      ],
+      [
+       0.7,
+       0.3
+      ],
+      [
+       1.0,
+       0
+      ]
+     ],
+     "ease": "lin"
+    }
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "down",
+    "dur": 0.2,
+    "power": 0.9
+   },
+   "sfx": [
+    {
+     "id": "thunder_strike",
+     "at": "+0.1",
+     "gain": 0.6
+    }
+   ]
+  },
+  {
+   "id": "s16",
+   "from": "s16",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "sb",
+     "kit": "signalBars",
+     "at": [
+      0,
+      2.65,
+      -0.6
+     ],
+     "scale": 1.5,
+     "drive": {
+      "level": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.2,
+         1
+        ],
+        [
+         0.4,
+         2
+        ],
+        [
+         0.6,
+         3
+        ],
+        [
+         0.8,
+         4
+        ],
+        [
+         1.0,
+         5
+        ]
+       ],
+       "ease": "step"
+      }
+     }
+    },
+    {
+     "id": "p1",
+     "kit": "phone",
+     "args": {
+      "h": 0.8
+     },
+     "at": [
+      -1.5,
+      1.0,
+      -0.8
+     ],
+     "drive": {
+      "pct": 100
+     }
+    },
+    {
+     "id": "p2",
+     "kit": "phone",
+     "args": {
+      "h": 0.8
+     },
+     "at": [
+      1.5,
+      1.0,
+      -0.8
+     ],
+     "drive": {
+      "pct": 100
+     }
+    },
+    {
+     "id": "wr",
+     "kit": "waveRings",
+     "args": {
+      "col": "#46e07a",
+      "maxR": 4
+     },
+     "drive": {
+      "pos": [
+       0,
+       1.4,
+       -0.5
+      ],
+      "on": 1
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "tesla",
+     "who": "tesla",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "mouth": "grin",
+      "eyes": "wide",
+      "brow": -0.4,
+      "armR": 2.0,
+      "armL": 2.0,
+      "hop": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.2,
+         0
+        ],
+        [
+         0.42000000000000004,
+         0.34
+        ],
+        [
+         0.65,
+         0
+        ],
+        [
+         0.7,
+         0
+        ],
+        [
+         0.9199999999999999,
+         0.34
+        ],
+        [
+         1.15,
+         0
+        ],
+        [
+         1.2,
+         0
+        ],
+        [
+         1.42,
+         0.34
+        ],
+        [
+         1.65,
+         0
+        ]
+       ],
+       "ease": "smooth"
+      },
+      "squash": {
+       "osc": {
+        "base": 1,
+        "amp": 0.06,
+        "hz": 2.2,
+        "phase": 0
+       }
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      2.8,
+      1.0,
+      4.4
+     ],
+     [
+      0,
+      1.6,
+      4.9
+     ],
+     [
+      -2.8,
+      1.0,
+      4.4
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.6,
+      0
+     ],
+     [
+      0,
+      1.8,
+      0
+     ],
+     [
+      0,
+      1.6,
+      0
+     ]
+    ],
+    "fov": [
+     50,
+     44,
+     50
+    ],
+    "ease": "io",
+    "drift": 0.012
+   },
+   "post": {
+    "bloom": 0.3
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "right",
+    "dur": 0.25,
+    "power": 0.9
+   },
+   "sfx": [
+    {
+     "id": "pop",
+     "at": "+0.2",
+     "gain": 0.4
+    },
+    {
+     "id": "pop",
+     "at": "+0.6",
+     "gain": 0.4
+    },
+    {
+     "id": "right",
+     "at": "+1.0",
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s17",
+   "from": "s17",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "ph",
+     "kit": "phone",
+     "args": {
+      "h": 1.4
+     },
+     "at": [
+      0.8,
+      1.0,
+      -0.3
+     ],
+     "drive": {
+      "pct": 12
+     }
+    },
+    {
+     "id": "bell",
+     "kit": "tag",
+     "args": {
+      "w": 1.6,
+      "h": 0.5,
+      "size": 52,
+      "fill": "#fff",
+      "bg": "#e8333a"
+     },
+     "at": [
+      0.5,
+      2.4,
+      0
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "RING!",
+         "#ffffff"
+        ],
+        [
+         0.3,
+         "RING!!",
+         "#ffe14a"
+        ],
+        [
+         0.6,
+         "RING!!!",
+         "#ffffff"
+        ]
+       ]
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "tesla",
+     "who": "tesla",
+     "at": [
+      -0.4,
+      0,
+      0
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "mouth": "o",
+      "eyes": "wide",
+      "brow": 0.6,
+      "hop": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.1,
+         0
+        ],
+        [
+         0.32,
+         0.34
+        ],
+        [
+         0.55,
+         0
+        ]
+       ],
+       "ease": "smooth"
+      },
+      "squash": {
+       "keys": [
+        [
+         0,
+         1
+        ],
+        [
+         0.1,
+         0.9
+        ],
+        [
+         0.3,
+         1.1
+        ],
+        [
+         0.6,
+         1
+        ]
+       ],
+       "ease": "smooth"
+      },
+      "tilt": {
+       "osc": {
+        "base": 0,
+        "amp": 6,
+        "hz": 7,
+        "phase": 0
+       }
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      1.5,
+      6
+     ],
+     [
+      0,
+      1.2,
+      3.9
+     ]
+    ],
+    "look": [
+     [
+      0.2,
+      1.2,
+      0
+     ],
+     [
+      0.3,
+      1.2,
+      0
+     ]
+    ],
+    "fov": [
+     44,
+     44
+    ],
+    "ease": "in",
+    "drift": 0.06
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "left",
+    "dur": 0.15,
+    "power": 0.9
+   },
+   "sfx": [
+    {
+     "id": "click",
+     "at": "+0.0",
+     "gain": 0.5
+    },
+    {
+     "id": "vine_boom",
+     "at": "+0.9",
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "s18",
+   "from": "s18",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "exp",
+     "kit": "tag",
+     "args": {
+      "w": 2.4,
+      "h": 0.42,
+      "size": 36,
+      "fill": "#ffffff",
+      "bg": "#e8333a"
+     },
+     "at": [
+      0,
+      2.35,
+      0
+     ],
+     "drive": {
+      "text": "FREE TRIAL EXPIRED"
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.2,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "wf",
+     "kit": "wifi",
+     "args": {
+      "col": "#ff4a4a",
+      "s": 1.0
+     },
+     "at": [
+      0.9,
+      1.9,
+      -0.8
+     ],
+     "drive": {
+      "level": {
+       "keys": [
+        [
+         0,
+         3
+        ],
+        [
+         0.5,
+         1
+        ],
+        [
+         0.9,
+         0
+        ]
+       ],
+       "ease": "step"
+      },
+      "glow": 1
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "rep",
+     "who": "rep",
+     "at": [
+      -0.2,
+      0,
+      0
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "mouth": "grin",
+      "talk": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.05,
+         1
+        ],
+        [
+         0.7,
+         0
+        ]
+       ],
+       "ease": "step"
+      },
+      "eyes": "half",
+      "brow": 0.3,
+      "armR": 1.2,
+      "hop": {
+       "osc": {
+        "base": 0.02,
+        "amp": 0.02,
+        "hz": 2.5,
+        "phase": 0
+       }
+      },
+      "tilt": {
+       "osc": {
+        "base": 0,
+        "amp": 3,
+        "hz": 2,
+        "phase": 0
+       }
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      -1.8,
+      1.2,
+      4.6
+     ],
+     [
+      1.4,
+      1.3,
+      4.3
+     ]
+    ],
+    "look": [
+     [
+      -0.2,
+      1.2,
+      0
+     ],
+     [
+      0.1,
+      1.2,
+      0
+     ]
+    ],
+    "fov": [
+     44,
+     40
+    ],
+    "ease": "io",
+    "drift": 0.012
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "right",
+    "dur": 0.15,
+    "power": 0.9
+   },
+   "sfx": [
+    {
+     "id": "wrong",
+     "at": "+0.2",
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s19",
+   "from": "s19",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "tb",
+     "kit": "box",
+     "args": {
+      "size": [
+       3.2,
+       1.0,
+       3.2
+      ],
+      "color": "#b5472f"
+     },
+     "at": [
+      0,
+      0.5,
+      -10
+     ]
+    },
+    {
+     "id": "ts1",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.8,
+       4.0,
+       1.8
+      ],
+      "color": "#d98a3d"
+     },
+     "at": [
+      0,
+      3.0,
+      -10
+     ]
+    },
+    {
+     "id": "ts2",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.2,
+       4.0,
+       1.2
+      ],
+      "color": "#c4742a"
+     },
+     "at": [
+      0,
+      7.0,
+      -10
+     ]
+    },
+    {
+     "id": "ts3",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.7,
+       2.5,
+       0.7
+      ],
+      "color": "#a85e22"
+     },
+     "at": [
+      0,
+      10.2,
+      -10
+     ]
+    },
+    {
+     "id": "tcap",
+     "kit": "box",
+     "args": {
+      "size": [
+       3.4,
+       0.5,
+       3.4
+      ],
+      "color": "#e8c15a"
+     },
+     "at": [
+      0,
+      11.7,
+      -10
+     ]
+    },
+    {
+     "id": "tring",
+     "kit": "box",
+     "args": {
+      "size": [
+       2.2,
+       0.5,
+       2.2
+      ],
+      "color": "#35d6c4",
+      "emissive": "#35d6c4"
+     },
+     "at": [
+      0,
+      12.15,
+      -10
+     ]
+    },
+    {
+     "id": "orb",
+     "kit": "glow",
+     "args": {
+      "col": "#9cc8ff",
+      "s": 5
+     },
+     "at": [
+      0,
+      12.8,
+      -10
+     ],
+     "drive": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         1
+        ],
+        [
+         0.7,
+         0
+        ]
+       ],
+       "ease": "smooth"
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "tesla",
+     "who": "tesla",
+     "at": [
+      0.5,
+      0,
+      1
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "mouth": "sad",
+      "eyes": "half",
+      "brow": 0.9,
+      "tilt": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.7,
+         10
+        ]
+       ],
+       "ease": "smooth"
+      },
+      "squash": {
+       "keys": [
+        [
+         0,
+         1
+        ],
+        [
+         0.7,
+         0.94
+        ]
+       ],
+       "ease": "smooth"
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      2.0,
+      8
+     ],
+     [
+      0,
+      3.0,
+      15
+     ]
+    ],
+    "look": [
+     [
+      0,
+      5,
+      -6
+     ],
+     [
+      0,
+      6,
+      -8
+     ]
+    ],
+    "fov": [
+     48,
+     50
+    ],
+    "ease": "io",
+    "drift": 0.012
+   },
+   "post": {
+    "fade": 1,
+    "tint": [
+     {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.7,
+        0.7
+       ]
+      ],
+      "ease": "io"
+     },
+     {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.7,
+        0.75
+       ]
+      ],
+      "ease": "io"
+     },
+     1
+    ],
+    "blur": 1
+   },
+   "sfx": [
+    {
+     "id": "glitch",
+     "at": "+0.3",
+     "gain": 0.35
+    }
+   ]
+  },
+  {
+   "id": "s20",
+   "from": "s20",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "cash",
+     "kit": "tag",
+     "args": {
+      "w": 1.9,
+      "h": 0.5,
+      "size": 46,
+      "fill": "#ffffff",
+      "bg": "#2a9d55"
+     },
+     "at": [
+      0,
+      2.35,
+      0
+     ],
+     "drive": {
+      "text": "PAID  $27.97"
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.3,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "tesla",
+     "who": "tesla",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "mouth": "sad",
+      "eyes": "half",
+      "brow": 0.8,
+      "armR": {
+       "keys": [
+        [
+         0,
+         1.3
+        ],
+        [
+         0.8,
+         0
+        ]
+       ],
+       "ease": "smooth"
+      },
+      "tilt": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.8,
+         -5
+        ]
+       ],
+       "ease": "smooth"
+      },
+      "squash": {
+       "keys": [
+        [
+         0,
+         1
+        ],
+        [
+         0.8,
+         0.95
+        ]
+       ],
+       "ease": "smooth"
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      1.4,
+      1.1,
+      4.8
+     ],
+     [
+      0,
+      1.2,
+      3.8
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.2,
+      0
+     ],
+     [
+      0,
+      1.0,
+      0
+     ]
+    ],
+    "fov": [
+     44,
+     40
+    ],
+    "ease": "in",
+    "drift": 0.012
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "left",
+    "dur": 0.2,
+    "power": 0.9
+   },
+   "sfx": [
+    {
+     "id": "money",
+     "at": "+0.3",
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s21",
+   "from": "s21",
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "cl",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 6
+     },
+     "at": [
+      0,
+      14,
+      -60
+     ]
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -34
+     ],
+     "args": {
+      "n": 16,
+      "width": 36
+     }
+    },
+    {
+     "id": "nt",
+     "kit": "notes",
+     "args": {
+      "n": 12,
+      "col": "#ff7ad0",
+      "rise": 3.5
+     },
+     "drive": {
+      "pos": [
+       1,
+       1.2,
+       0
+      ],
+      "on": 1
+     }
+    },
+    {
+     "id": "ph",
+     "kit": "phone",
+     "args": {
+      "h": 1.0
+     },
+     "at": [
+      1.1,
+      0.6,
+      0.4
+     ],
+     "drive": {
+      "pct": 8
+     }
+    },
+    {
+     "id": "hold",
+     "kit": "tag",
+     "args": {
+      "w": 2.3,
+      "h": 0.42,
+      "size": 34,
+      "fill": "#ffffff",
+      "bg": "#7b3fa0"
+     },
+     "at": [
+      -0.1,
+      2.4,
+      0
+     ],
+     "drive": {
+      "text": {
+       "count": {
+        "a": 0,
+        "b": 2.4,
+        "from": 0,
+        "to": 40,
+        "ease": "lin",
+        "fmt": "int",
+        "suffix": " MIN ON HOLD"
+       }
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "tesla",
+     "who": "tesla",
+     "at": [
+      -0.5,
+      0,
+      0
+     ],
+     "h": 1.8,
+     "breathe": true,
+     "pose": {
+      "mouth": "sad",
+      "eyes": "half",
+      "brow": 0.8,
+      "tilt": {
+       "osc": {
+        "base": 0,
+        "amp": 6,
+        "hz": 0.6,
+        "phase": 0
+       }
+      },
+      "squash": {
+       "osc": {
+        "base": 0.97,
+        "amp": 0.03,
+        "hz": 0.5,
+        "phase": 0
+       }
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      1.3,
+      4.5
+     ],
+     [
+      0,
+      2.0,
+      10
+     ],
+     [
+      0,
+      4.0,
+      17
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.2,
+      0
+     ],
+     [
+      0,
+      1.4,
+      0
+     ],
+     [
+      0,
+      1.6,
+      0
+     ]
+    ],
+    "fov": [
+     42,
+     46,
+     50
+    ],
+    "ease": "io",
+    "drift": 0.012
+   },
+   "post": {
+    "blur": 1
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "down",
+    "dur": 0.25,
+    "power": 0.9
+   },
+   "sfx": [
+    {
+     "id": "wrong",
+     "at": "+1.2",
+     "gain": 0.4
+    }
+   ]
+  }
+ ]
+}

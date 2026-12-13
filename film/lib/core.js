@@ -188,6 +188,7 @@ export const OUTFITS = {
 };
 
 /* ---- approved cast art: tools/keycast.py writes transparent cast frames; the film draws those instead of the paper-doll ---- */
+import { loadRig, hasRig, drawRig, figurePx, CW as RCW, FEET_Y as RFEET } from './rig.js';
 const CAST = { meta: {}, img: {} };
 /** the approved cast frame `pose` of `kind` plus its face box [x0, y0, x1, y1] in that image's pixels (for the ghost-cut face), or null */
 export const castFace = (kind, pose = 'neutral') => { const img = CAST.img[kind]?.[pose] || CAST.img[kind]?.idle; return img ? { img, box: CAST.meta[kind].face } : null; };
@@ -196,12 +197,13 @@ export async function loadCast(base = '/cast') {
     const m = await (await fetch(base + '/meta.json')).json(); CAST.meta = m.meta;
     for (const kind of Object.keys(m.meta)) { CAST.img[kind] = {}; await Promise.all(m.poses.map(async p => { const im = new Image(); im.src = `${base}/${kind}/${p}.png`; try { await im.decode(); CAST.img[kind][p] = im; } catch (e) {} })); }
   } catch (e) { /* no cast frames for this film: the paper-doll is used */ }
+  await loadRig(base);
 }
 /** pose parameters (arms / mouth / brow) -> which approved frame is the body and which one lends the face */
 function castPick(p) {
   const r = p.armR || 0, l = -(p.armL || 0);
   let body = 'idle', mirror = false;
-  if (p.walk) body = 'walk';
+  if (p.walk != null) { body = 'walk'; mirror = Math.sin(p.walk) > 0; }
   else if (r > 1.8 || l > 1.8) body = 'cheer';
   else if (r > .9) body = 'give';
   else if (l > .9) { body = 'give'; mirror = true; }
@@ -226,15 +228,35 @@ function makeCastChar(kind, h, pose) {
   const [fx0, fy0, fx1, fy1] = meta.face;
   const draw = p => {
     const k = castPick(p); ctx.clearRect(0, 0, W, 720); ctx.save();
-    if (k.mirror) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+    if (k.mirror !== !!p.flip) { ctx.translate(W, 0); ctx.scale(-1, 1); }
     ctx.drawImage(imgs[k.body] || imgs.idle, 0, 0);
     if (k.body !== 'walk' && k.face !== 'neutral' && imgs[k.face]) { ctx.save(); ctx.beginPath(); ctx.ellipse((fx0 + fx1) / 2, (fy0 + fy1) / 2, (fx1 - fx0) / 2 + 3, (fy1 - fy0) / 2 + 3, 0, 0, 7); ctx.clip(); ctx.clearRect(0, 0, W, 720); ctx.drawImage(imgs[k.face], 0, 0); ctx.restore(); }
-    ctx.restore(); body.position.y = h / 2 - (p.bob || 0) / 720 * h * .5; tex.needsUpdate = true;
+    ctx.restore();
+    // life: walk = a step bounce and sway, hop (fraction of height), tilt (deg), squash (y scale, x keeps the volume)
+    const st = p.walk != null ? Math.abs(Math.sin(p.walk)) : 0, sq = p.squash || 1, hop = Math.max(0, (p.hop || 0) + st * .05), tl = (p.tilt || 0) + (p.walk != null ? Math.sin(p.walk) * 2.5 : 0);
+    body.scale.set(1 / Math.sqrt(sq), sq, 1); body.rotation.z = -tl * Math.PI / 180;
+    body.position.y = h / 2 * sq - (p.bob || 0) / 720 * h * .5 + hop * h; root.userData.shadow.scale.set(1 - hop * 1.1, .55 * (1 - hop * 1.1), 1);
+    tex.needsUpdate = true;
   };
   const api = { obj: root, body, mat, p: { ...pose }, set(np) { Object.assign(api.p, np); draw(api.p); }, tint(col) { mat.color.set(col); }, billboard: true };
   api.set({}); return api;
 }
+/** a cast member drawn live from the story engine's rig (film/lib/rig.js): square card, feet on the ground */
+function makeRigChar(kind, h, pose) {
+  const S = h * RCW / figurePx(kind), c = document.createElement('canvas'); c.width = c.height = RCW;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .03, side: THREE.DoubleSide, toneMapped: true });
+  const root = new THREE.Group(), body = new THREE.Mesh(new THREE.PlaneGeometry(S, S), mat), y0 = S / 2 - S * (RCW - RFEET) / RCW; body.position.y = y0; root.add(body);
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(h * .32, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .28, depthWrite: false }));
+  sh.rotation.x = -Math.PI / 2; sh.position.y = .012; sh.scale.set(1, .55, 1); root.add(sh); root.userData.shadow = sh;
+  const api = { obj: root, body, mat, p: { ...pose }, set(np) {
+    Object.assign(api.p, np); const p = api.p; drawRig(c, kind, p); tex.needsUpdate = true;
+    const hop = Math.max(0, p.hop || 0); body.position.y = y0 + hop * h; sh.scale.set(1 - hop * 1.1, .55 * (1 - hop * 1.1), 1);
+  }, tint(col) { mat.color.set(col); }, billboard: true };
+  api.set({}); return api;
+}
 export function makeChar(kind = 'hero', h = 1.8, pose = {}) {
+  if (hasRig(kind)) return makeRigChar(kind, h, pose);
   if (CAST.img[kind] && CAST.img[kind].idle) return makeCastChar(kind, h, pose);
   const o = OUTFITS[kind] || OUTFITS.a;
   const c = document.createElement('canvas'); c.width = 540; c.height = 720;

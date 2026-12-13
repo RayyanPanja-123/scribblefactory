@@ -54,7 +54,7 @@ export function expandProps(props = []) {
 
 /* ---------- the validator ---------- */
 const EASE = ['lin', 'io', 'out', 'in', 'smooth', 'step'];
-const POSE = ['mouth', 'eyes', 'brow', 'armR', 'armL', 'lean', 'bob', 'sweat', 'blush', 'walk', 'squash', 'legs', 'sit', 'roll'];
+const POSE = ['mouth', 'eyes', 'brow', 'armR', 'armL', 'lean', 'bob', 'sweat', 'blush', 'walk', 'squash', 'legs', 'sit', 'roll', 'hop', 'tilt', 'flip', 'talk', 'facing'];
 const LOOK_NAMES = ['toy'];                                                     // keep in step with LOOKS in core.js (spec.js stays free of three.js so node can check films)
 const POST = ['blur', 'bloom', 'sat', 'tint', 'vig', 'flash', 'fade', 'grain', 'ca'];
 const AUDIO = { cue: ['id', 'at', 'gain', 'dur', 'skip', 'fo', 'fi', 'rate', 'until'], loop: ['id', 'from', 'until', 'gain', 'fi', 'fo', 'skip'], pad: ['notes', 'at', 'dur', 'gain', 'fi', 'fo'], pluck: ['note', 'at', 'gain', 'dur'], kick: ['at', 'gain'] };

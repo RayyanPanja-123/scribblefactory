@@ -88,7 +88,7 @@ function buildShot(spec, cat, shot) {
     }
     const chars = (sg.cast || []).map(c => {
       const ch = makeChar(c.who, c.h || 1.8), pose = compileAll(c.pose), at = compile(c.at || [0, 0, 0]), br = c.breathe === true ? 1 : c.breathe || 0;
-      scene.add(ch.obj); S.reg(ch); return { ch, pose, at, br };
+      scene.add(ch.obj); S.reg(ch); return { ch, pose, at, br, auto: Array.isArray(c.at) && c.at.some(v => typeof v !== 'number') && !(c.pose && c.pose.walk !== undefined) };   // moving cast walk by themselves (feet follow the distance covered)
     });
     const cm = sg.camera, cam = rig({ pos: cm.pos, look: cm.look, fov: typeof cm.fov === 'number' ? [cm.fov, cm.fov] : cm.fov, ease: cm.ease || 'io', drift: cm.drift ?? .015, roll: cm.roll || 0 });
     const post = compileAll({ ...LOOKS[spec.look], ...sg.post }), out = { scene, post: {}, chars: [], cam,
@@ -101,7 +101,10 @@ function buildShot(spec, cat, shot) {
           if (l.visible) l.obj.visible = !!l.visible(c);
           drive(l.k, l.k.returns === 'world' || l.k.drive?.method === 'generic' ? l.obj : l.obj.userData, l.vals, l.phase ? { ...c, t: t + l.phase } : c);
         }
-        for (const x of chars) { const p = Object.fromEntries(Object.entries(x.pose).map(([k, f]) => [k, f(c)])); if (x.br) p.bob = Math.sin(t * 2.2) * 2 * x.br; x.ch.set(p); x.ch.obj.position.set(...x.at(c)); }
+        for (const x of chars) { const p = Object.fromEntries(Object.entries(x.pose).map(([k, f]) => [k, f(c)]));
+          if (x.auto) { const a = x.at({ ...c, lt: c.lt - .03 }), b = x.at(c), dx = b[0] - a[0], dz = b[2] - a[2], d = Math.hypot(dx, dz); if (d / .03 > .25) { p.walk = (b[0] * dx + b[2] * dz) / d * 2 * Math.PI / .75; p.facing = dx < 0 ? 'left' : 'right'; } }
+          p.t = lt;
+          if (p.talk) { const q = lt * (p.talk === true ? 1 : p.talk); p.mouth = Math.sin(q * 19) * Math.sin(q * 7.3 + 1) > -.15 ? 'open' : (p.mouth || 'smile'); p.hop = (p.hop || 0) + Math.max(0, Math.sin(q * 11)) * .025; p.tilt = (p.tilt || 0) + Math.sin(q * 5) * 2; } if (x.br) p.bob = Math.sin(t * 2.2) * 2 * x.br; x.ch.set(p); x.ch.obj.position.set(...x.at(c)); }
         out.post = Object.fromEntries(Object.entries(post).map(([k, f]) => [k, f(c)]));
       } };
     return out;

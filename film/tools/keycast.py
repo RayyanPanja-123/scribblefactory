@@ -36,3 +36,15 @@ for (kind, pose), im in frames.items():
     Image.fromarray(im).crop(box).resize((round(w * 720 / h), 720), Image.LANCZOS).save(os.path.join(out, kind, pose + '.png')); meta[kind] = {'aspect': w / h, 'face': face_box(kind)}
 json.dump({'meta': meta, 'poses': sorted({p for _, p in frames})}, open(os.path.join(out, 'meta.json'), 'w'))
 print(len(frames), 'frames, crop', box, 'aspect %.3f' % (w / h))
+# the live rig: the series' cast and the library's items for engine/page/stickman.js; film/lib/rig.js draws every humanoid cast member from them per frame
+try:
+    import sqlite3
+    cfg = json.load(open(os.path.join(d, 'film.json'), encoding='utf8'))
+    db = sqlite3.connect(os.path.join(repo, cfg['part_dir'], '..', '..', '..', 'scribble.db'))
+    sid = db.execute('select id from series where slug=?', (cfg['series'],)).fetchone()[0]
+    cast_rows = [json.loads(r[0]) for r in db.execute('select data from cast_member where series_id=? order by id', (sid,))]
+    lib = {k: [json.loads(r[0]) for r in db.execute('select data from catalog_item where kind=? order by id', (k,))] for k in ('props', 'actions', 'wardrobe', 'creatures')}
+    json.dump({'slug': cfg['series'], 'cast': cast_rows, 'library': lib}, open(os.path.join(out, 'rig.json'), 'w'))
+    print('rig.json:', len(cast_rows), 'cast,', sum(len(v) for v in lib.values()), 'library items')
+except Exception as e:
+    print('no rig.json (paper-frame cast only):', e)

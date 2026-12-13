@@ -1,0 +1,13 @@
+{
+  "series": "one-part-shorts",
+  "part": "part-07",
+  "title": "Nikola Tesla Fights the Power Company Over Free Wi-Fi",
+  "voice": "library/database/storage/one-part-shorts/07-nikola-tesla-fights-the-power-company-over-free-wi-fi/voice-tight.wav",
+  "words": "library/database/storage/one-part-shorts/07-nikola-tesla-fights-the-power-company-over-free-wi-fi/phrases.json",
+  "part_dir": "library/database/storage/one-part-shorts/07-nikola-tesla-fights-the-power-company-over-free-wi-fi",
+  "cast_dir": "library/database/storage/one-part-shorts/cast-frames",
+  "retime": {
+    "stretch": 1.18,
+    "pause": 0.3
+  }
+}
