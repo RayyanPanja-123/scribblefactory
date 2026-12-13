@@ -9,7 +9,27 @@ FFMPEG = 'D:/services/ffmpeg/bin/ffmpeg.exe'
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 _files = {e['id']: e['file'] for e in json.load(open(os.path.join(REPO, 'library', 'sfx', 'sfx.json'), encoding='utf8'))['sfx']}
 rng = np.random.default_rng(7)
-SFX_GAIN = .4  # library sounds sit under the voice (they were far too loud at 1.0)
+L = json.load(open(os.path.join(REPO, 'pipeline', 'scribble', 'audio_levels.json'), encoding='utf8'))['film']  # every mix level lives there
+
+
+def _pipe(x, *af, out='f32le'):
+    """mono float x through an ffmpeg filter chain (raw in, raw out)"""
+    return subprocess.run([FFMPEG, '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', ','.join(af), '-f', out, '-'],
+                          input=x.astype('<f4').tobytes(), capture_output=True, check=True)
+
+
+def lufs(x):
+    """integrated LUFS of mono x (ebur128)"""
+    r = subprocess.run([FFMPEG, '-hide_banner', '-nostats', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', 'pan=stereo|c0=c0|c1=c0,ebur128=framelog=quiet', '-f', 'null', '-'],
+                       input=x.astype('<f4').tobytes(), capture_output=True, check=True).stderr.decode()
+    return float(__import__('re').findall(r'I:\s+(-?[\d.]+) LUFS', r)[-1])
+
+
+def limit(x, ceiling_db):
+    """x with its peaks held under ceiling_db dBFS (alimiter: look-ahead, no make-up gain)"""
+    lim = 10 ** (ceiling_db / 20)
+    if np.abs(x).max() <= lim: return x
+    return np.frombuffer(_pipe(x, 'alimiter=limit=%.5f:level=false:attack=5:release=50' % max(lim, .0625)).stdout, dtype='<f4').copy()
 
 
 def decode(path, sr=SR):
@@ -86,12 +106,25 @@ class Mix:
         n = int(.3 * SR); tt = np.arange(n) / SR; self.put(self.mus, (np.sin(2 * np.pi * (45 * tt + 70 * (1 - np.exp(-tt * 28)) / 28)) * np.exp(-tt * 11)).astype(np.float32), t, g, .001, .05)
 
     def render(self, out, fade=1.0):
+        """duck sfx + music under the voice, one gain scales every layer to the master target (loudness measured on the limited
+        sum: voice / sfx peak ceilings and the mix ceiling are inside the measurement), then mix.wav + _work/stems/{voice,sfx,music}.wav"""
         e = np.abs(self.voice); k = int(.09 * SR); e = np.convolve(e, np.ones(k) / k, 'same'); e = np.clip(e / (np.percentile(e, 95) + 1e-6), 0, 1)
-        h = np.hanning(int(.25 * SR)); duck = 1 - .6 * np.convolve(e, h / h.sum(), 'same')
+        h = np.hanning(int(.25 * SR)); duck = 1 - L['duck_depth'] * np.convolve(e, h / h.sum(), 'same')
         f = np.ones(self.N, np.float32); f0 = int((self.dur - fade) * SR); f[f0:] = np.linspace(1, 0, self.N - f0)
-        mix = self.voice * 1.0 + self.sfx * duck ** .6 * SFX_GAIN + hp(self.mus, 40) * duck * .4
-        mix *= f; pk = float(np.abs(mix).max()); mix = mix / pk * .92 if pk > .92 else mix
-        raw = out + '.f32'; open(raw, 'wb').write(np.stack([mix, mix], 1).astype(np.float32).tobytes())
-        subprocess.check_call([FFMPEG, '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', raw, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=9', '-ar', '44100', out])
-        os.remove(raw)
-        print('peak before norm %.2f, missing sounds: %s' % (pk, self.missing or 'none'))
+        sfx, mus = self.sfx * duck ** L['sfx_duck_power'] * L['sfx_gain'], hp(self.mus, 40) * duck * L['music_gain']
+        def build(g):
+            st = {'voice': limit(self.voice * g, L['voice_peak']), 'sfx': limit(sfx * g, L['sfx_peak']), 'music': mus * g}
+            st = {n: x * f for n, x in st.items()}
+            return st, limit(sum(st.values()), L['master_ceiling'])
+        g = 1.0
+        for _ in range(5):  # limiting moves the loudness a little each time
+            stems, mix = build(g); li = lufs(mix)
+            if abs(li - L['master_lufs']) <= .1: break
+            g *= 10 ** ((L['master_lufs'] - li) / 20)
+        W = os.path.dirname(os.path.abspath(out)); os.makedirs(os.path.join(W, 'stems'), exist_ok=True)
+        def wav(path, x):
+            raw = path + '.f32'; open(raw, 'wb').write(np.stack([x, x], 1).astype('<f4').tobytes())
+            subprocess.check_call([FFMPEG, '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', raw, '-c:a', 'pcm_s16le', path]); os.remove(raw)
+        wav(out, mix)
+        for n, x in stems.items(): wav(os.path.join(W, 'stems', n + '.wav'), x)
+        print('mix %.1f LUFS (gain %+.1f dB), peak %.1f dBFS, missing sounds: %s' % (li, 20 * np.log10(g), 20 * np.log10(np.abs(mix).max()), self.missing or 'none'))

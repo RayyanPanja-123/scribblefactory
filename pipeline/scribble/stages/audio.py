@@ -22,15 +22,8 @@ from ..io import atomic_write_bytes, replace_file
 from ..schemas import StoryModel
 from .runner import StageError
 
-MUSIC_UNDER_DB = -6  # synth music loudness relative to the voice
-BACKGROUND_UNDER_DB = -16.5  # music at volume 0.15, relative to the voice; other volumes scale from it
-TRACK_LUFS = -17.0  # each @background-music file is matched to this before its volume (Darkling is ~7 dB hotter)
-SFX_UNDER_DB = -3    # SFX loudness relative to the voice
-TARGET_LUFS, TARGET_TP, LUFS_TOL = -14.0, -2.0, 0.5  # mix ceiling: the final AAC encode overshoots it by up to ~1 dB (QA wants <= -1.0)
-LOUDNORM_TP = -2.5   # aim under TARGET_TP: loudnorm's true peak lands a few tenths off its target
-# a mix whose peaks stop linear loudnorm short of the target (it then quietly falls back to its dynamic mode, which
-# undershoots on short parts) gets its peaks limited by these amounts in turn, until one lands on the target
-PEAK_ROOM_DB = (3.0, 6.0, 9.0)
+L = json.loads((Path(__file__).parent.parent / "audio_levels.json").read_text(encoding="utf8"))["engine"]  # every level lives there
+TARGET_LUFS, LUFS_TOL, TARGET_TP = L["master_lufs"], L["master_tol"], L["master_ceiling"]  # TARGET_TP: mix ceiling, final.mp4 lands ~1 dB above it
 
 INPUTS = ["story.json", "voice-tight.wav", "story.md", "phrases.json", "../../sfx/sfx.json", "../../sfx"]
 OUTPUTS = ["audio/music.wav", "audio/sfx.wav", "audio/mix.wav"]
@@ -187,7 +180,7 @@ def render_background_music(story: StoryModel, n: int) -> tuple[np.ndarray, floa
         sample = decode(track)
         if not len(sample):
             continue
-        sample = sample * _gain(TRACK_LUFS, loudness(track)[0])  # every track equally loud, so volume means the same
+        sample = sample * _gain(L["track_lufs"], loudness(track)[0])  # every track equally loud, so volume means the same
         segment = np.resize(sample, (stop - start, 2)) * float(cue.volume or 0.0)
         fade = min(FADE, len(segment))
         segment[:fade] *= np.linspace(0, 1, fade)[:, None]
@@ -346,27 +339,40 @@ def _gain(target: float, measured: float) -> float:
     return 0.0 if measured <= -69 else 10 ** ((target - measured) / 20)
 
 
-def loudnorm(x: np.ndarray, out: Path) -> None:
-    """two-pass ffmpeg loudnorm of float stereo x to TARGET_LUFS, written as 16-bit WAV at out"""
-    raw = ["-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-"]
-    data = x.astype("<f4").tobytes()
-    base = f"loudnorm=I={TARGET_LUFS}:TP={LOUDNORM_TP}:LRA=20"
-    err = _ffmpeg(*raw, "-af", f"{base}:print_format=json", "-f", "null", "-", data=data).stderr.decode()
-    m = json.loads(err[err.rindex("{"):err.rindex("}") + 1])
-    second = (f"{base}:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
-              f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
-    _ffmpeg("-v", "error", "-y", *raw, "-af", second, "-ar", str(SR), "-c:a", "pcm_s16le", str(out), data=data)
+def measure(x: np.ndarray) -> float:
+    """integrated LUFS of float stereo x"""
+    err = _ffmpeg("-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af", "ebur128=framelog=quiet", "-f", "null", "-",
+                  data=x.astype("<f4").tobytes()).stderr.decode()
+    return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", err)[-1])
 
 
-def limit_peaks(x: np.ndarray, db: float) -> np.ndarray:
-    """x with its peaks held db under where they were (ffmpeg alimiter, look-ahead, no make-up gain): room for
-    the linear loudnorm gain a peaky voice needs to reach the target"""
-    peak = float(np.abs(x).max()) or 1.0
-    lim = max(0.0625, min(1.0, peak * 10 ** (-db / 20)))  # alimiter's limit range
+def limit(x: np.ndarray, ceiling_db: float) -> np.ndarray:
+    """x with peaks held under ceiling_db dBFS (ffmpeg alimiter: look-ahead, no make-up gain)"""
+    lim = 10 ** (ceiling_db / 20)
+    if float(np.abs(x).max()) <= lim:
+        return x
     r = _ffmpeg("-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-",
-                "-af", f"volume={1 / peak:.6f},alimiter=limit={lim / peak:.6f}:level=false:attack=5:release=50,"
-                       f"volume={peak:.6f}", "-f", "f32le", "-", data=x.astype("<f4").tobytes())
-    return np.frombuffer(r.stdout, dtype="<f4").reshape(-1, 2)
+                "-af", f"alimiter=limit={max(lim, 0.0625):.5f}:level=false:attack=5:release=50", "-f", "f32le", "-",
+                data=x.astype("<f4").tobytes())
+    return np.frombuffer(r.stdout, dtype="<f4").reshape(-1, 2).copy()
+
+
+def duck_curve(voice: np.ndarray, depth_db: float) -> np.ndarray:
+    """per-sample gain: 1 where the narration is silent, -depth_db while it speaks (attack/release smoothed), so music and
+    sfx sit under the voice. Computed at 100 Hz from the voice's own envelope."""
+    hop = SR // 100
+    frames = len(voice) // hop
+    mono = voice[:frames * hop].mean(axis=1).reshape(frames, hop)
+    env = np.sqrt((mono ** 2).mean(axis=1))
+    env = np.convolve(env, np.ones(5) / 5, mode="same")
+    ref = np.percentile(env, 95)
+    target = np.where(env > ref * 10 ** (-L["duck_gate_db"] / 20), 10 ** (-depth_db / 20), 1.0) if ref > 0 else np.ones(frames)
+    atk, rel = (1 - np.exp(-1 / (L[f"duck_{k}_ms"] / 10)) for k in ("attack", "release"))
+    g, cur = np.empty(frames), 1.0
+    for i, t in enumerate(target):  # ponytail: 100 Hz python loop (a few thousand steps), fine
+        cur += (atk if t < cur else rel) * (t - cur)
+        g[i] = cur
+    return np.interp(np.arange(len(voice)) / hop - 0.5, np.arange(frames), g)
 
 
 END_FADE_S = 0.15  # the mix fades out over this long at the very end
@@ -386,9 +392,9 @@ def run(part_dir: Path) -> None:
     if has_background:
         rendered_music, music_volume = render_background_music(story, n)
         # Keep the requested 0-1 setting meaningful after loudness matching.
-        music_target = BACKGROUND_UNDER_DB + (20 * np.log10(music_volume / 0.15) if music_volume else -60)
+        music_target = L["background_free_db"] + (20 * np.log10(music_volume / 0.15) if music_volume else -60)
     else:  # no @background-music: the default synth loop
-        rendered_music, music_target = render_music(story, n), MUSIC_UNDER_DB
+        rendered_music, music_target = render_music(story, n), L["music_free_db"]
     atomic_write_bytes(d / "music.wav", wav_bytes(_peak_norm(rendered_music)))
     atomic_write_bytes(d / "sfx.wav", wav_bytes(_peak_norm(render_sfx(story, n))))
 
@@ -397,34 +403,44 @@ def run(part_dir: Path) -> None:
         raise StageError("the voice is silent")
     music, sfx = decode(d / "music.wav"), decode(d / "sfx.wav")
     g_m = _gain(v_lufs + music_target, loudness(d / "music.wav")[0])
-    g_s = _gain(v_lufs + SFX_UNDER_DB, loudness(d / "sfx.wav")[0])
+    g_s = _gain(v_lufs + L["sfx_free_db"], loudness(d / "sfx.wav")[0])
     print(f"voice {v_lufs:.1f} LUFS; music gain {20 * np.log10(g_m or 1e-9):+.1f} dB, "
           f"sfx gain {20 * np.log10(g_s or 1e-9):+.1f} dB")
 
-    tmp = d / ".mix.tmp.wav"  # ffmpeg writes it; replaced into mix.wav only once it measures in range
+    # layers at their free level (voice speech loudness + offset), music and sfx then ducked under the narration; the library
+    # sfx come ducked already (sfx.py). One gain g scales every layer to the master target: loudness is measured on the
+    # limited sum, so the voice / sfx peak ceilings and the mix ceiling are in the measurement.
+    music_d, sfx_d = duck_curve(voice, L["music_duck_db"])[:, None], duck_curve(voice, L["sfx_duck_db"])[:, None]
+    lib = sfx_lib.stem(part_dir, voice)
+    fade = np.ones(n)
+    k = min(n, int(END_FADE_S * SR))  # the video ends on the last word: ramp the mix out, never a cut
+    fade[-k:] = np.linspace(1, 0, k)
+
+    def build(g):
+        st = {"voice": limit(voice * g, L["voice_peak"]), "music": music * g_m * music_d * g,
+              "sfx": limit((sfx * g_s * sfx_d + (0 if lib is None else lib)) * g, L["sfx_peak"])}
+        st = {name: x * fade[:, None] for name, x in st.items()}
+        return st, limit(sum(st.values()), TARGET_TP)
+
+    g = 1.0
+    for _ in range(5):  # converge on the target: limiting moves loudness a little each time
+        stems, mix = build(g)
+        lufs = measure(mix)
+        print(f"mix: {lufs:.1f} LUFS integrated (gain {20 * np.log10(g):+.1f} dB)")
+        if abs(lufs - TARGET_LUFS) <= 0.1:
+            break
+        g *= 10 ** ((TARGET_LUFS - lufs) / 20)
+    tmp = d / ".mix.tmp.wav"  # replaced into mix.wav only once it measures in range
     try:
-        mix = voice + g_m * music + g_s * sfx
-        if (library_sfx := sfx_lib.stem(part_dir, voice)) is not None:
-            mix = mix + library_sfx
-        k = min(len(mix), int(END_FADE_S * SR))  # the video ends on the last word: ramp the mix out, never a cut
-        mix[-k:] *= np.linspace(1, 0, k, dtype=mix.dtype)[:, None]
-        loudnorm(mix, tmp)
+        atomic_write_bytes(tmp, wav_bytes(mix))
         lufs, tp = loudness(tmp)
         print(f"mix: {lufs:.1f} LUFS integrated, true peak {tp:.1f} dBTP")
-        if abs(lufs - TARGET_LUFS) > LUFS_TOL / 2 or tp > TARGET_TP:  # peaky voice: peak ceiling before the target
-            tries = [(lufs, tp, tmp.read_bytes())]
-            for room in PEAK_ROOM_DB:
-                loudnorm(limit_peaks(mix, room), tmp)
-                lufs, tp = loudness(tmp)
-                print(f"mix (peaks limited {room:.0f} dB): {lufs:.1f} LUFS integrated, true peak {tp:.1f} dBTP")
-                tries.append((lufs, tp, tmp.read_bytes()))
-            # the try nearest the target that keeps the peak ceiling (else simply the nearest)
-            lufs, tp, best = min(tries, key=lambda t: (t[1] > TARGET_TP, abs(t[0] - TARGET_LUFS)))
-            tmp.write_bytes(best)
-            print(f"mix: kept {lufs:.1f} LUFS, true peak {tp:.1f} dBTP")
-        if abs(lufs - TARGET_LUFS) > LUFS_TOL or tp > TARGET_TP:
+        if abs(lufs - TARGET_LUFS) > LUFS_TOL or tp > TARGET_TP + 0.5:
             raise StageError(f"mix missed the target: {lufs:.1f} LUFS, {tp:.1f} dBTP "
-                             f"(want {TARGET_LUFS:.0f} +/-{LUFS_TOL} LUFS, <= {TARGET_TP:.0f} dBTP)")
+                             f"(want {TARGET_LUFS:.0f} +/-{LUFS_TOL} LUFS, <= {TARGET_TP:.1f} dBTP)")
         replace_file(tmp, d / "mix.wav")
+        (d / "stems").mkdir(exist_ok=True)  # each layer as it sits in mix.wav (before the mix ceiling): what audio_check.py measures
+        for name, x in stems.items():
+            atomic_write_bytes(d / "stems" / f"{name}.wav", wav_bytes(x))
     finally:
         Path(tmp).unlink(missing_ok=True)

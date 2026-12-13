@@ -29,8 +29,9 @@ MAX_PER_PART = 5            # suggestions never bring a part past this many
 MAX_WRITTEN = 12           # @sfx lines a story may write (the Check)
 MIN_GAP_S = 1.5          # suggestions: never two sfx starting closer than this
 GUESS_S = 2.0            # length assumed for a sound whose file is missing (suggestion spacing only)
-PEAK_UNDER_VOICE = 0.7   # a sound at volume 1 peaks at this fraction of the voice's peak
-AMBIENCE_K = 0.5         # an ambience bed at volume 1 peaks at this fraction of a one-shot's level
+_L = json.loads((Path(__file__).parent / "audio_levels.json").read_text(encoding="utf8"))["engine"]  # the mix levels live there
+PEAK_UNDER_VOICE = _L["lib_sfx_peak_under_voice"]   # a sound at volume 1 peaks at this fraction of the voice's peak
+AMBIENCE_K = _L["ambience_k"]         # an ambience bed at volume 1 peaks at this fraction of a one-shot's level
 AMBIENCE_FADE_S = 0.75   # a bed fades in and out over this long; neighbours overlap by it, so a set change crossfades
 FPS = 30
 AUDIO_TYPES = {".mp3", ".wav", ".ogg", ".m4a"}
@@ -300,7 +301,7 @@ def mix_cmd(clips: list[dict], voice: Path, out: Path) -> list[str]:
     chains.append(f"{labels}amix=inputs={len(clips)}:normalize=0:duration=longest[sfx]" if len(clips) > 1
                   else "[s1]anull[sfx]")
     chains.append(f"[0:a]{fmt}[key]")
-    chains.append("[sfx][key]sidechaincompress=threshold=0.05:ratio=4:attack=5:release=250[out]")
+    chains.append("[sfx][key]sidechaincompress=" + ":".join(f"{k}={v}" for k, v in _L["lib_sidechain"].items()) + "[out]")
     inputs = [x for c in clips for x in (*(("-stream_loop", "-1") if c.get("loop_for") else ()), "-i", str(c["path"]))]
     return ["ffmpeg", "-hide_banner", "-nostats", "-v", "error", "-y", "-i", str(voice), *inputs,
             "-filter_complex", ";".join(chains), "-map", "[out]", "-ar", "48000", "-ac", "2", "-c:a", "pcm_f32le",

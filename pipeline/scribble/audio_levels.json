@@ -1,0 +1,71 @@
+{
+ "_doc": "every level of the audio mix in one place. 'targets' is what scripts/audio_check.py grades; 'engine' drives pipeline/scribble/stages/audio.py (+ sfx.py), 'film' drives film/tools/audio_lib.py. dB values are relative to the narration's speech loudness unless they end in _lufs / _ceiling / _peak (absolute, dBFS or LUFS).",
+ "engine": {
+  "master_lufs": -14.0,
+  "master_tol": 0.5,
+  "master_ceiling": -2.0,
+  "_master_ceiling": "alimiter ceiling dBFS on the mix; the AAC encode of final.mp4 overshoots it by up to ~1 dB, so the file lands <= -1 dBTP",
+  "voice_peak": -3.5,
+  "sfx_peak": -7.0,
+  "music_free_db": 3.0,
+  "music_duck_db": 11,
+  "background_free_db": -12.0,
+  "track_lufs": -17.0,
+  "sfx_free_db": -3.0,
+  "sfx_duck_db": 5,
+  "lib_sfx_peak_under_voice": 0.5,
+  "ambience_k": 0.5,
+  "duck_gate_db": 30,
+  "duck_attack_ms": 30,
+  "duck_release_ms": 300,
+  "lib_sidechain": {
+   "threshold": 0.05,
+   "ratio": 4,
+   "attack": 5,
+   "release": 250
+  }
+ },
+ "film": {
+  "master_lufs": -14.0,
+  "master_ceiling": -2.0,
+  "voice_peak": -3.5,
+  "sfx_peak": -7.0, "sfx_gain": 0.4,
+  "music_gain": 0.4,
+  "duck_depth": 0.6,
+  "sfx_duck_power": 0.6
+ },
+ "targets": {
+  "master_lufs": [
+   -15.0,
+   -13.0
+  ],
+  "master_tp_max": -1.0,
+  "master_lra_max": 11,
+  "narration_peak": [
+   -6,
+   -3
+  ],
+  "narration_rms": [
+   -14,
+   -10
+  ],
+  "speech_gate_db": 30,
+  "sfx_free": [
+   -20,
+   -12
+  ],
+  "sfx_under": [
+   -24,
+   -18
+  ],
+  "sfx_peak_max": -6,
+  "music_free": [
+   -18,
+   -12
+  ],
+  "music_under": [
+   -30,
+   -20
+  ]
+ }
+}
