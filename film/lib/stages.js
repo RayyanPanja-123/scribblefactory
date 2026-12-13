@@ -1,7 +1,7 @@
 // Stages: whole scenes a shot starts from (sky, light, ground, mood). Each is `stage(S, options) -> { scene, ... }`; a stage with a
 // time-varying part also returns `update(...)`. Extracted unchanged from What if part 2 (and worlds.js / kits.js have more:
 // stormWorld, boilingSea). Catalog: film/catalog/kits.json (kind "stage"). Do not change what one draws once a film that uses it is approved.
-import { THREE, rng, clamp, lerp } from './core.js';
+import { THREE, canvasTex, rng, clamp, lerp } from './core.js';
 import * as E from './env.js';
 import * as K from './kits.js';
 import { planet } from './planet.js';
@@ -42,6 +42,16 @@ export function kitchen(S, o = {}) {
 export function dayMeadow(S, { groundTint = 0xffffff } = {}) {
   const scene = new T.Scene(); scene.environment = S.env; scene.environmentIntensity = .4; scene.fog = new T.Fog('#e8c890', 30, 160); E.sky(scene, { top: '#3a5a9c', mid: '#9ac0e8', bot: '#ffe0b0' });
   E.lights(scene, { sun: [4, 20, 6], sunCol: 0xfff0d0, sunI: 2.8, sky: 0xb8d0ff, ground: 0x7a6a4a, hemiI: .9, shadow: 14 }); const tex = E.grassTex(); tex.repeat.set(60, 60); scene.add(E.ground(300, 300, tex, 0, groundTint));
+  return { scene };
+}
+
+/** the vibrant toy-world day (reference video): saturated sky gradient, mown-stripe grass, warm sun, blue shadows; pair with `"look": "toy"` */
+export function toyMeadow(S, { grass = '#5cc23a', stripe = '#52b834' } = {}) {
+  const scene = new T.Scene(); scene.environment = S.env; scene.environmentIntensity = .15; scene.fog = new T.Fog('#cfe9ff', 60, 240);
+  E.sky(scene, { top: '#1e8cf0', mid: '#7cc8ff', bot: '#e6f6ff' });
+  E.lights(scene, { sun: [6, 18, 8], sunCol: 0xfff2d4, sunI: 1.9, sky: 0x5a8cff, ground: 0x2f7a2a, hemiI: .75, shadow: 18 });
+  const tex = canvasTex(256, 256, (c, w, h) => { c.fillStyle = grass; c.fillRect(0, 0, w, h); c.fillStyle = stripe; for (let i = 0; i < 8; i += 2) c.fillRect(0, i * h / 8, w, h / 8); }, { repeat: [40, 40] });
+  scene.add(E.ground(300, 300, tex));
   return { scene };
 }
 

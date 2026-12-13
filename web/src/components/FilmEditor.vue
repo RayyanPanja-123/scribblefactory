@@ -321,8 +321,12 @@ defineExpose({ reload })
 
           <section aria-label="Look">
             <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Look (post)</h3>
-            <div class="text-xs text-muted">bloom, sat, vig, tint [r, g, b], flash, fade, grain, ca: each a number or an animated value
+            <div class="text-xs text-muted">bloom, sat, vig, tint [r, g, b], flash, fade, grain, ca, blur (motion blur: 0 off, 1 = real camera movement): each a number or an animated value
               <LooseField label="post" object area placeholder='{"bloom": 0.45, "sat": 1.05, "vig": 0.5}' :model-value="shot.post" @update:model-value="shot.post = ($event as Obj | undefined) ?? {}" /></div>
+            <div class="mt-2 text-xs text-muted">cut into this shot (not the first): whip = a motion-blur streak, ghost = the old shot fades out under a giant face
+              <LooseField label="cut" object placeholder='{"type": "whip", "dir": "right", "dur": 0.3}' :model-value="shot.cut as Obj | undefined" @update:model-value="setKey(shot as unknown as Obj, 'cut', $event)" /></div>
+            <div class="mt-2 text-xs text-muted">film look (every shot): toy = vibrant toy world
+              <LooseField label="film look" placeholder="toy" :model-value="draft?.look" @update:model-value="draft && setKey(draft as unknown as Obj, 'look', $event || undefined)" /></div>
           </section>
 
           <section aria-label="Sounds">

@@ -1,11 +1,11 @@
 // The composer: turns a film as data (shots.json, docs/film-format.md) into the { shots, DURATION, warp } the stage expects.
 // A film's shots.js is the 3-line stub:  import { loadFilm } from '/lib/compose.js'; export const { shots, DURATION, warp } = await loadFilm(import.meta.url);
-import { THREE, rig, makeChar, ease as EASE, clamp, lerp, sstep } from './core.js';
+import { THREE, LOOKS, rig, makeChar, ease as EASE, clamp, lerp, sstep } from './core.js';
 import * as F from './fx.js';
 import { makeAnchors, shotTimes, expandProps, validate } from './spec.js';
 import * as kits from './kits.js'; import * as fx from './fx.js'; import * as planet from './planet.js'; import * as farm from './farm.js'; import * as worlds from './worlds.js';
-import * as stages from './stages.js'; import * as prims from './prims.js'; import * as env from './env.js'; import * as atoms from './atoms.js'; import * as props from './props.js'; import * as court from './court.js';
-const MODS = { 'kits.js': kits, 'fx.js': fx, 'planet.js': planet, 'farm.js': farm, 'worlds.js': worlds, 'stages.js': stages, 'prims.js': prims, 'env.js': env, 'atoms.js': atoms, 'props.js': props, 'court.js': court };
+import * as stages from './stages.js'; import * as prims from './prims.js'; import * as env from './env.js'; import * as atoms from './atoms.js'; import * as props from './props.js'; import * as court from './court.js'; import * as anime from './anime.js'; import * as toy from './toy.js';
+const MODS = { 'kits.js': kits, 'fx.js': fx, 'planet.js': planet, 'farm.js': farm, 'worlds.js': worlds, 'stages.js': stages, 'prims.js': prims, 'env.js': env, 'atoms.js': atoms, 'props.js': props, 'court.js': court, 'anime.js': anime, 'toy.js': toy };
 const T = THREE;
 
 /* ---------- values: compile once, evaluate per frame with c = { lt (since the shot started), t (film time), u (0..1 through the shot) } ---------- */
@@ -36,6 +36,16 @@ export function compile(v) {
     return ({ lt, t }) => { const x = rate != null ? from + rate * (global ? t : lt) : lerp(from, to, e(clamp((lt - a) / (b - a)))); return prefix + FMT[fmt](x, rate < 0) + suffix; };
   }
   throw new Error('unknown value form ' + JSON.stringify(v));
+}
+/** { along: "<ribbonRoad id>", k: Value, y, off: [dx, dz] } -> a position function: the spot k (0..1) of the way along that road, lifted by y, shifted by off */
+function along(byId, a) {
+  const kf = compile(a.k), y = a.y || 0, off = a.off || [0, 0];
+  const f = c => { const p = byId[a.along].obj.userData.pointAt(kf(c)); return [p[0] + off[0], y, p[2] + off[1]]; };
+  f.k = kf; return f;
+}
+/** the road's direction [dx, dz] where a prop is (from two spots a hair apart along the road) */
+function headingAt(road, atFn, c) {
+  const k = atFn.k(c), p = road.userData.pointAt(Math.min(k, .995)), q = road.userData.pointAt(Math.min(k, .995) + .004); return [q[0] - p[0], q[2] - p[2]];
 }
 /** text values return [text, colour?] when they are steps; everything else a plain value */
 const textOf = f => c => { const r = f(c); return Array.isArray(r) && typeof r[0] === 'number' ? [r[1], r[2]] : [r]; };
@@ -74,19 +84,19 @@ function buildShot(spec, cat, shot) {
       if (!p.ref && !obj.parent) scene.add(obj);
       if (p.parent) { const [b, att] = p.parent.split('.'); (att ? byId[b].obj.userData[att] : byId[b].obj).add(obj); }
       if (p.billboard || (k.billboard && !p.ref)) { if (!S.billboards.includes(obj)) S.billboards.push(obj); }
-      live.push({ obj, k, phase: p.phase || 0, at: p.at && compile(p.at), rot: p.rot && compile(p.rot), scale: p.scale !== undefined && compile(p.scale), visible: p.visible !== undefined && compile(p.visible), vals: compileAll(p.drive) });
+      live.push({ obj, k, phase: p.phase || 0, at: p.at && (Array.isArray(p.at) ? compile(p.at) : along(byId, p.at)), rot: p.rot && compile(p.rot), face: p.at && !Array.isArray(p.at) && p.at.face !== 'none' ? p.at.face || '+z' : null, road: p.at && p.at.along, scale: p.scale !== undefined && compile(p.scale), visible: p.visible !== undefined && compile(p.visible), vals: compileAll(p.drive) });
     }
     const chars = (sg.cast || []).map(c => {
       const ch = makeChar(c.who, c.h || 1.8), pose = compileAll(c.pose), at = compile(c.at || [0, 0, 0]), br = c.breathe === true ? 1 : c.breathe || 0;
       scene.add(ch.obj); S.reg(ch); return { ch, pose, at, br };
     });
     const cm = sg.camera, cam = rig({ pos: cm.pos, look: cm.look, fov: typeof cm.fov === 'number' ? [cm.fov, cm.fov] : cm.fov, ease: cm.ease || 'io', drift: cm.drift ?? .015, roll: cm.roll || 0 });
-    const post = compileAll(sg.post), out = { scene, post: {}, chars: [], cam,
+    const post = compileAll({ ...LOOKS[spec.look], ...sg.post }), out = { scene, post: {}, chars: [], cam,
       update(lt, u, t) {
         const c = { lt, u, t };
         if (st.drive && st.drive.method !== 'none') drive(st, world, stageVals, sph ? { ...c, t: t + sph } : c);
         for (const l of live) {
-          if (l.at) l.obj.position.set(...l.at(c)); if (l.rot) l.obj.rotation.set(...l.rot(c));
+          if (l.at) l.obj.position.set(...l.at(c)); if (l.face) { const d = headingAt(byId[l.road].obj, l.at, c); l.obj.rotation.y = l.face === '+x' ? Math.atan2(-d[1], d[0]) : Math.atan2(d[0], d[1]); } if (l.rot) l.obj.rotation.set(...l.rot(c));
           if (l.scale) { const s = l.scale(c); Array.isArray(s) ? l.obj.scale.set(...s) : l.obj.scale.setScalar(s); }
           if (l.visible) l.obj.visible = !!l.visible(c);
           drive(l.k, l.k.returns === 'world' || l.k.drive?.method === 'generic' ? l.obj : l.obj.userData, l.vals, l.phase ? { ...c, t: t + l.phase } : c);
@@ -107,7 +117,7 @@ export async function loadFilm(url) {
   if (errors.length) throw new Error('shots.json is not valid:\n' + errors.join('\n'));
   const custom = {};
   for (const s of spec.shots) if (s.custom) custom[s.id] = (await import(new URL(s.custom, url).href)).build;
-  const shots = shotTimes(spec, at).map(x => ({ id: x.s.id, t0: x.t0, t1: x.t1, build: x.s.custom ? custom[x.s.id] : buildShot(spec, cat, x) }));
+  const shots = shotTimes(spec, at).map(x => ({ id: x.s.id, t0: x.t0, t1: x.t1, build: x.s.custom ? custom[x.s.id] : buildShot(spec, cat, x), cut: x.s.cut && { dur: x.s.cut.type === 'ghost' ? .5 : .3, power: 1, dir: 'right', ...x.s.cut } }));
   const lin = (x, xs, ys) => { if (x <= xs[0]) return ys[0]; for (let i = 1; i < xs.length; i++) if (x <= xs[i]) return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1]); return ys[ys.length - 1] + (x - xs[xs.length - 1]); };
   return { shots, DURATION: TM.duration, warp: t => lin(t, TM.new, TM.old) };
 }

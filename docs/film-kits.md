@@ -335,6 +335,151 @@ A judge's gavel on its sound block, block at the origin. Drive `lift` 0..1 (rais
 - drive: `.set` { lift = 0 [0..1], hit = 0 [0..1] }
 - used in: moon-court/part-01
 
+### hoverChair
+A floating chair for a standing character: a round metal seat on a coloured pad with a glow under it. Origin is the seat top: stand the cast at y 0.5 above it. Drive `glow` 0..1.
+
+- tags: scifi, anime, seat, glow
+- build: `hoverChair(s = 1, { col = "#bfc6d6", pad = "#7b3fa0", glow = "#6ad4ff" })` from `lib/anime.js`
+- drive: `.set` { glow = 0.5 [0..1] }
+- used in: what-if/part-03
+
+### debrisBurst
+Chunks of rock (a third glowing hot) that fly out from a point from time t0, fast at first then drifting, tumbling. For a planet or a wall breaking apart. Hide the thing that breaks at t0.
+
+- tags: explosion, debris, disaster, particles
+- build: `debrisBurst(n = 56, { seed = 22, speed = 12, size = 1.2, hot = "#ff7a2a", rock = "#6a5a4a", spin = 2, reach = 2.5 })` from `lib/anime.js`
+- drive: `.at` (t, t0 = 0, origin = [0,0,0])
+- used in: what-if/part-03
+
+### soldierCrowd
+Rows of simple soldiers (block body, round head) facing the camera, rows behind the origin. A cheap crowd for depth. Drive `bow` 0..1 to tip them all forward.
+
+- tags: crowd, army, soldiers, background
+- build: `soldierCrowd(rows = 3, perRow = 12, { spread = 10, dz = 3, col = "#c9602a", head = "#f0e0c8", seed = 11 })` from `lib/anime.js`
+- drive: `.set` { bow = 0 [0..1] }
+- used in: what-if/part-03
+
+### energyOrb
+A glowing energy ball with a white core: layered glow sprites. Origin is its centre. Drive `grow` 0..1 (0 nothing, 1 full size s); move it with the prop's at.
+
+- tags: energy, beam, anime, glow, attack
+- build: `energyOrb(s = 1, { col = "#d060ff", core = "#ffffff" })` from `lib/anime.js`
+- drive: `.set` { grow = 1 [0..1] }
+- billboard: faces the camera
+- used in: what-if/part-03
+
+### ribbonRoad
+A road laid along a curve through [x, z] points: asphalt, white edge lines, dashed centre line, tan shoulders. Drive `draw` 0..1 to lay it from the first point onwards (the roller reveal). `userData.pointAt(k)` gives a spot on it.
+
+- tags: road, path, highway, ground
+- build: `ribbonRoad(points = [[0,8],[1,-20],[-1,-45],[0,-70]], { width = 3.6, period = 6, asphalt = "#4a5068", shoulder = "#d2b27a", line = "#f4f4ee", samples = 240 })` from `lib/toy.js`
+- drive: `.draw` (k = 1 [0..1])
+- used in: 
+
+### roadRoller
+A road roller (yellow body, canopy, blue drums), front = +z, origin on the ground. `stripe` puts a band round the drums (use scale 6+ with a dark drum and a white stripe for the giant paving drum).
+
+- tags: vehicle, road, construction, toy
+- build: `roadRoller(s = 1, { body = "#f5b81c", drum = "#2f55c4", stripe = null, hub = "#dfe3ee" })` from `lib/toy.js`
+- drive: `.roll` (angle = 0)
+- used in: 
+
+### dust
+Soft tan dust puffs billowing from a point for `dur` seconds, drifting, growing and fading.
+
+- tags: dust, smoke, impact, particles
+- build: `dust(n = 36, { seed = 5, col = "#dcc89c", size = 1.6, life = 1.6, rise = 0.8 })` from `lib/toy.js`
+- drive: `.at` (t, t0 = 0, origin = [0,0,0], dur = 1, drift = [1.5,0,0])
+- used in: 
+
+### starburst
+A comic impact star (yellow, black outline) that pops in with an overshoot, holds and shrinks away. Faces the camera.
+
+- tags: impact, comic, hit, pop
+- build: `starburst(size = 1, { col = "#ffd21f", core = "#fff4a8", ink = "#1c1b2b", points = 9, seed = 3 })` from `lib/toy.js`
+- drive: `.pop` (t, t0 = 0, origin = [0,0,0], hold = 0.35)
+- used in: 
+
+### skyline
+A far blue-and-white glass city: towers taller in the middle, some with red antennae, in a band behind the origin (-z). Put it at the horizon.
+
+- tags: city, horizon, buildings, toy
+- build: `skyline({ n = 60, seed = 8, width = 90, depth = 12, maxH = 34, antennae = true })` from `lib/toy.js`
+- drive: not animated (move it with at / rot / scale)
+- used in: 
+
+### trafficCones
+Orange traffic cones with a white band scattered over an area.
+
+- tags: road, props, construction
+- build: `trafficCones(n = 6, { seed = 4, spread = [5,4], size = 1 })` from `lib/toy.js`
+- drive: not animated (move it with at / rot / scale)
+- used in: 
+
+### paintBuckets
+Open blue paint buckets (yellow or white paint inside) scattered over an area.
+
+- tags: road, props, construction
+- build: `paintBuckets(n = 2, { seed = 6, spread = [1.5,1], size = 1, col = "#1f4fc4" })` from `lib/toy.js`
+- drive: not animated (move it with at / rot / scale)
+- used in: 
+
+### townRow
+A row of colourful pitched-roof houses (faces +z) with a clock tower and two teal domes; no fog, so it stays crisp at the horizon.
+
+- tags: town, city, buildings, horizon, toy
+- build: `townRow({ n = 18, seed = 12, width = 40 })` from `lib/toy.js`
+- drive: not animated (move it with at / rot / scale)
+- used in: 
+
+### highway
+A straight highway running away along -z from the origin: lane dashes, tan shoulders, white guard rails with gold posts, tulip borders, gold street lamps.
+
+- tags: road, highway, street, toy
+- build: `highway({ length = 120, width = 7, lampEvery = 12, seed = 7 })` from `lib/toy.js`
+- drive: not animated (move it with at / rot / scale)
+- used in: 
+
+### statue
+A golden cartoon statue of a stout moustached man with a raised arm and a medal, on a pale plinth with an orange plaque. Hide it (`visible`) and fire `debrisBurst` when it breaks.
+
+- tags: statue, monument, gold, toy
+- build: `statue(h = 4, { col = "#ffc233", base = "#e6e9f2" })` from `lib/toy.js`
+- drive: not animated (move it with at / rot / scale)
+- used in: 
+
+### truck
+A box truck (red cab, white box with a blue stripe, six wheels), front = +x like `car`. `userData.seat` = [x, y, z] for the driver; drive `roll` spins the wheels.
+
+- tags: vehicle, road, toy
+- build: `truck(s = 1, { cab = "#d9302c", box = "#eef2f7", stripe = "#4aa0d8" })` from `lib/toy.js`
+- drive: `.roll` (angle = 0)
+- used in: 
+
+### carOpen
+An open classic convertible (blue with gold trim, red seats, a flag on the bonnet), front = +x. The driver sits high so a cast member shows from the chest up: place the cast at `userData.seat`. Drive `roll` spins the wheels.
+
+- tags: vehicle, road, car, toy
+- build: `carOpen(s = 1, { col = "#1f3fa0", trim = "#f2b61c" })` from `lib/toy.js`
+- drive: `.roll` (angle = 0)
+- used in: 
+
+### tabletopMap
+A wooden table (top at y = .9) with a patchwork map of green and yellow fields, blue towers at one end and red roofs at the other. Drive `line` 0..1 draws a red line between the two cities.
+
+- tags: map, table, office, toy
+- build: `tabletopMap({ w = 6, d = 3.4, seed = 9 })` from `lib/toy.js`
+- drive: `.line` (k = 1 [0..1])
+- used in: 
+
+### puffyClouds
+Big white cumulus clouds (clusters of squashed spheres, blue-tinted underside, no fog), scattered across the sky at depth `z`. Real 3D, so the camera moves past them.
+
+- tags: sky, clouds, toy
+- build: `puffyClouds(n = 6, { seed = 9, spread = [140,24], y = 30, z = -120, size = 14 })` from `lib/toy.js`
+- drive: not animated (move it with at / rot / scale)
+- used in: 
+
 ## Stages
 
 ### boilingSea
@@ -432,6 +577,14 @@ The Moon's surface: grey dust, black sky with stars, Earth hanging low, a hard l
 - build: `lunar(S, { ground = "#ffffff", sunI = 3, earth, prints, rocks = 24, hills = true, seed = 6 })` from `lib/court.js` (returns a world: { scene, update })
 - drive: not animated (move it with at / rot / scale)
 - used in: moon-court/part-01
+
+### toyMeadow
+The vibrant toy-world day: saturated sky gradient, mown-stripe grass, warm sun, blue shadows. Use with "look": "toy" in shots.json.
+
+- tags: outdoor, day, toy, vibrant, grass
+- build: `toyMeadow(S, { grass = "#5cc23a", stripe = "#52b834" })` from `lib/stages.js` (returns a world: { scene, update })
+- drive: not animated (move it with at / rot / scale)
+- used in: 
 
 ## Labels
 

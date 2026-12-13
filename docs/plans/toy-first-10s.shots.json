@@ -1,0 +1,775 @@
+{
+ "format": 1,
+ "look": "toy",
+ "cast": [
+  "you",
+  "friend"
+ ],
+ "shots": [
+  {
+   "id": "roll",
+   "from": 0,
+   "until": 0.9,
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "road",
+     "kit": "ribbonRoad",
+     "args": {
+      "points": [
+       [
+        0,
+        6
+       ],
+       [
+        3,
+        -14
+       ],
+       [
+        -5,
+        -34
+       ],
+       [
+        5,
+        -56
+       ],
+       [
+        -4,
+        -80
+       ],
+       [
+        0,
+        -104
+       ]
+      ],
+      "width": 9
+     },
+     "drive": {
+      "k": 1
+     }
+    },
+    {
+     "id": "sky",
+     "kit": "skyline",
+     "at": [
+      0,
+      0,
+      -140
+     ],
+     "args": {
+      "n": 90,
+      "width": 130,
+      "depth": 20,
+      "maxH": 34
+     }
+    },
+    {
+     "id": "clouds",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 7
+     }
+    },
+    {
+     "id": "big",
+     "kit": "roadRoller",
+     "args": {
+      "s": 5.5,
+      "drum": "#4a5068",
+      "stripe": "#ffffff",
+      "hub": "#4a5068"
+     },
+     "rot": [
+      0,
+      1.5707963267948966,
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0,
+         -16
+        ],
+        [
+         0.9,
+         18
+        ]
+       ],
+       "ease": "lin"
+      },
+      0,
+      -7
+     ],
+     "drive": {
+      "angle": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.9,
+         30
+        ]
+       ],
+       "ease": "lin"
+      }
+     }
+    },
+    {
+     "id": "dust",
+     "kit": "dust",
+     "args": {
+      "n": 34,
+      "size": 2.4
+     },
+     "drive": {
+      "t0": 0.1,
+      "origin": [
+       -1,
+       0.2,
+       -1
+      ],
+      "dur": 0.8,
+      "drift": [
+       2.5,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "id": "star",
+     "kit": "starburst",
+     "args": {
+      "size": 2.4
+     },
+     "drive": {
+      "t0": 0.45,
+      "origin": [
+       0.2,
+       2.4,
+       0.6
+      ],
+      "hold": 0.3
+     }
+    },
+    {
+     "id": "cones",
+     "kit": "trafficCones",
+     "at": [
+      0,
+      0,
+      1
+     ],
+     "args": {
+      "n": 6,
+      "spread": [
+       8,
+       5
+      ]
+     }
+    },
+    {
+     "id": "buckets",
+     "kit": "paintBuckets",
+     "at": [
+      -1.6,
+      0,
+      2.6
+     ],
+     "args": {
+      "n": 2
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "you",
+     "who": "you",
+     "at": [
+      -0.85,
+      0,
+      0.3
+     ],
+     "pose": {
+      "mouth": "smile",
+      "brow": -1,
+      "eyes": "half"
+     }
+    },
+    {
+     "id": "friend",
+     "who": "friend",
+     "at": [
+      0.85,
+      0,
+      0.4
+     ],
+     "pose": {
+      "mouth": "o",
+      "eyes": "wide"
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      1.3,
+      8
+     ],
+     [
+      0.3,
+      1.5,
+      6.8
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.8,
+      0
+     ],
+     [
+      0,
+      1.8,
+      0
+     ]
+    ],
+    "fov": [
+     50,
+     46
+    ],
+    "ease": "io",
+    "drift": 0.015
+   }
+  },
+  {
+   "id": "crane",
+   "from": 0.9,
+   "until": 4.8,
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "props": [
+    {
+     "id": "road",
+     "kit": "ribbonRoad",
+     "args": {
+      "points": [
+       [
+        0,
+        6
+       ],
+       [
+        3,
+        -14
+       ],
+       [
+        -5,
+        -34
+       ],
+       [
+        5,
+        -56
+       ],
+       [
+        -4,
+        -80
+       ],
+       [
+        0,
+        -104
+       ]
+      ],
+      "width": 5
+     },
+     "drive": {
+      "k": {
+       "keys": [
+        [
+         0,
+         0.03
+        ],
+        [
+         2.4,
+         1
+        ]
+       ],
+       "ease": "io"
+      }
+     }
+    },
+    {
+     "id": "sky",
+     "kit": "skyline",
+     "at": [
+      0,
+      0,
+      -140
+     ],
+     "args": {
+      "n": 90,
+      "width": 130,
+      "depth": 20,
+      "maxH": 34
+     }
+    },
+    {
+     "id": "clouds",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 7
+     }
+    },
+    {
+     "id": "roller",
+     "kit": "roadRoller",
+     "args": {
+      "s": 1.4,
+      "drum": "#2f55c4"
+     },
+     "at": {
+      "along": "road",
+      "k": {
+       "keys": [
+        [
+         0,
+         0.03
+        ],
+        [
+         2.4,
+         1
+        ]
+       ],
+       "ease": "io"
+      },
+      "face": "+z"
+     },
+     "drive": {
+      "angle": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         2.4,
+         60
+        ]
+       ],
+       "ease": "lin"
+      }
+     }
+    },
+    {
+     "id": "cones",
+     "kit": "trafficCones",
+     "at": [
+      0,
+      0,
+      -1
+     ],
+     "args": {
+      "n": 10,
+      "spread": [
+       7,
+       9
+      ]
+     }
+    },
+    {
+     "id": "buckets",
+     "kit": "paintBuckets",
+     "at": [
+      -1.8,
+      0,
+      2
+     ],
+     "args": {
+      "n": 2
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "you",
+     "who": "you",
+     "at": [
+      -1.2,
+      0,
+      1
+     ],
+     "h": 1.4
+    },
+    {
+     "id": "friend",
+     "who": "friend",
+     "at": [
+      1.2,
+      0,
+      1.1
+     ],
+     "h": 1.4
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      2,
+      9
+     ],
+     [
+      1,
+      10,
+      20
+     ],
+     [
+      2.5,
+      19,
+      30
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.5,
+      0
+     ],
+     [
+      0,
+      1,
+      -30
+     ],
+     [
+      0,
+      0,
+      -60
+     ]
+    ],
+    "fov": [
+     52,
+     48
+    ],
+    "ease": "io",
+    "drift": 0.01
+   }
+  },
+  {
+   "id": "argue",
+   "from": 4.8,
+   "until": 9.0,
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "down",
+    "dur": 0.45,
+    "power": 0.9
+   },
+   "props": [
+    {
+     "id": "road",
+     "kit": "ribbonRoad",
+     "args": {
+      "points": [
+       [
+        0,
+        6
+       ],
+       [
+        3,
+        -14
+       ],
+       [
+        -5,
+        -34
+       ],
+       [
+        5,
+        -56
+       ],
+       [
+        -4,
+        -80
+       ],
+       [
+        0,
+        -104
+       ]
+      ],
+      "width": 8
+     },
+     "drive": {
+      "k": 1
+     }
+    },
+    {
+     "id": "sky",
+     "kit": "skyline",
+     "at": [
+      0,
+      0,
+      -140
+     ],
+     "args": {
+      "n": 90,
+      "width": 130,
+      "depth": 20,
+      "maxH": 34
+     }
+    },
+    {
+     "id": "clouds",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 7
+     }
+    },
+    {
+     "id": "roller",
+     "kit": "roadRoller",
+     "args": {
+      "s": 1.6
+     },
+     "at": [
+      -7,
+      0,
+      -9
+     ],
+     "rot": [
+      0,
+      0.6,
+      0
+     ]
+    },
+    {
+     "id": "cones",
+     "kit": "trafficCones",
+     "at": [
+      0,
+      0,
+      3
+     ],
+     "args": {
+      "n": 5,
+      "spread": [
+       9,
+       3
+      ]
+     }
+    },
+    {
+     "id": "buckets",
+     "kit": "paintBuckets",
+     "at": [
+      1.7,
+      0,
+      3
+     ],
+     "args": {
+      "n": 2
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "you",
+     "who": "you",
+     "at": [
+      -0.8,
+      0,
+      0
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "grin",
+      "brow": 0,
+      "eyes": "half"
+     }
+    },
+    {
+     "id": "friend",
+     "who": "friend",
+     "at": [
+      0.8,
+      0,
+      0
+     ],
+     "pose": {
+      "mouth": "scream",
+      "brow": -1,
+      "armR": 1.3,
+      "bob": {
+       "osc": {
+        "base": 0,
+        "amp": 2,
+        "hz": 2.2,
+        "phase": 0
+       }
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0.4,
+      1.2,
+      9
+     ],
+     [
+      0.1,
+      1.35,
+      6.6
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.5,
+      0
+     ],
+     [
+      0,
+      1.6,
+      0
+     ]
+    ],
+    "fov": [
+     46,
+     40
+    ],
+    "ease": "out",
+    "drift": 0.015
+   }
+  },
+  {
+   "id": "town",
+   "from": 9.0,
+   "until": 10,
+   "stage": {
+    "use": "toyMeadow"
+   },
+   "cut": {
+    "type": "whip",
+    "dir": "right",
+    "dur": 0.4,
+    "power": 0.9
+   },
+   "props": [
+    {
+     "id": "road",
+     "kit": "ribbonRoad",
+     "args": {
+      "points": [
+       [
+        0,
+        6
+       ],
+       [
+        3,
+        -14
+       ],
+       [
+        -5,
+        -34
+       ],
+       [
+        5,
+        -56
+       ],
+       [
+        -4,
+        -80
+       ],
+       [
+        0,
+        -104
+       ]
+      ],
+      "width": 6
+     },
+     "drive": {
+      "k": 1
+     }
+    },
+    {
+     "id": "sky",
+     "kit": "skyline",
+     "at": [
+      0,
+      0,
+      -140
+     ],
+     "args": {
+      "n": 90,
+      "width": 130,
+      "depth": 20,
+      "maxH": 34
+     }
+    },
+    {
+     "id": "clouds",
+     "kit": "puffyClouds",
+     "args": {
+      "n": 7
+     }
+    },
+    {
+     "id": "town",
+     "kit": "townRow",
+     "at": [
+      0,
+      0,
+      -60
+     ],
+     "args": {
+      "width": 70
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      1.8,
+      12
+     ],
+     [
+      0,
+      2.4,
+      -6
+     ]
+    ],
+    "look": [
+     [
+      0,
+      2.2,
+      -60
+     ],
+     [
+      0,
+      2.6,
+      -70
+     ]
+    ],
+    "fov": [
+     62,
+     62
+    ],
+    "ease": "in",
+    "drift": 0.02
+   },
+   "post": {
+    "blur": 1.5
+   }
+  }
+ ]
+}

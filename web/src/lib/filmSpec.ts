@@ -12,7 +12,7 @@ export interface Kit {
 export interface Sentence { n: number; text: string; start: number; end: number }
 export type Obj = { [k: string]: Json }
 export interface Shot { id: string; from: Json; until?: Json; stage: Obj; props?: Obj[]; cast?: Obj[]; camera: Obj; post?: Obj; sfx?: Obj[]; custom?: string; [k: string]: Json | undefined }
-export interface Spec { format: 1; cast: string[]; shots: Shot[]; audio?: Obj[] }
+export interface Spec { format: 1; look?: string; cast: string[]; shots: Shot[]; audio?: Obj[] }
 export interface Diagnostics { errors: string[]; warnings: string[] }
 export interface FilmDetail {
   spec: Spec | null; hand_written: boolean; sentences: Sentence[]; kits: Record<string, Kit>; cast: { id: string; name: string }[]

@@ -55,7 +55,8 @@ export function expandProps(props = []) {
 /* ---------- the validator ---------- */
 const EASE = ['lin', 'io', 'out', 'in', 'smooth', 'step'];
 const POSE = ['mouth', 'eyes', 'brow', 'armR', 'armL', 'lean', 'bob', 'sweat', 'blush', 'walk', 'squash', 'legs', 'sit', 'roll'];
-const POST = ['bloom', 'sat', 'tint', 'vig', 'flash', 'fade', 'grain', 'ca'];
+const LOOK_NAMES = ['toy'];                                                     // keep in step with LOOKS in core.js (spec.js stays free of three.js so node can check films)
+const POST = ['blur', 'bloom', 'sat', 'tint', 'vig', 'flash', 'fade', 'grain', 'ca'];
 const AUDIO = { cue: ['id', 'at', 'gain', 'dur', 'skip', 'fo', 'fi', 'rate', 'until'], loop: ['id', 'from', 'until', 'gain', 'fi', 'fo', 'skip'], pad: ['notes', 'at', 'dur', 'gain', 'fi', 'fo'], pluck: ['note', 'at', 'gain', 'dur'], kick: ['at', 'gain'] };
 const MOUTH = ['smile', 'grin', 'open', 'o', 'sad', 'scream'], EYES = ['dot', 'wide', 'half', 'spiral'];
 
@@ -84,6 +85,7 @@ export function validate(spec, { catalog, at, sfx = null, total = null }) {
   const vec = (p, v, n = 3) => { if (!(Array.isArray(v) && v.length === n)) err(p, `must be [${n} numbers]`); else value(p, v); };
 
   if (spec.format !== 1) err('format', 'must be 1');
+  if (spec.look !== undefined && !LOOK_NAMES.includes(spec.look)) err('look', `"${spec.look}" is not a look (${LOOK_NAMES.join(', ')})`);
   if (!Array.isArray(spec.shots) || !spec.shots.length) { err('shots', 'needs at least one shot'); return { errors, warnings }; }
   const cast = new Set(spec.cast || []), ids = new Set();
 
@@ -97,6 +99,16 @@ export function validate(spec, { catalog, at, sfx = null, total = null }) {
     if (i && s.from != null && spec.shots[i - 1] && t0 < time('', spec.shots[i - 1].from)) err(`${P}.from`, 'shots must be in time order');
     if (s.until != null && spec.shots[i + 1]) { const n0 = time('', spec.shots[i + 1].from); if (Math.abs(n0 - t1) > .01) err(P, `ends at ${t1.toFixed(2)} but the next shot starts at ${n0.toFixed(2)} (shots may not leave a gap or overlap)`); }
     if (i === spec.shots.length - 1 && total != null && t1 < total - .05) err(P, `the last shot ends at ${t1.toFixed(2)} but the voice runs to ${total.toFixed(2)}`);
+    if (s.cut !== undefined) {
+      const c = s.cut, CP = `${P}.cut`;
+      if (i === 0) err(CP, 'the first shot has no cut into it');
+      else if (!c || !['whip', 'ghost'].includes(c.type)) err(CP, 'needs "type": "whip" or "ghost"');
+      else {
+        if (c.dur !== undefined && !(typeof c.dur === 'number' && c.dur >= .1 && c.dur <= 1.5)) err(CP, '"dur" must be 0.1 to 1.5 seconds');
+        if (c.type === 'whip') { if (c.dir !== undefined && !['left', 'right', 'up', 'down'].includes(c.dir)) err(CP, '"dir" must be left, right, up or down'); if (c.power !== undefined && !(typeof c.power === 'number' && c.power > 0 && c.power <= 3)) err(CP, '"power" must be a number above 0, up to 3'); }
+        else if (c.face !== undefined && !cast.has(c.face)) err(CP, `"face" "${c.face}" is not in the film's cast`);
+      }
+    }
     if (s.custom) return;                                                       // a hand-written module: nothing more to check
 
     const st = s.stage?.use && K[s.stage.use];
@@ -126,7 +138,16 @@ export function validate(spec, { catalog, at, sfx = null, total = null }) {
         const ty = k.drive?.args?.find(x => x.name === a)?.type; if (ty === 'time' || ty === 'progress') return err(Q, `"${a}" is filled in by the composer, do not drive it`);
         value(`${Q}.drive.${a}`, v, { text: ty === 'text' });
       });
-      ['at', 'rot'].forEach(f => p[f] !== undefined && vec(`${Q}.${f}`, p[f]));
+      if (p.at && !Array.isArray(p.at) && typeof p.at === 'object') {            // { "along": "<ribbonRoad prop id>", "k": Value, "y": 0, "off": [dx, dz], "face": "+z"|"+x" }
+        const a = p.at, AQ = `${Q}.at`;
+        if (!a.along) err(AQ, 'an object here must be { "along": "<road prop id>", "k": Value } (or use [x, y, z])');
+        else if (!pids.has(a.along) || pids.get(a.along) !== K.ribbonRoad) err(AQ, `along "${a.along}" must be an earlier prop of this shot built from ribbonRoad`);
+        if (a.k === undefined) err(AQ, '"k" (how far along the road, 0..1; a Value) is needed'); else value(`${AQ}.k`, a.k);
+        if (a.y !== undefined && typeof a.y !== 'number') err(AQ, '"y" must be a number'); if (a.off !== undefined && !(Array.isArray(a.off) && a.off.length === 2)) err(AQ, '"off" must be [dx, dz]');
+        if (a.face !== undefined && !['+z', '+x', 'none'].includes(a.face)) err(AQ, '"face" must be "+z" (roller), "+x" (cars, trucks) or "none"');
+        if (p.rot !== undefined && a.face !== 'none' && a.face !== undefined) err(AQ, 'rot and face both set the heading: use one');
+      } else if (p.at !== undefined) vec(`${Q}.at`, p.at);
+      if (p.rot !== undefined) vec(`${Q}.rot`, p.rot);
       if (p.scale !== undefined) value(`${Q}.scale`, p.scale);
       if (p.visible !== undefined) value(`${Q}.visible`, p.visible);
       if (p.parent) { const [base, att] = String(p.parent).split('.'), pk = pids.get(base); if (!pids.has(base)) err(Q, `parent "${base}" is not an earlier prop of this shot`); else if (att && !(pk?.attach || []).includes(att)) err(Q, `${base} has no attach point "${att}" (${(pk?.attach || []).join(', ') || 'none'})`); }
@@ -148,6 +169,14 @@ export function validate(spec, { catalog, at, sfx = null, total = null }) {
     const cm = s.camera;
     if (!cm) err(P, 'needs a camera');
     else { ['pos', 'look'].forEach(f => { if (!(Array.isArray(cm[f]) && cm[f].length >= 1 && cm[f].every(p => Array.isArray(p) && p.length === 3))) err(`${P}.camera.${f}`, 'must be a list of [x, y, z] points'); }); if (cm.ease && !EASE.slice(0, 4).includes(cm.ease)) err(`${P}.camera`, `ease "${cm.ease}" is not lin, io, out or in`); }
+    if (cm && Array.isArray(cm.pos) && Array.isArray(cm.look) && cm.pos.length && cm.look.length) (s.cast || []).forEach(c => {   // a person who stands outside the 9:16 frame at the start or end of the shot
+      if (!(Array.isArray(c.at) && c.at.length === 3 && c.at.every(n => typeof n === 'number'))) return;
+      const fov = [].concat(cm.fov ?? 40), ends = [[cm.pos[0], cm.look[0], fov[0]], [cm.pos[cm.pos.length - 1], cm.look[cm.look.length - 1], fov[fov.length - 1]]];
+      for (const [i, [ps, lk, f]] of ends.entries()) {
+        const fx = lk[0] - ps[0], fz = lk[2] - ps[2], fl = Math.hypot(fx, fz) || 1, dx = c.at[0] - ps[0], dz = c.at[2] - ps[2], d = (dx * fx + dz * fz) / fl, lat = (dx * -fz + dz * fx) / fl, half = d * Math.tan(f * Math.PI / 360) * .5625;
+        if (d > .3 && Math.abs(lat) + .35 > half) { warn(`${P}.cast ${c.id || c.who}`, `at the camera's ${i ? 'end' : 'start'} it stands ${Math.abs(lat).toFixed(1)} to the ${lat < 0 ? 'left' : 'right'} of the view axis but the frame only reaches +-${half.toFixed(1)} there (partly or fully out of frame)`); break; }
+      }
+    });
     Object.entries(s.post || {}).forEach(([k, v]) => { if (!POST.includes(k)) err(`${P}.post`, `"${k}" is not a post key (${POST.join(', ')})`); else value(`${P}.post.${k}`, v); });
     (s.sfx || []).forEach((x, j) => { const Q = `${P}.sfx[${j}]`; if (sfx && !sfx.has(x.id)) err(Q, `"${x.id}" is not in the sfx library`); time(`${Q}.at`, x.at, t0); });
   });

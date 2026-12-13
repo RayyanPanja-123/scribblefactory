@@ -42,17 +42,39 @@ export function createStage(W, H) {
   const pass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
   const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.3, 0.5, 1.05);
   const grade = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, sat: { value: 1 }, tint: { value: new THREE.Vector3(1, 1, 1) }, vig: { value: 0.35 }, grain: { value: 0.035 }, seed: { value: 0 }, fade: { value: 1 }, flash: { value: 0 }, ca: { value: 0.0015 } },
+    uniforms: { tDiffuse: { value: null }, sat: { value: 1 }, tint: { value: new THREE.Vector3(1, 1, 1) }, vig: { value: 0.35 }, grain: { value: 0.035 }, seed: { value: 0 }, fade: { value: 1 }, flash: { value: 0 }, ca: { value: 0.0015 }, gTex: { value: null }, gA: { value: 0 }, gZ: { value: 1 } },
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform sampler2D tDiffuse;uniform float sat,vig,grain,seed,fade,flash,ca;uniform vec3 tint;varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse,gTex;uniform float sat,vig,grain,seed,fade,flash,ca,gA,gZ;uniform vec3 tint;varying vec2 vUv;
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453);}
     void main(){vec2 d=vUv-.5;vec3 c=vec3(texture2D(tDiffuse,vUv+d*ca).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-d*ca).b);
     float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,sat)*tint;c=(c-.5)*1.07+.5;
     c*=1.-vig*smoothstep(.25,.85,length(d*vec2(1.,.8))*1.6);
-    c+=(h(vUv*vec2(1920.,1080.))-.5)*grain;c+=flash;gl_FragColor=vec4(c*fade,1.);}`,
+    c+=(h(vUv*vec2(1920.,1080.))-.5)*grain;if(gA>0.)c=mix(c,texture2D(gTex,(vUv-.5)/gZ+.5).rgb,gA);c+=flash;gl_FragColor=vec4(c*fade,1.);}`,
   });
-  composer.addPass(pass); composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(grade);
-  return { renderer, composer, pass, bloom, grade, env, W, H };
+  // motion blur (24 taps): smears along the screen-space velocity field v(ndc) = v0 + mx*ndc.x + my*ndc.y (set per frame by blurField); off (and skipped) when amt = 0
+  const mblur = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, v0: { value: new THREE.Vector2() }, mx: { value: new THREE.Vector2() }, my: { value: new THREE.Vector2() }, amt: { value: 0 } },
+    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `uniform sampler2D tDiffuse;uniform vec2 v0,mx,my;uniform float amt;varying vec2 vUv;
+    void main(){vec2 d=(vUv-.5)*2.;vec2 v=(v0+mx*d.x+my*d.y)*.5*amt;vec4 c=vec4(0.);
+    for(int i=0;i<24;i++){float k=(float(i)+.5)/24.-.5;c+=texture2D(tDiffuse,vUv+v*k);}gl_FragColor=c/24.;}`,
+  });
+  mblur.enabled = false;
+  composer.addPass(pass); composer.addPass(mblur); composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(grade);
+  return { renderer, composer, pass, bloom, grade, mblur, env, W, H };
+}
+
+/** named grading presets a film opts into with `"look": "<name>"` in shots.json (a shot's own `post` still wins). toy = the vibrant toy-world reference (docs/plans/toy-world-look.md) */
+export const LOOKS = { toy: { blur: 1, bloom: .2, sat: 1.35, tint: [1, 1, 1.03], vig: 0, grain: 0, ca: 0 } };
+
+/** sets the motion-blur field from how the camera moved between `prev` and `cam` (both PerspectiveCamera, matrices current): three probe points D ahead of the camera, so pans, dollies and zooms all smear right. `amt` multiplies the shutter (1 = the move over one 1/60 s, a 180-degree shutter at 30 fps); `add` = an extra smear [x, y] in screen units (a whip streak; -1..1 spans the frame); amt 0 and no add turns the pass off. */
+export function blurField(S, cam, prev, amt, D = 10, add = [0, 0]) {
+  const on = amt > 0 || add[0] || add[1]; S.mblur.enabled = !!on; if (!on) return;
+  const f = new THREE.Vector3(), r = new THREE.Vector3(), u = new THREE.Vector3(); cam.getWorldDirection(f); r.setFromMatrixColumn(cam.matrixWorld, 0); u.setFromMatrixColumn(cam.matrixWorld, 1);
+  const P0 = f.multiplyScalar(D).add(cam.position), PR = P0.clone().addScaledVector(r, D * .5), PU = P0.clone().addScaledVector(u, D * .5);
+  const ndc = (P, c) => P.clone().project(c), vel = P => { const a = ndc(P, cam), b = ndc(P, prev); return [a, new THREE.Vector2(b.x - a.x, b.y - a.y)]; };
+  const [a0, v0] = vel(P0), [aR, vR] = vel(PR), [aU, vU] = vel(PU), un = S.mblur.uniforms;
+  un.mx.value.copy(vR).sub(v0).divideScalar(aR.x - a0.x || 1).multiplyScalar(amt); un.my.value.copy(vU).sub(v0).divideScalar(aU.y - a0.y || 1).multiplyScalar(amt); un.v0.value.copy(v0).multiplyScalar(amt).add({ x: add[0], y: add[1] }); un.amt.value = 1;
 }
 
 /* ---------- camera rig: Catmull-Rom through keys, eased, handheld drift ---------- */
@@ -167,6 +189,8 @@ export const OUTFITS = {
 
 /* ---- approved cast art: tools/keycast.py writes transparent cast frames; the film draws those instead of the paper-doll ---- */
 const CAST = { meta: {}, img: {} };
+/** the approved cast frame `pose` of `kind` plus its face box [x0, y0, x1, y1] in that image's pixels (for the ghost-cut face), or null */
+export const castFace = (kind, pose = 'neutral') => { const img = CAST.img[kind]?.[pose] || CAST.img[kind]?.idle; return img ? { img, box: CAST.meta[kind].face } : null; };
 export async function loadCast(base = '/cast') {
   try {
     const m = await (await fetch(base + '/meta.json')).json(); CAST.meta = m.meta;

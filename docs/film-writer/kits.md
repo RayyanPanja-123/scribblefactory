@@ -39,6 +39,20 @@ A **kit** is a ready-made piece of the 3D world: a **stage** (a whole scene: sky
 | the Moon's surface, bootprints, Earth in the sky | `lunar` (stage; `prints`, `rocks`, `earth`) |
 | a flag on the Moon that can fall over | `flag` (animate `fall`, `shake`) |
 | a lunar lander that can lift off | `lander` (animate `lift`, `flame`) |
+| a floating chair / hover seat for a character | `hoverChair` (stand the cast at y 0.5 over it; animate `glow`) |
+| a planet, wall or ship breaking into flying rock | `debrisBurst` (hide the thing at t0; drive `.at` t0 and origin) |
+| a crowd of soldiers for background depth | `soldierCrowd` (rows behind the origin; animate `bow`) |
+| a charging energy ball, beam attack, power-up | `energyOrb` (animate `grow` 0..1; move it with the prop's position) |
+| a vibrant cartoon day (saturated sky, mown-stripe grass, blue shadows) | `toyMeadow` (stage; also put `"look": "toy"` at the top of the film) |
+| a road that draws itself along a curve | `ribbonRoad` (`points` [[x, z], ...]; animate `k` 0..1; put a roller or car on it with `"at": {"along": "<road id>", "k": ...}`) |
+| a road roller, or a giant paving drum | `roadRoller` (animate `angle`; `stripe` and `hub` make a plain drum with a lane line) |
+| dust billowing, an impact | `dust` (drive `t0`, `origin`, `dur`, `drift`), `starburst` (a comic star; drive `t0`, `origin`) |
+| a far city, a town, a clock tower | `skyline` (blue glass towers), `townRow` (coloured houses, clock tower, domes) |
+| a highway with rails, tulips and street lamps | `highway` (runs away along -z) |
+| a golden statue that can break | `statue` (hide it with the prop's visible key when it breaks, fire `debrisBurst`) |
+| a truck, an open car with a driver | `truck`, `carOpen` (animate `angle` for the wheels; stand the cast in the driver's seat, see the kit entry for where) |
+| a map on a table with two cities and a line drawn | `tabletopMap` (animate `k`) |
+| big white clouds, cones, paint buckets | `puffyClouds`, `trafficCones`, `paintBuckets` |
 
 ## Choosing well
 - **Stage first.** It sets mood for the whole shot; change it at big turns of the story (a calm hill, then a dark kitchen, then space).

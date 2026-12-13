@@ -97,13 +97,19 @@ A `tag` prop (a label) takes `drive: { "text": Text, "color": Value }`.
 ```
 Any constant inside may be `{ "rand": [lo, hi] }` (uniform, drawn from one seeded stream in key order, so put `at` before `args` if the order matters), `{ "pick": [a, b, c] }` (cycles by index) or `{ "var": "x" }` (a value an earlier `rand`/`pick` stored with `"as": "x"`); `$i` in an id is the index. rand, pick and var work only inside a repeat.
 
+**along** (a prop's `at`): `"at": { "along": "road", "k": <Value 0..1>, "face": "+z", "y": 0, "off": [dx, dz] }` puts a prop on a `ribbonRoad` prop of the same shot (listed earlier) at `k` of the way along its centre line and turns it to face along the road (`+z` roadRoller, `+x` car, truck, carOpen; `none` = keep `rot`; do not combine with `rot`). The road's own `draw` drive can use the same Value so a roller leads the laying. Cast placement: the checker warns when a cast member with a fixed `at` stands outside the 9:16 frame at the start or end of the shot (half-width = distance * tan(fov/2) * 0.5625).
+
 **phase**: `"phase": 2.5` (a prop, or a stage) shifts the film time its time arguments see, so copies of one kit are out of step. **ref**: `{ "id": "earth", "ref": "planet", "drive": {...} }` drives a part a stage made (the catalog's `handles`: `space` makes a `planet`, `farmDusk` a `farmland`) instead of building a new prop. A prop that is not driven by a time-varying argument keeps the kit's own default for trailing arguments (so a `tag` without `color` keeps its `fill`).
 
 **cast**: `{ "id": "you", "who": "you", "at": [x, y, z], "h": 1.8, "breathe": true, "pose": { "mouth": "grin", "brow": -1, "armR": 1.3 } }`. `who` is a series cast id (approved art). `pose` keys (each a Value; enums need `step`): `mouth` (smile, grin, open, o, sad, scream), `eyes` (wide, half), `brow` (-1 .. 1), `armR`, `armL`, `lean`, `bob`, `sweat`, `blush`. Cast-art limits the format must respect (the validator warns): one raised arm needs `armR` between 0.9 and 1.8 (`give` frame; the hand sits near hip height), more than 1.8 on either arm shows both arms up (`cheer`), and there is no frame with one arm raised high.
 
+**cut** (on a shot, optional): the transition INTO that shot (not allowed on the first). `{ "type": "whip", "dir": "right", "dur": 0.3, "power": 1 }`: a motion-blur streak along `dir` that ramps up over the last `dur/2` of the old shot and down over the first `dur/2` of the new one (the camera keeps its own move). `{ "type": "ghost", "dur": 0.5, "face": "friend" }`: the old shot's last frame, with the cast member's approved `neutral` face drawn giant at 50%, is laid over the new shot and fades out over `dur` while it zooms 10%. `dur` 0.1-1.5 s; `face` must be in the film's cast. Implemented in `stage.html` (`draw`, `ghostTex`) and the grade pass (`gTex`, `gA`, `gZ`).
+
 **camera**: the existing rig, as is: `{ "pos": [[x,y,z], ...], "look": [[x,y,z], ...], "fov": [a, b], "ease": "io", "drift": 0.02, "roll": 0 }` (two or more points; Catmull-Rom through them). A narrow 9:16 frame sees half-width = distance * tan(fov/2) * 0.5625: the validator can warn when a prop sits outside it.
 
-**post**: `{ "bloom", "sat", "tint": [r,g,b], "vig", "flash", "fade", "grain", "ca" }`, each a Value (the grading pass; defaults as in stage.html).
+**look** (top level, optional): `"look": "toy"` applies a named grading preset to every shot (toy = vibrant: sat 1.35, no vignette/grain/ca, bloom 0.2; presets in `LOOKS`, `film/lib/core.js`). A shot's own `post` keys override it. Pair with the `toyMeadow` stage.
+
+**post**: `{ "blur", "bloom", "sat", "tint": [r,g,b], "vig", "flash", "fade", "grain", "ca" }`, each a Value (the grading pass; defaults as in stage.html). `blur` = motion blur: 0 (default) off, 1 = the camera's real movement over a 1/60 s shutter (180 degrees at 30 fps), 5-10 = a whip-pan streak; direction and length follow the camera path, so a still camera never blurs. The `toy` look sets it to 1.
 
 **sfx**: `{ "id": "click", "at": "+0.5", "gain": 0.6, "dur": 1.2, "fo": 0.3, "rate": 1 }`: a library sound (`library/sfx/sfx.json` id) as a cue, shorthand for an `audio` cue relative to the shot start.
 

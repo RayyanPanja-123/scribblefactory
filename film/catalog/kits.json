@@ -2714,6 +2714,1017 @@
           }
         ]
       }
+    },
+    "hoverChair": {
+      "src": "anime.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "scifi",
+        "anime",
+        "seat",
+        "glow"
+      ],
+      "used_in": [
+        "what-if/part-03"
+      ],
+      "summary": "A floating chair for a standing character: a round metal seat on a coloured pad with a glow under it. Origin is the seat top: stand the cast at y 0.5 above it. Drive `glow` 0..1.",
+      "ctor": {
+        "positional": [
+          {
+            "name": "s",
+            "type": "number",
+            "default": 1
+          }
+        ],
+        "options": {
+          "col": {
+            "type": "color",
+            "default": "#bfc6d6"
+          },
+          "pad": {
+            "type": "color",
+            "default": "#7b3fa0"
+          },
+          "glow": {
+            "type": "color",
+            "default": "#6ad4ff"
+          }
+        }
+      },
+      "drive": {
+        "method": "set",
+        "pass": "object",
+        "args": [
+          {
+            "name": "glow",
+            "type": "number",
+            "default": 0.5,
+            "range": [
+              0,
+              1
+            ]
+          }
+        ]
+      }
+    },
+    "debrisBurst": {
+      "src": "anime.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "explosion",
+        "debris",
+        "disaster",
+        "particles"
+      ],
+      "used_in": [
+        "what-if/part-03"
+      ],
+      "summary": "Chunks of rock (a third glowing hot) that fly out from a point from time t0, fast at first then drifting, tumbling. For a planet or a wall breaking apart. Hide the thing that breaks at t0.",
+      "ctor": {
+        "positional": [
+          {
+            "name": "n",
+            "type": "int",
+            "default": 56
+          }
+        ],
+        "options": {
+          "seed": {
+            "type": "int",
+            "default": 22
+          },
+          "speed": {
+            "name": "speed",
+            "type": "number",
+            "default": 12
+          },
+          "size": {
+            "name": "size",
+            "type": "number",
+            "default": 1.2
+          },
+          "hot": {
+            "type": "color",
+            "default": "#ff7a2a"
+          },
+          "rock": {
+            "type": "color",
+            "default": "#6a5a4a"
+          },
+          "spin": {
+            "name": "spin",
+            "type": "number",
+            "default": 2
+          },
+          "reach": {
+            "name": "reach",
+            "type": "number",
+            "default": 2.5
+          }
+        }
+      },
+      "drive": {
+        "method": "at",
+        "pass": "positional",
+        "args": [
+          {
+            "name": "t",
+            "type": "time"
+          },
+          {
+            "name": "t0",
+            "type": "number",
+            "default": 0,
+            "doc": "when the burst starts (film time)"
+          },
+          {
+            "name": "origin",
+            "type": "vec3",
+            "default": [
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "soldierCrowd": {
+      "src": "anime.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "crowd",
+        "army",
+        "soldiers",
+        "background"
+      ],
+      "used_in": [
+        "what-if/part-03"
+      ],
+      "summary": "Rows of simple soldiers (block body, round head) facing the camera, rows behind the origin. A cheap crowd for depth. Drive `bow` 0..1 to tip them all forward.",
+      "ctor": {
+        "positional": [
+          {
+            "name": "rows",
+            "type": "int",
+            "default": 3
+          },
+          {
+            "name": "perRow",
+            "type": "int",
+            "default": 12
+          }
+        ],
+        "options": {
+          "spread": {
+            "name": "spread",
+            "type": "number",
+            "default": 10
+          },
+          "dz": {
+            "name": "dz",
+            "type": "number",
+            "default": 3
+          },
+          "col": {
+            "type": "color",
+            "default": "#c9602a"
+          },
+          "head": {
+            "type": "color",
+            "default": "#f0e0c8"
+          },
+          "seed": {
+            "type": "int",
+            "default": 11
+          }
+        }
+      },
+      "drive": {
+        "method": "set",
+        "pass": "object",
+        "args": [
+          {
+            "name": "bow",
+            "type": "number",
+            "default": 0,
+            "range": [
+              0,
+              1
+            ]
+          }
+        ]
+      }
+    },
+    "energyOrb": {
+      "src": "anime.js",
+      "status": "lib",
+      "kind": "prop",
+      "billboard": true,
+      "tags": [
+        "energy",
+        "beam",
+        "anime",
+        "glow",
+        "attack"
+      ],
+      "used_in": [
+        "what-if/part-03"
+      ],
+      "summary": "A glowing energy ball with a white core: layered glow sprites. Origin is its centre. Drive `grow` 0..1 (0 nothing, 1 full size s); move it with the prop's at.",
+      "ctor": {
+        "positional": [
+          {
+            "name": "s",
+            "type": "number",
+            "default": 1
+          }
+        ],
+        "options": {
+          "col": {
+            "type": "color",
+            "default": "#d060ff"
+          },
+          "core": {
+            "type": "color",
+            "default": "#ffffff"
+          }
+        }
+      },
+      "drive": {
+        "method": "set",
+        "pass": "object",
+        "args": [
+          {
+            "name": "grow",
+            "type": "number",
+            "default": 1,
+            "range": [
+              0,
+              1
+            ]
+          }
+        ]
+      }
+    },
+    "toyMeadow": {
+      "src": "stages.js",
+      "status": "lib",
+      "kind": "stage",
+      "tags": [
+        "outdoor",
+        "day",
+        "toy",
+        "vibrant",
+        "grass"
+      ],
+      "summary": "The vibrant toy-world day: saturated sky gradient, mown-stripe grass, warm sun, blue shadows. Use with \"look\": \"toy\" in shots.json.",
+      "ctor": {
+        "needs": [
+          "S"
+        ],
+        "options": {
+          "grass": {
+            "type": "color",
+            "default": "#5cc23a"
+          },
+          "stripe": {
+            "type": "color",
+            "default": "#52b834",
+            "doc": "the darker mown stripe"
+          }
+        }
+      },
+      "drive": {
+        "method": "none"
+      },
+      "returns": "world",
+      "used_in": []
+    },
+    "ribbonRoad": {
+      "src": "toy.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "road",
+        "path",
+        "highway",
+        "ground"
+      ],
+      "used_in": [],
+      "summary": "A road laid along a curve through [x, z] points: asphalt, white edge lines, dashed centre line, tan shoulders. Drive `draw` 0..1 to lay it from the first point onwards (the roller reveal). `userData.pointAt(k)` gives a spot on it.",
+      "ctor": {
+        "positional": [
+          {
+            "name": "points",
+            "type": "list",
+            "default": [
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                -20
+              ],
+              [
+                -1,
+                -45
+              ],
+              [
+                0,
+                -70
+              ]
+            ],
+            "doc": "[[x, z], ...] centre line, 2+ points"
+          }
+        ],
+        "options": {
+          "width": {
+            "type": "number",
+            "default": 3.6
+          },
+          "period": {
+            "type": "number",
+            "default": 6,
+            "doc": "length of one dash cycle"
+          },
+          "asphalt": {
+            "type": "color",
+            "default": "#4a5068"
+          },
+          "shoulder": {
+            "type": "color",
+            "default": "#d2b27a"
+          },
+          "line": {
+            "type": "color",
+            "default": "#f4f4ee"
+          },
+          "samples": {
+            "type": "int",
+            "default": 240
+          }
+        }
+      },
+      "drive": {
+        "method": "draw",
+        "pass": "positional",
+        "args": [
+          {
+            "name": "k",
+            "type": "number",
+            "default": 1,
+            "range": [
+              0,
+              1
+            ],
+            "doc": "how much of the road is laid"
+          }
+        ]
+      }
+    },
+    "roadRoller": {
+      "src": "toy.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "vehicle",
+        "road",
+        "construction",
+        "toy"
+      ],
+      "used_in": [],
+      "summary": "A road roller (yellow body, canopy, blue drums), front = +z, origin on the ground. `stripe` puts a band round the drums (use scale 6+ with a dark drum and a white stripe for the giant paving drum).",
+      "ctor": {
+        "positional": [
+          {
+            "name": "s",
+            "type": "number",
+            "default": 1,
+            "doc": "scale"
+          }
+        ],
+        "options": {
+          "body": {
+            "type": "color",
+            "default": "#f5b81c"
+          },
+          "drum": {
+            "type": "color",
+            "default": "#2f55c4"
+          },
+          "stripe": {
+            "type": "color",
+            "default": null,
+            "doc": "band colour or none"
+          },
+          "hub": {
+            "type": "color",
+            "default": "#dfe3ee",
+            "doc": "colour of the drum ends (give it the drum colour for a plain cylinder)"
+          }
+        }
+      },
+      "drive": {
+        "method": "roll",
+        "pass": "positional",
+        "args": [
+          {
+            "name": "angle",
+            "type": "number",
+            "default": 0,
+            "doc": "drum rotation in radians (angle = distance / drum radius)"
+          }
+        ]
+      }
+    },
+    "dust": {
+      "src": "toy.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "dust",
+        "smoke",
+        "impact",
+        "particles"
+      ],
+      "used_in": [],
+      "summary": "Soft tan dust puffs billowing from a point for `dur` seconds, drifting, growing and fading.",
+      "ctor": {
+        "positional": [
+          {
+            "name": "n",
+            "type": "int",
+            "default": 36
+          }
+        ],
+        "options": {
+          "seed": {
+            "type": "int",
+            "default": 5
+          },
+          "col": {
+            "type": "color",
+            "default": "#dcc89c"
+          },
+          "size": {
+            "type": "number",
+            "default": 1.6
+          },
+          "life": {
+            "type": "number",
+            "default": 1.6,
+            "doc": "seconds a puff lives"
+          },
+          "rise": {
+            "type": "number",
+            "default": 0.8
+          }
+        }
+      },
+      "drive": {
+        "method": "at",
+        "pass": "positional",
+        "args": [
+          {
+            "name": "t",
+            "type": "time"
+          },
+          {
+            "name": "t0",
+            "type": "number",
+            "default": 0,
+            "doc": "when the first puff is born (film time)"
+          },
+          {
+            "name": "origin",
+            "type": "vec3",
+            "default": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "dur",
+            "type": "number",
+            "default": 1,
+            "doc": "seconds over which puffs keep being born"
+          },
+          {
+            "name": "drift",
+            "type": "vec3",
+            "default": [
+              1.5,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "starburst": {
+      "src": "toy.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "impact",
+        "comic",
+        "hit",
+        "pop"
+      ],
+      "used_in": [],
+      "summary": "A comic impact star (yellow, black outline) that pops in with an overshoot, holds and shrinks away. Faces the camera.",
+      "ctor": {
+        "positional": [
+          {
+            "name": "size",
+            "type": "number",
+            "default": 1
+          }
+        ],
+        "options": {
+          "col": {
+            "type": "color",
+            "default": "#ffd21f"
+          },
+          "core": {
+            "type": "color",
+            "default": "#fff4a8"
+          },
+          "ink": {
+            "type": "color",
+            "default": "#1c1b2b"
+          },
+          "points": {
+            "type": "int",
+            "default": 9
+          },
+          "seed": {
+            "type": "int",
+            "default": 3
+          }
+        }
+      },
+      "drive": {
+        "method": "pop",
+        "pass": "positional",
+        "args": [
+          {
+            "name": "t",
+            "type": "time"
+          },
+          {
+            "name": "t0",
+            "type": "number",
+            "default": 0,
+            "doc": "when it pops (film time)"
+          },
+          {
+            "name": "origin",
+            "type": "vec3",
+            "default": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "hold",
+            "type": "number",
+            "default": 0.35
+          }
+        ]
+      }
+    },
+    "skyline": {
+      "src": "toy.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "city",
+        "horizon",
+        "buildings",
+        "toy"
+      ],
+      "used_in": [],
+      "summary": "A far blue-and-white glass city: towers taller in the middle, some with red antennae, in a band behind the origin (-z). Put it at the horizon.",
+      "ctor": {
+        "options": {
+          "n": {
+            "type": "int",
+            "default": 60
+          },
+          "seed": {
+            "type": "int",
+            "default": 8
+          },
+          "width": {
+            "type": "number",
+            "default": 90
+          },
+          "depth": {
+            "type": "number",
+            "default": 12
+          },
+          "maxH": {
+            "type": "number",
+            "default": 34
+          },
+          "antennae": {
+            "type": "bool",
+            "default": true
+          }
+        }
+      },
+      "drive": {
+        "method": "none"
+      }
+    },
+    "trafficCones": {
+      "src": "toy.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "road",
+        "props",
+        "construction"
+      ],
+      "used_in": [],
+      "summary": "Orange traffic cones with a white band scattered over an area.",
+      "ctor": {
+        "positional": [
+          {
+            "name": "n",
+            "type": "int",
+            "default": 6
+          }
+        ],
+        "options": {
+          "seed": {
+            "type": "int",
+            "default": 4
+          },
+          "spread": {
+            "type": "list",
+            "default": [
+              5,
+              4
+            ],
+            "doc": "[width, depth] of the area"
+          },
+          "size": {
+            "type": "number",
+            "default": 1
+          }
+        }
+      },
+      "drive": {
+        "method": "none"
+      }
+    },
+    "paintBuckets": {
+      "src": "toy.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "road",
+        "props",
+        "construction"
+      ],
+      "used_in": [],
+      "summary": "Open blue paint buckets (yellow or white paint inside) scattered over an area.",
+      "ctor": {
+        "positional": [
+          {
+            "name": "n",
+            "type": "int",
+            "default": 2
+          }
+        ],
+        "options": {
+          "seed": {
+            "type": "int",
+            "default": 6
+          },
+          "spread": {
+            "type": "list",
+            "default": [
+              1.5,
+              1
+            ],
+            "doc": "[width, depth] of the area"
+          },
+          "size": {
+            "type": "number",
+            "default": 1
+          },
+          "col": {
+            "type": "color",
+            "default": "#1f4fc4"
+          }
+        }
+      },
+      "drive": {
+        "method": "none"
+      }
+    },
+    "townRow": {
+      "src": "toy.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "town",
+        "city",
+        "buildings",
+        "horizon",
+        "toy"
+      ],
+      "used_in": [],
+      "summary": "A row of colourful pitched-roof houses (faces +z) with a clock tower and two teal domes; no fog, so it stays crisp at the horizon.",
+      "ctor": {
+        "options": {
+          "n": {
+            "type": "int",
+            "default": 18
+          },
+          "seed": {
+            "type": "int",
+            "default": 12
+          },
+          "width": {
+            "type": "number",
+            "default": 40
+          }
+        }
+      },
+      "drive": {
+        "method": "none"
+      }
+    },
+    "highway": {
+      "src": "toy.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "road",
+        "highway",
+        "street",
+        "toy"
+      ],
+      "used_in": [],
+      "summary": "A straight highway running away along -z from the origin: lane dashes, tan shoulders, white guard rails with gold posts, tulip borders, gold street lamps.",
+      "ctor": {
+        "options": {
+          "length": {
+            "type": "number",
+            "default": 120
+          },
+          "width": {
+            "type": "number",
+            "default": 7
+          },
+          "lampEvery": {
+            "type": "number",
+            "default": 12
+          },
+          "seed": {
+            "type": "int",
+            "default": 7
+          }
+        }
+      },
+      "drive": {
+        "method": "none"
+      }
+    },
+    "statue": {
+      "src": "toy.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "statue",
+        "monument",
+        "gold",
+        "toy"
+      ],
+      "used_in": [],
+      "summary": "A golden cartoon statue of a stout moustached man with a raised arm and a medal, on a pale plinth with an orange plaque. Hide it (`visible`) and fire `debrisBurst` when it breaks.",
+      "ctor": {
+        "positional": [
+          {
+            "name": "h",
+            "type": "number",
+            "default": 4,
+            "doc": "height of the figure"
+          }
+        ],
+        "options": {
+          "col": {
+            "type": "color",
+            "default": "#ffc233"
+          },
+          "base": {
+            "type": "color",
+            "default": "#e6e9f2"
+          }
+        }
+      },
+      "drive": {
+        "method": "none"
+      }
+    },
+    "truck": {
+      "src": "toy.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "vehicle",
+        "road",
+        "toy"
+      ],
+      "used_in": [],
+      "summary": "A box truck (red cab, white box with a blue stripe, six wheels), front = +x like `car`. `userData.seat` = [x, y, z] for the driver; drive `roll` spins the wheels.",
+      "ctor": {
+        "positional": [
+          {
+            "name": "s",
+            "type": "number",
+            "default": 1,
+            "doc": "scale"
+          }
+        ],
+        "options": {
+          "cab": {
+            "type": "color",
+            "default": "#d9302c"
+          },
+          "box": {
+            "type": "color",
+            "default": "#eef2f7"
+          },
+          "stripe": {
+            "type": "color",
+            "default": "#4aa0d8"
+          }
+        }
+      },
+      "drive": {
+        "method": "roll",
+        "pass": "positional",
+        "args": [
+          {
+            "name": "angle",
+            "type": "number",
+            "default": 0,
+            "doc": "wheel rotation in radians (angle = distance / wheel radius)"
+          }
+        ]
+      }
+    },
+    "carOpen": {
+      "src": "toy.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "vehicle",
+        "road",
+        "car",
+        "toy"
+      ],
+      "used_in": [],
+      "summary": "An open classic convertible (blue with gold trim, red seats, a flag on the bonnet), front = +x. The driver sits high so a cast member shows from the chest up: place the cast at `userData.seat`. Drive `roll` spins the wheels.",
+      "ctor": {
+        "positional": [
+          {
+            "name": "s",
+            "type": "number",
+            "default": 1,
+            "doc": "scale"
+          }
+        ],
+        "options": {
+          "col": {
+            "type": "color",
+            "default": "#1f3fa0"
+          },
+          "trim": {
+            "type": "color",
+            "default": "#f2b61c"
+          }
+        }
+      },
+      "drive": {
+        "method": "roll",
+        "pass": "positional",
+        "args": [
+          {
+            "name": "angle",
+            "type": "number",
+            "default": 0,
+            "doc": "wheel rotation in radians (angle = distance / wheel radius)"
+          }
+        ]
+      }
+    },
+    "tabletopMap": {
+      "src": "toy.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "map",
+        "table",
+        "office",
+        "toy"
+      ],
+      "used_in": [],
+      "summary": "A wooden table (top at y = .9) with a patchwork map of green and yellow fields, blue towers at one end and red roofs at the other. Drive `line` 0..1 draws a red line between the two cities.",
+      "ctor": {
+        "options": {
+          "w": {
+            "type": "number",
+            "default": 6
+          },
+          "d": {
+            "type": "number",
+            "default": 3.4
+          },
+          "seed": {
+            "type": "int",
+            "default": 9
+          }
+        }
+      },
+      "drive": {
+        "method": "line",
+        "pass": "positional",
+        "args": [
+          {
+            "name": "k",
+            "type": "number",
+            "default": 1,
+            "range": [
+              0,
+              1
+            ],
+            "doc": "how much of the line is drawn"
+          }
+        ]
+      }
+    },
+    "puffyClouds": {
+      "src": "toy.js",
+      "status": "lib",
+      "kind": "prop",
+      "tags": [
+        "sky",
+        "clouds",
+        "toy"
+      ],
+      "used_in": [],
+      "summary": "Big white cumulus clouds (clusters of squashed spheres, blue-tinted underside, no fog), scattered across the sky at depth `z`. Real 3D, so the camera moves past them.",
+      "ctor": {
+        "positional": [
+          {
+            "name": "n",
+            "type": "int",
+            "default": 6
+          }
+        ],
+        "options": {
+          "seed": {
+            "type": "int",
+            "default": 9
+          },
+          "spread": {
+            "type": "list",
+            "default": [
+              140,
+              24
+            ],
+            "doc": "[width, height of the band]"
+          },
+          "y": {
+            "type": "number",
+            "default": 30
+          },
+          "z": {
+            "type": "number",
+            "default": -120
+          },
+          "size": {
+            "type": "number",
+            "default": 14
+          }
+        }
+      },
+      "drive": {
+        "method": "none"
+      }
     }
   }
 }
