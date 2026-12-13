@@ -296,6 +296,8 @@ def mix_cmd(clips: list[dict], voice: Path, out: Path) -> list[str]:
         if c.get("loop_for"):  # an ambience bed: looped (its input is), cut to its length, faded in and out
             d, f = c["loop_for"], min(AMBIENCE_FADE_S, c["loop_for"] / 2)
             trim, bed = f"atrim=duration={d:.3f},", f",afade=t=in:st=0:d={f:.3f},afade=t=out:st={d - f:.3f}:d={f:.3f}"
+        if c.get("keep"):  # a looping action's sound is cut at the end of its pass (then a short fade), so passes never stack
+            trim += f"atrim=duration={c['keep']:.3f},afade=t=out:st={max(c['keep'] - 0.05, 0):.3f}:d=0.05,"
         chains.append(f"[{k}:a]{trim}asetpts=PTS-STARTPTS,{fmt},volume={c['gain']:.4f}{bed},adelay={ms}|{ms}[s{k}]")
     labels = "".join(f"[s{k}]" for k in range(1, len(clips) + 1))
     chains.append(f"{labels}amix=inputs={len(clips)}:normalize=0:duration=longest[sfx]" if len(clips) > 1
@@ -556,7 +558,8 @@ def action_clips(part_dir: Path, voice_peak: float) -> list[dict]:
                         peaks[p] = float(abs(d).max()) if len(d) else 0.0
                     if peaks[p]:
                         out.append({"path": p, "delay": round(at, 3), "trim": 0.0, "id": f"{x.sound} ({act_id})",
-                                    "gain": PEAK_UNDER_VOICE * voice_peak / peaks[p] * e.default_volume * x.volume})
+                                    "gain": PEAK_UNDER_VOICE * voice_peak / peaks[p] * e.default_volume * x.volume,
+                                    **({"keep": round(act.duration * (1 - x.at), 3)} if act.loop else {})})
     if len(out) > MAX_ACTION_CUES:
         print(f"warning: {len(out)} action sound cues: only the first {MAX_ACTION_CUES} are mixed")
     return out[:MAX_ACTION_CUES]
