@@ -1,0 +1,13 @@
+{
+  "series": "what-if",
+  "part": "part-03",
+  "title": "What if You Woke up as Lord Freeza",
+  "voice": "library/database/storage/what-if/03-what-if-you-woke-up-as-lord-freeza/voice-tight.wav",
+  "words": "library/database/storage/what-if/03-what-if-you-woke-up-as-lord-freeza/phrases.json",
+  "part_dir": "library/database/storage/what-if/03-what-if-you-woke-up-as-lord-freeza",
+  "cast_dir": "library/database/storage/what-if/cast-frames",
+  "retime": {
+    "stretch": 1.18,
+    "pause": 0.3
+  }
+}

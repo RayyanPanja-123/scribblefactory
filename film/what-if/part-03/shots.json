@@ -1,0 +1,9149 @@
+{
+ "format": 1,
+ "cast": [
+  "freeza",
+  "soldier",
+  "you"
+ ],
+ "shots": [
+  {
+   "id": "s01",
+   "from": 0,
+   "stage": {
+    "use": "studio",
+    "bg": "#3a1470",
+    "sun": [
+     -3,
+     6,
+     8
+    ],
+    "sunI": 1.3,
+    "hemiI": 0.8
+   },
+   "props": [
+    {
+     "id": "t1",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.36,
+      "size": 47,
+      "fill": "#ffffff"
+     },
+     "at": [
+      0,
+      3.55,
+      0
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "WHAT IF YOU WOKE UP AS",
+         "#ffffff"
+        ]
+       ]
+      }
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.2,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "t2",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.7,
+      "size": 95,
+      "fill": "#ff7ae8"
+     },
+     "at": [
+      0,
+      3.0,
+      0
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "LORD FREEZA",
+         "#ff7ae8"
+        ]
+       ]
+      }
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.6,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "c",
+     "kit": "disc",
+     "at": [
+      0,
+      0.5,
+      0
+     ],
+     "args": {
+      "radius": 0.75,
+      "color": "#bfc6d6",
+      "metalness": 0.6
+     }
+    },
+    {
+     "id": "cb",
+     "kit": "disc",
+     "at": [
+      0,
+      0.42,
+      0
+     ],
+     "args": {
+      "radius": 0.55,
+      "color": "#7b3fa0"
+     }
+    },
+    {
+     "id": "cg",
+     "kit": "glow",
+     "at": [
+      0,
+      0.35,
+      0
+     ],
+     "args": {
+      "col": "#6ad4ff",
+      "s": 1.5,
+      "op": 0.5
+     },
+     "drive": {
+      "opacity": {
+       "osc": {
+        "base": 0.5,
+        "amp": 0.12,
+        "hz": 1.1
+       }
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "f",
+     "who": "freeza",
+     "at": [
+      0,
+      0.6,
+      0
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "smile",
+      "brow": -1,
+      "eyes": "half",
+      "armR": 0
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      1.5,
+      9
+     ],
+     [
+      0,
+      1.9,
+      6.6
+     ]
+    ],
+    "look": [
+     [
+      0,
+      2.2,
+      0
+     ],
+     [
+      0,
+      2.4,
+      0
+     ]
+    ],
+    "fov": [
+     50,
+     44
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.6,
+    "sat": 1.1,
+    "vig": 0.6
+   },
+   "sfx": [
+    {
+     "id": "riser_2",
+     "at": 0,
+     "gain": 0.5
+    },
+    {
+     "id": "bass_impact",
+     "at": 1.1,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s02",
+   "from": "s2",
+   "stage": {
+    "use": "studio",
+    "bg": "#1a0c34",
+    "sun": [
+     -3,
+     6,
+     8
+    ],
+    "sunI": 1.2,
+    "hemiI": 0.7
+   },
+   "props": [
+    {
+     "repeat": 14,
+     "seed": 11,
+     "each": [
+      {
+       "id": "sb-3_$i",
+       "kit": "box",
+       "at": [
+        {
+         "rand": [
+          -7,
+          7
+         ],
+         "as": "x"
+        },
+        0.55,
+        -3
+       ],
+       "args": {
+        "size": [
+         0.5,
+         1.1,
+         0.3
+        ],
+        "color": "#c9602a"
+       }
+      },
+      {
+       "id": "sh-3_$i",
+       "kit": "disc",
+       "at": [
+        {
+         "var": "x"
+        },
+        1.25,
+        -2.95
+       ],
+       "rot": [
+        1.5708,
+        0,
+        0
+       ],
+       "args": {
+        "radius": 0.2,
+        "color": "#f0e0c8"
+       }
+      }
+     ]
+    },
+    {
+     "repeat": 14,
+     "seed": 12,
+     "each": [
+      {
+       "id": "sb-6_$i",
+       "kit": "box",
+       "at": [
+        {
+         "rand": [
+          -9,
+          9
+         ],
+         "as": "x"
+        },
+        0.55,
+        -6
+       ],
+       "args": {
+        "size": [
+         0.5,
+         1.1,
+         0.3
+        ],
+        "color": "#a8501f"
+       }
+      },
+      {
+       "id": "sh-6_$i",
+       "kit": "disc",
+       "at": [
+        {
+         "var": "x"
+        },
+        1.25,
+        -5.95
+       ],
+       "rot": [
+        1.5708,
+        0,
+        0
+       ],
+       "args": {
+        "radius": 0.2,
+        "color": "#f0e0c8"
+       }
+      }
+     ]
+    },
+    {
+     "repeat": 14,
+     "seed": 13,
+     "each": [
+      {
+       "id": "sb-9_$i",
+       "kit": "box",
+       "at": [
+        {
+         "rand": [
+          -11,
+          11
+         ],
+         "as": "x"
+        },
+        0.55,
+        -9
+       ],
+       "args": {
+        "size": [
+         0.5,
+         1.1,
+         0.3
+        ],
+        "color": "#c9602a"
+       }
+      },
+      {
+       "id": "sh-9_$i",
+       "kit": "disc",
+       "at": [
+        {
+         "var": "x"
+        },
+        1.25,
+        -8.95
+       ],
+       "rot": [
+        1.5708,
+        0,
+        0
+       ],
+       "args": {
+        "radius": 0.2,
+        "color": "#f0e0c8"
+       }
+      }
+     ]
+    },
+    {
+     "id": "red",
+     "kit": "plane",
+     "at": [
+      0,
+      0.02,
+      -2
+     ],
+     "args": {
+      "size": [
+       2.4,
+       22
+      ],
+      "color": "#8a1c3a"
+     }
+    },
+    {
+     "id": "n",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.6,
+      "size": 90,
+      "fill": "#f4e3b0"
+     },
+     "at": [
+      0,
+      4.2,
+      -2
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "100 SOLDIERS",
+         "#f4e3b0"
+        ]
+       ]
+      }
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.3,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "ch",
+     "kit": "disc",
+     "at": [
+      0,
+      0.5,
+      1
+     ],
+     "args": {
+      "radius": 0.75,
+      "color": "#bfc6d6",
+      "metalness": 0.6
+     }
+    },
+    {
+     "id": "chb",
+     "kit": "disc",
+     "at": [
+      0,
+      0.42,
+      1
+     ],
+     "args": {
+      "radius": 0.55,
+      "color": "#7b3fa0"
+     }
+    },
+    {
+     "id": "chg",
+     "kit": "glow",
+     "at": [
+      0,
+      0.35,
+      1
+     ],
+     "args": {
+      "col": "#6ad4ff",
+      "s": 1.5,
+      "op": 0.5
+     },
+     "drive": {
+      "opacity": {
+       "osc": {
+        "base": 0.5,
+        "amp": 0.12,
+        "hz": 1.1
+       }
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "f",
+     "who": "freeza",
+     "at": [
+      0,
+      0.6,
+      1
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "smile",
+      "brow": -1,
+      "eyes": "half"
+     }
+    },
+    {
+     "id": "s",
+     "who": "soldier",
+     "at": [
+      -1.5,
+      0,
+      2.2
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "smile",
+      "lean": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.6,
+         1
+        ]
+       ],
+       "ease": "smooth"
+      }
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      4.5,
+      12
+     ],
+     [
+      0,
+      2.6,
+      8
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.4,
+      -3
+     ],
+     [
+      0,
+      1.4,
+      0
+     ]
+    ],
+    "fov": [
+     50,
+     46
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.4,
+    "sat": 1.1,
+    "vig": 0.5
+   },
+   "sfx": [
+    {
+     "id": "whoosh",
+     "at": 0,
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "s02b",
+   "from": "s2+2.0",
+   "stage": {
+    "use": "studio",
+    "bg": "#1a0c34",
+    "sun": [
+     -3,
+     6,
+     8
+    ],
+    "sunI": 1.2,
+    "hemiI": 0.7
+   },
+   "props": [
+    {
+     "id": "tray",
+     "kit": "disc",
+     "at": [
+      -0.75,
+      1.1,
+      1.9
+     ],
+     "args": {
+      "radius": 0.45,
+      "color": "#d9b04a",
+      "metalness": 0.5
+     }
+    },
+    {
+     "id": "egg",
+     "kit": "disc",
+     "at": [
+      -0.75,
+      1.13,
+      1.9
+     ],
+     "args": {
+      "radius": 0.2,
+      "color": "#fff6d8"
+     }
+    },
+    {
+     "id": "br",
+     "kit": "box",
+     "at": [
+      -0.55,
+      1.2,
+      1.9
+     ],
+     "args": {
+      "size": [
+       0.3,
+       0.06,
+       0.24
+      ],
+      "color": "#d9a860"
+     }
+    },
+    {
+     "id": "ch",
+     "kit": "disc",
+     "at": [
+      0,
+      0.5,
+      1
+     ],
+     "args": {
+      "radius": 0.75,
+      "color": "#bfc6d6",
+      "metalness": 0.6
+     }
+    },
+    {
+     "id": "chb",
+     "kit": "disc",
+     "at": [
+      0,
+      0.42,
+      1
+     ],
+     "args": {
+      "radius": 0.55,
+      "color": "#7b3fa0"
+     }
+    },
+    {
+     "id": "chg",
+     "kit": "glow",
+     "at": [
+      0,
+      0.35,
+      1
+     ],
+     "args": {
+      "col": "#6ad4ff",
+      "s": 1.5,
+      "op": 0.5
+     },
+     "drive": {
+      "opacity": {
+       "osc": {
+        "base": 0.5,
+        "amp": 0.12,
+        "hz": 1.1
+       }
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "f",
+     "who": "freeza",
+     "at": [
+      0.2,
+      0.6,
+      1
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "smile",
+      "brow": -1,
+      "eyes": "half",
+      "armR": 1.3
+     }
+    },
+    {
+     "id": "s",
+     "who": "soldier",
+     "at": [
+      -1.9,
+      0,
+      1.5
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "grin",
+      "armL": 1.3
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      1.6,
+      1.6,
+      8
+     ],
+     [
+      0.4,
+      1.8,
+      5.5
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.6,
+      0
+     ],
+     [
+      -0.3,
+      1.6,
+      1
+     ]
+    ],
+    "fov": [
+     50,
+     44
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.4,
+    "sat": 1.1,
+    "vig": 0.5
+   },
+   "sfx": [
+    {
+     "id": "pop",
+     "at": 0.6,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s03",
+   "from": "s3",
+   "stage": {
+    "use": "studio",
+    "bg": "#1a0c34",
+    "sun": [
+     -3,
+     6,
+     8
+    ],
+    "sunI": 1.2,
+    "hemiI": 0.7
+   },
+   "props": [
+    {
+     "id": "tbl",
+     "kit": "box",
+     "at": [
+      0.9,
+      0.5,
+      0.2
+     ],
+     "args": {
+      "size": [
+       1.6,
+       1.0,
+       0.9
+      ],
+      "color": "#6a4a30"
+     }
+    },
+    {
+     "id": "bread",
+     "kit": "box",
+     "at": [
+      0.9,
+      1.05,
+      0.2
+     ],
+     "args": {
+      "size": [
+       0.5,
+       0.06,
+       0.4
+      ],
+      "color": "#e8c88a"
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.9,
+        0
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "toast",
+     "kit": "box",
+     "at": [
+      0.9,
+      1.05,
+      0.2
+     ],
+     "args": {
+      "size": [
+       0.5,
+       0.06,
+       0.4
+      ],
+      "color": "#6a3a1a"
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.9,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "beam",
+     "kit": "box",
+     "at": [
+      0.45,
+      1.5,
+      0.2
+     ],
+     "rot": [
+      0,
+      0,
+      -0.6
+     ],
+     "args": {
+      "size": [
+       1.3,
+       0.04,
+       0.04
+      ],
+      "color": "#ff7ae8",
+      "emissive": "#ff7ae8"
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.2,
+        1
+       ],
+       [
+        0.9,
+        0
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "sp",
+     "kit": "sparks",
+     "args": {
+      "n": 60,
+      "col": "#ffb0f0",
+      "size": 0.04,
+      "speed": 2
+     },
+     "drive": {
+      "t0": 0.2,
+      "origin": [
+       0.9,
+       1.1,
+       0.2
+      ]
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "f",
+     "who": "freeza",
+     "at": [
+      -0.3,
+      0,
+      0.5
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "smile",
+      "brow": -1,
+      "eyes": "half",
+      "armR": 1.3
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0.5,
+      1.9,
+      6.5
+     ],
+     [
+      0.5,
+      1.6,
+      4.6
+     ]
+    ],
+    "look": [
+     [
+      0.3,
+      1.3,
+      0
+     ],
+     [
+      0.4,
+      1.2,
+      0
+     ]
+    ],
+    "fov": [
+     48,
+     42
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.5,
+    "sat": 1.1,
+    "vig": 0.5
+   },
+   "sfx": [
+    {
+     "id": "sizzle_loop",
+     "at": 0.2,
+     "gain": 0.3
+    },
+    {
+     "id": "pop",
+     "at": 0.9,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s04",
+   "from": "s4",
+   "stage": {
+    "use": "studio",
+    "bg": "#1a0c34",
+    "sun": [
+     -3,
+     6,
+     8
+    ],
+    "sunI": 1.2,
+    "hemiI": 0.7
+   },
+   "props": [
+    {
+     "id": "ph",
+     "kit": "phone",
+     "at": [
+      0.9,
+      1.4,
+      0.6
+     ],
+     "args": {
+      "h": 1.0
+     },
+     "drive": {
+      "pct": {
+       "keys": [
+        [
+         0.1,
+         3
+        ],
+        [
+         1.0,
+         100
+        ]
+       ],
+       "ease": "lin"
+      },
+      "charging": true
+     }
+    },
+    {
+     "id": "beam",
+     "kit": "box",
+     "at": [
+      0.2,
+      1.55,
+      0.6
+     ],
+     "rot": [
+      0,
+      0,
+      0.12
+     ],
+     "args": {
+      "size": [
+       1.4,
+       0.04,
+       0.04
+      ],
+      "color": "#ff7ae8",
+      "emissive": "#ff7ae8"
+     }
+    },
+    {
+     "id": "gl",
+     "kit": "glow",
+     "args": {
+      "col": "#ff7ae8",
+      "s": 1.5,
+      "pos": [
+       0.9,
+       1.5,
+       0.7
+      ],
+      "op": 0.8
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "f",
+     "who": "freeza",
+     "at": [
+      -0.7,
+      0,
+      0.5
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "smile",
+      "brow": -1,
+      "eyes": "half",
+      "armR": 1.3
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      2,
+      7.5
+     ],
+     [
+      0.2,
+      1.8,
+      5.6
+     ]
+    ],
+    "look": [
+     [
+      0.1,
+      1.5,
+      0
+     ],
+     [
+      0.2,
+      1.5,
+      0
+     ]
+    ],
+    "fov": [
+     48,
+     42
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.6,
+    "sat": 1.1,
+    "vig": 0.5
+   },
+   "sfx": [
+    {
+     "id": "click",
+     "at": 0.1,
+     "gain": 0.5
+    },
+    {
+     "id": "magic_sparkle",
+     "at": 0.6,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s05",
+   "from": "s5",
+   "stage": {
+    "use": "space",
+    "bg": "#04030c",
+    "planet": {
+     "R": 0.01,
+     "pos": [
+      0,
+      -200,
+      -200
+     ],
+     "stars": false
+    }
+   },
+   "props": [
+    {
+     "id": "aura",
+     "kit": "glow",
+     "args": {
+      "col": "#b060ff",
+      "s": 9,
+      "pos": [
+       0,
+       1.6,
+       -0.6
+      ],
+      "op": 0.0
+     },
+     "drive": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         1.9,
+         0.75
+        ]
+       ],
+       "ease": "smooth"
+      }
+     }
+    },
+    {
+     "id": "pw",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.9,
+      "size": 90,
+      "fill": "#ff7ae8"
+     },
+     "at": [
+      0,
+      4.4,
+      0
+     ],
+     "drive": {
+      "text": {
+       "count": {
+        "a": 0.2,
+        "b": 1.8,
+        "from": 0,
+        "to": 1,
+        "ease": "out",
+        "fmt": "int",
+        "suffix": "%"
+       }
+      }
+     }
+    },
+    {
+     "id": "lb",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.4,
+      "size": 70,
+      "fill": "#ffffff"
+     },
+     "at": [
+      0,
+      5.2,
+      0
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "POWER USED",
+         "#ffffff"
+        ]
+       ]
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "f",
+     "who": "freeza",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "grin",
+      "brow": -1
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      1.2,
+      8.5
+     ],
+     [
+      0,
+      2.4,
+      6.2
+     ]
+    ],
+    "look": [
+     [
+      0,
+      3.2,
+      0
+     ],
+     [
+      0,
+      2.6,
+      0
+     ]
+    ],
+    "fov": [
+     54,
+     46
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.8,
+    "sat": 1.1,
+    "vig": 0.6
+   },
+   "sfx": [
+    {
+     "id": "riser_2",
+     "at": 0,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s06",
+   "from": "s6",
+   "stage": {
+    "use": "space",
+    "bg": "#04030c",
+    "planet": {
+     "R": 5,
+     "pos": [
+      3.5,
+      3,
+      -16
+     ],
+     "sun": [
+      -1,
+      0.3,
+      0.8
+     ]
+    }
+   },
+   "props": [
+    {
+     "id": "mp",
+     "ref": "planet",
+     "drive": {
+      "burn": 0,
+      "spin": {
+       "lin": {
+        "base": 0,
+        "rate": 0.1
+       }
+      }
+     }
+    },
+    {
+     "id": "em",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.5,
+      "size": 65,
+      "fill": "#ff7ae8"
+     },
+     "at": [
+      0,
+      4.4,
+      0
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "EMPEROR OF SPACE",
+         "#ff7ae8"
+        ]
+       ]
+      }
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.3,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "c",
+     "kit": "disc",
+     "at": [
+      0,
+      0.5,
+      0
+     ],
+     "args": {
+      "radius": 0.75,
+      "color": "#bfc6d6",
+      "metalness": 0.6
+     }
+    },
+    {
+     "id": "cb",
+     "kit": "disc",
+     "at": [
+      0,
+      0.42,
+      0
+     ],
+     "args": {
+      "radius": 0.55,
+      "color": "#7b3fa0"
+     }
+    },
+    {
+     "id": "cg",
+     "kit": "glow",
+     "at": [
+      0,
+      0.35,
+      0
+     ],
+     "args": {
+      "col": "#6ad4ff",
+      "s": 1.5,
+      "op": 0.5
+     },
+     "drive": {
+      "opacity": {
+       "osc": {
+        "base": 0.5,
+        "amp": 0.12,
+        "hz": 1.1
+       }
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "f",
+     "who": "freeza",
+     "at": [
+      0,
+      0.6,
+      0
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "smile",
+      "brow": -1,
+      "eyes": "half",
+      "armR": 1.3
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      -2,
+      1.6,
+      9
+     ],
+     [
+      0,
+      2,
+      6.6
+     ]
+    ],
+    "look": [
+     [
+      0,
+      2.2,
+      0
+     ],
+     [
+      0.4,
+      2.6,
+      0
+     ]
+    ],
+    "fov": [
+     50,
+     44
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.5,
+    "sat": 1.1,
+    "vig": 0.5
+   },
+   "sfx": [
+    {
+     "id": "whoosh",
+     "at": 0,
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "s07",
+   "from": "s7",
+   "stage": {
+    "use": "space",
+    "bg": "#04030c",
+    "planet": {
+     "R": 0.01,
+     "pos": [
+      0,
+      -200,
+      -200
+     ],
+     "stars": false
+    }
+   },
+   "props": [
+    {
+     "id": "p1",
+     "kit": "planet",
+     "at": [
+      -2.1,
+      2.1,
+      -3
+     ],
+     "args": {
+      "R": 0.8,
+      "stars": false
+     },
+     "drive": {
+      "spin": {
+       "lin": {
+        "base": 0,
+        "rate": 0.5
+       }
+      }
+     }
+    },
+    {
+     "id": "p2",
+     "kit": "planet",
+     "at": [
+      0,
+      2.7,
+      -3
+     ],
+     "args": {
+      "R": 1.0,
+      "stars": false
+     },
+     "drive": {
+      "burn": 0.6,
+      "spin": {
+       "lin": {
+        "base": 1,
+        "rate": 0.4
+       }
+      }
+     }
+    },
+    {
+     "id": "p3",
+     "kit": "planet",
+     "at": [
+      2.1,
+      2.1,
+      -3
+     ],
+     "args": {
+      "R": 0.7,
+      "stars": false
+     },
+     "drive": {
+      "burn": 0.9,
+      "spin": {
+       "lin": {
+        "base": 2,
+        "rate": 0.6
+       }
+      }
+     }
+    },
+    {
+     "id": "bid",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.8,
+      "size": 90,
+      "fill": "#46e07a"
+     },
+     "at": [
+      0,
+      4.6,
+      -1
+     ],
+     "drive": {
+      "text": {
+       "count": {
+        "a": 0.1,
+        "b": 2.0,
+        "from": 0,
+        "to": 5000000000,
+        "ease": "out",
+        "fmt": "group",
+        "suffix": ""
+       }
+      }
+     }
+    },
+    {
+     "id": "hb",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.36,
+      "size": 66,
+      "fill": "#ffffff"
+     },
+     "at": [
+      0,
+      5.3,
+      -1
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "HIGHEST BID",
+         "#ffffff"
+        ]
+       ]
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "f",
+     "who": "freeza",
+     "at": [
+      0,
+      0,
+      1.2
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "grin",
+      "brow": -1,
+      "armR": 1.3
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      2.2,
+      9.5
+     ],
+     [
+      0,
+      2.4,
+      7
+     ]
+    ],
+    "look": [
+     [
+      0,
+      2.6,
+      0
+     ],
+     [
+      0,
+      2.8,
+      0
+     ]
+    ],
+    "fov": [
+     52,
+     46
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.5,
+    "sat": 1.1,
+    "vig": 0.5
+   },
+   "sfx": [
+    {
+     "id": "click",
+     "at": 0.2,
+     "gain": 0.5
+    },
+    {
+     "id": "pop",
+     "at": 1.2,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s08a",
+   "from": "s8",
+   "stage": {
+    "use": "space",
+    "bg": "#04030c",
+    "planet": {
+     "R": 0.01,
+     "pos": [
+      0,
+      -200,
+      -200
+     ],
+     "stars": false
+    }
+   },
+   "props": [
+    {
+     "id": "temp",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.9,
+      "size": 90,
+      "fill": "#6ad4ff"
+     },
+     "at": [
+      0,
+      4.3,
+      0
+     ],
+     "drive": {
+      "text": {
+       "count": {
+        "a": 0.2,
+        "b": 1.6,
+        "from": 20,
+        "to": -270,
+        "ease": "out",
+        "fmt": "int",
+        "suffix": " C"
+       }
+      }
+     }
+    },
+    {
+     "id": "noair",
+     "kit": "tag",
+     "args": {
+      "w": 2.4,
+      "h": 0.5,
+      "size": 90,
+      "fill": "#ffffff"
+     },
+     "at": [
+      0,
+      5.2,
+      0
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "NO AIR",
+         "#ffffff"
+        ]
+       ]
+      }
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        1.4,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "f",
+     "who": "freeza",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "smile",
+      "brow": 0,
+      "eyes": "half"
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      1.5,
+      1.2,
+      8.5
+     ],
+     [
+      0,
+      2.2,
+      6.4
+     ]
+    ],
+    "look": [
+     [
+      0,
+      2.6,
+      0
+     ],
+     [
+      0,
+      2.6,
+      0
+     ]
+    ],
+    "fov": [
+     52,
+     46
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.45,
+    "sat": 1.0,
+    "vig": 0.6,
+    "tint": [
+     0.85,
+     0.95,
+     1.1
+    ]
+   },
+   "sfx": [
+    {
+     "id": "whoosh",
+     "at": 0,
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "s08b",
+   "from": "s8+1.9",
+   "stage": {
+    "use": "space",
+    "bg": "#04030c",
+    "planet": {
+     "R": 0.01,
+     "pos": [
+      0,
+      -200,
+      -200
+     ],
+     "stars": false
+    }
+   },
+   "props": [
+    {
+     "id": "ice",
+     "kit": "sparks",
+     "args": {
+      "n": 90,
+      "col": "#bfe8ff",
+      "size": 0.05,
+      "speed": 1.2,
+      "gravity": 0.2,
+      "life": 1.3
+     },
+     "drive": {
+      "t0": 0.0,
+      "origin": [
+       0,
+       1.5,
+       0
+      ]
+     }
+    },
+    {
+     "id": "deg",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.9,
+      "size": 120,
+      "fill": "#6ad4ff"
+     },
+     "at": [
+      0,
+      4.3,
+      0
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "-270 C",
+         "#6ad4ff"
+        ]
+       ]
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "f",
+     "who": "freeza",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "smile",
+      "brow": 0,
+      "eyes": "half"
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      1.6,
+      6.5
+     ],
+     [
+      0,
+      1.8,
+      5.2
+     ]
+    ],
+    "look": [
+     [
+      0,
+      2.4,
+      0
+     ],
+     [
+      0,
+      2.4,
+      0
+     ]
+    ],
+    "fov": [
+     46,
+     40
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.45,
+    "sat": 1.0,
+    "vig": 0.6,
+    "tint": [
+     0.85,
+     0.95,
+     1.1
+    ]
+   },
+   "sfx": [
+    {
+     "id": "ice_crack",
+     "at": 0.3,
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "s09",
+   "from": "s9",
+   "stage": {
+    "use": "space",
+    "bg": "#04030c",
+    "planet": {
+     "R": 0.01,
+     "pos": [
+      0,
+      -200,
+      -200
+     ],
+     "stars": false
+    }
+   },
+   "props": [
+    {
+     "id": "tm",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.9,
+      "size": 90,
+      "fill": "#ff5a4a"
+     },
+     "at": [
+      0,
+      4.0,
+      0
+     ],
+     "drive": {
+      "text": {
+       "count": {
+        "a": 0.2,
+        "b": 1.6,
+        "from": 0,
+        "to": 15,
+        "ease": "out",
+        "fmt": "int",
+        "suffix": " s"
+       }
+      }
+     }
+    },
+    {
+     "id": "hu",
+     "kit": "tag",
+     "args": {
+      "w": 2.4,
+      "h": 0.45,
+      "size": 80,
+      "fill": "#ffffff"
+     },
+     "at": [
+      0,
+      4.9,
+      0
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "A HUMAN",
+         "#ffffff"
+        ]
+       ]
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "y",
+     "who": "you",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": {
+       "keys": [
+        [
+         0,
+         "o"
+        ],
+        [
+         1.4,
+         "sad"
+        ]
+       ],
+       "ease": "step"
+      },
+      "eyes": {
+       "keys": [
+        [
+         0,
+         "wide"
+        ],
+        [
+         1.4,
+         "half"
+        ]
+       ],
+       "ease": "step"
+      },
+      "lean": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         1.6,
+         0.8
+        ]
+       ],
+       "ease": "smooth"
+      },
+      "brow": 0.8
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      1.4,
+      7.5
+     ],
+     [
+      0,
+      1.5,
+      5.6
+     ]
+    ],
+    "look": [
+     [
+      0,
+      2,
+      0
+     ],
+     [
+      0,
+      1.6,
+      0
+     ]
+    ],
+    "fov": [
+     48,
+     42
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.4,
+    "sat": 1.1,
+    "vig": 0.7
+   },
+   "sfx": [
+    {
+     "id": "heavy_breathing",
+     "at": 0,
+     "gain": 0.3
+    }
+   ]
+  },
+  {
+   "id": "s10",
+   "from": "s9.end",
+   "stage": {
+    "use": "space",
+    "bg": "#04030c",
+    "planet": {
+     "R": 0.01,
+     "pos": [
+      0,
+      -200,
+      -200
+     ],
+     "stars": false
+    }
+   },
+   "props": [
+    {
+     "id": "zz",
+     "kit": "tag",
+     "args": {
+      "w": 1.6,
+      "h": 0.6,
+      "size": 100,
+      "fill": "#ffffff"
+     },
+     "at": [
+      0.9,
+      3.4,
+      0
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "Zzz",
+         "#ffffff"
+        ],
+        [
+         0.4,
+         "Zzz...",
+         "#ffffff"
+        ]
+       ]
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "f",
+     "who": "freeza",
+     "at": [
+      0,
+      0.2,
+      0
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "smile",
+      "eyes": "half",
+      "brow": 0.2,
+      "lean": 0.3
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      1.4,
+      6.5
+     ],
+     [
+      0,
+      1.6,
+      5.6
+     ]
+    ],
+    "look": [
+     [
+      0,
+      2,
+      0
+     ],
+     [
+      0,
+      2,
+      0
+     ]
+    ],
+    "fov": [
+     46,
+     42
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.4,
+    "sat": 1.1,
+    "vig": 0.7
+   }
+  },
+  {
+   "id": "s11",
+   "from": "s11",
+   "stage": {
+    "use": "studio",
+    "bg": "#06140f",
+    "sunI": 0.9,
+    "hemiI": 0.6
+   },
+   "props": [
+    {
+     "id": "lens",
+     "kit": "glow",
+     "args": {
+      "col": "#2ee6a6",
+      "s": 0.7,
+      "pos": [
+       0.28,
+       1.72,
+       0.3
+      ],
+      "op": 0.9
+     },
+     "drive": {
+      "opacity": {
+       "osc": {
+        "base": 0.8,
+        "amp": 0.2,
+        "hz": 3
+       }
+      }
+     }
+    },
+    {
+     "id": "pl",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.45,
+      "size": 76,
+      "fill": "#2ee6a6"
+     },
+     "at": [
+      0,
+      3.9,
+      0
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "POWER LEVEL",
+         "#2ee6a6"
+        ]
+       ]
+      }
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.1,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "pn",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.7,
+      "size": 90,
+      "fill": "#2ee6a6"
+     },
+     "at": [
+      0,
+      3.35,
+      0
+     ],
+     "drive": {
+      "text": {
+       "count": {
+        "a": 0.2,
+        "b": 2.5,
+        "from": 0,
+        "to": 99999999,
+        "ease": "out",
+        "fmt": "group",
+        "suffix": ""
+       }
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "s",
+     "who": "soldier",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "o",
+      "eyes": "wide",
+      "brow": 0.8
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      1.9,
+      6.5
+     ],
+     [
+      0,
+      1.9,
+      4.2
+     ]
+    ],
+    "look": [
+     [
+      0,
+      2.2,
+      0
+     ],
+     [
+      0,
+      2.1,
+      0
+     ]
+    ],
+    "fov": [
+     48,
+     40
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.6,
+    "sat": 1.1,
+    "vig": 0.6
+   },
+   "sfx": [
+    {
+     "id": "glitch",
+     "at": 0.1,
+     "gain": 0.3
+    },
+    {
+     "id": "riser_2",
+     "at": 0.4,
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "s12",
+   "from": "s12",
+   "stage": {
+    "use": "studio",
+    "bg": "#06140f",
+    "sunI": 0.9,
+    "hemiI": 0.6
+   },
+   "props": [
+    {
+     "id": "bang",
+     "kit": "sparks",
+     "args": {
+      "n": 160,
+      "col": "#2ee6a6",
+      "size": 0.07,
+      "speed": 5,
+      "gravity": 3
+     },
+     "drive": {
+      "t0": 0.55,
+      "origin": [
+       0.28,
+       1.72,
+       0.3
+      ]
+     }
+    },
+    {
+     "id": "fl",
+     "kit": "glow",
+     "args": {
+      "col": "#e0ffe8",
+      "s": 3,
+      "pos": [
+       0.28,
+       1.72,
+       0.6
+      ],
+      "op": 0
+     },
+     "drive": {
+      "opacity": {
+       "keys": [
+        [
+         0.5,
+         0
+        ],
+        [
+         0.55,
+         1
+        ],
+        [
+         0.9,
+         0
+        ]
+       ],
+       "ease": "lin"
+      }
+     }
+    },
+    {
+     "id": "er",
+     "kit": "tag",
+     "args": {
+      "w": 2.4,
+      "h": 0.6,
+      "size": 100,
+      "fill": "#ff5a4a"
+     },
+     "at": [
+      0,
+      3.6,
+      0
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "ERROR",
+         "#ff5a4a"
+        ]
+       ]
+      }
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.6,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "s",
+     "who": "soldier",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": {
+       "keys": [
+        [
+         0,
+         "o"
+        ],
+        [
+         0.6,
+         "scream"
+        ]
+       ],
+       "ease": "step"
+      },
+      "eyes": "wide",
+      "brow": 1
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0.1,
+      1.9,
+      4.8
+     ],
+     [
+      0.1,
+      1.9,
+      4.0
+     ]
+    ],
+    "look": [
+     [
+      0.2,
+      2,
+      0
+     ],
+     [
+      0.2,
+      2,
+      0
+     ]
+    ],
+    "fov": [
+     42,
+     38
+    ],
+    "ease": "out",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.7,
+    "sat": 1.1,
+    "vig": 0.6,
+    "flash": {
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.5,
+       0
+      ],
+      [
+       0.55,
+       0.7
+      ],
+      [
+       0.9,
+       0
+      ]
+     ],
+     "ease": "lin"
+    }
+   },
+   "sfx": [
+    {
+     "id": "impact_boom",
+     "at": 0.55,
+     "gain": 0.6
+    }
+   ]
+  },
+  {
+   "id": "s13",
+   "from": "s13",
+   "stage": {
+    "use": "space",
+    "bg": "#04030c",
+    "planet": {
+     "R": 6,
+     "pos": [
+      0,
+      4,
+      -18
+     ],
+     "sun": [
+      1,
+      0.4,
+      0.8
+     ]
+    }
+   },
+   "props": [
+    {
+     "id": "earth",
+     "ref": "planet",
+     "drive": {
+      "burn": 0,
+      "lights": 0.5,
+      "spin": {
+       "lin": {
+        "base": 0,
+        "rate": 0.1
+       }
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "f",
+     "who": "freeza",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "grin",
+      "brow": -1
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      1.4,
+      8.5
+     ],
+     [
+      0,
+      2,
+      5.5
+     ]
+    ],
+    "look": [
+     [
+      0,
+      3.4,
+      -4
+     ],
+     [
+      0,
+      3,
+      -2
+     ]
+    ],
+    "fov": [
+     52,
+     44
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.5,
+    "sat": 1.1,
+    "vig": 0.6
+   },
+   "sfx": [
+    {
+     "id": "bass_impact",
+     "at": 0.1,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s14",
+   "from": "s14",
+   "stage": {
+    "use": "space",
+    "bg": "#04030c",
+    "planet": {
+     "R": 6,
+     "pos": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "props": [
+    {
+     "id": "earth",
+     "ref": "planet",
+     "drive": {
+      "burn": 0,
+      "lights": 0.4,
+      "spin": {
+       "lin": {
+        "base": 0,
+        "rate": 0.15
+       }
+      }
+     }
+    },
+    {
+     "id": "gr",
+     "kit": "waveRings",
+     "args": {
+      "col": "#6ad4ff",
+      "maxR": 10,
+      "n": 4,
+      "speed": 0.6
+     },
+     "drive": {
+      "pos": [
+       0,
+       0,
+       5
+      ],
+      "on": 1
+     }
+    },
+    {
+     "id": "g",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 1.0,
+      "size": 120,
+      "fill": "#6ad4ff"
+     },
+     "at": [
+      0,
+      -8,
+      8
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "GRAVITY",
+         "#6ad4ff"
+        ]
+       ]
+      }
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.2,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    }
+   ],
+   "cast": [],
+   "camera": {
+    "pos": [
+     [
+      8,
+      3,
+      30
+     ],
+     [
+      -6,
+      2,
+      28
+     ]
+    ],
+    "look": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0
+     ]
+    ],
+    "fov": [
+     46,
+     44
+    ],
+    "ease": "io",
+    "drift": 0.01
+   },
+   "post": {
+    "bloom": 0.5,
+    "sat": 1.1,
+    "vig": 0.5
+   },
+   "sfx": [
+    {
+     "id": "whoosh",
+     "at": 0,
+     "gain": 0.3
+    }
+   ]
+  },
+  {
+   "id": "s15a",
+   "from": "s15",
+   "stage": {
+    "use": "studio",
+    "bg": "#0a0614",
+    "sunI": 0.8
+   },
+   "props": [
+    {
+     "id": "en",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.8,
+      "size": 90,
+      "fill": "#ffe14a"
+     },
+     "at": [
+      0,
+      3.4,
+      0
+     ],
+     "drive": {
+      "text": {
+       "count": {
+        "a": 0.2,
+        "b": 1.4,
+        "from": 0,
+        "to": 22,
+        "ease": "out",
+        "fmt": "int",
+        "suffix": ""
+       }
+      }
+     }
+    },
+    {
+     "id": "j",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.45,
+      "size": 75,
+      "fill": "#ffffff"
+     },
+     "at": [
+      0,
+      2.55,
+      0
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "x 10^31 JOULES",
+         "#ffffff"
+        ]
+       ]
+      }
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        1.4,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    }
+   ],
+   "cast": [],
+   "camera": {
+    "pos": [
+     [
+      0,
+      2.6,
+      8.5
+     ],
+     [
+      0,
+      2.8,
+      6.5
+     ]
+    ],
+    "look": [
+     [
+      0,
+      2.9,
+      0
+     ],
+     [
+      0,
+      2.9,
+      0
+     ]
+    ],
+    "fov": [
+     48,
+     42
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.6,
+    "sat": 1.1,
+    "vig": 0.6
+   },
+   "sfx": [
+    {
+     "id": "click",
+     "at": 0.2,
+     "gain": 0.5
+    },
+    {
+     "id": "riser_2",
+     "at": 0,
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "s15b",
+   "from": "s15+1.6",
+   "stage": {
+    "use": "studio",
+    "bg": "#1a0c04",
+    "sunI": 0.8
+   },
+   "props": [
+    {
+     "id": "sun",
+     "kit": "glow",
+     "args": {
+      "col": "#ffb040",
+      "s": 6,
+      "pos": [
+       0,
+       3,
+       -1
+      ],
+      "op": 0
+     },
+     "drive": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         1.3,
+         1
+        ]
+       ],
+       "ease": "smooth"
+      }
+     }
+    },
+    {
+     "id": "w",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.45,
+      "size": 61,
+      "fill": "#ffe14a"
+     },
+     "at": [
+      0,
+      5.4,
+      0
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "1 WEEK OF THE SUN",
+         "#ffe14a"
+        ]
+       ]
+      }
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.5,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    }
+   ],
+   "cast": [],
+   "camera": {
+    "pos": [
+     [
+      0,
+      3,
+      10
+     ],
+     [
+      0,
+      3,
+      7.5
+     ]
+    ],
+    "look": [
+     [
+      0,
+      3,
+      0
+     ],
+     [
+      0,
+      3,
+      0
+     ]
+    ],
+    "fov": [
+     50,
+     44
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 1.0,
+    "sat": 1.2,
+    "vig": 0.6
+   },
+   "sfx": [
+    {
+     "id": "magic_sparkle",
+     "at": 0.5,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s16",
+   "from": "s16",
+   "stage": {
+    "use": "space",
+    "bg": "#04030c",
+    "planet": {
+     "R": 6,
+     "pos": [
+      4,
+      3,
+      -22
+     ],
+     "sun": [
+      -0.4,
+      0.3,
+      1
+     ]
+    }
+   },
+   "props": [
+    {
+     "id": "earth",
+     "ref": "planet",
+     "drive": {
+      "burn": 0,
+      "lights": 0.4
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "f",
+     "who": "freeza",
+     "at": [
+      -1.2,
+      0,
+      0
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "grin",
+      "brow": -1,
+      "armR": 1.3
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      -3.5,
+      1.4,
+      6
+     ],
+     [
+      -2.2,
+      1.7,
+      5
+     ]
+    ],
+    "look": [
+     [
+      3,
+      2.6,
+      -8
+     ],
+     [
+      3,
+      2.8,
+      -10
+     ]
+    ],
+    "fov": [
+     50,
+     44
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.5,
+    "sat": 1.1,
+    "vig": 0.6
+   },
+   "sfx": [
+    {
+     "id": "click",
+     "at": 0.2,
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "s17a",
+   "from": "s17",
+   "stage": {
+    "use": "space",
+    "bg": "#04030c",
+    "planet": {
+     "R": 0.01,
+     "pos": [
+      0,
+      -200,
+      -200
+     ],
+     "stars": false
+    }
+   },
+   "props": [
+    {
+     "id": "o1",
+     "kit": "glow",
+     "args": {
+      "col": "#d060ff",
+      "s": 0.5,
+      "pos": [
+       0.62,
+       1.95,
+       0.5
+      ],
+      "op": 1
+     },
+     "drive": {
+      "opacity": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.2,
+         1
+        ]
+       ],
+       "ease": "lin"
+      }
+     }
+    },
+    {
+     "id": "o2",
+     "kit": "glow",
+     "args": {
+      "col": "#d060ff",
+      "s": 1.4,
+      "pos": [
+       0.62,
+       1.95,
+       0.5
+      ],
+      "op": 1
+     },
+     "drive": {
+      "opacity": {
+       "keys": [
+        [
+         0.4,
+         0
+        ],
+        [
+         0.9,
+         0.9
+        ]
+       ],
+       "ease": "lin"
+      }
+     }
+    },
+    {
+     "id": "o3",
+     "kit": "glow",
+     "args": {
+      "col": "#e8a0ff",
+      "s": 2.6,
+      "pos": [
+       0.62,
+       1.95,
+       0.5
+      ],
+      "op": 1
+     },
+     "drive": {
+      "opacity": {
+       "keys": [
+        [
+         0.9,
+         0
+        ],
+        [
+         1.6,
+         0.8
+        ]
+       ],
+       "ease": "lin"
+      }
+     }
+    },
+    {
+     "id": "o4",
+     "kit": "glow",
+     "args": {
+      "col": "#ffffff",
+      "s": 0.35,
+      "pos": [
+       0.62,
+       1.95,
+       0.55
+      ],
+      "op": 1
+     },
+     "drive": {
+      "opacity": {
+       "keys": [
+        [
+         0.3,
+         0
+        ],
+        [
+         0.6,
+         1
+        ]
+       ],
+       "ease": "lin"
+      }
+     }
+    },
+    {
+     "id": "sw",
+     "kit": "waveRings",
+     "args": {
+      "col": "#d060ff",
+      "maxR": 1.4,
+      "n": 4,
+      "speed": 1.6
+     },
+     "drive": {
+      "pos": [
+       0.62,
+       1.95,
+       0.5
+      ],
+      "on": 1
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "f",
+     "who": "freeza",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "grin",
+      "brow": -1,
+      "armR": 1.3
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0.8,
+      1.7,
+      5.2
+     ],
+     [
+      0.65,
+      1.95,
+      3.6
+     ]
+    ],
+    "look": [
+     [
+      0.5,
+      1.9,
+      0
+     ],
+     [
+      0.62,
+      1.95,
+      0
+     ]
+    ],
+    "fov": [
+     44,
+     36
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.9,
+    "sat": 1.2,
+    "vig": 0.6
+   },
+   "sfx": [
+    {
+     "id": "riser_2",
+     "at": 0,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s17b",
+   "from": "s17+1.5",
+   "stage": {
+    "use": "space",
+    "bg": "#04030c",
+    "planet": {
+     "R": 0.01,
+     "pos": [
+      0,
+      -200,
+      -200
+     ],
+     "stars": false
+    }
+   },
+   "props": [
+    {
+     "id": "o1",
+     "kit": "glow",
+     "args": {
+      "col": "#d060ff",
+      "s": 1.0,
+      "pos": [
+       0,
+       2.2,
+       0
+      ],
+      "op": 1
+     }
+    },
+    {
+     "id": "o2",
+     "kit": "glow",
+     "args": {
+      "col": "#ffffff",
+      "s": 0.4,
+      "pos": [
+       0,
+       2.2,
+       0.05
+      ],
+      "op": 1
+     }
+    },
+    {
+     "id": "co",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.5,
+      "size": 75,
+      "fill": "#ff7ae8"
+     },
+     "at": [
+      0,
+      3.6,
+      0
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "SIZE OF A COIN",
+         "#ff7ae8"
+        ]
+       ]
+      }
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.2,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    }
+   ],
+   "cast": [],
+   "camera": {
+    "pos": [
+     [
+      0,
+      2.2,
+      9
+     ],
+     [
+      0,
+      2.2,
+      7
+     ]
+    ],
+    "look": [
+     [
+      0,
+      2.2,
+      0
+     ],
+     [
+      0,
+      2.2,
+      0
+     ]
+    ],
+    "fov": [
+     44,
+     38
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 1.0,
+    "sat": 1.2,
+    "vig": 0.65
+   },
+   "sfx": [
+    {
+     "id": "magic_sparkle",
+     "at": 0.2,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s18",
+   "from": "s18",
+   "stage": {
+    "use": "space",
+    "bg": "#05020a",
+    "planet": {
+     "R": 6,
+     "pos": [
+      0,
+      2,
+      -30
+     ],
+     "sun": [
+      0.2,
+      0.3,
+      1
+     ]
+    }
+   },
+   "props": [
+    {
+     "id": "earth",
+     "ref": "planet",
+     "drive": {
+      "burn": 0,
+      "lights": 0.4
+     }
+    },
+    {
+     "id": "o1",
+     "kit": "glow",
+     "args": {
+      "col": "#d060ff",
+      "s": 1.2,
+      "op": 1
+     },
+     "at": [
+      0,
+      1.9,
+      {
+       "keys": [
+        [
+         0,
+         6
+        ],
+        [
+         0.9,
+         -28
+        ]
+       ],
+       "ease": "in"
+      }
+     ]
+    },
+    {
+     "id": "tr",
+     "kit": "waveRings",
+     "args": {
+      "col": "#d060ff",
+      "maxR": 1.5,
+      "n": 3,
+      "speed": 2
+     },
+     "drive": {
+      "pos": [
+       0,
+       1.8,
+       3
+      ],
+      "on": 1
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "f",
+     "who": "freeza",
+     "at": [
+      -1.3,
+      0,
+      1
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "grin",
+      "brow": -1,
+      "armR": 1.3
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      -1,
+      1.8,
+      9
+     ],
+     [
+      0,
+      2,
+      4
+     ]
+    ],
+    "look": [
+     [
+      0,
+      2,
+      -10
+     ],
+     [
+      0,
+      2,
+      -20
+     ]
+    ],
+    "fov": [
+     50,
+     46
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.9,
+    "sat": 1.1,
+    "vig": 0.6
+   },
+   "sfx": [
+    {
+     "id": "whoosh",
+     "at": 0.05,
+     "gain": 0.7
+    }
+   ]
+  },
+  {
+   "id": "s19",
+   "from": "s19",
+   "stage": {
+    "use": "space",
+    "bg": "#05020a",
+    "planet": {
+     "R": 6,
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "sun": [
+      0.6,
+      0.3,
+      1
+     ]
+    }
+   },
+   "props": [
+    {
+     "id": "earth",
+     "ref": "planet",
+     "drive": {
+      "burn": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         1,
+         0.6
+        ]
+       ],
+       "ease": "smooth"
+      },
+      "glow": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         1,
+         1.2
+        ]
+       ],
+       "ease": "smooth"
+      },
+      "lights": 0.3
+     }
+    }
+   ],
+   "cast": [],
+   "camera": {
+    "pos": [
+     [
+      2,
+      3,
+      24
+     ],
+     [
+      0.5,
+      1.5,
+      17
+     ]
+    ],
+    "look": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0
+     ]
+    ],
+    "fov": [
+     46,
+     44
+    ],
+    "ease": "io",
+    "drift": 0.01
+   },
+   "post": {
+    "bloom": 0.9,
+    "sat": 1.1,
+    "vig": 0.5
+   },
+   "sfx": [
+    {
+     "id": "bass_drop",
+     "at": 0,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s20",
+   "from": "s20",
+   "stage": {
+    "use": "boilingSea",
+    "size": 320,
+    "drive": {
+     "heat": {
+      "keys": [
+       [
+        0,
+        0.3
+       ],
+       [
+        1,
+        0.9
+       ]
+      ],
+      "ease": "lin"
+     }
+    }
+   },
+   "props": [
+    {
+     "id": "tg",
+     "kit": "tag",
+     "args": {
+      "w": 3.4,
+      "h": 0.6,
+      "size": 90,
+      "fill": "#6ad4ff"
+     },
+     "at": [
+      0,
+      4.6,
+      0
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "OCEANS",
+         "#6ad4ff"
+        ]
+       ]
+      }
+     }
+    }
+   ],
+   "cast": [],
+   "camera": {
+    "pos": [
+     [
+      0,
+      1.2,
+      8
+     ],
+     [
+      0,
+      3.5,
+      6
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.6,
+      0
+     ],
+     [
+      0,
+      4,
+      -8
+     ]
+    ],
+    "fov": [
+     60,
+     56
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.8,
+    "sat": 1.1,
+    "vig": 0.6
+   }
+  },
+  {
+   "id": "s21",
+   "from": "s21",
+   "stage": {
+    "use": "cookingClouds"
+   },
+   "props": [],
+   "cast": [],
+   "camera": {
+    "pos": [
+     [
+      0,
+      1.5,
+      8
+     ],
+     [
+      0,
+      2.5,
+      6
+     ]
+    ],
+    "look": [
+     [
+      0,
+      5,
+      -10
+     ],
+     [
+      0,
+      7,
+      -12
+     ]
+    ],
+    "fov": [
+     62,
+     56
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.9,
+    "sat": 1.1,
+    "vig": 0.5,
+    "flash": {
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.9,
+       0.15
+      ],
+      [
+       1.3,
+       0.9
+      ]
+     ],
+     "ease": "lin"
+    }
+   },
+   "sfx": [
+    {
+     "id": "riser_2",
+     "at": 0,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s22",
+   "from": "s22",
+   "stage": {
+    "use": "space",
+    "bg": "#05020a",
+    "planet": {
+     "R": 6,
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "sun": [
+      0.6,
+      0.3,
+      1
+     ]
+    }
+   },
+   "props": [
+    {
+     "id": "earth",
+     "ref": "planet",
+     "drive": {
+      "burn": 1,
+      "glow": 2,
+      "lights": 0
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.7,
+        0
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk0",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.7982198497747888,
+       1.21146333510337,
+       1.4385758798198311
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.5176317471387
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.6056849622316776
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         1.255522846460971
+        ],
+        [
+         3.2,
+         9.749990736586799
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.5197429501508917
+        ],
+        [
+         3.2,
+         -11.801839948776195
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.20262218312226857
+        ],
+        [
+         3.2,
+         -1.5734993704318265
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk1",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.7473305803877093,
+       1.2716735348190342,
+       1.3978644643101674
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.40456915435598617
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.7283504173755126
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.6715332353989861
+        ],
+        [
+         3.2,
+         -6.787248031640873
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.60910581913936
+        ],
+        [
+         3.2,
+         16.26338016936218
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.5878229049330341
+        ],
+        [
+         3.2,
+         5.94118004016541
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk2",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.5629724342397426,
+       0.5362576775440431,
+       0.45037794739179415
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.3582232673159984
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.7572751813674388
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.4161186098144909
+        ],
+        [
+         3.2,
+         -6.4358125642757855
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.701318478623492
+        ],
+        [
+         3.2,
+         26.313090984902004
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.5793529712271344
+        ],
+        [
+         3.2,
+         -8.960443112689294
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk3",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.7193855766024455,
+       1.563920205438923,
+       1.3755084612819566
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.8447681948612122
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.26525166813051415
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         0.4906781704028834
+        ],
+        [
+         3.2,
+         6.897349586012118
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.4886724793482804
+        ],
+        [
+         3.2,
+         20.925924829119232
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.7453268448376216
+        ],
+        [
+         3.2,
+         10.476887122293464
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk4",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.7437321321005497,
+       1.2641865257943679,
+       1.3949857056804398
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.1244383713814914
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.8185373531599782
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.6145187409950359
+        ],
+        [
+         3.2,
+         -6.395371959651632
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.5326515020516878
+        ],
+        [
+         3.2,
+         5.543369556104727
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.096318235713547
+        ],
+        [
+         3.2,
+         -11.409518434188495
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk5",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.367750990386706,
+       0.9218796887383605,
+       1.0942007923093648
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.8034995692247682
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.1272662848599202
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.7624725882419534
+        ],
+        [
+         3.2,
+         -12.797181354191551
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.5139402828629183
+        ],
+        [
+         3.2,
+         -25.409658862470298
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.6368542485982509
+        ],
+        [
+         3.2,
+         -10.688829265706019
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk6",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.1725051406540712,
+       0.8955322816526298,
+       0.938004112523257
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.6439993358989233
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.6658542211311445
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         1.0249740762987911
+        ],
+        [
+         3.2,
+         13.525195557507665
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.7044192384559356
+        ],
+        [
+         3.2,
+         22.490913716899442
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.1264039275450812
+        ],
+        [
+         3.2,
+         1.6679815410139942
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk7",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.8865140694990197,
+       0.7431237828951139,
+       0.7092112555992158
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.17248205921456128
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.2661126328245902
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.6724839425723328
+        ],
+        [
+         3.2,
+         -9.451211042556665
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.5966393189446765
+        ],
+        [
+         3.2,
+         -8.385276974887594
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.0719343605024412
+        ],
+        [
+         3.2,
+         15.065159513138685
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk8",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.7954293934766705,
+       1.3327111014378046,
+       1.4363435147813366
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.2729626363150017
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.3887873572689613
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.9257473173663195
+        ],
+        [
+         3.2,
+         -7.86073467822764
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.1354516633370798
+        ],
+        [
+         3.2,
+         1.150151415233403
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.060599882360818
+        ],
+        [
+         3.2,
+         -9.005799010810243
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk9",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.0208567806242792,
+       0.651946027860555,
+       0.8166854244994234
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.5820016024542913
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.3144164076401958
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         0.8433571298081194
+        ],
+        [
+         3.2,
+         11.18285358220981
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.768771416772627
+        ],
+        [
+         3.2,
+         23.45377903980775
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.24014727492017757
+        ],
+        [
+         3.2,
+         -3.1843352225053745
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk10",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.9643705980360935,
+       0.6524006957718148,
+       0.7714964784288748
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.8520990293378072
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.14181000395398513
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -1.790699303871535
+        ],
+        [
+         3.2,
+         -20.043728039691466
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.7084158425639113
+        ],
+        [
+         3.2,
+         -7.929468926838083
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.32396833018467536
+        ],
+        [
+         3.2,
+         -3.626255446492565
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk11",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.4017501244790735,
+       0.8702581089211479,
+       1.121400099583259
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.35701346033833836
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.3124029978384932
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         0.533579202656888
+        ],
+        [
+         3.2,
+         5.211446253946974
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.6914029813778376
+        ],
+        [
+         3.2,
+         6.752904647196875
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.0795424283742607
+        ],
+        [
+         3.2,
+         -10.543846754734895
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk12",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.1480911383027204,
+       0.9294741473320306,
+       0.9184729106421763
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.3381726230443878
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.9651372338489947
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         1.75069449550597
+        ],
+        [
+         3.2,
+         29.80294516802228
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.1889532656378941
+        ],
+        [
+         3.2,
+         -3.2166456395336867
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.5690092801102231
+        ],
+        [
+         3.2,
+         -9.686528642634313
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk13",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.336248034449757,
+       0.9908403610288373,
+       1.0689984275598057
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.1366976830594204
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.2791807892237288
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.07952918672759879
+        ],
+        [
+         3.2,
+         -1.247145487769726
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.1293290558152414
+        ],
+        [
+         3.2,
+         -2.0280874862954508
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.196537369813805
+        ],
+        [
+         3.2,
+         -18.763629343053367
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk14",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.1500110354671111,
+       0.9819147597654957,
+       0.9200088283736889
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.63770484634487
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.3144848457272156
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.7561765513360988
+        ],
+        [
+         3.2,
+         -5.826061695828893
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.747195408774453
+        ],
+        [
+         3.2,
+         13.461496826637982
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.36767088766462025
+        ],
+        [
+         3.2,
+         -2.83276871189591
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk15",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.5544272400391641,
+       0.5471386070605764,
+       0.4435417920313313
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.590883890425117
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.5276347698827588
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.7033388534296643
+        ],
+        [
+         3.2,
+         -7.403494392105805
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.3135842798013015
+        ],
+        [
+         3.2,
+         -3.300854837807764
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.1074802790200773
+        ],
+        [
+         3.2,
+         -11.657573010663853
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk16",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.734849518018306,
+       0.5221445112359578,
+       0.5878796144146449
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.6105832582437487
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.12015743200648732
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         0.3492912683641558
+        ],
+        [
+         3.2,
+         6.023426402832808
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.1096030717539291
+        ],
+        [
+         3.2,
+         -19.134782470711407
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.9761350254342733
+        ],
+        [
+         3.2,
+         16.833164803881616
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk17",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.7025782039925668,
+       1.5896307154070473,
+       1.3620625631940535
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.8468721736163212
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.4889819371365438
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         0.4889098953184695
+        ],
+        [
+         3.2,
+         7.708974426828866
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.7308413699119779
+        ],
+        [
+         3.2,
+         -11.523672326267961
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.0778041019881823
+        ],
+        [
+         3.2,
+         16.994469408204406
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk18",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.1369888411874691,
+       0.8561212338453583,
+       0.9095910729499753
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.001159777904351
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.8725417679363598
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         0.5064617144058472
+        ],
+        [
+         3.2,
+         4.956261693708569
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.8009550263426854
+        ],
+        [
+         3.2,
+         -17.62424316638752
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.42428847377174717
+        ],
+        [
+         3.2,
+         -4.152109922275114
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk19",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.8461569905222937,
+       0.5297639811425946,
+       0.676925592417835
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.6630241443537566
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.3688271886611822
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -1.6070594325765328
+        ],
+        [
+         3.2,
+         -16.224576187958693
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.1331719409164729
+        ],
+        [
+         3.2,
+         -11.440295310037193
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.21904629578036466
+        ],
+        [
+         3.2,
+         2.21145107799827
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk20",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.14838628698785,
+       0.9663282703632305,
+       0.9187090295902801
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.8309809313089866
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.053075620519294375
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         1.4427807448473775
+        ],
+        [
+         3.2,
+         11.74261230253383
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.686331946433044
+        ],
+        [
+         3.2,
+         5.585970000354555
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.7218307179506197
+        ],
+        [
+         3.2,
+         -5.874890068518632
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk21",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.3215889457988161,
+       1.3139486910920248,
+       1.057271156639053
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.3855140704282318
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.066720830111136
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         1.577167892165642
+        ],
+        [
+         3.2,
+         11.900954738027629
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.1928869002961036
+        ],
+        [
+         3.2,
+         9.001256669330559
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.17956174951404996
+        ],
+        [
+         3.2,
+         1.354932638600361
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk22",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.6230216366238028,
+       1.5046926483854184,
+       1.2984173092990423
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.9636041312545571
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.48046885107919257
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -1.2678020544722168
+        ],
+        [
+         3.2,
+         -14.390520457470029
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.5213733255609923
+        ],
+        [
+         3.2,
+         -17.268747820454372
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.16767950316334104
+        ],
+        [
+         3.2,
+         -1.9032902747385072
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk23",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.6609949157191672,
+       1.362944960530261,
+       1.3287959325753338
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.5517234719140003
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.394013817443342
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.9058586736802221
+        ],
+        [
+         3.2,
+         -14.97341743380346
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.4049104936357342
+        ],
+        [
+         3.2,
+         -23.222509083977453
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.6588116305504801
+        ],
+        [
+         3.2,
+         -10.889846110762498
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk24",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.7068663489243173,
+       0.6612650543627365,
+       0.5654930791394539
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.03945399808229544
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.7866550832950256
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -1.4613973704038832
+        ],
+        [
+         3.2,
+         -15.527171932815678
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.3602981724722987
+        ],
+        [
+         3.2,
+         -14.453005070096035
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.07075576858638707
+        ],
+        [
+         3.2,
+         -0.7517715621561045
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk25",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.0274413536956044,
+       0.9757416440240341,
+       0.8219530829564836
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.046744646954549
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.45305771630974334
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         0.3450877171413179
+        ],
+        [
+         3.2,
+         3.327715873571431
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.8148094193942186
+        ],
+        [
+         3.2,
+         17.500391385857338
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.4598448063773655
+        ],
+        [
+         3.2,
+         -4.434330129851276
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk26",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.5657905466648105,
+       0.42540784234679657,
+       0.45263243733184844
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.0562168343567655
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.07071028722583739
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.8303638736743476
+        ],
+        [
+         3.2,
+         -7.738721414375433
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.3367626602652962
+        ],
+        [
+         3.2,
+         -12.458193513593967
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.7405957830491022
+        ],
+        [
+         3.2,
+         -6.902111986540876
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk27",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.6240533049293882,
+       1.36316742242576,
+       1.2992426439435105
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.10877380731824227
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.0711876382316037
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         1.3204789006385627
+        ],
+        [
+         3.2,
+         18.188237834250785
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.4800671012936975
+        ],
+        [
+         3.2,
+         -20.386401051892555
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.15383518943700758
+        ],
+        [
+         3.2,
+         -2.118921409046562
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk28",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.5486416036041932,
+       1.4403712575245895,
+       1.2389132828833547
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.6057010719039706
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.7335641705586657
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         0.9398309089534963
+        ],
+        [
+         3.2,
+         14.306820162690757
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.760652208713558
+        ],
+        [
+         3.2,
+         26.80198563288105
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.07781901123746766
+        ],
+        [
+         3.2,
+         1.1846201145401467
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk29",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.6820958486678466,
+       1.2864496383545583,
+       1.3456766789342773
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.4896567322487346
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.9593247040816748
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         0.8701219725141743
+        ],
+        [
+         3.2,
+         15.711258324065621
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.022949882239826584
+        ],
+        [
+         3.2,
+         0.4143919355753627
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.0803934376453603
+        ],
+        [
+         3.2,
+         19.508001092565245
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk30",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.4450441112214392,
+       1.3880694920267698,
+       1.1560352889771515
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.2033080313190396
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.6088735447102334
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.42296635126728543
+        ],
+        [
+         3.2,
+         -7.653639415462501
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.808135667139599
+        ],
+        [
+         3.2,
+         32.718485451761254
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.44567718695125025
+        ],
+        [
+         3.2,
+         8.064595385430529
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk31",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.574583073357357,
+       0.5575430488032765,
+       0.4596664586858856
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.8066227767171572
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.9044956881765476
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.7500459968692271
+        ],
+        [
+         3.2,
+         -7.637625116381429
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.0019143596359323
+        ],
+        [
+         3.2,
+         -10.202369334094062
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.9359997343337635
+        ],
+        [
+         3.2,
+         9.531168901259154
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk32",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.9318911075180631,
+       0.6245459852658678,
+       0.7455128860144505
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.09299313174190171
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.34060778039412964
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.46775959023145286
+        ],
+        [
+         3.2,
+         -5.850708041351301
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.629612278023485
+        ],
+        [
+         3.2,
+         -20.383089643547642
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.6365558294935174
+        ],
+        [
+         3.2,
+         7.962000968369118
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk33",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.2036054148941924,
+       1.1448424583401882,
+       0.9628843319153539
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.8362348947421987
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.5009893505703831
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.8884015299992216
+        ],
+        [
+         3.2,
+         -9.72913643826223
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.3659572500261832
+        ],
+        [
+         3.2,
+         14.958984204304393
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.6958198506327208
+        ],
+        [
+         3.2,
+         7.62011999603706
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk34",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.7828720817022592,
+       0.5098654322101847,
+       0.6262976653618074
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.0439855530410136
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.7580689622103227
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         0.9103921558543276
+        ],
+        [
+         3.2,
+         12.093787489772655
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.764977544868308
+        ],
+        [
+         3.2,
+         23.446229423876396
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.1420371075495336
+        ],
+        [
+         3.2,
+         1.8868424813634967
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk35",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.5663305960491352,
+       1.0107971478371318,
+       1.2530644768393082
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.07707398157033696
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.2055486192243539
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         0.6039603569173474
+        ],
+        [
+         3.2,
+         11.286289023449342
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.7661362819615078
+        ],
+        [
+         3.2,
+         -33.00402800401959
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.43099655160119626
+        ],
+        [
+         3.2,
+         8.05409095773945
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk36",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.9948798974743881,
+       0.9608591393720325,
+       0.7959039179795105
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.3315587608589259
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.16407762664811276
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -1.022546133163651
+        ],
+        [
+         3.2,
+         -11.576279532326687
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.7185962278163285
+        ],
+        [
+         3.2,
+         -19.456286314291873
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.017248422058795294
+        ],
+        [
+         3.2,
+         -0.19526997244261057
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk37",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.5503971778467664,
+       1.346192511917234,
+       1.2403177422774132
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.5564956900870031
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.8560921642852994
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.6385380060389076
+        ],
+        [
+         3.2,
+         -9.718329007266604
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.767002609101986
+        ],
+        [
+         3.2,
+         -26.893172449480247
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.4113265830668215
+        ],
+        [
+         3.2,
+         -6.260249234772371
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk38",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.0892511954887847,
+       0.9926495252001354,
+       0.8714009563910278
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.131467564004728
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.11060158040254064
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         1.0731264022511557
+        ],
+        [
+         3.2,
+         9.914504077871896
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.6863280547024737
+        ],
+        [
+         3.2,
+         -15.579810859098124
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.04112262172272143
+        ],
+        [
+         3.2,
+         0.37992765801626793
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk39",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.6967233941706912,
+       1.4152523879781562,
+       1.357378715336553
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.7870116073595335
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.0427368108535116
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -1.251415063154789
+        ],
+        [
+         3.2,
+         -9.674641646157973
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.6115721451232567
+        ],
+        [
+         3.2,
+         4.728040694926316
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.8611494332383366
+        ],
+        [
+         3.2,
+         -6.657513095111623
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk40",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.0174935905913396,
+       0.8372403769430138,
+       0.8139948724730717
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.3002261586228125
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.3764801124474375
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.37978524792294055
+        ],
+        [
+         3.2,
+         -4.289679346356052
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.7234435687268395
+        ],
+        [
+         3.2,
+         19.466317667182675
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.56460778874783
+        ],
+        [
+         3.2,
+         -6.377252364143314
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk41",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.8404167459217315,
+       0.7962794958235111,
+       0.6723333967373852
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.1306237353178865
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.0982675956660959
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         1.7217348819734168
+        ],
+        [
+         3.2,
+         28.854753992180807
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.26978901971463654
+        ],
+        [
+         3.2,
+         4.521425380390039
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.5887473457888909
+        ],
+        [
+         3.2,
+         -9.866884852107066
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk42",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.2825273633406207,
+       0.8926689801684584,
+       1.0260218906724965
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.21565688375976366
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.5817720752854143
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -1.7803504953517209
+        ],
+        [
+         3.2,
+         -24.826553702282187
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.8456772947676374
+        ],
+        [
+         3.2,
+         11.792763744086084
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.20363086616113493
+        ],
+        [
+         3.2,
+         -2.839582794169365
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk43",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.254658035732527,
+       0.8670965234116476,
+       1.0037264285860217
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.3371114619310691
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.4876915524791352
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         0.5658246539384739
+        ],
+        [
+         3.2,
+         10.478492560592228
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.6015272545611255
+        ],
+        [
+         3.2,
+         -11.139668125167274
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.0929239096504395
+        ],
+        [
+         3.2,
+         -20.23983044367448
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk44",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.9004152204598661,
+       0.8201138741211841,
+       0.7203321763678929
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.4927852509364445
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.7217291447201957
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.07921175207235989
+        ],
+        [
+         3.2,
+         -1.133163917873885
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.773022701734421
+        ],
+        [
+         3.2,
+         -25.363980705052228
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.5532104112256752
+        ],
+        [
+         3.2,
+         -7.913952924819241
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk45",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.9842963930709211,
+       0.8460999130319073,
+       0.7874371144567369
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.9563060101081744
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.964833105633108
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.359979349524798
+        ],
+        [
+         3.2,
+         -3.2273244361538636
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.1951742320507774
+        ],
+        [
+         3.2,
+         -10.715100768004442
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.937608890883994
+        ],
+        [
+         3.2,
+         -8.405949088745116
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk46",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.7229277969348542,
+       1.3840135854210178,
+       1.3783422375478835
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.35780889671849
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.5997592132877427
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -1.3768991901993135
+        ],
+        [
+         3.2,
+         -12.77125109786832
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.3498733616324576
+        ],
+        [
+         3.2,
+         12.520576505848773
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.3186166818138723
+        ],
+        [
+         3.2,
+         2.9552879952130335
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk47",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.6093310244649065,
+       0.48777213729202656,
+       0.4874648195719252
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.9839339349844844
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.2226339120304459
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -1.3740483612941092
+        ],
+        [
+         3.2,
+         -13.020974335158789
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.1132366670393987
+        ],
+        [
+         3.2,
+         -1.0730712083017662
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.8693104628972329
+        ],
+        [
+         3.2,
+         8.237897257130845
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk48",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.7968055896568956,
+       0.5353552106132061,
+       0.6374444717255165
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.4346885871162733
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.7980074401446515
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -1.6953150095036398
+        ],
+        [
+         3.2,
+         -23.730560468435655
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.9121542520456014
+        ],
+        [
+         3.2,
+         12.76808823927443
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.3252651073349999
+        ],
+        [
+         3.2,
+         4.552972901564379
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk49",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.2032659169589006,
+       1.1665663357994127,
+       0.9626127335671205
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.5050863311999922
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.658375532854532
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         0.7337577136789241
+        ],
+        [
+         3.2,
+         12.324041206200922
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.716903313180173
+        ],
+        [
+         3.2,
+         -28.836749221493193
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.4300969043026749
+        ],
+        [
+         3.2,
+         7.223817715945694
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk50",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.54394870371126,
+       1.1780384106079833,
+       1.235158962969008
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.8313461670461662
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.6253083165261888
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -1.53757668155501
+        ],
+        [
+         3.2,
+         -15.531442527097886
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.0584455601478795
+        ],
+        [
+         3.2,
+         10.691620510837314
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.4308112580178804
+        ],
+        [
+         3.2,
+         4.351731119624201
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk51",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.7039929428547438,
+       1.3709184054695294,
+       1.3631943542837952
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.6183374235055465
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.7597747847562908
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -1.2289273416672382
+        ],
+        [
+         3.2,
+         -21.734773816571675
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.5001984317813781
+        ],
+        [
+         3.2,
+         -26.532466557793274
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.29341303908657557
+        ],
+        [
+         3.2,
+         -5.189294617473344
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk52",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.6954915874930185,
+       1.3238276013451478,
+       1.356393269994415
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.460541682709271
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.7054349374609687
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -1.3249402395859489
+        ],
+        [
+         3.2,
+         -24.139412680255994
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.463011416008703
+        ],
+        [
+         3.2,
+         -26.65496546319424
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.1936159728315036
+        ],
+        [
+         3.2,
+         -3.527537114526372
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk53",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.8753929491545496,
+       0.7398551743405102,
+       0.7003143593236397
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.1734144062901688
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -1.3211762030725445
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.9650416686569189
+        ],
+        [
+         3.2,
+         -11.4597416146787
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.5048558952911926
+        ],
+        [
+         3.2,
+         17.869963844528975
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -0.5380308470513159
+        ],
+        [
+         3.2,
+         -6.389044834215087
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk54",
+     "kit": "box",
+     "args": {
+      "size": [
+       1.5618483004183583,
+       1.1342415131567822,
+       1.2494786403346867
+      ],
+      "color": "#ff7a2a",
+      "emissive": "#ff5a10"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.328461294824133
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": -0.18054740914383638
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         -0.3803228548972742
+        ],
+        [
+         3.2,
+         -3.0292237655997427
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.6698104547490682
+        ],
+        [
+         3.2,
+         5.334956134889886
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         1.107436252373286
+        ],
+        [
+         3.2,
+         8.820590641290739
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "rk55",
+     "kit": "box",
+     "args": {
+      "size": [
+       0.8384041491775243,
+       0.7571050117264426,
+       0.6707233193420195
+      ],
+      "color": "#6a5a4a"
+     },
+     "rot": [
+      {
+       "lin": {
+        "base": 0,
+        "rate": 1.1760578300783662
+       }
+      },
+      {
+       "lin": {
+        "base": 0,
+        "rate": 0.5249062562039342
+       }
+      },
+      0
+     ],
+     "at": [
+      {
+       "keys": [
+        [
+         0.7,
+         0.4102565426548832
+        ],
+        [
+         3.2,
+         3.599768142622781
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         -1.8283332502624516
+        ],
+        [
+         3.2,
+         -16.04258580692351
+        ]
+       ],
+       "ease": "out"
+      },
+      {
+       "keys": [
+        [
+         0.7,
+         0.4195227696677459
+        ],
+        [
+         3.2,
+         3.6810740215914772
+        ]
+       ],
+       "ease": "out"
+      }
+     ],
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.7,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "fl",
+     "kit": "glow",
+     "args": {
+      "col": "#fff0d0",
+      "s": 40,
+      "pos": [
+       0,
+       0,
+       3
+      ],
+      "op": 0
+     },
+     "drive": {
+      "opacity": {
+       "keys": [
+        [
+         0.65,
+         0
+        ],
+        [
+         0.7,
+         1
+        ],
+        [
+         1.8,
+         0
+        ]
+       ],
+       "ease": "lin"
+      }
+     }
+    },
+    {
+     "id": "rg",
+     "kit": "waveRings",
+     "args": {
+      "col": "#ffb060",
+      "maxR": 14,
+      "n": 2,
+      "speed": 0.6
+     },
+     "drive": {
+      "pos": [
+       0,
+       0,
+       0
+      ],
+      "on": {
+       "keys": [
+        [
+         0,
+         0
+        ],
+        [
+         0.7,
+         1
+        ]
+       ],
+       "ease": "step"
+      }
+     }
+    }
+   ],
+   "cast": [],
+   "camera": {
+    "pos": [
+     [
+      0,
+      2,
+      30
+     ],
+     [
+      0,
+      2,
+      34
+     ]
+    ],
+    "look": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0
+     ]
+    ],
+    "fov": [
+     46,
+     50
+    ],
+    "ease": "out",
+    "drift": 0.01
+   },
+   "post": {
+    "bloom": 1.1,
+    "sat": 1.1,
+    "vig": 0.5,
+    "flash": {
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.65,
+       0
+      ],
+      [
+       0.72,
+       0.9
+      ],
+      [
+       1.6,
+       0
+      ]
+     ],
+     "ease": "lin"
+    },
+    "ca": 0.002
+   },
+   "sfx": [
+    {
+     "id": "impact_boom",
+     "at": 0.7,
+     "gain": 0.9
+    },
+    {
+     "id": "earthquake",
+     "at": 0.7,
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "s23",
+   "from": "s23",
+   "stage": {
+    "use": "space",
+    "bg": "#04030c",
+    "planet": {
+     "R": 0.01,
+     "pos": [
+      0,
+      -200,
+      -200
+     ],
+     "stars": false
+    }
+   },
+   "props": [
+    {
+     "id": "deb",
+     "kit": "sparks",
+     "args": {
+      "n": 200,
+      "col": "#a07a60",
+      "size": 0.3,
+      "speed": 2.2,
+      "gravity": 0,
+      "life": 6,
+      "seed": 5
+     },
+     "drive": {
+      "t0": -2,
+      "origin": [
+       0,
+       1.5,
+       -14
+      ]
+     }
+    },
+    {
+     "id": "q",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.55,
+      "size": 80,
+      "fill": "#9aa3b2"
+     },
+     "at": [
+      0,
+      4.3,
+      0
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "...",
+         "#ffffff"
+        ],
+        [
+         0.5,
+         "(silence)",
+         "#9aa3b2"
+        ]
+       ]
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "f",
+     "who": "freeza",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "smile",
+      "brow": 0,
+      "eyes": "half"
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      1.5,
+      7.5
+     ],
+     [
+      0,
+      1.7,
+      6.2
+     ]
+    ],
+    "look": [
+     [
+      0,
+      2.4,
+      -2
+     ],
+     [
+      0,
+      2.4,
+      -2
+     ]
+    ],
+    "fov": [
+     48,
+     44
+    ],
+    "ease": "io",
+    "drift": 0.01
+   },
+   "post": {
+    "bloom": 0.4,
+    "sat": 0.9,
+    "vig": 0.8,
+    "fade": {
+     "keys": [
+      [
+       0,
+       1
+      ],
+      [
+       1.6,
+       0.6
+      ]
+     ],
+     "ease": "lin"
+    }
+   }
+  },
+  {
+   "id": "s24",
+   "from": "s24",
+   "stage": {
+    "use": "space",
+    "bg": "#04030c",
+    "planet": {
+     "R": 0.01,
+     "pos": [
+      0,
+      -200,
+      -200
+     ],
+     "stars": false
+    }
+   },
+   "props": [
+    {
+     "id": "g",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.8,
+      "size": 110,
+      "fill": "#ff5a4a"
+     },
+     "at": [
+      0,
+      3.9,
+      0
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "EARTH: 0",
+         "#ff5a4a"
+        ]
+       ]
+      }
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.2,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "f",
+     "who": "freeza",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "grin",
+      "brow": -1
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      0,
+      1.6,
+      7
+     ],
+     [
+      0,
+      1.8,
+      5.8
+     ]
+    ],
+    "look": [
+     [
+      0,
+      2.4,
+      0
+     ],
+     [
+      0,
+      2.4,
+      0
+     ]
+    ],
+    "fov": [
+     48,
+     44
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.5,
+    "sat": 1.1,
+    "vig": 0.8
+   },
+   "sfx": [
+    {
+     "id": "bass_impact",
+     "at": 0.1,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "s25",
+   "from": "s25",
+   "stage": {
+    "use": "studio",
+    "bg": "#1a0c34",
+    "sun": [
+     -3,
+     6,
+     8
+    ],
+    "sunI": 1.2,
+    "hemiI": 0.7
+   },
+   "props": [
+    {
+     "id": "toast",
+     "kit": "box",
+     "at": [
+      -0.65,
+      1.2,
+      1.9
+     ],
+     "args": {
+      "size": [
+       0.4,
+       0.07,
+       0.32
+      ],
+      "color": "#a06030"
+     }
+    },
+    {
+     "id": "tray",
+     "kit": "disc",
+     "at": [
+      -0.65,
+      1.1,
+      1.9
+     ],
+     "args": {
+      "radius": 0.5,
+      "color": "#d9b04a",
+      "metalness": 0.5
+     }
+    },
+    {
+     "id": "fire",
+     "kit": "fire",
+     "args": {
+      "n": 10,
+      "w": 0.15,
+      "h": 0.5,
+      "hot": "#ffffff",
+      "cool": "#d8d8e0",
+      "smoke": false
+     },
+     "drive": {
+      "k": 0.3
+     },
+     "at": [
+      -0.65,
+      1.3,
+      1.9
+     ]
+    },
+    {
+     "id": "warm",
+     "kit": "tag",
+     "args": {
+      "w": 2.6,
+      "h": 0.7,
+      "size": 100,
+      "fill": "#46e07a"
+     },
+     "at": [
+      0,
+      4.0,
+      0
+     ],
+     "drive": {
+      "text": {
+       "steps": [
+        [
+         0,
+         "STILL WARM",
+         "#46e07a"
+        ]
+       ]
+      }
+     },
+     "visible": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.4,
+        1
+       ]
+      ],
+      "ease": "step"
+     }
+    },
+    {
+     "id": "ch",
+     "kit": "disc",
+     "at": [
+      0,
+      0.5,
+      1
+     ],
+     "args": {
+      "radius": 0.75,
+      "color": "#bfc6d6",
+      "metalness": 0.6
+     }
+    },
+    {
+     "id": "chb",
+     "kit": "disc",
+     "at": [
+      0,
+      0.42,
+      1
+     ],
+     "args": {
+      "radius": 0.55,
+      "color": "#7b3fa0"
+     }
+    },
+    {
+     "id": "chg",
+     "kit": "glow",
+     "at": [
+      0,
+      0.35,
+      1
+     ],
+     "args": {
+      "col": "#6ad4ff",
+      "s": 1.5,
+      "op": 0.5
+     },
+     "drive": {
+      "opacity": {
+       "osc": {
+        "base": 0.5,
+        "amp": 0.12,
+        "hz": 1.1
+       }
+      }
+     }
+    }
+   ],
+   "cast": [
+    {
+     "id": "f",
+     "who": "freeza",
+     "at": [
+      0.2,
+      0.6,
+      1
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "grin",
+      "brow": 0,
+      "armR": 1.3
+     }
+    },
+    {
+     "id": "s",
+     "who": "soldier",
+     "at": [
+      -1.9,
+      0,
+      1.4
+     ],
+     "breathe": true,
+     "pose": {
+      "mouth": "grin",
+      "armL": 1.3
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     [
+      1.5,
+      1.8,
+      8.5
+     ],
+     [
+      0.3,
+      1.8,
+      5.8
+     ]
+    ],
+    "look": [
+     [
+      0,
+      1.8,
+      0
+     ],
+     [
+      -0.2,
+      1.6,
+      1
+     ]
+    ],
+    "fov": [
+     50,
+     44
+    ],
+    "ease": "io",
+    "drift": 0.02
+   },
+   "post": {
+    "bloom": 0.45,
+    "sat": 1.1,
+    "vig": 0.5
+   },
+   "sfx": [
+    {
+     "id": "ding_notification",
+     "at": 0.5,
+     "gain": 0.4
+    }
+   ]
+  }
+ ]
+}
