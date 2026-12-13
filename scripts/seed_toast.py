@@ -14,10 +14,7 @@ import numpy as np  # noqa: E402
 
 from pipeline.scribble import io, sfx  # noqa: E402
 from pipeline.scribble.schemas import CustomAction, CustomProp, CustomSet, WorldObject  # noqa: E402
-
-
-def sh(shape, pts, fill=None, width=8, when=None, **kw):
-    return {"shape": shape, "pts": pts, "fill": fill, "width": width, "when": when} | kw
+from seedlib import sh  # noqa: E402
 
 
 def piece(shape, at, size, color, backdrop=True, texture=None):

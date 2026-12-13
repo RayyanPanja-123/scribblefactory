@@ -53,8 +53,7 @@ def build(spec, at, m):
 if __name__ == '__main__':
     d = os.path.abspath(os.path.join(HERE, '..', sys.argv[1])); W = os.path.join(d, '_work')
     spec = json.load(open(os.path.join(d, 'shots.json'), encoding='utf8'))
-    at = anchors(json.load(open(os.path.join(W, 'anchors.json')))); TM = json.load(open(os.path.join(W, 'timemap.json')))
-    tm = lambda t: float(np.interp(t, TM['old'], TM['new']) if t <= TM['old'][-1] else TM['new'][-1] + t - TM['old'][-1])
-    m = A.Mix(os.path.join(W, 'voice.wav'), TM['duration'], tm)
+    at = anchors(json.load(open(os.path.join(W, 'anchors.json'))))
+    m, TM = A.open_mix(d)
     build(spec, at, m)
     m.render(sys.argv[2] if len(sys.argv) > 2 else os.path.join(W, 'mix.wav'))

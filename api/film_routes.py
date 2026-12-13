@@ -152,7 +152,7 @@ def film_detail(slug: str, part: str):
     spec = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else None
     kits = json.loads((film.FILM / "catalog" / "kits.json").read_text(encoding="utf-8"))["kits"]
     cast = [{"id": c.id, "name": c.name} for c in load_series(series_path(slug) / "series.json").cast]
-    hand = (film.film_dir(pdir) / "shots.js").is_file() and spec is None   # a hand-written film: nothing for this tab to edit
+    hand = film.hand_written(film.film_dir(pdir)) and spec is None   # a hand-written film: nothing for this tab to edit
     return {"spec": spec, "hand_written": hand, "sentences": _sentences(pdir), "kits": kits, "cast": cast, "sfx": _sfx_ids(),
             "diagnostics": _check(pdir) if spec else {"errors": [], "warnings": []},
             "stills_ready": (film.work(pdir) / "timemap.json").is_file(), "has_still": (film.work(pdir) / STILL).is_file()}
@@ -167,7 +167,7 @@ def film_save(slug: str, part: str, body: SpecBody):
         raise HTTPException(409, "the final is approved: a change here would no longer match it")
     d = film.film_dir(pdir)
     d.mkdir(parents=True, exist_ok=True)
-    if (d / "shots.js").is_file() and (d / "shots.js").read_text(encoding="utf-8") != film.STUB:
+    if film.hand_written(d):
         raise HTTPException(409, f"{film._rel(d)} has a hand-written shots.js: this tab edits data films only")
     atomic_write_text(d / "shots.json", json.dumps(body.spec, indent=1, ensure_ascii=False) + "\n")
     try:

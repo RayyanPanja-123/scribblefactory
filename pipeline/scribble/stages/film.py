@@ -1,6 +1,6 @@
 """Stages of a part whose engine is "film": a bespoke Three.js film built by hand in film/<series>/<part>/ (docs/film-engine.md).
 
-The film is code (shots.js + audio.py) or data (shots.json, docs/film-format.md: the stages write the shots.js stub, check the
+The film is code (shots.js + audio.py) or data (shots.json, docs/film-format.md: the host serves its shots.js, the stages check the
 file and mix its audio list), so nothing here plans it; the stages map onto the same names the stick engine
 uses, so the CLI, the job steps and the Vue "Run next" chain stay the same:
   shots     retime the voice (slower, pauses), key the approved cast art, check shots.json; needs film/<series>/<part>/shots.js or shots.json
@@ -33,9 +33,13 @@ FILM = REPO / "film"
 WIDTH, FPS = 1080, 30
 TOOLS = ("film.mjs", "browser.mjs", "host.mjs", "keycast.py", "retime.py")
 DEFAULT_RETIME = {"stretch": 1.18, "pause": 0.3}
-STUB = ("// This film is data: see shots.json and docs/film-format.md. Written by the pipeline; nothing to edit here.\n"
-        "import { loadFilm } from '/lib/compose.js';\nexport const { shots, DURATION, warp } = await loadFilm(import.meta.url);\n")
 FONTS = "C:/Windows/Fonts"  # captions.py styles the film's captions in Arial Black
+
+
+def hand_written(d: Path) -> bool:
+    """the film folder has a shots.js of its own (not the stub older versions generated for data films)"""
+    js = d / "shots.js"
+    return js.is_file() and "This film is data" not in js.read_text(encoding="utf-8")
 
 
 def film_id(pdir: Path) -> str:
@@ -70,12 +74,9 @@ def sync_config(pdir: Path, require_film: bool = True) -> dict:
     (unless `require_film` is false: the Film tab checks a first draft before any shots.json exists)."""
     d = film_dir(pdir)
     if (d / "shots.json").is_file():   # a data film runs through the composer
-        js = d / "shots.js"
-        if js.is_file() and js.read_text(encoding="utf-8") != STUB:
-            raise StageError(f"{_rel(d)} has both shots.json and a hand-written shots.js: keep one (delete shots.js to use the data film)")
-        if not js.is_file():
-            js.write_text(STUB, encoding="utf-8")
-    if require_film and not (d / "shots.js").is_file():
+        if hand_written(d):   # film/tools/host.mjs serves the data film's shots.js itself (an old generated stub is ignored)
+            raise StageError(f"{_rel(d)} has both shots.json and a shots.js: keep one (delete shots.js to use the data film)")
+    if require_film and not any((d / n).is_file() for n in ("shots.js", "shots.json")):
         raise StageError(f"no film built for this part yet: write {_rel(d)}/shots.json (docs/film-format.md) or shots.js "
                          "(docs/film-engine.md), or switch the part back to the stick engine")
     d.mkdir(parents=True, exist_ok=True)

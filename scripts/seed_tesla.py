@@ -4,22 +4,17 @@ the cast members tesla and rep, and the part (story.md, upload.md, script-for-tt
 touched; re-running rewrites only these ids and this part's story. The voice is yours to record in the app; the film is built by
 scripts/gen_tesla_film.py once the voice (and so the word timing) exists.
 Usage: python scripts/seed_tesla.py <library dir>   (try it on a copy of the library's database first)"""
-import argparse
-import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pipeline.scribble import io  # noqa: E402
 from pipeline.scribble.schemas import CustomProp, WardrobeItem  # noqa: E402
+from seedlib import L, seed_part  # noqa: E402
 
 SLUG = "one-part-shorts"
 TITLE = "Nikola Tesla Fights the Power Company Over Free Wi-Fi"
 INK, RED, SKIN = "#1c1b2b", "#e8333a", "#fbf9f2"
-
-
-def L(shape, anchor, pts, fill="$color", width=8, behind=False, **kw):
-    return {"shape": shape, "anchor": anchor, "pts": pts, "fill": fill, "width": width, "behind": behind} | kw
 
 
 # a dark frock coat over a white shirt front with a red bow tie, little white cuffs
@@ -98,11 +93,6 @@ Tesla really did build the Wardenclyffe Tower to send power and messages through
 """
 
 
-def narration(story: str) -> str:
-    """the spoken text on one line: every line that is not the title or a directive, with the !! marker dropped"""
-    return " ".join(ln.removeprefix("!! ") for ln in story.splitlines() if ln.strip() and not ln.startswith(("#", "@"))) + "\n"
-
-
 def seed(library) -> list[str]:
     for item in (TESLA_COAT, HEADSET):
         io.save_wardrobe_item(library, WardrobeItem.model_validate(item))
@@ -113,20 +103,6 @@ def seed(library) -> list[str]:
 
 if __name__ == "__main__":
     library = Path(sys.argv[1]).resolve()
-    os.environ["SCRIBBLE_LIBRARY"] = str(library)
     print("\n".join(seed(library)))
-    from api.cast_routes import merge_cast
-    from api.part_routes import put_story_md, put_upload_md, UploadText
-    from pipeline.scribble import cli
-    from pipeline.scribble.io import load_series, part_dir_of
-
-    series_dir = cli.series_dir(argparse.Namespace(library=str(library), slug=SLUG))
-    merge_cast(SLUG, CAST)
-    parts = load_series(series_dir / "series.json").parts
-    if "part-07" not in parts:
-        cli.cmd_new_part(argparse.Namespace(library=str(library), slug=SLUG, title=TITLE))
-    put_story_md(SLUG, "part-07", UploadText(text=STORY))
-    put_upload_md(SLUG, "part-07", UploadText(text=UPLOAD))
-    (part_dir_of(series_dir, "part-07") / "script-for-tts.txt").write_text(narration(STORY), encoding="utf-8", newline="\n")
-    cli.cmd_set_engine(argparse.Namespace(library=str(library), slug=SLUG, part="part-07", engine="film"))
+    seed_part(library, SLUG, "part-07", TITLE, STORY, UPLOAD, CAST, engine="film")
     print("part-07 ready: record the voice in the app")

@@ -4,23 +4,18 @@ Adds the tyrant wardrobe (horned dome, armour, suit legs, boots, tail), the sold
 The existing cast (you, friend) is not touched, so parts 1 and 2 keep their approved art. New ids only; re-running
 rewrites these ids and the part's story. Engine stays stick until you switch the part to film in the app.
 Usage: python scripts/seed_freeza.py <library dir>   (try it on a copy of the library first)"""
-import argparse
-import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pipeline.scribble import io  # noqa: E402
 from pipeline.scribble.schemas import CustomProp, WardrobeItem  # noqa: E402
+from seedlib import L, seed_part  # noqa: E402
 
 SLUG = "what-if"
 TITLE = "What if You Woke up as Lord Freeza"
 WHITE, PURPLE, LILAC, GEM = "#f0eaf6", "#7b3fa0", "#f4a6d8", "#e0483c"
 DARK = "#241c1a"
-
-
-def L(shape, anchor, pts, fill="$color", width=8, behind=False, **kw):
-    return {"shape": shape, "anchor": anchor, "pts": pts, "fill": fill, "width": width, "behind": behind} | kw
 
 
 # head 150 px radius; the dome is a purple cap over the top of the skull, two white horns, three pink gems
@@ -152,11 +147,6 @@ The math is real: pulling the Earth apart takes about 2.2 x 10^32 joules, the Su
 """
 
 
-def narration(story: str) -> str:
-    """the spoken text on one line: every line that is not the title, with the !! marker dropped"""
-    return " ".join(ln.removeprefix("!! ") for ln in story.splitlines() if ln.strip() and not ln.startswith("#")) + "\n"
-
-
 def seed(library) -> list[str]:
     for item in ITEMS:
         io.save_wardrobe_item(library, WardrobeItem.model_validate(item))
@@ -167,19 +157,6 @@ def seed(library) -> list[str]:
 
 if __name__ == "__main__":
     library = Path(sys.argv[1]).resolve()
-    os.environ["SCRIBBLE_LIBRARY"] = str(library)
     print("\n".join(seed(library)))
-    from api.cast_routes import merge_cast
-    from api.part_routes import put_story_md, put_upload_md, UploadText
-    from pipeline.scribble import cli
-    from pipeline.scribble.io import load_series, part_dir_of
-
-    series_dir = cli.series_dir(argparse.Namespace(library=str(library), slug=SLUG))
-    merge_cast(SLUG, CAST)
-    parts = load_series(series_dir / "series.json").parts
-    if "part-03" not in parts:
-        cli.cmd_new_part(argparse.Namespace(library=str(library), slug=SLUG, title=TITLE))
-    put_story_md(SLUG, "part-03", UploadText(text=STORY))
-    put_upload_md(SLUG, "part-03", UploadText(text=UPLOAD))
-    (part_dir_of(series_dir, "part-03") / "script-for-tts.txt").write_text(narration(STORY), encoding="utf-8", newline="\n")
+    seed_part(library, SLUG, "part-03", TITLE, STORY, UPLOAD, CAST)
     print("part-03 ready: record the voice in the app")

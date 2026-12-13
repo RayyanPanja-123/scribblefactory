@@ -5,9 +5,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..', 'tools'))
 import audio_lib as A
 os.makedirs(os.path.join(HERE, '_work'), exist_ok=True)
-W = os.path.join(HERE, '_work'); TM = json.load(open(os.path.join(W, 'timemap.json')))   # python tools/retime.py first
-tm = lambda t: float(np.interp(t, TM['old'], TM['new']) if t <= TM['old'][-1] else TM['new'][-1] + t - TM['old'][-1])
-m = A.Mix(os.path.join(W, 'voice.wav'), TM['duration'], tm)
+W = os.path.join(HERE, '_work'); m, TM = A.open_mix(HERE)   # python tools/retime.py first
 
 # 1-3: a night hill, the first small tricks
 m.loop('crickets_night', 0.0, 7.2, .25, .3, .6)

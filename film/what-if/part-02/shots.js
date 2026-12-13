@@ -1,5 +1,5 @@
 // What if you could control radio waves: shot list. Times are sentence boundaries of the recorded narration (phrases.json).
-import { THREE, rig, makeChar, ease, clamp, lerp, sstep, rng, canvasTex } from '/lib/core.js';
+import { THREE, rig, makeChar, ease, clamp, lerp, sstep, rng, canvasTex, filmTime, castAt as cast, breathe } from '/lib/core.js';
 import * as E from '/lib/env.js';
 import * as F from '/lib/fx.js';
 import * as K from '/lib/kits.js';
@@ -8,13 +8,8 @@ import * as ST from '/lib/stages.js';
 import * as P from '/lib/prims.js';
 const T = THREE;
 /* authored on the recorded voice's timeline; tools/retime.py slows the voice and adds pauses, _work/timemap.json maps new -> old time */
-const TM = await fetch(new URL('./_work/timemap.json', import.meta.url)).then(r => r.ok ? r.json() : null).catch(() => null);
-const lin = (x, xs, ys) => { if (x <= xs[0]) return ys[0]; for (let i = 1; i < xs.length; i++) if (x <= xs[i]) return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1]); return ys[ys.length - 1] + (x - xs[xs.length - 1]); };
-export const warp = TM ? t => lin(t, TM.new, TM.old) : undefined;
-export const DURATION = TM ? TM.duration : 59.2;
+export const { warp, DURATION } = await filmTime(import.meta.url, 59.2);
 
-const cast = (S, scene, kind, x, z, o = {}) => { const c = makeChar(kind, o.h || 1.8); c.set(o.pose || {}); c.obj.position.set(x, o.y || 0, z); scene.add(c.obj); S.reg(c); return c; };
-const breathe = (t, k = 1) => ({ bob: Math.sin(t * 2.2) * 2 * k });
 const night = (S, o) => ST.night(S, o).scene;
 const clock = ST.clock;
 const orbitWorld = ST.orbitWorld;

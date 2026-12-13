@@ -21,6 +21,14 @@ def lp(x, f, o=2): b, a = butter(o, f / (SR / 2), 'low'); return lfilter(b, a, x
 def hp(x, f, o=2): b, a = butter(o, f / (SR / 2), 'high'); return lfilter(b, a, x)
 
 
+def open_mix(film_dir):
+    """a film's Mix: its retimed voice (_work/voice.wav) with cue times given on the recorded (old) timeline.
+    Returns (mix, timemap); run tools/retime.py first."""
+    W = os.path.join(film_dir, '_work'); TM = json.load(open(os.path.join(W, 'timemap.json')))
+    tm = lambda t: float(np.interp(t, TM['old'], TM['new']) if t <= TM['old'][-1] else TM['new'][-1] + t - TM['old'][-1])
+    return Mix(os.path.join(W, 'voice.wav'), TM['duration'], tm), TM
+
+
 class Mix:
     def __init__(self, voice, dur, tm=None):
         """tm: old->new time map; every cue time below is given on the recorded (old) timeline"""

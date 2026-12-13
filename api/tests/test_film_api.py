@@ -48,7 +48,7 @@ def test_save_writes_the_file_and_reports_mistakes(client, scratch):  # noqa: F8
     assert r.status_code == 200, r.text
     assert r.json()["diagnostics"]["errors"] == []
     f = film.film_dir(scratch)
-    assert json.loads((f / "shots.json").read_text(encoding="utf-8")) == GOOD and (f / "shots.js").read_text(encoding="utf-8") == film.STUB
+    assert json.loads((f / "shots.json").read_text(encoding="utf-8")) == GOOD and not (f / "shots.js").exists()
     bad = {**GOOD, "shots": [{**GOOD["shots"][0], "stage": {"use": "moon"}}]}
     errs = client.put(URL, json={"spec": bad}).json()["diagnostics"]["errors"]
     assert any("moon" in e for e in errs)

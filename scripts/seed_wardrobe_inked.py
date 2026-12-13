@@ -9,12 +9,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pipeline.scribble import io  # noqa: E402
 from pipeline.scribble.schemas import WardrobeItem  # noqa: E402
+from seedlib import L  # noqa: E402
 
 DARK = "#241c1a"
-
-
-def L(shape, anchor, pts, fill="$color", width=8, behind=False, **kw):
-    return {"shape": shape, "anchor": anchor, "pts": pts, "fill": fill, "width": width, "behind": behind} | kw
 
 
 def tuft(angle, length, spread, base=118):

@@ -6,9 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.jo
 import audio_lib as A
 cfg = json.load(open(os.path.join(HERE, 'film.json'), encoding='utf8'))
 os.makedirs(os.path.join(HERE, '_work'), exist_ok=True)
-W = os.path.join(HERE, '_work'); TM = json.load(open(os.path.join(W, 'timemap.json')))   # python tools/retime.py first
-tm = lambda t: float(np.interp(t, TM['old'], TM['new']) if t <= TM['old'][-1] else TM['new'][-1] + t - TM['old'][-1])
-m = A.Mix(os.path.join(W, 'voice.wav'), TM['duration'], tm)
+W = os.path.join(HERE, '_work'); m, TM = A.open_mix(HERE)   # python tools/retime.py first
 
 # storm bed under the first beats
 m.loop('rain_thunder', 0.0, 8.4, .30, .3, .8)

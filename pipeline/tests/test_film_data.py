@@ -1,4 +1,4 @@
-"""A film part may be data (film/<series>/<part>/shots.json): the film stages write the shots.js stub, refuse a hand-written
+"""A film part may be data (film/<series>/<part>/shots.json): the host serves its shots.js, refuse a hand-written
 shots.js next to it, and the render/audio hashes follow shots.json."""
 import json
 
@@ -22,12 +22,13 @@ def part(tmp_path, monkeypatch):
     return pdir, d
 
 
-def test_shots_json_writes_the_stub(part):
+def test_shots_json_needs_no_shots_js(part):
     pdir, d = part
     (d / "shots.json").write_text("{}", encoding="utf-8")
     film.sync_config(pdir)
-    assert (d / "shots.js").read_text(encoding="utf-8") == film.STUB
-    film.sync_config(pdir)  # the stub itself is fine the second time
+    assert not (d / "shots.js").exists()   # the host serves it
+    (d / "shots.js").write_text("// This film is data: old stub", encoding="utf-8")
+    film.sync_config(pdir)  # an old generated stub is fine
 
 
 def test_both_films_is_an_error(part):

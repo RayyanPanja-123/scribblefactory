@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pipeline.scribble import io  # noqa: E402
 from pipeline.scribble.schemas import WorldObject  # noqa: E402
+from seedlib import sh  # noqa: E402
 
 FONT = "C:/Windows/Fonts/comic.ttf"
 PAGES = {"my-son-timmy": "My son\nTimmy"}  # state -> page text; add states here
@@ -22,10 +23,6 @@ def page_png(text: str, path: Path) -> None:
     d.multiline_text((280, 190), text, font=f, fill="#1c1a1a", anchor="mm", align="center", spacing=6)
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path)
-
-
-def sh(shape, pts, fill=None, width=8, when=None, **kw):
-    return {"shape": shape, "pts": pts, "fill": fill, "width": width, "when": when} | kw
 
 
 def item() -> dict:

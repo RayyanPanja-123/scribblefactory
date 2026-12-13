@@ -276,3 +276,14 @@ export function frozenPerson(kind, pose, h = 1.75) {
   const k = kind + JSON.stringify(pose);
   const c = makeChar(kind, h, pose); c.set(pose); return c;
 }
+
+/* ---- helpers every film shares ---- */
+export const lin = (x, xs, ys) => { if (x <= xs[0]) return ys[0]; for (let i = 1; i < xs.length; i++) if (x <= xs[i]) return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1]); return ys[ys.length - 1] + (x - xs[xs.length - 1]); };
+/** the film's time map (_work/timemap.json, written by tools/retime.py) -> { warp: new -> authored time, DURATION }; `fallback` seconds when there is none (the film is authored on the recorded voice's timeline) */
+export async function filmTime(url, fallback) {
+  const TM = await fetch(new URL('./_work/timemap.json', url)).then(r => r.ok ? r.json() : null).catch(() => null);
+  return { TM, warp: TM ? t => lin(t, TM.new, TM.old) : undefined, DURATION: TM ? TM.duration : fallback };
+}
+/** put a cast member into a scene and register it (auto-billboard) */
+export const castAt = (S, scene, kind, x, z, o = {}) => { const c = makeChar(kind, o.h || 1.8); c.set(o.pose || {}); c.obj.position.set(x, o.y || 0, z); scene.add(c.obj); S.reg(c); return c; };
+export const breathe = (t, k = 1) => ({ bob: Math.sin(t * 2.2) * 2 * k });

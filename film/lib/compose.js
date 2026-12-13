@@ -1,6 +1,6 @@
 // The composer: turns a film as data (shots.json, docs/film-format.md) into the { shots, DURATION, warp } the stage expects.
 // A film's shots.js is the 3-line stub:  import { loadFilm } from '/lib/compose.js'; export const { shots, DURATION, warp } = await loadFilm(import.meta.url);
-import { THREE, LOOKS, rig, makeChar, ease as EASE, clamp, lerp, sstep } from './core.js';
+import { THREE, LOOKS, rig, makeChar, ease as EASE, clamp, lerp, sstep, lin } from './core.js';
 import * as F from './fx.js';
 import { makeAnchors, shotTimes, expandProps, validate } from './spec.js';
 import * as kits from './kits.js'; import * as fx from './fx.js'; import * as planet from './planet.js'; import * as farm from './farm.js'; import * as worlds from './worlds.js';
@@ -121,6 +121,5 @@ export async function loadFilm(url) {
   const custom = {};
   for (const s of spec.shots) if (s.custom) custom[s.id] = (await import(new URL(s.custom, url).href)).build;
   const shots = shotTimes(spec, at).map(x => ({ id: x.s.id, t0: x.t0, t1: x.t1, build: x.s.custom ? custom[x.s.id] : buildShot(spec, cat, x), cut: x.s.cut && { dur: x.s.cut.type === 'ghost' ? .5 : .3, power: 1, dir: 'right', ...x.s.cut } }));
-  const lin = (x, xs, ys) => { if (x <= xs[0]) return ys[0]; for (let i = 1; i < xs.length; i++) if (x <= xs[i]) return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1]); return ys[ys.length - 1] + (x - xs[xs.length - 1]); };
   return { shots, DURATION: TM.duration, warp: t => lin(t, TM.new, TM.old) };
 }
