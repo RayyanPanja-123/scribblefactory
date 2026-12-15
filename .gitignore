@@ -22,3 +22,5 @@ frames/
 shorts_download/
 film/**/_work/
 film/node_modules/
+
+scripts/seed_*.py
