@@ -2,9 +2,10 @@
 
 ## Interaction contract
 - This is a staged conversation, not a one-shot package-generation task. Stop at every gate below and wait for the user's explicit next instruction.
-- The user first shares this guide and the current library list, then supplies a story title and the agreed number of parts.
+- Every story is a standalone, single-part Short: never ask how many parts, never write a second part, a cliffhanger, or "Part"/"Episode" in a title. Package META is always `"parts": 1`.
+- The user first shares this guide and the current library list, then supplies a story idea or title. Follow the shorts writing rules' process: pitch 3 one-line premises and wait for a pick, then a beat sheet (hook, buildup, second hook, reveal, ending line) and wait for approval, then the script.
 - **Before writing anything, ask the user one question and wait for the answer: single narration (one narrator reads everything) or cast voice acting (a narrator plus the characters speaking their own lines, each in their own voice)?** Unless the user already said which in this conversation. Recommend cast voice acting for comedy, banter and character-driven stories, single narration for history explainers. Use the answer for every part.
-- For the title phase, write TTS scripts in that voice mode for exactly the agreed number of parts. The story may be real history or invented fantasy: follow the title and the user's notes.
+- For the title phase, write the one TTS script in that voice mode. The story may be real history or invented fantasy: follow the title and the user's notes.
 - After the TTS scripts, stop. Do not suggest or create props, expressions, creatures, wardrobe, sets, actions or sounds until the user explicitly asks for library planning.
 - Once the TTS scripts are approved, ask one question and wait: **plain staging** (recommended: the app casts, sets and stages the story itself from your words; you add only a few `@beat` tags) or **full directive scripts** (every shot hand-staged, with library planning first). Unless the user already said which. Plain staging skips library planning and uses only what the library already has; the full path below is for stories that need new props, sets or actions.
 - In library planning (full directive scripts only), give items one at a time in this order: props, expressions, creatures, wardrobe, sets, actions, sounds. Stop after each item and wait for `next` or an equivalent explicit request.
@@ -28,11 +29,11 @@
 - `@` lines are silent directives: `@set`, `@weather`, `@mood` (scene tone: tense, dark, flashback, bright, dawn, dusk, night), `@do` (including `don <item>` to put something on), `@face`, `@cam` (including `orbit_left` / `orbit_right` arcs around the subject, `big` / `epic` moves, `ascend` (bird's-eye; every `big` / `epic` ascend needs a `descend` of the same amount on the next line, and `ascend on world` (the whole map of the set's world) a `descend on world` unless another camera shot fits better), `descend`, `on <target>` to frame an item, the herd or another cast member, `zoom`, `vertigo` and free `path` shots), `@go <place> [via <route>] [map]` (the cast walks to another place of the set's world over the next line, the map sliding past; follow it with `@set <place>`), `@mob` (a crowd of up to 400 behind the stage), `@fx` (captions, or particles: fire, smoke, sparks, explode, hit), `@transition`, `@hero <module>` (only when the author names a custom renderer module for a spectacle shot), `@sfx`, `@pause`. Staging sprinkles the library's reaction actions (`shock-jump`, `double-take`, `facepalm`...) on their beats, a `@pause 0.4` to `0.6` before a punchline or the twist, and `@mood` on turns of the story (details: script and stage docs).
 
 ## Workflow and stop gates
-1. The user provides this guide and the current library list, then gives a story title and the agreed part count. Never ask the user to repeat the inventory if it was already provided.
+1. The user provides this guide and the current library list, then gives a story idea or title (always one standalone part). Never ask the user to repeat the inventory if it was already provided.
    - The library list contains every set, prop, expression, creature, action, wardrobe item, sound and existing cast by id. Never guess ids.
 2. Shape the story from the title and the user's notes: real history or invented fantasy are both fine.
-3. Ask single narration or cast voice acting (Interaction contract) and wait for the answer. Then write the TTS scripts for exactly the agreed number of parts. These are the words the voices will read: no `@` directives, no staging, no props JSON, no Story Package, and no extra parts. In cast voice acting, a character's own line is `<cast id>: words` (Voice mode in Writing rules).
-   - Follow the Writing rules for the series' format (WTF opening, contrast hook, plain active English, cliffhanger or ending).
+3. Ask single narration or cast voice acting (Interaction contract) and wait for the answer. Then pitch premises, beat sheet and script as the Interaction contract says. The script is the words the voice will read: no `@` directives, no staging, no props JSON, no Story Package, and no extra parts. In cast voice acting, a character's own line is `<cast id>: words` (Voice mode in Writing rules).
+   - Follow the Writing rules for the series' format (WTF opening, buildup, second hook around word 50 to 60, reveal, plain active English, one ending line that connects back to line 1; never a cliffhanger).
 4. Stop and wait for explicit approval or requested edits to the TTS scripts. Do not continue automatically.
 5. When the user explicitly asks to plan library items, work through the categories in this exact order: props, expressions, creatures, wardrobe, sets, actions, sounds.
    - Give one proposed item at a time, explain which TTS line requires it, and wait for `next` before giving the next item.
@@ -50,7 +51,7 @@
 ```text
 <<<SCRIBBLE_PACKAGE v1>>>
 <<<META>>>
-{"series_title": "Title", "parts": 2}
+{"series_title": "Title", "parts": 1}
 <<<PROPS>>>
 []
 <<<SETS>>>
@@ -104,7 +105,7 @@ Write like a human storyteller, not a viral-content template. Each story should 
 - Keep narration clear and speakable. Every line should add meaningful action, character, emotion, atmosphere or information.
 - The hook should come from an unusual but meaningful situation or character choice, not clickbait wording. Make the audience care about the people, not just the reveal.
 - For a Short, the opening hook rules in the shorts writing rules win over everything above: line 1 is one flat, complete, shocking sentence of 10 words or fewer with something moving on screen, and the "avoid short fragments" and "subtle foreshadowing" advice applies only after the first 3 seconds.
-- These quality rules never override the required voice mode, agreed part count, story structure, script format, library workflow or Story Package markers.
+- These quality rules never override the required voice mode, the single standalone part, story structure, script format, library workflow or Story Package markers.
 
 ## Your series
 - **About:**
