@@ -1,117 +1,86 @@
-/* Scribble Factory design tokens: blue and gold glass.
-   Tailwind utilities read these variables (`text-ink` -> var(--color-ink)), so each theme only swaps values.
-   Light = dusk: deep navy to royal blue sky, gold glow, white ink. Dark = near-black navy, flat, gold accents.
-   Surfaces (.raised, .inset, .tile, .btn-secondary) are translucent glass over the sky; the colour tokens stay opaque so text contrast is predictable.
-   Glass, radii and motion follow the portfolio: 24 / 14 / 10 px steps, pill buttons, 20px blur at 150% saturation, layered soft shadows. */
+/* Scribble Factory design tokens: the studio redesign (docs/studio-redesign-handoff).
+   Palette = the handoff's CSS custom properties (--desk, --side, --sheet, --raised, --sunk, --ink, --or-bg ...), light and dark.
+   The older Tailwind colour tokens (`text-ink` -> var(--color-ink)) are aliases onto that palette, so every page follows the theme from one place.
+   Raw orange (--or) is for marks, bars and borders only; buttons use --or-bg + --or-on.
+   Theme = data-theme="light|dark" on <html>; with none (System) the CSS follows prefers-color-scheme. The two dark blocks hold the same values: keep them in sync. */
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Shantell Sans", "Inter", ui-sans-serif, sans-serif; /* marker hand: headings + pencil notes */
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;             /* tags, slugs, timecodes */
 
-  --color-page: #081a45;     /* the sky, flat fallback */
-  --color-surface: #081a45;
-  --color-panel: #10285c;    /* the sheet */
-  --color-well: #153370;     /* ruled cells, inputs */
-  --color-rule: #2b4a8c;     /* pale blue ruled lines */
-  --color-rule-strong: #5278be;
-  --color-ink: #f4f8ff;
-  --color-muted: #bccae6;    /* secondary text: >= 7:1 on the sheet */
-  --color-faint: #7f98c6;    /* icons and rules only, never text */
+  --color-page: var(--desk);
+  --color-surface: var(--desk);
+  --color-panel: var(--sheet);
+  --color-well: var(--sunk);
+  --color-rule: var(--line2);
+  --color-rule-strong: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--ink-2);   /* secondary text */
+  --color-faint: var(--ink-3);   /* icons, rules, captions */
 
-  /* status. *-ink is the text colour on a tinted chip or on the sheet (all >= 5:1) */
-  --color-green: #f4f8ff;    /* done is written in ink, not green */
-  --color-red: #ff6a5c;
-  --color-amber: #f2c94c;    /* gold: "needs you" */
-  --color-blue: #6aa6ec;     /* running, links, focus */
-  --color-green-ink: #f4f8ff;
-  --color-red-ink: #ffaaa0;
-  --color-amber-ink: #ffd96a;
-  --color-blue-ink: #bcd7ff;
-  --color-grey-ink: #bccae6;
+  /* status. *-ink is the text colour on a tinted chip or on the sheet */
+  --color-green: var(--ok);
+  --color-red: var(--bad);
+  --color-amber: var(--or);      /* "needs you" is orange now */
+  --color-blue: var(--bl);       /* running, links, focus */
+  --color-green-ink: var(--ok);
+  --color-red-ink: var(--bad);
+  --color-amber-ink: var(--or-t);
+  --color-blue-ink: var(--bl-t);
+  --color-grey-ink: var(--ink-2);
 
   --color-youtube: #ff6b4f;
   --color-instagram: #c97bf0;
 
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 24px;
+  --radius-sm: 7px;     /* buttons, inputs */
+  --radius-md: 10px;    /* tiles */
+  --radius-lg: 14px;    /* cards */
   --radius-frame: 14px;
 }
 
 :root {
   color-scheme: light;
-  --on-ink: #10224a; /* text on an ink fill (selected tab, segmented toggle) */
-  --gold: #f2c94c;   /* primary buttons */
-  --gold-hover: #f7d768;
-  --on-gold: #10224a;
-  --sky: radial-gradient(60rem 26rem at 50% 108%, rgb(242 201 76 / 0.5), transparent 70%), radial-gradient(40rem 30rem at 8% 35%, rgb(60 130 255 / 0.35), transparent 70%), linear-gradient(180deg, #081a45 0%, #0f3a8a 45%, #2f6fc9 75%, #c9a64a 100%);
-  --glass: 42%;      /* how much of a surface colour shows: the rest is the sky */
-  --shadow-sheet: 0 1px 2px rgb(4 14 45 / 0.25), 0 8px 24px rgb(4 14 45 / 0.25), 0 24px 64px rgb(4 14 45 / 0.35);
-  --shadow-pop: 0 2px 6px rgb(4 14 45 / 0.3), 0 20px 44px -12px rgb(4 14 45 / 0.6);
-  --scrim: rgb(2 8 28 / 0.55);
-  --rail-w: 232px;
+  --desk: #dfe4ea; --side: #e8ecf1; --sheet: #fbf8f2; --raised: #ffffff; --sunk: #f2ede4;
+  --ink: #1d232b; --ink-2: #47515e; --ink-3: #5d6673; --line: #d4cdbf; --line-2: #e6e0d4;
+  --or: #e8692c; --or-t: #ad4517; --or-bg: #c4521a; --or-on: #ffffff; --or-soft: #fbe7dc;
+  --bl: #2f6db3; --bl-t: #285f9e; --bl-soft: #e3ecf7;
+  --ok: #2c7448; --ok-soft: #e0f0e5; --bad: #b3261e; --bad-soft: #f9e1de;
+  --shadow: 0 1px 2px rgba(29,35,43,.08), 0 6px 18px rgba(29,35,43,.07);
+  --on-ink: #fbf8f2; /* text on an ink fill (selected tab, segmented toggle) */
+  --shadow-sheet: var(--shadow);
+  --shadow-pop: 0 2px 6px rgba(29,35,43,.12), 0 16px 40px -8px rgba(29,35,43,.28);
+  --scrim: rgb(15 19 24 / 0.5);
+  --glass: 100%;   /* surfaces are opaque now; kept so older rules resolve */
+  --sky: none;
+  --sidebar-w: 240px;
+  --topbar-h: 60px;
 }
 
-/* dark: chosen explicitly (data-theme="dark"), or by the system when the user picked "System" (no data-theme).
-   The two blocks below hold the same values: keep them in sync. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --color-page: #060b16;
-    --color-surface: #060b16;
-    --color-panel: #0a1628;
-    --color-well: #101d33;
-    --color-rule: #1d2b45;
-    --color-rule-strong: #3a4d70;
-    --color-ink: #eef3fb;
-    --color-muted: #aab6cc;
-    --color-faint: #6a7a96;
-    --color-green: #eef3fb;
-    --color-red: #ff6a5c;
-    --color-amber: #f2c94c;
-    --color-blue: #6aa6ec;
-    --color-green-ink: #eef3fb;
-    --color-red-ink: #ffaaa0;
-    --color-amber-ink: #ffd96a;
-    --color-blue-ink: #bcd7ff;
-    --color-grey-ink: #bccae6;
-    --color-youtube: #ff6b4f;
-    --color-instagram: #c97bf0;
-    --on-ink: #0a1628;
-    --sky: radial-gradient(60rem 24rem at 50% 110%, rgb(242 201 76 / 0.1), transparent 70%), linear-gradient(180deg, #050912 0%, #0a1428 60%, #0e1c36 100%);
-    --glass: 72%;
-    --shadow-sheet: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35), 0 24px 64px rgb(0 0 0 / 0.5);
-    --shadow-pop: 0 2px 6px rgb(0 0 0 / 0.45), 0 20px 44px -12px rgb(0 0 0 / 0.8);
+    --desk: #0f1318; --side: #131820; --sheet: #1a2029; --raised: #222a35; --sunk: #151a22;
+    --ink: #ece6da; --ink-2: #bcc4cf; --ink-3: #9aa4b1; --line: #323c4a; --line-2: #28303c;
+    --or-t: #f29a6a; --or-bg: #e8692c; --or-on: #1a1208; --or-soft: #3b2519;
+    --bl: #6fa3e3; --bl-t: #93bbee; --bl-soft: #1b2b40;
+    --ok: #74c693; --ok-soft: #16301f; --bad: #f2948a; --bad-soft: #3d1d1b;
+    --shadow: 0 1px 2px rgba(0,0,0,.45), 0 8px 24px rgba(0,0,0,.35);
+    --on-ink: #0f1318;
+    --shadow-pop: 0 2px 6px rgba(0,0,0,.45), 0 20px 44px -12px rgba(0,0,0,.8);
     --scrim: rgb(0 0 0 / 0.6);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-page: #060b16;
-  --color-surface: #060b16;
-  --color-panel: #0a1628;
-  --color-well: #101d33;
-  --color-rule: #1d2b45;
-  --color-rule-strong: #3a4d70;
-  --color-ink: #eef3fb;
-  --color-muted: #aab6cc;
-  --color-faint: #6a7a96;
-  --color-green: #eef3fb;
-  --color-red: #ff6a5c;
-  --color-amber: #f2c94c;
-  --color-blue: #6aa6ec;
-  --color-green-ink: #eef3fb;
-  --color-red-ink: #ffaaa0;
-  --color-amber-ink: #ffd96a;
-  --color-blue-ink: #bcd7ff;
-  --color-grey-ink: #bccae6;
-  --color-youtube: #ff6b4f;
-  --color-instagram: #c97bf0;
-  --on-ink: #0a1628;
-  --sky: radial-gradient(60rem 24rem at 50% 110%, rgb(242 201 76 / 0.1), transparent 70%), linear-gradient(180deg, #050912 0%, #0a1428 60%, #0e1c36 100%);
-  --glass: 72%;
-  --shadow-sheet: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35), 0 24px 64px rgb(0 0 0 / 0.5);
-  --shadow-pop: 0 2px 6px rgb(0 0 0 / 0.45), 0 20px 44px -12px rgb(0 0 0 / 0.8);
+  --desk: #0f1318; --side: #131820; --sheet: #1a2029; --raised: #222a35; --sunk: #151a22;
+  --ink: #ece6da; --ink-2: #bcc4cf; --ink-3: #9aa4b1; --line: #323c4a; --line-2: #28303c;
+  --or-t: #f29a6a; --or-bg: #e8692c; --or-on: #1a1208; --or-soft: #3b2519;
+  --bl: #6fa3e3; --bl-t: #93bbee; --bl-soft: #1b2b40;
+  --ok: #74c693; --ok-soft: #16301f; --bad: #f2948a; --bad-soft: #3d1d1b;
+  --shadow: 0 1px 2px rgba(0,0,0,.45), 0 8px 24px rgba(0,0,0,.35);
+  --on-ink: #0f1318;
+  --shadow-pop: 0 2px 6px rgba(0,0,0,.45), 0 20px 44px -12px rgba(0,0,0,.8);
   --scrim: rgb(0 0 0 / 0.6);
 }
 
@@ -119,11 +88,7 @@ html, body, #app { min-height: 100%; }
 body {
   margin: 0;
   background-color: var(--color-page);
-  background-image: var(--sky);
-  background-attachment: fixed;
-  background-repeat: no-repeat;
-  background-size: cover;
-  color: var(--color-ink);
+    color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
@@ -147,9 +112,9 @@ select, input[type="date"] { background-color: var(--color-well); color: var(--c
     background: color-mix(in oklab, var(--color-panel) var(--glass), transparent);
     border: 1px solid color-mix(in oklab, var(--color-rule-strong) 45%, transparent);
     border-radius: var(--radius-lg);
-    -webkit-backdrop-filter: blur(20px) saturate(150%);
-    backdrop-filter: blur(20px) saturate(150%);
-    box-shadow: var(--shadow-sheet), inset 0 1px 0 rgb(255 255 255 / 0.25);
+    
+    
+    box-shadow: var(--shadow-sheet), inset 0 0 0 0 transparent;
   }
   .raised.lift { transition: border-color 0.15s ease, box-shadow 0.15s ease; }
   .raised.lift:hover { border-color: var(--color-rule-strong); box-shadow: var(--shadow-pop); }
@@ -157,7 +122,7 @@ select, input[type="date"] { background-color: var(--color-well); color: var(--c
   /* minimal: content sits straight on the page, no card. Only things that float over it (dialogs, toasts, the tour) keep the surface. */
   .raised:not(.float, [role="dialog"], [role="alertdialog"], .tour-card), .tile {
     background: none; border-radius: 0; border-width: 1px 0 0; box-shadow: none;
-    -webkit-backdrop-filter: none; backdrop-filter: none;
+     
   }
   .raised.lift:not(.float):hover { box-shadow: none; }
 
@@ -166,9 +131,9 @@ select, input[type="date"] { background-color: var(--color-well); color: var(--c
     background: color-mix(in oklab, var(--color-panel) var(--glass), transparent);
     border: 1px solid color-mix(in oklab, var(--color-rule-strong) 45%, transparent);
     border-radius: var(--radius-lg);
-    -webkit-backdrop-filter: blur(20px) saturate(150%);
-    backdrop-filter: blur(20px) saturate(150%);
-    box-shadow: var(--shadow-sheet), inset 0 1px 0 rgb(255 255 255 / 0.25);
+    
+    
+    box-shadow: var(--shadow-sheet), inset 0 0 0 0 transparent;
   }
   .tile-link { transition: transform 0.2s ease, box-shadow 0.2s ease; }
   .tile-link:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); }
@@ -220,7 +185,7 @@ select, input[type="date"] { background-color: var(--color-well); color: var(--c
     gap: 8px;
     min-height: 40px;
     padding: 7px 18px;
-    border-radius: 9999px;
+    border-radius: 8px;
     border: 1px solid transparent;
     font-weight: 600;
     font-size: 14px;
@@ -229,10 +194,10 @@ select, input[type="date"] { background-color: var(--color-well); color: var(--c
   }
   .btn:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgb(15 34 71 / 0.18), 0 6px 16px rgb(15 34 71 / 0.12); }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .btn-primary { background: var(--gold); color: var(--on-gold); box-shadow: 0 6px 18px rgb(217 154 11 / 0.28); }
-  .btn-primary:not(:disabled):hover { background: var(--gold-hover); }
-  .btn-primary:not(:disabled):active { background: var(--gold); }
-  .btn-secondary { background: color-mix(in oklab, var(--color-panel) var(--glass), transparent); color: var(--color-ink); border-color: color-mix(in oklab, var(--color-rule-strong) 70%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .btn-primary { background: var(--or-bg); color: var(--or-on); }
+  .btn-primary:not(:disabled):hover { background: color-mix(in oklab, var(--or-bg) 88%, var(--ink)); }
+  .btn-primary:not(:disabled):active { background: var(--or-bg); }
+  .btn-secondary { background: color-mix(in oklab, var(--color-panel) var(--glass), transparent); color: var(--color-ink); border-color: color-mix(in oklab, var(--color-rule-strong) 70%, transparent);   }
   .btn-secondary:not(:disabled):hover { background: color-mix(in oklab, var(--color-panel) 85%, transparent); border-color: var(--color-ink); }
   .btn-secondary:not(:disabled):active { background: color-mix(in oklab, var(--color-rule) 60%, var(--color-well)); }
 
@@ -250,8 +215,8 @@ select, input[type="date"] { background-color: var(--color-well); color: var(--c
     color: var(--color-muted);
     background: color-mix(in oklab, var(--color-panel) var(--glass), transparent);
     border: 1px solid color-mix(in oklab, var(--color-rule-strong) 45%, transparent);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    
+    
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   }
   .round-btn:hover { color: var(--color-ink); border-color: var(--color-rule-strong); }
@@ -303,8 +268,7 @@ select, input[type="date"] { background-color: var(--color-well); color: var(--c
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  :root { --glass: 100%; }
-  .raised, .tile, .btn-secondary, .round-btn { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .raised, .tile, .btn-secondary, .round-btn {   }
 }
 
 /* every modal dialog: an opaque sheet in the theme's panel colour (dark navy in dark) */

@@ -17,7 +17,8 @@ export const notifications = ref<Notification[]>([])
 export const notificationError = ref('')
 export const notificationLoading = ref(true)
 const seenIds = ref(readSeen())
-export const unreadNotifications = computed(() => notifications.value.some((notice) => !seenIds.value.includes(notice.id)))
+export const unreadCount = computed(() => notifications.value.filter((notice) => !seenIds.value.includes(notice.id)).length)
+export const unreadNotifications = computed(() => unreadCount.value > 0)
 
 export async function refreshNotifications() {
   notificationLoading.value = true

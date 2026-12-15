@@ -6,9 +6,9 @@ export type TourStep = { title: string; text: string; target?: string; route?: s
 export const STEPS: TourStep[] = [
   { title: 'Welcome to Scribble Factory', text: 'You write a story, we turn it into a stickman short. This one-minute tour shows where everything lives. Use the arrow keys, or Esc to leave.', route: '/' },
   { title: 'Home', text: 'The stickman always takes you back to the Overview, the page with everything that needs you.', target: '[data-tour=brand]' },
-  { title: 'The menu', text: 'Every page is in here: Studio (series, characters, review, gallery), Library (props, creatures, wardrobe, sets, actions, sounds), Publish and System.', target: '[data-tour=menu]' },
-  { title: 'Light or dark', text: 'Switch the look any time. Your choice is remembered.', target: '[data-tour=theme]' },
-  { title: 'Jobs', text: 'Voice, renders and finishing run in the background. This button shows the running job and opens the queue.', target: '[data-tour=jobs]' },
+  { title: 'The sidebar', text: 'Every page is in here: Studio (series, characters, review, gallery), Library (props, creatures, wardrobe, sets, actions, sounds), Publish and System.', target: '[data-tour=menu]' },
+  { title: 'Light or dark', text: 'Light, Dark or System, any time. Your choice is remembered.', target: '[data-tour=theme]' },
+  { title: 'Jobs', text: 'Voice, renders and finishing run in the background. This pill shows the running job and opens the queue.', target: '[data-tour=jobs]' },
   { title: 'Start a series', text: 'A series is one story told in parts. New series is where every video begins.', target: '[data-tour=new-series]', route: '/' },
   { title: 'Help', text: 'Every stage direction you can write in story.md is explained here, with live lists of your sets, props and actions.', target: 'main h1', route: '/help' },
   { title: 'You are set', text: 'Retake this tour any time with Take the tour at the top of Help.', route: '/' },
