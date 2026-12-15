@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Part · Final review step</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Kalam:wght@400;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="--desk: {{c.desk}}; --side: {{c.side}}; --sheet: {{c.sheet}}; --raised: {{c.raised}}; --sunk: {{c.sunk}}; --ink: {{c.ink}}; --ink-2: {{c.ink2}}; --ink-3: {{c.ink3}}; --line: {{c.line}}; --line-2: {{c.line2}}; --or: {{c.or}}; --or-t: {{c.orT}}; --or-bg: {{c.orBg}}; --or-on: {{c.orOn}}; --or-soft: {{c.orSoft}}; --bl: {{c.bl}}; --bl-t: {{c.blT}}; --bl-soft: {{c.blSoft}}; --ok: {{c.ok}}; --ok-soft: {{c.okSoft}}; --bad: {{c.bad}}; --bad-soft: {{c.badSoft}}; --shadow: {{c.shadow}}; min-height: 900px; display: flex; flex-wrap: wrap; background: var(--desk); color: var(--ink); font-family: Inter, system-ui, sans-serif;">
+  <dc-import name="Sidebar" theme="{{theme}}" active="series" hint-size="240px,900px"></dc-import>
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column;">
+    <dc-import name="Topbar" theme="{{theme}}" section="Studio" mid="Kite Hill" page="Part 3 · Final" hint-size="100%,60px"></dc-import>
+    <dc-import name="PartHeader" theme="{{theme}}" step="{{ 4 }}" hint-size="100%,132px"></dc-import>
+    <div style="flex: 1; display: flex; gap: 20px; padding: 18px 32px; align-items: flex-start; flex-wrap: wrap;">
+      <section aria-label="Final cut player" style="flex: 1 1 560px; min-width: 0; border-radius: 14px; overflow: hidden; background: #111418; box-shadow: var(--shadow);">
+        <svg viewBox="0 0 160 82" style="display: block; width: 100%; height: auto; background: #f1ebdf;" role="img" aria-label="Paused frame: Mira and Pip under the apple tree, kite in the branches">
+          <path d="M0 70 C40 66 100 74 160 68" fill="none" stroke="#2a2f36" stroke-width=".9"></path>
+          <path d="M112 68 C111 52 113 44 110 36 M110 40 C100 34 92 34 88 28 M111 44 C120 38 128 38 134 32" fill="none" stroke="#2a2f36" stroke-width="1.4" stroke-linecap="round"></path>
+          <path d="M84 24 C92 14 110 12 120 18 C134 16 142 28 134 36 C128 42 96 42 88 36 C80 34 78 28 84 24 z" fill="none" stroke="#2a2f36" stroke-width="1" stroke-dasharray="1.5 1.5"></path>
+          <path d="M118 22 l5 -6 l5 6 l-5 6 z" fill="#e8692c" stroke="#2a2f36" stroke-width=".7"></path>
+          <circle cx="54" cy="44" r="4" fill="none" stroke="#2a2f36" stroke-width="1.3"></circle>
+          <path d="M54 48 v11 M54 59 l-4 9 M54 59 l4 9 M54 52 l-5 3 M54 52 l7 -6" fill="none" stroke="#2a2f36" stroke-width="1.3" stroke-linecap="round"></path>
+          <circle cx="72" cy="46" r="4" fill="none" stroke="#2a2f36" stroke-width="1.3"></circle>
+          <path d="M72 50 v10 M72 60 l-4 8 M72 60 l4 8 M72 53 l-5 4 M72 53 l5 4" fill="none" stroke="#2a2f36" stroke-width="1.3" stroke-linecap="round"></path>
+          <rect x="44" y="72" width="72" height="7" rx="1.5" fill="#111418" opacity=".78"></rect>
+          <text x="80" y="77.2" text-anchor="middle" font-family="Inter, sans-serif" font-size="3.6" fill="#ffffff">Found you.</text>
+        </svg>
+        <div style="display: flex; align-items: center; gap: 14px; padding: 10px 14px; color: #eef0f2; font-family: Inter, system-ui, sans-serif;">
+          <button type="button" aria-label="Play" style="width: 36px; height: 36px; border-radius: 50%; border: 0; background: #e8692c; color: #1a1208; display: flex; align-items: center; justify-content: center; cursor: pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg></button>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px;">0:24 / 0:29</span>
+          <div style="flex: 1; position: relative; height: 18px; display: flex; align-items: center;">
+            <div style="width: 100%; height: 4px; border-radius: 2px; background: #3a414b;"></div>
+            <div style="position: absolute; left: 0; width: 83%; height: 4px; border-radius: 2px; background: #e8692c;"></div>
+            <div style="position: absolute; left: calc(83% - 7px); width: 14px; height: 14px; border-radius: 50%; background: #ffffff;"></div>
+          </div>
+          <button type="button" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid #3a414b; background: transparent; color: #eef0f2; font: 600 12px Inter, system-ui, sans-serif; cursor: pointer;">CC</button>
+          <button type="button" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid #3a414b; background: transparent; color: #eef0f2; font: 600 12px Inter, system-ui, sans-serif; cursor: pointer;">Pop out</button>
+          <button type="button" aria-label="Full screen" style="width: 30px; height: 30px; border-radius: 6px; border: 1px solid #3a414b; background: transparent; color: #eef0f2; display: flex; align-items: center; justify-content: center; cursor: pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5"></path></svg></button>
+        </div>
+      </section>
+      <aside aria-labelledby="final-h" style="flex: 0 1 320px; min-width: 280px; display: flex; flex-direction: column; gap: 14px;">
+        <section style="background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;">
+          <h2 id="final-h" style="margin: 0; font-size: 16px; font-weight: 700;">Before you approve</h2>
+          <sc-for list="{{checks}}" as="k" hint-placeholder-count="4">
+            <label style="display: flex; align-items: center; gap: 10px; font-size: 14px;"><input type="checkbox" checked="{{k.on}}" style="width: 18px; height: 18px; accent-color: {{c.orBg}};">{{k.label}}</label>
+          </sc-for>
+          <p style="margin: 4px 0 0; font-family: Kalam, cursive; font-size: 15px; color: var(--ink-2);">Watch it once with sound on.</p>
+        </section>
+        <section style="background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;">
+          <h2 style="margin: 0; font-size: 15px; font-weight: 700;">Not right?</h2>
+          <p style="margin: 0; font-size: 13px; color: var(--ink-2); line-height: 1.45;">Send it back to the step that needs work. Later steps re-run after.</p>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600;">Redo from
+            <select style="height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 500 14px Inter, system-ui, sans-serif;"><option>Stills — re-render selected shots</option></select>
+          </label>
+          <button type="button" style="height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer;">Send back</button>
+        </section>
+      </aside>
+    </div>
+    <div role="region" aria-label="Next action" style="display: flex; align-items: center; gap: 12px; padding: 12px 32px; border-top: 1px solid var(--line); background: var(--sheet);">
+      <span style="font-size: 13px; color: var(--ink-2);">0:29 · 1080p · rendered 22:41. Approving is final and unlocks Post.</span>
+      <div style="flex: 1;"></div>
+      <button type="button" style="height: 40px; padding: 0 18px; border-radius: 9px; border: 0; background: var(--or-bg); color: var(--or-on); font: 700 14px Inter, system-ui, sans-serif; cursor: pointer;">Approve final cut…</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = {
+      light:{desk:'#dfe4ea',side:'#e8ecf1',sheet:'#fbf8f2',raised:'#ffffff',sunk:'#f2ede4',ink:'#1d232b',ink2:'#47515e',ink3:'#5d6673',line:'#d4cdbf',line2:'#e6e0d4',or:'#e8692c',orT:'#ad4517',orBg:'#c4521a',orOn:'#ffffff',orSoft:'#fbe7dc',bl:'#2f6db3',blT:'#285f9e',blSoft:'#e3ecf7',ok:'#2c7448',okSoft:'#e0f0e5',bad:'#b3261e',badSoft:'#f9e1de',shadow:'0 1px 2px rgba(29,35,43,.08), 0 6px 18px rgba(29,35,43,.07)'},
+      dark:{desk:'#0f1318',side:'#131820',sheet:'#1a2029',raised:'#222a35',sunk:'#151a22',ink:'#ece6da',ink2:'#bcc4cf',ink3:'#9aa4b1',line:'#323c4a',line2:'#28303c',or:'#e8692c',orT:'#f29a6a',orBg:'#e8692c',orOn:'#1a1208',orSoft:'#3b2519',bl:'#6fa3e3',blT:'#93bbee',blSoft:'#1b2b40',ok:'#74c693',okSoft:'#16301f',bad:'#f2948a',badSoft:'#3d1d1b',shadow:'0 1px 2px rgba(0,0,0,.45), 0 8px 24px rgba(0,0,0,.35)'}
+    };
+    const theme = this.props.theme ?? 'light';
+    const c = P[theme] || P.light;
+    const checks = [
+      { label:'Voice lines in sync', on: true },
+      { label:'Captions readable', on: true },
+      { label:'No missing props or sets', on: true },
+      { label:'Ending lands', on: false }
+    ];
+    return { theme, c, checks };
+  }
+}
+</script>
+</body>
+</html>

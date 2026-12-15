@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Part · Story step</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Kalam:wght@400;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="--desk: {{c.desk}}; --side: {{c.side}}; --sheet: {{c.sheet}}; --raised: {{c.raised}}; --sunk: {{c.sunk}}; --ink: {{c.ink}}; --ink-2: {{c.ink2}}; --ink-3: {{c.ink3}}; --line: {{c.line}}; --line-2: {{c.line2}}; --or: {{c.or}}; --or-t: {{c.orT}}; --or-bg: {{c.orBg}}; --or-on: {{c.orOn}}; --or-soft: {{c.orSoft}}; --bl: {{c.bl}}; --bl-t: {{c.blT}}; --bl-soft: {{c.blSoft}}; --ok: {{c.ok}}; --ok-soft: {{c.okSoft}}; --bad: {{c.bad}}; --bad-soft: {{c.badSoft}}; --shadow: {{c.shadow}}; min-height: 900px; display: flex; flex-wrap: wrap; background: var(--desk); color: var(--ink); font-family: Inter, system-ui, sans-serif;">
+  <dc-import name="Sidebar" theme="{{theme}}" active="series" hint-size="240px,900px"></dc-import>
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column;">
+    <dc-import name="Topbar" theme="{{theme}}" section="Studio" mid="Kite Hill" page="Part 3 · Story" hint-size="100%,60px"></dc-import>
+    <dc-import name="PartHeader" theme="{{theme}}" step="{{ 0 }}" hint-size="100%,132px"></dc-import>
+    <div style="flex: 1; display: flex; gap: 20px; padding: 20px 32px; align-items: flex-start; flex-wrap: wrap;">
+      <section aria-labelledby="script-h" style="flex: 1 1 520px; min-width: 0; background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden;">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line-2); flex-wrap: wrap;">
+          <h2 id="script-h" style="margin: 0; font-size: 16px; font-weight: 700;">Script</h2>
+          <span style="font-size: 13px; color: var(--ink-2);">3 scenes · 9 lines</span>
+          <div style="flex: 1;"></div>
+          <button type="button" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); display: inline-flex; align-items: center; gap: 7px; font: 600 13px Inter, system-ui, sans-serif; cursor: pointer;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9z M7 5H5v15h14V5h-2 M9 12h6 M9 16h4"></path></svg>
+            Generate with AI
+          </button>
+          <button type="button" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer;">Import JSON</button>
+        </div>
+        <div style="display: grid; grid-template-columns: 52px minmax(0, 1fr); font-size: 15px; line-height: 30px;">
+          <sc-for list="{{lines}}" as="l" hint-placeholder-count="12">
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-3); text-align: right; padding-right: 12px; border-right: 1px solid {{c.or}}55; background: {{l.mark}};">{{l.n}}</div>
+            <div style="padding: 0 18px; border-bottom: 1px solid var(--line-2); background: {{l.mark}}; display: flex; gap: 10px; min-width: 0;">
+              <sc-if value="{{l.scene}}" hint-placeholder-val="{{ false }}"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500; letter-spacing: .04em; color: var(--bl-t);">{{l.text}}</span></sc-if>
+              <sc-if value="{{l.dialog}}" hint-placeholder-val="{{ true }}"><span style="font-weight: 700; flex: none; min-width: 64px;">{{l.who}}</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{l.text}}</span></sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+
+      <aside style="flex: 0 1 340px; min-width: 280px; display: flex; flex-direction: column; gap: 16px;">
+        <section aria-labelledby="check-h" style="background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden;">
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px;">
+            <h2 id="check-h" style="margin: 0; font-size: 16px; font-weight: 700;">Story check</h2>
+            <span style="font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--or-soft); color: var(--or-t);">3 to fix</span>
+          </div>
+          <ul style="list-style: none; margin: 0; padding: 0;">
+            <sc-for list="{{issues}}" as="i" hint-placeholder-count="3">
+              <li style="padding: 12px 16px; border-top: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 8px;">
+                <div style="display: flex; gap: 8px; align-items: flex-start;">
+                  <span style="flex: none; margin-top: 2px; font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: {{i.chipBg}}; color: {{i.chipFg}};">{{i.where}}</span>
+                  <span style="font-size: 14px; line-height: 1.4;">{{i.text}}</span>
+                </div>
+                <div style="display: flex; gap: 8px; padding-left: 2px;">
+                  <button type="button" style="height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 600 12px Inter, system-ui, sans-serif; cursor: pointer;">{{i.fix}}</button>
+                  <button type="button" style="height: 30px; padding: 0 8px; border-radius: 7px; border: 0; background: transparent; color: var(--ink-2); font: 500 12px Inter, system-ui, sans-serif; cursor: pointer;">Go to line</button>
+                </div>
+              </li>
+            </sc-for>
+          </ul>
+        </section>
+        <section aria-labelledby="tips-h" style="border: 1.5px dashed var(--line); border-radius: 14px; padding: 12px 16px;">
+          <h2 id="tips-h" style="margin: 0 0 6px; font-family: Kalam, cursive; font-size: 19px; font-weight: 700; color: var(--or-t);">Tips</h2>
+          <ul style="margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.55; color: var(--ink-2);">
+            <li>One line = one shot. Keep lines under 20 words.</li>
+            <li>Start each scene with a place from Sets.</li>
+            <li>Names must match the cast. Fix offers to add them.</li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+    <div role="region" aria-label="Next action" style="display: flex; align-items: center; gap: 12px; padding: 12px 32px; border-top: 1px solid var(--line); background: var(--sheet);">
+      <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Saved 22:14</span>
+      <div style="flex: 1;"></div>
+      <span style="font-size: 13px; color: var(--ink-2);">3 check items still open</span>
+      <button type="button" style="height: 40px; padding: 0 18px; border-radius: 9px; border: 0; background: var(--or-bg); color: var(--or-on); display: inline-flex; align-items: center; gap: 8px; font: 700 14px Inter, system-ui, sans-serif; cursor: pointer;">Continue to Voice
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14 M13 6l6 6-6 6"></path></svg>
+      </button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = {
+      light:{desk:'#dfe4ea',side:'#e8ecf1',sheet:'#fbf8f2',raised:'#ffffff',sunk:'#f2ede4',ink:'#1d232b',ink2:'#47515e',ink3:'#5d6673',line:'#d4cdbf',line2:'#e6e0d4',or:'#e8692c',orT:'#ad4517',orBg:'#c4521a',orOn:'#ffffff',orSoft:'#fbe7dc',bl:'#2f6db3',blT:'#285f9e',blSoft:'#e3ecf7',ok:'#2c7448',okSoft:'#e0f0e5',bad:'#b3261e',badSoft:'#f9e1de',shadow:'0 1px 2px rgba(29,35,43,.08), 0 6px 18px rgba(29,35,43,.07)'},
+      dark:{desk:'#0f1318',side:'#131820',sheet:'#1a2029',raised:'#222a35',sunk:'#151a22',ink:'#ece6da',ink2:'#bcc4cf',ink3:'#9aa4b1',line:'#323c4a',line2:'#28303c',or:'#e8692c',orT:'#f29a6a',orBg:'#e8692c',orOn:'#1a1208',orSoft:'#3b2519',bl:'#6fa3e3',blT:'#93bbee',blSoft:'#1b2b40',ok:'#74c693',okSoft:'#16301f',bad:'#f2948a',badSoft:'#3d1d1b',shadow:'0 1px 2px rgba(0,0,0,.45), 0 8px 24px rgba(0,0,0,.35)'}
+    };
+    const theme = this.props.theme ?? 'light';
+    const c = P[theme] || P.light;
+    const L = [
+      { s:'SCENE 1 — HILLTOP · WINDY AFTERNOON' },
+      { w:'Narrator', t:'The wind on Kite Hill had been waiting all week.' },
+      { w:'Pip', t:'It is pulling! Hold the string, Mira!' },
+      { w:'Mira', t:'I have it. I have it. I do not have it.', m:1 },
+      { w:'Narrator', t:'The red kite climbed over the trees and was gone.' },
+      { s:'SCENE 2' , m:1},
+      { w:'Pip', t:'We follow the string. Strings always end somewhere.' },
+      { w:'Mira', t:'That is not true, and also, fine.' },
+      { s:'SCENE 3 — OLD ORCHARD · DUSK' },
+      { w:'Narrator', t:'In the oldest apple tree, something red was flapping like it wanted to say sorry, and it kept on flapping until the light was gone.', m:1 },
+      { w:'Pip', t:'Found you.' },
+      { w:'', t:'' },
+      { w:'', t:'' },
+      { w:'', t:'' }
+    ];
+    const lines = L.map((l, i) => ({ n: String(i + 1), scene: !!l.s, dialog: !l.s, who: l.w || '', text: l.s || l.t || '', mark: l.m ? c.orSoft : 'transparent' }));
+    const issues = [
+      { where:'L4', text:'Mira isn’t in this series’ cast.', fix:'Add Mira to cast', chipBg: c.orSoft, chipFg: c.orT },
+      { where:'L6', text:'Scene 2 has no place. Shots need a set.', fix:'Pick a set', chipBg: c.orSoft, chipFg: c.orT },
+      { where:'L10', text:'Line is 27 words. Long for one shot.', fix:'Split into 2 lines', chipBg: c.blSoft, chipFg: c.blT }
+    ];
+    return { theme, c, lines, issues };
+  }
+}
+</script>
+</body>
+</html>

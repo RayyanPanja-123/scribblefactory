@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sidebar navigation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Kalam:wght@400;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<nav aria-label="Main navigation" style="--desk: {{c.desk}}; --side: {{c.side}}; --sheet: {{c.sheet}}; --raised: {{c.raised}}; --sunk: {{c.sunk}}; --ink: {{c.ink}}; --ink-2: {{c.ink2}}; --ink-3: {{c.ink3}}; --line: {{c.line}}; --line-2: {{c.line2}}; --or: {{c.or}}; --or-t: {{c.orT}}; --or-bg: {{c.orBg}}; --or-on: {{c.orOn}}; --or-soft: {{c.orSoft}}; --bl: {{c.bl}}; --bl-t: {{c.blT}}; --bl-soft: {{c.blSoft}}; --ok: {{c.ok}}; --ok-soft: {{c.okSoft}}; --bad: {{c.bad}}; --bad-soft: {{c.badSoft}}; --shadow: {{c.shadow}}; width: 240px; height: 900px; box-sizing: border-box; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; font-family: Inter, system-ui, sans-serif; color: var(--ink);">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px;">
+    <svg width="34" height="34" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <path d="M16 3.2c5.4-.3 9.6 3.7 9.4 9.1-.2 5.2-4.4 8.9-9.6 8.7-5-.2-8.9-4.1-8.6-9.2.3-5 4-8.4 8.8-8.6z" fill="var(--sheet)" stroke="var(--ink)" stroke-width="2.1" stroke-linecap="round"></path>
+      <circle cx="13" cy="11.6" r="1.3" fill="var(--ink)"></circle>
+      <circle cx="19.2" cy="11.4" r="1.3" fill="var(--ink)"></circle>
+      <path d="M12.6 15.6c1.4 1.5 5.6 1.6 7 .1" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round"></path>
+      <path d="M16 21.3c.2 2.4-.1 5 .1 7.4" stroke="var(--or)" stroke-width="2.4" stroke-linecap="round"></path>
+    </svg>
+    <div style="display: flex; flex-direction: column; line-height: 1.15;">
+      <span style="font-weight: 700; font-size: 15px;">[App name]</span>
+      <span style="font-family: Kalam, cursive; font-size: 13px; color: var(--ink-3);">stick-figure studio</span>
+    </div>
+  </div>
+  <div style="padding: 0 12px 8px;">
+    <button type="button" style="width: 100%; height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink-2); font: 500 13px Inter, system-ui, sans-serif; cursor: pointer;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      <span style="flex: 1; text-align: left;">Jump to…</span>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 2px 6px; border-radius: 4px; background: var(--sunk); color: var(--ink-3);">Ctrl K</span>
+    </button>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow: auto; padding: 0 8px 6px;">
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+      <div style="margin-top: 4px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 10px 3px;">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3);">{{g.label}}</span>
+        </div>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px;">
+          <sc-for list="{{g.items}}" as="it" hint-placeholder-count="4">
+            <li>
+              <a href="#" aria-current="{{it.cur}}" style="display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 10px; border-radius: 7px; text-decoration: none; font-size: 14px; color: {{it.fg}}; background: {{it.bg}}; font-weight: {{it.fw}}; box-shadow: {{it.sh}};">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{it.ic}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{it.d}}"></path></svg>
+                <span style="flex: 1;">{{it.label}}</span>
+                <sc-if value="{{it.hasBadge}}" hint-placeholder-val="{{ false }}">
+                  <span style="min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: var(--or-bg); color: var(--or-on); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">{{it.badge}}</span>
+                </sc-if>
+              </a>
+            </li>
+          </sc-for>
+        </ul>
+      </div>
+    </sc-for>
+  </div>
+  <div style="padding: 10px 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px;">
+    <div role="radiogroup" aria-label="Theme" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 9px; background: var(--sunk); border: 1px solid var(--line-2);">
+      <sc-for list="{{themes}}" as="t" hint-placeholder-count="3">
+        <button type="button" role="radio" aria-checked="{{t.on}}" style="height: 30px; border: 0; border-radius: 7px; display: flex; align-items: center; justify-content: center; gap: 5px; font: 500 12px Inter, system-ui, sans-serif; cursor: pointer; padding: 0; background: {{t.bg}}; color: {{t.fg}}; box-shadow: {{t.sh}};">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{t.d}}"></path></svg>
+          {{t.label}}
+        </button>
+      </sc-for>
+    </div>
+  </div>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"active":{"editor":"text","default":"overview"},"$preview":{"width":240,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = {
+      light:{desk:'#dfe4ea',side:'#e8ecf1',sheet:'#fbf8f2',raised:'#ffffff',sunk:'#f2ede4',ink:'#1d232b',ink2:'#47515e',ink3:'#5d6673',line:'#d4cdbf',line2:'#e6e0d4',or:'#e8692c',orT:'#ad4517',orBg:'#c4521a',orOn:'#ffffff',orSoft:'#fbe7dc',bl:'#2f6db3',blT:'#285f9e',blSoft:'#e3ecf7',ok:'#2c7448',okSoft:'#e0f0e5',bad:'#b3261e',badSoft:'#f9e1de',shadow:'0 1px 2px rgba(29,35,43,.08), 0 6px 18px rgba(29,35,43,.07)'},
+      dark:{desk:'#0f1318',side:'#131820',sheet:'#1a2029',raised:'#222a35',sunk:'#151a22',ink:'#ece6da',ink2:'#bcc4cf',ink3:'#9aa4b1',line:'#323c4a',line2:'#28303c',or:'#e8692c',orT:'#f29a6a',orBg:'#e8692c',orOn:'#1a1208',orSoft:'#3b2519',bl:'#6fa3e3',blT:'#93bbee',blSoft:'#1b2b40',ok:'#74c693',okSoft:'#16301f',bad:'#f2948a',badSoft:'#3d1d1b',shadow:'0 1px 2px rgba(0,0,0,.45), 0 8px 24px rgba(0,0,0,.35)'}
+    };
+    const theme = this.props.theme ?? 'light';
+    const c = P[theme] || P.light;
+    const active = this.props.active ?? 'overview';
+    const I = {
+      overview:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
+      series:'M4 5h16v14H4z M4 9h16 M8 5v4 M12 5v4 M16 5v4',
+      review:'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+      gallery:'M4 4h16v16H4z M4 16l5-5 4 4 3-3 4 4 M15 8.5h.01',
+      characters:'M12 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M12 9v7 M7 12h10 M12 16l-4 5 M12 16l4 5',
+      props:'M3 7l9-4 9 4-9 4z M3 7v10l9 4 9-4V7 M12 11v10',
+      expressions:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M8.5 14.5s1.3 1.8 3.5 1.8 3.5-1.8 3.5-1.8 M9 9.5h.01 M15 9.5h.01',
+      creatures:'M8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M16 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M5 15a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M19 15a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M8 19c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5c0 1.5-1.8 1.5-4 1.5s-4 0-4-1.5z',
+      wardrobe:'M8 3l-5 3 2 4 3-1v12h8V9l3 1 2-4-5-3c0 1.7-1.3 3-4 3S8 4.7 8 3z',
+      sets:'M3 20h18 M5 20V8l7-4 7 4v12 M9 20v-6h6v6',
+      worlds:'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z M9 4v14 M15 6v14',
+      items:'M12 3l5 7h-3l4 6H6l4-6H7z M12 16v5',
+      actions:'M13 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 21l3-6 3 2v4 M10 15l1-5 4 3 3-1 M11 10l-4 1-2 3',
+      voices:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3',
+      sounds:'M3 12h2 M7 8v8 M11 5v14 M15 9v6 M19 11v2',
+      posted:'M12 16V4 M7 9l5-5 5 5 M4 20h16',
+      history:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2',
+      notifications:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0',
+      help:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7 M12 17h.01',
+      settings:'M4 7h10 M18 7h2 M16 5v4 M4 17h4 M12 17h8 M10 15v4 M4 12h3 M11 12h9 M9 10v4'
+    };
+    const mk = (id, label, badge) => {
+      const on = id === active;
+      return { id, label, d: I[id], badge: badge || '', hasBadge: !!badge, cur: on ? 'page' : undefined,
+        fg: on ? c.ink : c.ink2, bg: on ? c.raised : 'transparent', fw: on ? 600 : 500, ic: on ? c.or : c.ink3, sh: on ? c.shadow : 'none' };
+    };
+    const groups = [
+      { label: 'Studio', items: [mk('overview','Overview'), mk('series','Series'), mk('review','Review','7'), mk('gallery','Gallery')] },
+      { label: 'Library', items: [mk('characters','Characters'), mk('props','Props'), mk('expressions','Expressions'), mk('creatures','Creatures'), mk('wardrobe','Wardrobe'), mk('sets','Sets'), mk('worlds','Worlds'), mk('items','World items'), mk('actions','Actions'), mk('voices','Voices'), mk('sounds','Sounds')] },
+      { label: 'Publish', items: [mk('posted','Posted'), mk('history','History')] },
+      { label: 'System', items: [mk('notifications','Notifications','3'), mk('help','Help & tour'), mk('settings','Settings')] }
+    ];
+    const tm = (id, label, d) => { const on = id === theme; return { label, d, on: on ? 'true' : 'false', bg: on ? c.raised : 'transparent', fg: on ? c.ink : c.ink2, sh: on ? c.shadow : 'none' }; };
+    const themes = [
+      tm('light','Light','M12 4V2 M12 22v-2 M4 12H2 M22 12h-2 M5.6 5.6L4.2 4.2 M19.8 19.8l-1.4-1.4 M5.6 18.4l-1.4 1.4 M19.8 4.2l-1.4 1.4 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'),
+      tm('dark','Dark','M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z'),
+      tm('system','System','M3 5h18v11H3z M8 20h8 M12 16v4')
+    ];
+    return { theme, c, groups, themes };
+  }
+}
+</script>
+</body>
+</html>

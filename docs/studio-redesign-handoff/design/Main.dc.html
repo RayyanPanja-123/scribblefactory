@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IA and rationale</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Kalam:wght@400;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#285f9e}a:hover{color:#1d4a7d}
+.rt{border-collapse:separate;border-spacing:0;overflow:clip;width:100%;border:1px solid #d4cdbf;border-radius:12px;background:#fbf8f2}
+.rt th,.rt td{border-bottom:1px solid #e6e0d4;padding:12px 14px;text-align:left;vertical-align:top;font-size:14px;line-height:1.45}
+.rt thead th{background:#f2ede4;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#47515e}
+.rt tbody tr:last-child td,.rt tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 1600px; min-height: 2720px; box-sizing: border-box; padding: 64px; background: #dfe4ea; color: #1d232b; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 48px;">
+  <header style="display: flex; align-items: flex-end; gap: 40px;">
+    <div style="flex: 1;">
+      <p style="margin: 0 0 8px; font-family: Kalam, cursive; font-size: 22px; color: #ad4517;">exposure sheet, redrawn</p>
+      <h1 style="margin: 0; font-size: 56px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em;">Studio app redesign</h1>
+      <p style="margin: 14px 0 0; max-width: 900px; font-size: 19px; line-height: 1.5; color: #47515e;">Information architecture, what moved, and why. Target: laptop 1366×768 up to wide desktops, plus large tablets in landscape. No phone layouts.</p>
+    </div>
+    <div style="display: flex; gap: 12px;">
+      <div style="padding: 14px 18px; border-radius: 12px; background: #fbf8f2; border: 1px solid #d4cdbf;"><div style="font-size: 32px; font-weight: 700;">~26 → 20</div><div style="font-size: 13px; color: #47515e;">pages in the nav</div></div>
+      <div style="padding: 14px 18px; border-radius: 12px; background: #fbf8f2; border: 1px solid #d4cdbf;"><div style="font-size: 32px; font-weight: 700;">0</div><div style="font-size: 13px; color: #47515e;">hover-only or right-click controls</div></div>
+      <div style="padding: 14px 18px; border-radius: 12px; background: #fbf8f2; border: 1px solid #d4cdbf;"><div style="font-size: 32px; font-weight: 700;">1</div><div style="font-size: 13px; color: #47515e;">next action per screen</div></div>
+    </div>
+  </header>
+
+  <section style="display: flex; flex-direction: column; gap: 20px;">
+    <h2 style="margin: 0; font-size: 30px; font-weight: 700;">1 · Navigation structure</h2>
+    <div style="display: flex; gap: 14px; font-size: 13px; flex-wrap: wrap;">
+      <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="padding: 2px 8px; border-radius: 999px; background: #e6e0d4; color: #47515e; font-weight: 700;">Kept</span>same job, new shell</span>
+      <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="padding: 2px 8px; border-radius: 999px; background: #e3ecf7; color: #285f9e; font-weight: 700;">Moved</span>new home</span>
+      <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="padding: 2px 8px; border-radius: 999px; background: #fbe7dc; color: #ad4517; font-weight: 700;">Merged</span>folded into another page</span>
+      <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="padding: 2px 8px; border-radius: 999px; background: #e0f0e5; color: #2c7448; font-weight: 700;">In context</span>not in the nav, reached from its parent</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;">
+      <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+        <div style="background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 4px;">
+          <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px;">
+            <h3 style="margin: 0; font-size: 20px; font-weight: 700;">{{g.label}}</h3>
+            <span style="font-size: 13px; color: #47515e;">{{g.job}}</span>
+          </div>
+          <sc-for list="{{g.items}}" as="it" hint-placeholder-count="4">
+            <div style="display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid #e6e0d4;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 15px; font-weight: 600; flex: 1;">{{it.name}}</span>
+                <span style="font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: {{it.bg}}; color: {{it.fg}};">{{it.tag}}</span>
+              </div>
+              <span style="font-size: 13px; color: #47515e; line-height: 1.4;">{{it.note}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;">
+      <div style="background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 14px; padding: 18px;">
+        <h3 style="margin: 0 0 10px; font-size: 18px; font-weight: 700;">Reached in context (not in the nav)</h3>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.7; color: #1d232b;">
+          <li><strong>Series detail</strong> — Series › a series. Tabs: Parts · Cast · Tools.</li>
+          <li><strong>Part detail</strong> — Series detail › a part, or any "Waiting on you" row.</li>
+          <li><strong>Cast editor</strong> — Series detail › Cast tab. Cast sheet approval lives here and in Review.</li>
+          <li><strong>New series</strong> — full-page flow from Series and Overview. Steps: Details › Cast › optional JSON import.</li>
+          <li><strong>New part</strong> — modal from Series detail. Cast carries over.</li>
+          <li><strong>Library editors</strong> — right pane of each Library page (list + editor, one pattern).</li>
+        </ul>
+      </div>
+      <div style="background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 14px; padding: 18px;">
+        <h3 style="margin: 0 0 10px; font-size: 18px; font-weight: 700;">Gone</h3>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.7;">
+          <li>Radial wheel, its floating menu button and right-click-anywhere trigger.</li>
+          <li>Floating brand mark, job "reel" button and theme toggle (now in the shell).</li>
+          <li>Search/filter popover (now an inline bar on every list page).</li>
+          <li>Standalone Storage page (now Settings › Storage).</li>
+          <li>Separate Tour entry (now Help &amp; tour, relaunchable any time).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 20px;">
+    <h2 style="margin: 0; font-size: 30px; font-weight: 700;">2 · App shell</h2>
+    <div style="display: flex; gap: 32px; align-items: flex-start;">
+      <div style="flex: 0 0 760px; height: 440px; border-radius: 14px; border: 2px solid #1d232b; background: #fbf8f2; display: grid; grid-template-columns: 150px 1fr; grid-template-rows: 46px 1fr 50px; overflow: hidden; font-size: 13px;">
+        <div style="grid-row: 1 / 4; background: #e8ecf1; border-right: 1.5px solid #1d232b; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+          <strong>A · Sidebar</strong>
+          <span style="color: #47515e;">Brand · Jump to (Ctrl K) · Studio · Library · Publish · System · theme switch</span>
+        </div>
+        <div style="background: #dfe4ea; border-bottom: 1.5px solid #1d232b; padding: 0 12px; display: flex; align-items: center; gap: 10px;"><strong>B · Top bar</strong><span style="color: #47515e;">breadcrumb</span><span style="flex: 1;"></span><span style="padding: 4px 10px; border-radius: 999px; border: 1.5px solid #1d232b;">C · job pill</span><span style="padding: 4px 8px; border-radius: 8px; border: 1.5px solid #1d232b;">D · bell</span></div>
+        <div style="padding: 14px; display: flex; flex-direction: column; gap: 8px;">
+          <strong>E · Page</strong>
+          <span style="color: #47515e;">Title + primary page action · inline search &amp; filter on list pages · content</span>
+          <div style="flex: 1; border: 1.5px dashed #c4521a; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #ad4517; font-family: Kalam, cursive; font-size: 18px;">one screen = one task</div>
+        </div>
+        <div style="border-top: 1.5px solid #1d232b; padding: 0 12px; display: flex; align-items: center; gap: 10px; background: #f2ede4;"><strong>F · Action bar</strong><span style="color: #47515e;">status left · the single next action right</span></div>
+      </div>
+      <ol style="flex: 1; margin: 0; padding-left: 22px; font-size: 15px; line-height: 1.6; display: flex; flex-direction: column; gap: 10px;">
+        <li><strong>Sidebar</strong>, 240px, always visible. Library group can collapse with a visible chevron; state is remembered. On large tablets it becomes a 76px rail with labels under each icon, never tooltips only.</li>
+        <li><strong>Top bar</strong>, 60px. Breadcrumb is a real path (Studio / Kite Hill / Part 3 · Stills), each crumb a link.</li>
+        <li><strong>Job pill</strong> shows running tag, step and progress, queued count and connection: <em>Live</em> (green) or <em>Reconnecting…</em> (amber, with retry). Idle shows "Worker idle". Click opens the Job drawer.</li>
+        <li><strong>Bell</strong> with unread count opens a 380px panel. "See all" goes to System › Notifications.</li>
+        <li><strong>Page</strong> header is the same on every page: h1, one-line purpose, page actions right. List pages add search + status dropdown in the same spot.</li>
+        <li><strong>Action bar</strong> appears only on task screens (Part steps, editors). It is how the app "always shows what is waiting next".</li>
+        <li><strong>Overlays</strong>: right drawers (Job, Part tools, Notifications) and centered modals (Generate with AI, confirm approve). Esc closes, focus returns to the trigger.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 20px;">
+    <h2 style="margin: 0; font-size: 30px; font-weight: 700;">3 · Every hidden control, and what happened to it</h2>
+    <table class="rt">
+      <thead>
+        <tr>
+          <th scope="col" style="width: 16%;">Control</th>
+          <th scope="col" style="width: 22%;">Before</th>
+          <th scope="col" style="width: 27%;">After</th>
+          <th scope="col" style="width: 35%;">Why</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Main navigation</th><td>Radial wheel: groups on an inner ring, links on an outer ring.</td><td>Persistent sidebar, 4 labelled groups, 20 links.</td><td>Every page is 1 click away and visible. New users can read the whole app in one glance. Works with Tab and arrow keys.</td></tr>
+        <tr><th scope="row">Right-click anywhere</th><td>Opened the wheel. Replaced the browser menu.</td><td>Removed. Native right-click is back. <strong>Jump to (Ctrl K)</strong> is the fast path, shown as a button in the sidebar.</td><td>Invisible gestures can't be discovered. It also blocked copy/paste, which the AI bridge depends on.</td></tr>
+        <tr><th scope="row">Floating menu button</th><td>Small round button that opened the wheel.</td><td>Removed. The sidebar is always open.</td><td>Nothing to open means nothing to find.</td></tr>
+        <tr><th scope="row">Brand mark</th><td>Floating top-left over content.</td><td>Sidebar header. Clicking it goes to Overview.</td><td>Stops covering content. Keeps the stickman head and gains a job (home).</td></tr>
+        <tr><th scope="row">Job "reel" button</th><td>Floating icon. Status only after opening.</td><td>Job pill in the top bar: tag, step, progress, queued, live state.</td><td>The status you check most is readable with zero clicks. One click for the drawer.</td></tr>
+        <tr><th scope="row">Theme toggle</th><td>Floating button cycling themes.</td><td>Light · Dark · System switch in the sidebar footer.</td><td>Shows the current choice. Adds System. No guessing what the next click does.</td></tr>
+        <tr><th scope="row">Search / filter popover</th><td>Icon-triggered, only on some pages.</td><td>Inline search + status dropdown under the title of every list page.</td><td>Same place, same look, always visible. Search keeps its text when you come back.</td></tr>
+        <tr><th scope="row">Part tools gear</th><td>Icon-only gear in a crowded header.</td><td>Labelled "Part tools" button. Opens a drawer: cast, redo a step, sound/SFX, disk use.</td><td>The label says what's inside. Redo moved here and to Final's "Not right?" panel where you need it.</td></tr>
+        <tr><th scope="row">Part header</th><td>Title, engine toggle, step tabs, gear and back in one row.</td><td>Three rows: back link · title + engine + tools · step tabs.</td><td>Clear reading order. Step tabs get the full width and show done / current / locked.</td></tr>
+        <tr><th scope="row">Next action</th><td>Spread across drawers and modals.</td><td>One action bar per step with one primary button.</td><td>"What's waiting on me" is always in the same corner.</td></tr>
+        <tr><th scope="row">Hover-only actions</th><td>Card actions shown on hover.</td><td>Visible buttons on every row and card.</td><td>Hover doesn't exist on a tablet. Visible buttons also help first-run users.</td></tr>
+        <tr><th scope="row">Drawers / modals on Part</th><td>Stacked, no shared rules.</td><td>One modal system and one drawer system. Esc closes, focus returns.</td><td>Predictable. Keyboard users never get trapped.</td></tr>
+        <tr><th scope="row">Storage</th><td>Its own page plus a drawer section.</td><td>Settings › Storage. Part tools shows this part's size with a link.</td><td>One fewer page. Disk use is a setting-level concern.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section style="display: flex; gap: 16px;">
+    <div style="flex: 1; background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 14px; padding: 18px;">
+      <h3 style="margin: 0 0 8px; font-size: 18px; font-weight: 700;">Large tablet (landscape, ≥1024px)</h3>
+      <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.65;">
+        <li>Sidebar becomes a 76px rail with labels under icons.</li>
+        <li>Part screens stack the right panel under the main panel below 1180px.</li>
+        <li>All targets ≥ 40px. Keyboard shortcuts stay optional, never required.</li>
+      </ul>
+    </div>
+    <div style="flex: 1; background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 14px; padding: 18px;">
+      <h3 style="margin: 0 0 8px; font-size: 18px; font-weight: 700;">Accessibility</h3>
+      <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.65;">
+        <li>Text meets WCAG AA in both themes (see tokens board).</li>
+        <li>2px focus ring in col-erase blue, offset 2px, on every control.</li>
+        <li>Reduced motion: no spinner sweep, no scribble draw-in, drawers appear without sliding.</li>
+      </ul>
+    </div>
+    <div style="flex: 1; background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 14px; padding: 18px;">
+      <h3 style="margin: 0 0 8px; font-size: 18px; font-weight: 700;">Rules kept</h3>
+      <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.65;">
+        <li>Local only. No account, login or cloud words.</li>
+        <li>Never show database IDs. Tags/slugs in mono, e.g. <code style="font-family: 'JetBrains Mono', monospace;">kite-hill/p03</code>.</li>
+        <li>AI is copy/paste only. Every editor works by hand.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":2720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = { Kept:['#e6e0d4','#47515e'], Moved:['#e3ecf7','#285f9e'], Merged:['#fbe7dc','#ad4517'], 'In context':['#e0f0e5','#2c7448'] };
+    const it = (name, tag, note) => ({ name, tag, note, bg: T[tag][0], fg: T[tag][1] });
+    const groups = [
+      { label:'Studio', job:'make parts', items:[
+        it('Overview','Kept','Home. "Waiting on you" list, running job, series in progress.'),
+        it('Series','Kept','List with status filter + search. Detail and New series live under it.'),
+        it('Review','Kept','Approval queue for stills, final cuts, cast sheets. Badge shows count.'),
+        it('Gallery','Kept','Finished renders. Search by series or part. Opens the floating player.')
+      ]},
+      { label:'Library', job:'build assets', items:[
+        it('Characters','Moved','From Studio. A reusable asset like the rest.'),
+        it('Props · Expressions · Creatures','Kept','One list + editor pattern each.'),
+        it('Wardrobe · Sets','Kept','Same pattern, list grouped by slot / kind.'),
+        it('Worlds · World items','Kept','Worlds editor shows the connected map as its preview.'),
+        it('Actions · Voices · Sounds','Kept','Preview plays the pose, voice or sound.')
+      ]},
+      { label:'Publish', job:'ship', items:[
+        it('Posted','Kept','Where each part went (YouTube / Instagram). Search.'),
+        it('History','Kept','Runs and events log. Filter by kind.')
+      ]},
+      { label:'System', job:'set up', items:[
+        it('Notifications','Kept','Full list. The bell panel shows the latest.'),
+        it('Help & tour','Merged','Guide, docs and "Restart tour" on one page.'),
+        it('Settings','Merged','This PC, Render, Captions, Storage, Appearance, Keyboard.')
+      ]}
+    ];
+    return { groups };
+  }
+}
+</script>
+</body>
+</html>

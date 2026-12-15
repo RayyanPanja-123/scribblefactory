@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Top bar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Kalam:wght@400;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<header style="--desk: {{c.desk}}; --side: {{c.side}}; --sheet: {{c.sheet}}; --raised: {{c.raised}}; --sunk: {{c.sunk}}; --ink: {{c.ink}}; --ink-2: {{c.ink2}}; --ink-3: {{c.ink3}}; --line: {{c.line}}; --line-2: {{c.line2}}; --or: {{c.or}}; --or-t: {{c.orT}}; --or-bg: {{c.orBg}}; --or-on: {{c.orOn}}; --or-soft: {{c.orSoft}}; --bl: {{c.bl}}; --bl-t: {{c.blT}}; --bl-soft: {{c.blSoft}}; --ok: {{c.ok}}; --ok-soft: {{c.okSoft}}; --bad: {{c.bad}}; --bad-soft: {{c.badSoft}}; --shadow: {{c.shadow}}; height: 60px; box-sizing: border-box; display: flex; align-items: center; gap: 16px; padding: 0 24px; border-bottom: 1px solid var(--line); background: var(--desk); font-family: Inter, system-ui, sans-serif; color: var(--ink);">
+  <nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 8px; font-size: 14px; min-width: 0;">
+    <span style="color: var(--ink-3);">{{section}}</span>
+    <span style="color: var(--ink-3);" aria-hidden="true">/</span>
+    <sc-if value="{{hasMid}}" hint-placeholder-val="{{ false }}">
+      <a href="#" style="color: var(--ink-2); text-decoration: none;">{{mid}}</a>
+      <span style="color: var(--ink-3);" aria-hidden="true">/</span>
+    </sc-if>
+    <span style="font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{page}}</span>
+  </nav>
+  <div style="flex: 1;"></div>
+  <button type="button" aria-label="Render queue: kite-hill/p03 rendering stills, 7 of 12. 2 queued. Worker live. Open job drawer." style="height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 500 13px Inter, system-ui, sans-serif; cursor: pointer; box-shadow: var(--shadow);">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="var(--line)" stroke-width="3"></circle><path d="M12 3a9 9 0 0 1 8.5 6" stroke="var(--or)" stroke-width="3" stroke-linecap="round"></path></svg>
+    <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px;">kite-hill/p03</span>
+    <span style="color: var(--ink-2);">Stills 7/12</span>
+    <span style="width: 64px; height: 6px; border-radius: 3px; background: var(--sunk); overflow: hidden;" aria-hidden="true"><span style="display: block; width: 58%; height: 100%; background: var(--or);"></span></span>
+    <span style="height: 26px; padding: 0 10px; border-radius: 999px; background: var(--sunk); display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2);">+2 queued</span>
+    <span style="height: 26px; padding: 0 10px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;"><span style="width: 7px; height: 7px; border-radius: 50%; background: var(--ok);" aria-hidden="true"></span>Live</span>
+  </button>
+  <button type="button" aria-label="Notifications, 3 unread" style="position: relative; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer;">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0"></path></svg>
+    <span style="position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--or-bg); color: var(--or-on); border: 2px solid var(--desk); font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center;">3</span>
+  </button>
+</header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"section":{"editor":"text","default":"Studio"},"mid":{"editor":"text","default":""},"page":{"editor":"text","default":"Overview"},"$preview":{"width":1200,"height":60}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = {
+      light:{desk:'#dfe4ea',side:'#e8ecf1',sheet:'#fbf8f2',raised:'#ffffff',sunk:'#f2ede4',ink:'#1d232b',ink2:'#47515e',ink3:'#5d6673',line:'#d4cdbf',line2:'#e6e0d4',or:'#e8692c',orT:'#ad4517',orBg:'#c4521a',orOn:'#ffffff',orSoft:'#fbe7dc',bl:'#2f6db3',blT:'#285f9e',blSoft:'#e3ecf7',ok:'#2c7448',okSoft:'#e0f0e5',bad:'#b3261e',badSoft:'#f9e1de',shadow:'0 1px 2px rgba(29,35,43,.08), 0 6px 18px rgba(29,35,43,.07)'},
+      dark:{desk:'#0f1318',side:'#131820',sheet:'#1a2029',raised:'#222a35',sunk:'#151a22',ink:'#ece6da',ink2:'#bcc4cf',ink3:'#9aa4b1',line:'#323c4a',line2:'#28303c',or:'#e8692c',orT:'#f29a6a',orBg:'#e8692c',orOn:'#1a1208',orSoft:'#3b2519',bl:'#6fa3e3',blT:'#93bbee',blSoft:'#1b2b40',ok:'#74c693',okSoft:'#16301f',bad:'#f2948a',badSoft:'#3d1d1b',shadow:'0 1px 2px rgba(0,0,0,.45), 0 8px 24px rgba(0,0,0,.35)'}
+    };
+    const theme = this.props.theme ?? 'light';
+    const mid = this.props.mid ?? '';
+    return { c: P[theme] || P.light, section: this.props.section ?? 'Studio', page: this.props.page ?? 'Overview', mid, hasMid: !!mid };
+  }
+}
+</script>
+</body>
+</html>

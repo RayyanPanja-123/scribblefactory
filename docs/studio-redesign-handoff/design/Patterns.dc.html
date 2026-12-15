@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reusable patterns</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Kalam:wght@400;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1600px; min-height: 1950px; box-sizing: border-box; padding: 64px; background: #dfe4ea; color: #1d232b; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 40px;">
+  <header>
+    <h1 style="margin: 0; font-size: 48px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em;">Reusable patterns</h1>
+    <p style="margin: 10px 0 0; font-size: 18px; color: #47515e;">Build any of the ~26 pages from these. Library pages are all "list + editor". Part steps are all "work area + action bar".</p>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start;">
+    <section style="display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 700;">A · List page</h2>
+      <div style="height: 300px; border-radius: 12px; background: #fbf8f2; border: 1px solid #d4cdbf; padding: 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; font-size: 12px;">
+        <div style="display: flex; align-items: center; gap: 8px;"><span style="font-size: 16px; font-weight: 700; flex: 1;">1 Title + count</span><span style="padding: 5px 8px; border-radius: 6px; border: 1px solid #d4cdbf;">4 AI</span><span style="padding: 5px 8px; border-radius: 6px; background: #c4521a; color: #fff;">3 New</span></div>
+        <div style="display: flex; gap: 8px;"><span style="flex: 1; padding: 7px 10px; border-radius: 7px; border: 1px solid #d4cdbf; background: #fff; color: #47515e;">2 Search…</span><span style="padding: 7px 10px; border-radius: 7px; border: 1px solid #d4cdbf; background: #fff;">Status ▾</span></div>
+        <div style="flex: 1; display: flex; border: 1px solid #d4cdbf; border-radius: 9px; overflow: hidden;">
+          <div style="width: 38%; background: #f2ede4; padding: 8px; display: flex; flex-direction: column; gap: 5px;"><strong>5 List rail</strong><span style="height: 22px; border-radius: 5px; background: #e6e0d4;"></span><span style="height: 22px; border-radius: 5px; background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,.1);"></span><span style="height: 22px; border-radius: 5px; background: #e6e0d4;"></span><span style="height: 22px; border-radius: 5px; background: #e6e0d4;"></span></div>
+          <div style="flex: 1; padding: 8px;"><strong>6 Editor (pattern B)</strong></div>
+        </div>
+      </div>
+      <ol style="margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.55; color: #1d232b;">
+        <li>h1 + one-line purpose with the count.</li>
+        <li>Search keeps the page's own placeholder ("Search props by name or tag"). Optional status select.</li>
+        <li>Primary "New …" is always top-right.</li>
+        <li>"Generate with AI" sits next to it, secondary.</li>
+        <li>Rail rows: thumbnail, name, mono tag, usage. Keyboard ↑↓ moves, Enter opens.</li>
+        <li>Selection lives in the URL so back/forward work.</li>
+      </ol>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 700;">B · Editor page</h2>
+      <div style="height: 300px; border-radius: 12px; background: #fbf8f2; border: 1px solid #d4cdbf; box-sizing: border-box; display: flex; flex-direction: column; font-size: 12px; overflow: hidden;">
+        <div style="flex: 1; display: flex; gap: 12px; padding: 14px;">
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 7px;"><strong>1 Name + usage</strong><span style="height: 24px; border-radius: 6px; border: 1px solid #d4cdbf; background: #fff;"></span><span style="height: 24px; border-radius: 6px; border: 1px solid #d4cdbf; background: #fff;"></span><span style="height: 24px; width: 70%; border-radius: 6px; background: #f2ede4;"></span><span style="color: #47515e;">2 Fields, labels on top, help under</span></div>
+          <div style="flex: 1; border-radius: 9px; background: #f4efe4; border: 1px dashed #d4cdbf; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px;"><strong>3 Live preview<br><span style="font-weight: 400; color: #47515e;">updates on every keystroke</span></strong></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid #e6e0d4;"><span style="color: #ad4517; font-weight: 600;">4 ● Unsaved</span><span style="flex: 1;"></span><span style="padding: 5px 8px; color: #b3261e;">Delete</span><span style="padding: 5px 8px; border-radius: 6px; border: 1px solid #d4cdbf;">Discard</span><span style="padding: 5px 8px; border-radius: 6px; background: #c4521a; color: #fff;">Save</span></div>
+      </div>
+      <ol style="margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.55;">
+        <li>Title shows where it's used ("used in 3 parts").</li>
+        <li>Tag field validates live: lowercase, dashes, unique.</li>
+        <li>Preview per kind: pose loop (Actions), map (Worlds), play button (Voices, Sounds).</li>
+        <li>Save bar appears on change. Ctrl S saves. Leaving with changes asks once.</li>
+      </ol>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 700;">C · Generate with AI modal</h2>
+      <div role="dialog" aria-labelledby="ai-h" style="border-radius: 16px; background: #fbf8f2; box-shadow: 0 10px 24px rgba(29,35,43,.16), 0 30px 70px rgba(29,35,43,.22); overflow: hidden;">
+        <div style="display: flex; align-items: center; padding: 14px 16px; border-bottom: 1px solid #e6e0d4;">
+          <h3 id="ai-h" style="margin: 0; flex: 1; font-size: 16px; font-weight: 700;">Generate a prop with AI</h3>
+          <button type="button" aria-label="Close" style="width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent; color: #47515e; font-size: 18px; cursor: pointer;">×</button>
+        </div>
+        <div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 14px;">
+          <div style="display: flex; gap: 10px;">
+            <span style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: #e0f0e5; color: #2c7448; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;">✓</span>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+              <label for="ai-desc" style="font-size: 13px; font-weight: 700;">Describe it</label>
+              <textarea id="ai-desc" rows="2" style="resize: none; padding: 8px 10px; border-radius: 8px; border: 1px solid #d4cdbf; background: #ffffff; font: 400 13px Inter, sans-serif; color: #1d232b;">A small red diamond kite with a long tail, held by the string</textarea>
+            </div>
+          </div>
+          <div style="display: flex; gap: 10px;">
+            <span style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: #e0f0e5; color: #2c7448; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;">✓</span>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+              <span style="font-size: 13px; font-weight: 700;">Copy the prompt into any chat AI</span>
+              <div style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: #f2ede4;">
+                <span style="flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #47515e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">You are helping build a prop for a stick-figure…</span>
+                <button type="button" style="height: 30px; padding: 0 10px; border-radius: 7px; border: 0; background: #2c7448; color: #ffffff; font: 600 12px Inter, sans-serif;">Copied ✓</button>
+              </div>
+              <span style="font-size: 12px; color: #47515e;">Works with ChatGPT, Claude or Gemini. No account here.</span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 10px;">
+            <span style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: #c4521a; color: #ffffff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;">3</span>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+              <label for="ai-json" style="font-size: 13px; font-weight: 700;">Paste the JSON reply</label>
+              <textarea id="ai-json" rows="3" style="resize: none; padding: 8px 10px; border-radius: 8px; border: 1.5px solid #2c7448; background: #ffffff; font: 400 11px 'JetBrains Mono', monospace; color: #1d232b;">{ "name": "Red kite", "tag": "red-kite", "hold": "right", …</textarea>
+              <span style="font-size: 12px; color: #2c7448; font-weight: 600;">Valid · 1 prop, tag "red-kite" is free</span>
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid #e6e0d4; background: #f2ede4;">
+          <span style="flex: 1; font-size: 12px; color: #47515e; align-self: center;">Opens in the editor before saving.</span>
+          <button type="button" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #d4cdbf; background: #ffffff; font: 600 13px Inter, sans-serif; color: #1d232b;">Cancel</button>
+          <button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: #c4521a; color: #ffffff; font: 700 13px Inter, sans-serif;">Import</button>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 13px; line-height: 1.55; color: #47515e;">Same modal for every library kind, the Story step and whole-series import. Bad JSON shows the line and what's wrong, and never imports half.</p>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 700;">D · Empty state</h2>
+      <div style="height: 280px; border-radius: 12px; background: #fbf8f2; border: 1px solid #d4cdbf; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 20px; box-sizing: border-box;">
+        <svg width="96" height="72" viewBox="0 0 96 72" fill="none" stroke="#1d232b" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="40" cy="16" r="7"></circle><path d="M40 23v20 M40 43l-8 16 M40 43l8 16 M40 30l-10 6 M40 30l12 -4"></path><path d="M54 24 q6 -2 8 -8" stroke="#e8692c"></path><path d="M64 10 l2 4 4 1 -3 3 1 4 -4 -2 -4 2 1 -4 -3 -3 4 -1z" stroke="#e8692c" stroke-width="1.4"></path><path d="M8 64 C30 60 60 66 90 62"></path></svg>
+        <h3 style="margin: 0; font-size: 17px; font-weight: 700;">No props yet</h3>
+        <p style="margin: 0; max-width: 300px; font-size: 14px; line-height: 1.5; color: #47515e;">Props are things characters hold: a kite, an umbrella, a lantern.</p>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: #c4521a; color: #ffffff; font: 700 13px Inter, sans-serif;">New prop</button>
+          <button type="button" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #d4cdbf; background: #ffffff; color: #1d232b; font: 600 13px Inter, sans-serif;">Generate with AI</button>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 13px; line-height: 1.55; color: #47515e;">Sketch + what it is + 1 primary action. Filtered-to-nothing shows "No matches for 'x'" with Clear filters instead.</p>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 700;">E · Error card</h2>
+      <div role="alert" style="border-radius: 12px; background: #fbf8f2; border: 1px solid #e9b8b2; overflow: hidden;">
+        <div style="display: flex; gap: 12px; padding: 14px 16px; background: #f9e1de;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b3261e" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l10 18H2z M12 10v5 M12 18h.01"></path></svg>
+          <div style="flex: 1;">
+            <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #1d232b;">Stills render stopped at shot 08</h3>
+            <p style="margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: #1d232b;">The prop "red-kite" has no right-hand anchor. Shots 01–07 are saved.</p>
+          </div>
+        </div>
+        <div style="padding: 12px 16px; display: flex; flex-direction: column; gap: 10px;">
+          <details style="font-size: 13px;"><summary style="cursor: pointer; font-weight: 600; color: #285f9e;">Show details</summary><pre style="margin: 8px 0 0; padding: 8px; border-radius: 6px; background: #f2ede4; font: 400 11px 'JetBrains Mono', monospace; white-space: pre-wrap;">anchor missing: props/red-kite.hand.right
+job kite-hill/p03 · stills · shot 08</pre></details>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 0; background: #c4521a; color: #ffffff; font: 700 13px Inter, sans-serif;">Fix prop</button>
+            <button type="button" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #d4cdbf; background: #ffffff; color: #1d232b; font: 600 13px Inter, sans-serif;">Retry from shot 08</button>
+            <button type="button" style="height: 36px; padding: 0 10px; border-radius: 8px; border: 0; background: transparent; color: #285f9e; font: 600 13px Inter, sans-serif;">Copy details</button>
+          </div>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 13px; line-height: 1.55; color: #47515e;">Say what stopped, what's safe, and the fix. The best fix is the primary button. Raw details stay folded.</p>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 700;">F · Job drawer</h2>
+      <aside aria-labelledby="jd-h" style="border-radius: 14px 0 0 14px; background: #fbf8f2; box-shadow: 0 4px 10px rgba(29,35,43,.10), 0 16px 40px rgba(29,35,43,.14); display: flex; flex-direction: column;">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid #e6e0d4;">
+          <h3 id="jd-h" style="margin: 0; flex: 1; font-size: 16px; font-weight: 700;">Render queue</h3>
+          <span style="height: 24px; padding: 0 9px; border-radius: 999px; background: #e0f0e5; color: #2c7448; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;"><span style="width: 7px; height: 7px; border-radius: 50%; background: #2c7448;"></span>Live</span>
+          <button type="button" aria-label="Close" style="width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent; font-size: 18px; color: #47515e;">×</button>
+        </div>
+        <div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid #e6e0d4;">
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5d6673;">Running</span>
+          <div style="display: flex; justify-content: space-between; font-size: 14px;"><strong>Stills · The Lost Kite</strong><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #47515e;">kite-hill/p03</span></div>
+          <div style="height: 8px; border-radius: 4px; background: #f2ede4; overflow: hidden;"><div style="width: 58%; height: 100%; background: #e8692c;"></div></div>
+          <pre style="margin: 0; padding: 8px; border-radius: 6px; background: #1a2029; color: #bcc4cf; font: 400 11px/1.6 'JetBrains Mono', monospace; white-space: pre-wrap;">22:06:41 shot 07 done (2.0s)
+22:06:44 shot 08 posing pip: point-up
+22:06:45 shot 08 frame 41/96</pre>
+          <div style="display: flex; gap: 8px;"><button type="button" style="height: 32px; padding: 0 10px; border-radius: 7px; border: 1px solid #d4cdbf; background: #ffffff; font: 600 12px Inter, sans-serif; color: #1d232b;">Open part</button><button type="button" style="height: 32px; padding: 0 10px; border-radius: 7px; border: 1px solid #d4cdbf; background: transparent; font: 600 12px Inter, sans-serif; color: #b3261e;">Cancel job</button></div>
+        </div>
+        <div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;">
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5d6673;">Queued · runs one at a time</span>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;"><span style="font-family: 'JetBrains Mono', monospace; color: #5d6673;">1</span><span style="flex: 1;">Plan shots · moth-lamp/p01</span><button type="button" aria-label="Move up" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid #d4cdbf; background: #fff;">↑</button><button type="button" aria-label="Remove from queue" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid #d4cdbf; background: #fff;">×</button></div>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;"><span style="font-family: 'JetBrains Mono', monospace; color: #5d6673;">2</span><span style="flex: 1;">Cast sheet · rain-dogs</span><button type="button" aria-label="Move up" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid #d4cdbf; background: #fff;">↑</button><button type="button" aria-label="Remove from queue" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid #d4cdbf; background: #fff;">×</button></div>
+          <a href="#" style="font-size: 13px; font-weight: 600; text-decoration: none;">See all runs in History</a>
+        </div>
+      </aside>
+    </section>
+  </div>
+
+  <section style="display: flex; flex-direction: column; gap: 16px;">
+    <h2 style="margin: 0; font-size: 28px; font-weight: 700;">Shell states</h2>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start;">
+      <div style="background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+        <h3 style="margin: 0; font-size: 15px; font-weight: 700;">Job pill</h3>
+        <span style="align-self: flex-start; height: 34px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 999px; border: 1px solid #d4cdbf; background: #fff; font-size: 13px;"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px;">kite-hill/p03</span>Stills 7/12<span style="padding: 2px 8px; border-radius: 999px; background: #e0f0e5; color: #2c7448; font-weight: 600; font-size: 12px;">Live</span></span>
+        <span style="align-self: flex-start; height: 34px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 999px; border: 1px solid #d4cdbf; background: #fff; font-size: 13px; color: #47515e;"><span style="width: 8px; height: 8px; border-radius: 50%; background: #5d6673;"></span>Worker idle · nothing queued</span>
+        <span style="align-self: flex-start; height: 34px; display: inline-flex; align-items: center; gap: 8px; padding: 0 6px 0 12px; border-radius: 999px; border: 1.5px dashed #b06a00; background: #fff6e6; font-size: 13px; color: #6b4100;">Reconnecting… live status paused<span style="padding: 4px 8px; border-radius: 999px; background: #ffffff; border: 1px solid #e3c68f; font-weight: 600; font-size: 12px;">Retry</span></span>
+        <span style="font-size: 12px; color: #47515e;">Offline never hides the last known progress.</span>
+      </div>
+      <div style="background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+        <div style="display: flex; align-items: center; justify-content: space-between;"><h3 style="margin: 0; font-size: 15px; font-weight: 700;">Notifications panel</h3><a href="#" style="font-size: 12px; font-weight: 600; text-decoration: none;">Mark all read</a></div>
+        <div style="display: flex; gap: 10px; padding: 8px; border-radius: 8px; background: #fbe7dc;"><span style="width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: #c4521a; flex: none;"></span><span style="font-size: 13px; line-height: 1.45;"><strong>Stills ready</strong> · kite-hill/p03 · 12 to review<br><span style="color: #47515e;">2 min ago</span></span></div>
+        <div style="display: flex; gap: 10px; padding: 8px; border-radius: 8px; background: #fbe7dc;"><span style="width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: #c4521a; flex: none;"></span><span style="font-size: 13px; line-height: 1.45;"><strong>Cast sheet ready</strong> · rain-dogs<br><span style="color: #47515e;">1 h ago</span></span></div>
+        <div style="display: flex; gap: 10px; padding: 8px;"><span style="width: 8px; flex: none;"></span><span style="font-size: 13px; line-height: 1.45; color: #47515e;"><strong style="color: #1d232b;">Posted</strong> · kite-hill/p02 · YouTube<br>yesterday</span></div>
+        <a href="#" style="font-size: 13px; font-weight: 600; text-decoration: none;">See all notifications</a>
+      </div>
+      <div style="background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+        <h3 style="margin: 0; font-size: 15px; font-weight: 700;">Skeleton loader</h3>
+        <div style="display: flex; gap: 10px; align-items: center;"><span style="width: 40px; height: 40px; border-radius: 10px; background: #ece6da;"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 6px;"><span style="height: 12px; width: 60%; border-radius: 6px; background: #ece6da;"></span><span style="height: 10px; width: 40%; border-radius: 5px; background: #f2ede4;"></span></span></div>
+        <div style="display: flex; gap: 10px; align-items: center;"><span style="width: 40px; height: 40px; border-radius: 10px; background: #ece6da;"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 6px;"><span style="height: 12px; width: 70%; border-radius: 6px; background: #ece6da;"></span><span style="height: 10px; width: 35%; border-radius: 5px; background: #f2ede4;"></span></span></div>
+        <span style="font-size: 12px; color: #47515e;">Matches real layout. Gentle pulse; static with reduced motion. Shown after 300ms only.</span>
+      </div>
+      <div style="background: #1a2029; color: #ece6da; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 200px; justify-content: center; text-align: center;">
+        <svg width="56" height="56" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 3.2c5.4-.3 9.6 3.7 9.4 9.1-.2 5.2-4.4 8.9-9.6 8.7-5-.2-8.9-4.1-8.6-9.2.3-5 4-8.4 8.8-8.6z" fill="#1a2029" stroke="#ece6da" stroke-width="2"></path><circle cx="13" cy="11.6" r="1.3" fill="#ece6da"></circle><circle cx="19.2" cy="11.4" r="1.3" fill="#ece6da"></circle><path d="M12.6 15.6c1.4 1.5 5.6 1.6 7 .1" stroke="#ece6da" stroke-width="1.8" stroke-linecap="round"></path><path d="M16 21.3c.2 2.4-.1 5 .1 7.4" stroke="#e8692c" stroke-width="2.4" stroke-linecap="round"></path></svg>
+        <strong style="font-size: 15px;">Splash</strong>
+        <span style="font-size: 13px; color: #bcc4cf;">Starting worker… checking project folder</span>
+        <span style="font-family: Kalam, cursive; font-size: 14px; color: #f29a6a;">sharpening pencils</span>
+      </div>
+      <div style="position: relative; background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px;">
+        <h3 style="margin: 0; font-size: 15px; font-weight: 700;">Tour step</h3>
+        <div style="border-radius: 12px; background: #1d232b; color: #ece6da; padding: 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.2);">
+          <span style="font-size: 12px; color: #bcc4cf;">Step 2 of 6</span>
+          <strong style="font-size: 15px;">This is the job pill</strong>
+          <span style="font-size: 13px; line-height: 1.5; color: #d9dee5;">Renders run one at a time. Watch progress here, click for the queue.</span>
+          <div style="display: flex; gap: 8px; justify-content: flex-end;"><button type="button" style="height: 32px; padding: 0 10px; border-radius: 7px; border: 0; background: transparent; color: #d9dee5; font: 600 12px Inter, sans-serif;">Skip tour</button><button type="button" style="height: 32px; padding: 0 12px; border-radius: 7px; border: 0; background: #e8692c; color: #1a1208; font: 700 12px Inter, sans-serif;">Next</button></div>
+        </div>
+        <span style="font-size: 12px; color: #47515e;">Points at the real control. Restart from Help &amp; tour.</span>
+      </div>
+      <div style="background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+        <h3 style="margin: 0; font-size: 15px; font-weight: 700;">Floating player · toast</h3>
+        <div style="align-self: flex-end; width: 240px; border-radius: 12px; overflow: hidden; background: #111418; box-shadow: 0 10px 30px rgba(0,0,0,.25);">
+          <div style="height: 120px; background: #f1ebdf; display: flex; align-items: center; justify-content: center;"><svg width="60" height="50" viewBox="0 0 40 34" fill="none" stroke="#2a2f36" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="20" cy="8" r="4"></circle><path d="M20 12v10 M20 22l-4 9 M20 22l4 9 M20 15l-5 3 M20 15l6 -4"></path></svg></div>
+          <div style="display: flex; align-items: center; gap: 8px; padding: 6px 8px; color: #eef0f2; font-size: 12px;"><span>▶</span><span style="flex: 1; font-family: 'JetBrains Mono', monospace;">kite-hill/p02</span><span aria-label="Expand">⤢</span><span aria-label="Close">×</span></div>
+        </div>
+        <div role="status" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #1d232b; color: #ece6da; font-size: 13px;"><span style="flex: 1;">Stills approved for kite-hill/p03</span><span style="font-weight: 700; color: #f29a6a;">View</span></div>
+        <span style="font-size: 12px; color: #47515e;">Player docks bottom-right and survives navigation. Toasts never carry the only copy of an action.</span>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1950}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

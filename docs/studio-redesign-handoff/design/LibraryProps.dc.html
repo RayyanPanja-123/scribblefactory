@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library · Props</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Kalam:wght@400;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="--desk: {{c.desk}}; --side: {{c.side}}; --sheet: {{c.sheet}}; --raised: {{c.raised}}; --sunk: {{c.sunk}}; --ink: {{c.ink}}; --ink-2: {{c.ink2}}; --ink-3: {{c.ink3}}; --line: {{c.line}}; --line-2: {{c.line2}}; --or: {{c.or}}; --or-t: {{c.orT}}; --or-bg: {{c.orBg}}; --or-on: {{c.orOn}}; --or-soft: {{c.orSoft}}; --bl: {{c.bl}}; --bl-t: {{c.blT}}; --bl-soft: {{c.blSoft}}; --ok: {{c.ok}}; --ok-soft: {{c.okSoft}}; --bad: {{c.bad}}; --bad-soft: {{c.badSoft}}; --shadow: {{c.shadow}}; min-height: 900px; display: flex; flex-wrap: wrap; background: var(--desk); color: var(--ink); font-family: Inter, system-ui, sans-serif;">
+  <dc-import name="Sidebar" theme="{{theme}}" active="props" hint-size="240px,900px"></dc-import>
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column;">
+    <dc-import name="Topbar" theme="{{theme}}" section="Library" page="Props" hint-size="100%,60px"></dc-import>
+    <div style="padding: 22px 32px 14px; display: flex; flex-direction: column; gap: 14px;">
+      <div style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap;">
+        <div style="flex: 1 1 300px;">
+          <h1 style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em;">Props</h1>
+          <p style="margin: 4px 0 0; font-size: 15px; color: var(--ink-2);">Objects characters hold or use. 8 props.</p>
+        </div>
+        <button type="button" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); display: inline-flex; align-items: center; gap: 7px; font: 600 14px Inter, system-ui, sans-serif; cursor: pointer;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9z M7 5H5v15h14V5h-2 M9 12h6 M9 16h4"></path></svg>Generate with AI</button>
+        <button type="button" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 0; background: var(--or-bg); color: var(--or-on); display: inline-flex; align-items: center; gap: 6px; font: 700 14px Inter, system-ui, sans-serif; cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14 M5 12h14"></path></svg>New prop</button>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <label style="flex: 0 1 320px; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--raised); color: var(--ink-3);">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Search props</span>
+          <input type="search" placeholder="Search props by name or tag" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--ink); font: 400 14px Inter, system-ui, sans-serif;">
+        </label>
+        <label style="height: 38px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2);">Status
+          <select style="height: 38px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 500 14px Inter, system-ui, sans-serif;"><option>All</option><option>In use</option><option>Unused</option></select>
+        </label>
+      </div>
+    </div>
+    <div style="flex: 1; display: flex; gap: 0; margin: 0 32px 24px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--sheet); box-shadow: var(--shadow); flex-wrap: wrap;">
+      <ul aria-label="Props" style="flex: 0 1 300px; min-width: 240px; list-style: none; margin: 0; padding: 6px; border-right: 1px solid var(--line-2); background: var(--sunk); display: flex; flex-direction: column; gap: 2px;">
+        <sc-for list="{{props}}" as="p" hint-placeholder-count="8">
+          <li>
+            <a href="#" aria-current="{{p.cur}}" style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; text-decoration: none; color: var(--ink); background: {{p.bg}}; box-shadow: {{p.sh}};">
+              <span style="width: 36px; height: 36px; border-radius: 7px; background: {{c.frame}}; display: flex; align-items: center; justify-content: center; flex: none;" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="{{p.fill}}" stroke="#2a2f36" stroke-width="1.4" stroke-linejoin="round"><path d="{{p.d}}"></path></svg></span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
+                <span style="font-size: 14px; font-weight: {{p.fw}};">{{p.name}}</span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-2);">{{p.slug}}</span>
+              </span>
+              <span style="font-size: 11px; color: var(--ink-2);">{{p.uses}}</span>
+            </a>
+          </li>
+        </sc-for>
+      </ul>
+      <form aria-label="Edit prop" style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column;">
+        <div style="flex: 1; display: flex; gap: 24px; padding: 20px 22px; flex-wrap: wrap;">
+          <div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 14px;">
+            <div style="display: flex; align-items: baseline; gap: 10px;">
+              <h2 style="margin: 0; font-size: 20px; font-weight: 700;">Red kite</h2>
+              <span style="font-size: 13px; color: var(--ink-2);">used in 3 parts</span>
+            </div>
+            <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600;">Name
+              <input type="text" value="Red kite" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 400 14px Inter, system-ui, sans-serif;">
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600;">Tag
+              <input type="text" value="red-kite" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 400 13px 'JetBrains Mono', monospace;">
+              <span style="font-size: 12px; font-weight: 400; color: var(--ink-2);">Used in scripts and JSON. Lowercase, dashes.</span>
+            </label>
+            <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px;">
+              <legend style="font-size: 13px; font-weight: 600; padding: 0; margin-bottom: 6px;">Held in</legend>
+              <div role="radiogroup" style="display: flex; padding: 3px; gap: 2px; border-radius: 9px; background: var(--sunk); border: 1px solid var(--line-2); align-self: flex-start;">
+                <button type="button" role="radio" aria-checked="false" style="height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); font: 500 13px Inter, system-ui, sans-serif; cursor: pointer;">Left hand</button>
+                <button type="button" role="radio" aria-checked="true" style="height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: var(--raised); color: var(--ink); box-shadow: var(--shadow); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer;">Right hand</button>
+                <button type="button" role="radio" aria-checked="false" style="height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); font: 500 13px Inter, system-ui, sans-serif; cursor: pointer;">Both</button>
+              </div>
+            </fieldset>
+            <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600;">Size <span style="font-weight: 400; color: var(--ink-2);">0.8 × character height</span>
+              <input type="range" min="0.1" max="2" step="0.1" value="0.8" style="accent-color: {{c.orBg}};">
+            </label>
+            <fieldset style="margin: 0; padding: 0; border: 0;">
+              <legend style="font-size: 13px; font-weight: 600; padding: 0; margin-bottom: 8px;">Color</legend>
+              <div style="display: flex; gap: 8px;">
+                <sc-for list="{{swatches}}" as="s" hint-placeholder-count="5">
+                  <button type="button" aria-label="{{s.label}}" aria-pressed="{{s.on}}" style="width: 30px; height: 30px; border-radius: 50%; background: {{s.hex}}; border: 2px solid {{s.ring}}; outline: {{s.outline}}; outline-offset: 2px; cursor: pointer;"></button>
+                </sc-for>
+              </div>
+            </fieldset>
+          </div>
+          <div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span style="font-size: 13px; font-weight: 600;">Live preview</span>
+              <span style="font-family: Kalam, cursive; font-size: 14px; color: var(--ink-2);">updates as you type</span>
+            </div>
+            <svg viewBox="0 0 200 200" style="width: 100%; height: auto; border-radius: 12px; background: {{c.frame}};" role="img" aria-label="Preview: stick figure holding the red kite in the right hand">
+              <defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#2a2f36" stroke-opacity=".08"></path></pattern></defs>
+              <rect width="200" height="200" fill="url(#g)"></rect>
+              <path d="M0 176 H200" stroke="#2a2f36" stroke-width="1.2"></path>
+              <circle cx="80" cy="90" r="11" fill="none" stroke="#2a2f36" stroke-width="2.4"></circle>
+              <path d="M80 101 v38 M80 139 l-11 36 M80 139 l11 36 M80 112 l-16 16 M80 112 l20 -10" fill="none" stroke="#2a2f36" stroke-width="2.4" stroke-linecap="round"></path>
+              <path d="M100 102 Q 128 80 136 58" fill="none" stroke="#2a2f36" stroke-width="1" stroke-dasharray="3 3"></path>
+              <path d="M136 30 l18 -10 l10 28 l-28 10 z" fill="#e8692c" stroke="#2a2f36" stroke-width="1.6" stroke-linejoin="round"></path>
+              <path d="M136 58 l-3 10 l6 6 l-4 8" fill="none" stroke="#2a2f36" stroke-width="1"></path>
+              <circle cx="100" cy="102" r="4" fill="none" stroke="#2f6db3" stroke-width="1.5"></circle>
+            </svg>
+            <span style="font-size: 12px; color: var(--ink-2);">Blue ring = hand anchor. Drag it in the preview to move the grip.</span>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-top: 1px solid var(--line-2);">
+          <span style="font-size: 13px; color: var(--or-t); font-weight: 600;">● Unsaved changes</span>
+          <div style="flex: 1;"></div>
+          <button type="button" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 0; background: transparent; color: var(--bad); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer;">Delete</button>
+          <button type="button" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer;">Discard</button>
+          <button type="submit" style="height: 38px; padding: 0 16px; border-radius: 8px; border: 0; background: var(--or-bg); color: var(--or-on); font: 700 13px Inter, system-ui, sans-serif; cursor: pointer;">Save prop</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = {
+      light:{desk:'#dfe4ea',side:'#e8ecf1',sheet:'#fbf8f2',raised:'#ffffff',sunk:'#f2ede4',ink:'#1d232b',ink2:'#47515e',ink3:'#5d6673',line:'#d4cdbf',line2:'#e6e0d4',or:'#e8692c',orT:'#ad4517',orBg:'#c4521a',orOn:'#ffffff',orSoft:'#fbe7dc',bl:'#2f6db3',blT:'#285f9e',blSoft:'#e3ecf7',ok:'#2c7448',okSoft:'#e0f0e5',bad:'#b3261e',badSoft:'#f9e1de',frame:'#f4efe4',shadow:'0 1px 2px rgba(29,35,43,.08), 0 6px 18px rgba(29,35,43,.07)'},
+      dark:{desk:'#0f1318',side:'#131820',sheet:'#1a2029',raised:'#222a35',sunk:'#151a22',ink:'#ece6da',ink2:'#bcc4cf',ink3:'#9aa4b1',line:'#323c4a',line2:'#28303c',or:'#e8692c',orT:'#f29a6a',orBg:'#e8692c',orOn:'#1a1208',orSoft:'#3b2519',bl:'#6fa3e3',blT:'#93bbee',blSoft:'#1b2b40',ok:'#74c693',okSoft:'#16301f',bad:'#f2948a',badSoft:'#3d1d1b',frame:'#e9e3d6',shadow:'0 1px 2px rgba(0,0,0,.45), 0 8px 24px rgba(0,0,0,.35)'}
+    };
+    const theme = this.props.theme ?? 'light';
+    const c = P[theme] || P.light;
+    const raw = [
+      ['Apple','apple','2 parts','M12 7c-4-2-8 1-7 6 1 5 4 8 7 7 3 1 6-2 7-7 1-5-3-8-7-6z M12 7c0-2 1-3 2-4','#c94a3a'],
+      ['Backpack','backpack','—','M7 7h10v13H7z M9 7V5h6v2 M9 12h6','#6f8fb5'],
+      ['Broom','broom','1 part','M6 3l9 11 M13 13l-6 7 8 1 3-5z','#c9a25a'],
+      ['Lantern','lantern','2 parts','M9 5h6 M8 7h8v11H8z M10 18v2h4v-2 M12 3v2','#f3c25b'],
+      ['Red kite','red-kite','3 parts','M12 3l7 7-7 11-7-11z','#e8692c', true],
+      ['Teacup','teacup','—','M5 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z M16 11h2a2 2 0 0 1 0 4h-2','#ffffff'],
+      ['Umbrella','umbrella','1 part','M3 12a9 9 0 0 1 18 0z M12 12v7a2 2 0 0 1-4 0','#2f6db3'],
+      ['Fishing rod','fishing-rod','—','M4 20L19 4 M19 4v9','none']
+    ];
+    const props = raw.map(r => ({ name:r[0], slug:r[1], uses:r[2], d:r[3], fill:r[4], cur: r[5] ? 'page' : undefined,
+      bg: r[5] ? c.raised : 'transparent', sh: r[5] ? c.shadow : 'none', fw: r[5] ? 700 : 500 }));
+    const swatches = [['Grease orange','#e8692c',true],['Col-erase blue','#2f6db3'],['Leaf','#5d9b5a'],['Butter','#f3c25b'],['Charcoal','#2a2f36']].map(s => ({ label:s[0], hex:s[1], on: s[2] ? 'true' : 'false', ring: c.sheet, outline: s[2] ? '2px solid ' + c.ink : '1px solid ' + c.line }));
+    return { theme, c, props, swatches };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Series detail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Kalam:wght@400;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="--desk: {{c.desk}}; --side: {{c.side}}; --sheet: {{c.sheet}}; --raised: {{c.raised}}; --sunk: {{c.sunk}}; --ink: {{c.ink}}; --ink-2: {{c.ink2}}; --ink-3: {{c.ink3}}; --line: {{c.line}}; --line-2: {{c.line2}}; --or: {{c.or}}; --or-t: {{c.orT}}; --or-bg: {{c.orBg}}; --or-on: {{c.orOn}}; --or-soft: {{c.orSoft}}; --bl: {{c.bl}}; --bl-t: {{c.blT}}; --bl-soft: {{c.blSoft}}; --ok: {{c.ok}}; --ok-soft: {{c.okSoft}}; --bad: {{c.bad}}; --bad-soft: {{c.badSoft}}; --shadow: {{c.shadow}}; min-height: 900px; display: flex; flex-wrap: wrap; background: var(--desk); color: var(--ink); font-family: Inter, system-ui, sans-serif;">
+  <dc-import name="Sidebar" theme="{{theme}}" active="series" hint-size="240px,900px"></dc-import>
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column;">
+    <dc-import name="Topbar" theme="{{theme}}" section="Studio" mid="Series" page="Kite Hill" hint-size="100%,60px"></dc-import>
+    <div style="padding: 22px 32px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px;">
+      <div style="display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
+        <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 6px;">
+          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <h1 style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em;">Kite Hill</h1>
+            <span style="font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--bl-soft); color: var(--bl-t);">Active</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: var(--sunk); color: var(--ink-2);">kite-hill</span>
+          </div>
+          <p style="margin: 0; font-size: 14px; color: var(--ink-2);">Two kids, one runaway kite, a different hill every part.</p>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 600 14px Inter, system-ui, sans-serif; cursor: pointer;">Edit details</button>
+          <button type="button" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 0; background: var(--or-bg); color: var(--or-on); display: inline-flex; align-items: center; gap: 6px; font: 700 14px Inter, system-ui, sans-serif; cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14 M5 12h14"></path></svg>New part</button>
+        </div>
+      </div>
+      <div role="tablist" aria-label="Series sections" style="display: flex; gap: 4px; margin-bottom: -1px;">
+        <button type="button" role="tab" aria-selected="true" style="position: relative; height: 42px; padding: 0 14px; border: 0; background: transparent; color: var(--ink); font: 700 14px Inter, system-ui, sans-serif; cursor: pointer;">Parts <span style="font-weight: 500; color: var(--ink-2);">4</span>
+          <svg width="100%" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; bottom: -2px;"><path d="M2 5.2C18 3.1 34 6.4 51 4.4S83 3 98 5" fill="none" stroke="var(--or)" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"></path></svg>
+        </button>
+        <button type="button" role="tab" aria-selected="false" style="height: 42px; padding: 0 14px; border: 0; background: transparent; color: var(--ink-2); font: 500 14px Inter, system-ui, sans-serif; cursor: pointer;">Cast <span style="color: var(--ink-3);">3</span></button>
+        <button type="button" role="tab" aria-selected="false" style="height: 42px; padding: 0 14px; border: 0; background: transparent; color: var(--ink-2); font: 500 14px Inter, system-ui, sans-serif; cursor: pointer;">Tools</button>
+      </div>
+    </div>
+    <main style="padding: 22px 32px 32px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 1240px; box-sizing: border-box;">
+      <sc-for list="{{parts}}" as="p" hint-placeholder-count="4">
+        <article style="background: var(--sheet); border: {{p.border}}; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: {{p.sh}};">
+          <div style="display: flex; align-items: flex-start; gap: 10px;">
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px;">
+              <span style="font-size: 13px; color: var(--ink-2);">Part {{p.n}}</span>
+              <h2 style="margin: 0; font-size: 18px; font-weight: 700;">{{p.title}}</h2>
+            </div>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: var(--sunk); color: var(--ink-2);">{{p.tag}}</span>
+          </div>
+          <ol aria-label="{{p.aria}}" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px;">
+            <sc-for list="{{p.steps}}" as="s" hint-placeholder-count="6">
+              <li style="display: flex; flex-direction: column; gap: 6px;">
+                <span style="height: 6px; border-radius: 3px; background: {{s.bar}};"></span>
+                <span style="font-size: 11px; font-weight: {{s.fw}}; color: {{s.fg}}; white-space: nowrap;">{{s.label}}</span>
+              </li>
+            </sc-for>
+          </ol>
+          <div style="display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line-2);">
+            <span style="flex: 1; font-size: 14px; color: {{p.noteFg}}; font-weight: {{p.noteFw}};">{{p.note}}</span>
+            <a href="#" style="height: 34px; padding: 0 12px; border-radius: 8px; display: inline-flex; align-items: center; text-decoration: none; font-size: 13px; font-weight: 700; background: {{p.btnBg}}; color: {{p.btnFg}}; border: {{p.btnBorder}};">{{p.cta}}</a>
+          </div>
+        </article>
+      </sc-for>
+      <button type="button" style="min-height: 180px; border-radius: 14px; border: 2px dashed var(--line); background: transparent; color: var(--ink-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font: 600 15px Inter, system-ui, sans-serif; cursor: pointer;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14 M5 12h14"></path></svg>
+        New part
+        <span style="font-family: Kalam, cursive; font-size: 15px; font-weight: 400; color: var(--ink-3);">cast carries over</span>
+      </button>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = {
+      light:{desk:'#dfe4ea',side:'#e8ecf1',sheet:'#fbf8f2',raised:'#ffffff',sunk:'#f2ede4',ink:'#1d232b',ink2:'#47515e',ink3:'#5d6673',line:'#d4cdbf',line2:'#e6e0d4',or:'#e8692c',orT:'#ad4517',orBg:'#c4521a',orOn:'#ffffff',orSoft:'#fbe7dc',bl:'#2f6db3',blT:'#285f9e',blSoft:'#e3ecf7',ok:'#2c7448',okSoft:'#e0f0e5',bad:'#b3261e',badSoft:'#f9e1de',shadow:'0 1px 2px rgba(29,35,43,.08), 0 6px 18px rgba(29,35,43,.07)'},
+      dark:{desk:'#0f1318',side:'#131820',sheet:'#1a2029',raised:'#222a35',sunk:'#151a22',ink:'#ece6da',ink2:'#bcc4cf',ink3:'#9aa4b1',line:'#323c4a',line2:'#28303c',or:'#e8692c',orT:'#f29a6a',orBg:'#e8692c',orOn:'#1a1208',orSoft:'#3b2519',bl:'#6fa3e3',blT:'#93bbee',blSoft:'#1b2b40',ok:'#74c693',okSoft:'#16301f',bad:'#f2948a',badSoft:'#3d1d1b',shadow:'0 1px 2px rgba(0,0,0,.45), 0 8px 24px rgba(0,0,0,.35)'}
+    };
+    const theme = this.props.theme ?? 'light';
+    const c = P[theme] || P.light;
+    const L = ['Story','Voice','Plan','Stills','Final','Post'];
+    const mkSteps = (done, cur) => L.map((label, i) => ({ label,
+      bar: i < done ? c.ok : (i === cur ? c.or : c.line),
+      fg: i === cur ? c.orT : (i < done ? c.ink2 : c.ink3), fw: i === cur ? 700 : 500 }));
+    const raw = [
+      { n:'3', title:'The Lost Kite', tag:'kite-hill/p03', done:3, cur:3, note:'Waiting on you: approve stills', cta:'Review stills', mine:true },
+      { n:'4', title:'Kite vs. Crow', tag:'kite-hill/p04', done:0, cur:0, note:'Story draft · 2 check items', cta:'Write', mine:true },
+      { n:'2', title:'Up the Steep Side', tag:'kite-hill/p02', done:6, cur:-1, note:'Posted · YouTube, Instagram', cta:'Open' },
+      { n:'1', title:'First Wind', tag:'kite-hill/p01', done:6, cur:-1, note:'Posted · YouTube', cta:'Open' }
+    ];
+    const parts = raw.map((p, i) => ({ ...p, steps: mkSteps(p.done, p.cur),
+      aria: p.done + ' of 6 steps done',
+      border: i === 0 ? '2px solid ' + c.or : '1px solid ' + c.line,
+      sh: i === 0 ? c.shadow : 'none',
+      noteFg: p.mine ? c.ink : c.ink2, noteFw: p.mine ? 600 : 400,
+      btnBg: i === 0 ? c.orBg : c.raised, btnFg: i === 0 ? c.orOn : c.ink, btnBorder: i === 0 ? '0' : '1px solid ' + c.line }));
+    return { theme, c, parts };
+  }
+}
+</script>
+</body>
+</html>

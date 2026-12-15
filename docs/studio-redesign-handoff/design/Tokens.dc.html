@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Design tokens and components</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Kalam:wght@400;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1600px; min-height: 2010px; box-sizing: border-box; padding: 64px; background: #dfe4ea; color: #1d232b; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 44px;">
+  <header>
+    <h1 style="margin: 0; font-size: 48px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em;">Tokens &amp; components</h1>
+    <p style="margin: 10px 0 0; font-size: 18px; color: #47515e;">Warm paper sheet on a grey-blue desk. Grease-pencil orange for action, col-erase blue for links and info. Night board for dark.</p>
+  </header>
+
+  <section style="display: flex; flex-direction: column; gap: 16px;">
+    <h2 style="margin: 0; font-size: 28px; font-weight: 700;">Color</h2>
+    <p style="margin: 0; font-size: 14px; color: #47515e;">Ratios are text on the theme's sheet color. Raw orange <code style="font-family: 'JetBrains Mono', monospace;">#e8692c</code> is for marks, bars and borders only; buttons use <code style="font-family: 'JetBrains Mono', monospace;">or-bg</code> so white text passes AA.</p>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px;">
+      <sc-for list="{{palettes}}" as="p" hint-placeholder-count="2">
+        <div style="border-radius: 16px; padding: 18px; background: {{p.bg}}; color: {{p.fg}};">
+          <h3 style="margin: 0 0 12px; font-size: 18px; font-weight: 700;">{{p.name}}</h3>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;">
+            <sc-for list="{{p.sw}}" as="s" hint-placeholder-count="12">
+              <div style="border-radius: 10px; overflow: hidden; border: 1px solid {{p.line}};">
+                <div style="height: 48px; background: {{s.hex}};"></div>
+                <div style="padding: 7px 9px; background: {{p.card}}; display: flex; flex-direction: column; gap: 2px;">
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500;">{{s.name}}</span>
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: {{p.sub}};">{{s.hex}} {{s.ratio}}</span>
+                  <span style="font-size: 11px; color: {{p.sub}};">{{s.use}}</span>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px;">
+    <section style="background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 4px;">
+      <h2 style="margin: 0 0 10px; font-size: 24px; font-weight: 700;">Type</h2>
+      <sc-for list="{{type}}" as="t" hint-placeholder-count="9">
+        <div style="display: flex; align-items: baseline; gap: 16px; padding: 8px 0; border-top: 1px solid #e6e0d4;">
+          <span style="width: 120px; flex: none; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #47515e;">{{t.name}}</span>
+          <span style="flex: 1; font-family: {{t.fam}}; font-size: {{t.size}}px; font-weight: {{t.w}}; letter-spacing: {{t.ls}}; text-transform: {{t.tt}};">{{t.sample}}</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #47515e;">{{t.spec}}</span>
+        </div>
+      </sc-for>
+    </section>
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+      <section style="background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 16px; padding: 22px;">
+        <h2 style="margin: 0 0 12px; font-size: 24px; font-weight: 700;">Spacing <span style="font-size: 14px; font-weight: 400; color: #47515e;">4px base</span></h2>
+        <div style="display: flex; align-items: flex-end; gap: 14px;">
+          <sc-for list="{{space}}" as="s" hint-placeholder-count="8">
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+              <span style="width: {{s.v}}px; height: {{s.v}}px; background: #e8692c; border-radius: 2px;"></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px;">{{s.n}}</span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #47515e;">{{s.v}}</span>
+            </div>
+          </sc-for>
+        </div>
+        <p style="margin: 12px 0 0; font-size: 13px; color: #47515e;">Page padding 32 · card padding 16–20 · gap between cards 16–22 · control height 36 (40 primary, 64 record).</p>
+      </section>
+      <section style="background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 16px; padding: 22px;">
+        <h2 style="margin: 0 0 12px; font-size: 24px; font-weight: 700;">Radius</h2>
+        <div style="display: flex; gap: 16px;">
+          <sc-for list="{{radius}}" as="r" hint-placeholder-count="6">
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+              <span style="width: 56px; height: 40px; border: 2px solid #1d232b; border-radius: {{r.v}}px; background: #ffffff;"></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px;">{{r.n}} {{r.v}}</span>
+              <span style="font-size: 11px; color: #47515e;">{{r.use}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+      <section style="background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 16px; padding: 22px;">
+        <h2 style="margin: 0 0 12px; font-size: 24px; font-weight: 700;">Elevation &amp; motion</h2>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;">
+          <sc-for list="{{elev}}" as="e" hint-placeholder-count="4">
+            <div style="height: 76px; border-radius: 12px; background: #ffffff; box-shadow: {{e.sh}}; border: {{e.b}}; padding: 10px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end;">
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500;">{{e.n}}</span>
+              <span style="font-size: 11px; color: #47515e;">{{e.use}}</span>
+            </div>
+          </sc-for>
+        </div>
+        <p style="margin: 12px 0 0; font-size: 13px; color: #47515e;">Motion: 120ms for hover/press, 200ms for drawers and modals, ease-out. Reduced motion: opacity only, no movement.</p>
+      </section>
+    </div>
+  </div>
+
+  <section style="display: flex; flex-direction: column; gap: 16px;">
+    <h2 style="margin: 0; font-size: 28px; font-weight: 700;">Component inventory</h2>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;">
+      <div style="background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+        <h3 style="margin: 0; font-size: 15px; font-weight: 700;">Buttons</h3>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: #c4521a; color: #ffffff; font: 700 13px Inter, sans-serif;">Primary</button>
+          <button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #d4cdbf; background: #ffffff; color: #1d232b; font: 600 13px Inter, sans-serif;">Secondary</button>
+          <button type="button" style="height: 36px; padding: 0 10px; border-radius: 8px; border: 0; background: transparent; color: #285f9e; font: 600 13px Inter, sans-serif;">Quiet</button>
+          <button type="button" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #d4cdbf; background: transparent; color: #b3261e; font: 600 13px Inter, sans-serif;">Danger</button>
+        </div>
+        <span style="font-size: 12px; color: #47515e;">One primary per screen. Approve buttons end in "…" and confirm.</span>
+      </div>
+      <div style="background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+        <h3 style="margin: 0; font-size: 15px; font-weight: 700;">Segmented · switch</h3>
+        <div style="display: flex; padding: 3px; gap: 2px; border-radius: 9px; background: #f2ede4; border: 1px solid #e6e0d4; align-self: flex-start;">
+          <span style="height: 28px; padding: 0 12px; border-radius: 7px; background: #ffffff; display: flex; align-items: center; font-size: 13px; font-weight: 600; box-shadow: 0 1px 2px rgba(29,35,43,.1);">Stick</span>
+          <span style="height: 28px; padding: 0 12px; display: flex; align-items: center; font-size: 13px; color: #47515e;">Film</span>
+        </div>
+        <span style="width: 44px; height: 26px; border-radius: 999px; background: #c4521a; padding: 3px; box-sizing: border-box; display: flex; justify-content: flex-end;"><span style="width: 20px; height: 20px; border-radius: 50%; background: #ffffff;"></span></span>
+        <span style="font-size: 12px; color: #47515e;">Engine, theme, filters. Switch for on/off settings.</span>
+      </div>
+      <div style="background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+        <h3 style="margin: 0; font-size: 15px; font-weight: 700;">Chips · tags · badges</h3>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+          <span style="font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #e3ecf7; color: #285f9e;">Active</span>
+          <span style="font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #e6e0d4; color: #47515e;">Draft</span>
+          <span style="font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #e0f0e5; color: #2c7448;">Complete</span>
+          <span style="font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #f2ede4; color: #5d6673;">Archived</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #f2ede4; color: #47515e;">kite-hill/p03</span>
+          <span style="min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #c4521a; color: #ffffff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">7</span>
+        </div>
+        <span style="font-size: 12px; color: #47515e;">Series status uses all four. Tags are always mono.</span>
+      </div>
+      <div style="background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+        <h3 style="margin: 0; font-size: 15px; font-weight: 700;">Step tabs · stepper</h3>
+        <div style="display: flex; gap: 12px; font-size: 13px; align-items: center;">
+          <span style="display: inline-flex; align-items: center; gap: 5px; color: #47515e;"><span style="width: 18px; height: 18px; border-radius: 50%; background: #e0f0e5; color: #2c7448; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700;">✓</span>Done</span>
+          <span style="display: inline-flex; align-items: center; gap: 5px; font-weight: 700; border-bottom: 3px solid #e8692c; padding-bottom: 2px;"><span style="width: 18px; height: 18px; border-radius: 50%; background: #c4521a; color: #ffffff; font-size: 11px; display: inline-flex; align-items: center; justify-content: center;">4</span>Current</span>
+          <span style="display: inline-flex; align-items: center; gap: 5px; color: #5d6673;"><span style="width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #d4cdbf; box-sizing: border-box; font-size: 11px; display: inline-flex; align-items: center; justify-content: center;">5</span>Locked</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px;"><span style="height: 6px; border-radius: 3px; background: #2c7448;"></span><span style="height: 6px; border-radius: 3px; background: #2c7448;"></span><span style="height: 6px; border-radius: 3px; background: #2c7448;"></span><span style="height: 6px; border-radius: 3px; background: #e8692c;"></span><span style="height: 6px; border-radius: 3px; background: #d4cdbf;"></span><span style="height: 6px; border-radius: 3px; background: #d4cdbf;"></span></div>
+        <span style="font-size: 12px; color: #47515e;">Current step gets the hand-drawn underline.</span>
+      </div>
+    </div>
+    <div style="background: #fbf8f2; border: 1px solid #d4cdbf; border-radius: 14px; padding: 18px;">
+      <h3 style="margin: 0 0 10px; font-size: 15px; font-weight: 700;">Full list</h3>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 24px; font-size: 14px; line-height: 1.5;">
+        <sc-for list="{{inventory}}" as="i" hint-placeholder-count="12">
+          <div><strong>{{i.n}}</strong> <span style="color: #47515e;">— {{i.d}}</span></div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":2010}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sw = (name, hex, ratio, use) => ({ name, hex, ratio: ratio ? '· ' + ratio : '', use });
+    const palettes = [
+      { name:'Light · paper', bg:'#fbf8f2', fg:'#1d232b', card:'#ffffff', sub:'#47515e', line:'#e6e0d4', sw:[
+        sw('desk','#dfe4ea','','app background'), sw('sheet','#fbf8f2','','cards, panels'), sw('raised','#ffffff','','inputs, active nav'), sw('sunk','#f2ede4','','tracks, tags'),
+        sw('ink','#1d232b','14.9:1','text'), sw('ink-2','#47515e','7.6:1','secondary text'), sw('ink-3','#5d6673','5.5:1','labels, hints'), sw('line','#d4cdbf','','borders'),
+        sw('or-bg','#c4521a','4.6:1 w/ white','primary button'), sw('or-t','#ad4517','5.4:1','orange text'), sw('bl-t','#285f9e','6.2:1','links, info'), sw('ok','#2c7448','5.4:1','approved, live')
+      ]},
+      { name:'Dark · night board', bg:'#1a2029', fg:'#ece6da', card:'#222a35', sub:'#bcc4cf', line:'#323c4a', sw:[
+        sw('desk','#0f1318','','app background'), sw('sheet','#1a2029','','cards, panels'), sw('raised','#222a35','','inputs, active nav'), sw('sunk','#151a22','','tracks, tags'),
+        sw('ink','#ece6da','13.2:1','text'), sw('ink-2','#bcc4cf','9.3:1','secondary text'), sw('ink-3','#9aa4b1','6.5:1','labels, hints'), sw('line','#323c4a','','borders'),
+        sw('or-bg','#e8692c','5.7:1 w/ #1a1208','primary button'), sw('or-t','#f29a6a','7.5:1','orange text'), sw('bl-t','#93bbee','8.3:1','links, info'), sw('ok','#74c693','8.0:1','approved, live')
+      ]}
+    ];
+    const type = [
+      { name:'display', fam:'Inter', size:28, w:700, ls:'-0.01em', tt:'none', sample:'Overview', spec:'28/34 700' },
+      { name:'title-lg', fam:'Inter', size:26, w:700, ls:'-0.01em', tt:'none', sample:'The Lost Kite', spec:'26/32 700' },
+      { name:'h2', fam:'Inter', size:17, w:700, ls:'0', tt:'none', sample:'Waiting on you', spec:'16–18/24 700' },
+      { name:'title', fam:'Inter', size:15, w:600, ls:'0', tt:'none', sample:'Approve 12 stills', spec:'15/22 600' },
+      { name:'body', fam:'Inter', size:14, w:400, ls:'0', tt:'none', sample:'Send it back to the step that needs work.', spec:'14/21 400' },
+      { name:'small', fam:'Inter', size:13, w:400, ls:'0', tt:'none', sample:'Kite Hill · Part 3', spec:'13/18 400' },
+      { name:'label', fam:'Inter', size:11, w:700, ls:'.08em', tt:'uppercase', sample:'Library', spec:'11/16 700 caps' },
+      { name:'mono', fam:'JetBrains Mono', size:12, w:500, ls:'0', tt:'none', sample:'kite-hill/p03 · 00:02.4', spec:'12/16 500' },
+      { name:'teleprompter', fam:'Inter', size:34, w:700, ls:'-0.01em', tt:'none', sample:'Strings always end…', spec:'34/42 700' },
+      { name:'scribble', fam:'Kalam', size:18, w:400, ls:'0', tt:'none', sample:'← start here', spec:'14–22 · accents only' }
+    ];
+    const space = [['1',4],['2',8],['3',12],['4',16],['5',20],['6',24],['8',32],['10',40]].map(s => ({ n:'s-'+s[0], v:s[1] }));
+    const radius = [['xs',4,'tags'],['sm',7,'nav, seg'],['md',8,'buttons'],['lg',10,'tiles'],['xl',14,'cards'],['pill',999,'chips']].map(r => ({ n:r[0], v:r[1], use:r[2] }));
+    const elev = [
+      { n:'e0', use:'desk, rows', sh:'none', b:'1px solid #d4cdbf' },
+      { n:'e1', use:'cards', sh:'0 1px 2px rgba(29,35,43,.08), 0 6px 18px rgba(29,35,43,.07)', b:'0' },
+      { n:'e2', use:'popovers, drawers', sh:'0 4px 10px rgba(29,35,43,.10), 0 16px 40px rgba(29,35,43,.14)', b:'0' },
+      { n:'e3', use:'modals', sh:'0 10px 24px rgba(29,35,43,.16), 0 30px 70px rgba(29,35,43,.22)', b:'0' }
+    ];
+    const inventory = [
+      ['Sidebar','groups, badges, theme switch'],['Top bar','breadcrumb, job pill, bell'],['Job pill','running · idle · reconnecting'],['Job drawer','current job, log, queue'],
+      ['Notifications panel','unread, mark all read'],['Jump to','Ctrl K page + series search'],['Page header','h1, purpose, actions'],['Search + filter bar','placeholder + status select'],
+      ['Action bar','status + one primary'],['Part header','back, title, engine, tools'],['Step tabs','done / current / locked'],['Part card stepper','6 bars + labels'],
+      ['List rail','thumb, name, tag, usage'],['Editor form','fields + save bar'],['Live preview','paper grid canvas'],['Generate with AI modal','describe › copy › paste › import'],
+      ['Contact sheet frame','still, shot id, duration, state'],['Shot inspector','preview, line, tags, redo note'],['Video player','inline + floating mini'],['Teleprompter','prev · current · next line'],
+      ['VU meter','16 segments'],['Story check item','location, issue, one-click fix'],['Hint banner','dismissible, blue'],['Empty state','sketch, one line, one action'],
+      ['Error card','what, why, retry, copy details'],['Skeleton','paper-coloured blocks'],['Toast','bottom-left, 5s, undo'],['Modal / confirm','approve is final'],
+      ['Splash','brand mark + worker check'],['Tour step','numbered popover with Next / Skip'],['QR card','download on phone (Post step)'],['Kbd','shortcut hint']
+    ].map(x => ({ n:x[0], d:x[1] }));
+    return { palettes, type, space, radius, elev, inventory };
+  }
+}
+</script>
+</body>
+</html>

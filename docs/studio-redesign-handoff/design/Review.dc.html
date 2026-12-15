@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Review queue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Kalam:wght@400;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="--desk: {{c.desk}}; --side: {{c.side}}; --sheet: {{c.sheet}}; --raised: {{c.raised}}; --sunk: {{c.sunk}}; --ink: {{c.ink}}; --ink-2: {{c.ink2}}; --ink-3: {{c.ink3}}; --line: {{c.line}}; --line-2: {{c.line2}}; --or: {{c.or}}; --or-t: {{c.orT}}; --or-bg: {{c.orBg}}; --or-on: {{c.orOn}}; --or-soft: {{c.orSoft}}; --bl: {{c.bl}}; --bl-t: {{c.blT}}; --bl-soft: {{c.blSoft}}; --ok: {{c.ok}}; --ok-soft: {{c.okSoft}}; --bad: {{c.bad}}; --bad-soft: {{c.badSoft}}; --shadow: {{c.shadow}}; min-height: 900px; display: flex; flex-wrap: wrap; background: var(--desk); color: var(--ink); font-family: Inter, system-ui, sans-serif;">
+  <dc-import name="Sidebar" theme="{{theme}}" active="review" hint-size="240px,900px"></dc-import>
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column;">
+    <dc-import name="Topbar" theme="{{theme}}" section="Studio" page="Review" hint-size="100%,60px"></dc-import>
+    <main style="padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box; width: 100%; max-width: 1280px;">
+      <div>
+        <h1 style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em;">Review</h1>
+        <p style="margin: 4px 0 0; font-size: 15px; color: var(--ink-2);">Everything waiting for your approval, oldest first.</p>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <label style="flex: 0 1 320px; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--raised); color: var(--ink-3);">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Search review items</span>
+          <input type="search" placeholder="Search series or part" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--ink); font: 400 14px Inter, system-ui, sans-serif;">
+        </label>
+        <div role="radiogroup" aria-label="Kind" style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <sc-for list="{{kinds}}" as="k" hint-placeholder-count="4">
+            <button type="button" role="radio" aria-checked="{{k.on}}" style="height: 34px; padding: 0 12px; border-radius: 999px; border: {{k.border}}; background: {{k.bg}}; color: {{k.fg}}; font: 600 13px Inter, system-ui, sans-serif; cursor: pointer;">{{k.label}} <span style="font-weight: 500; opacity: .85;">{{k.n}}</span></button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap;">
+        <ul style="flex: 1 1 480px; min-width: 0; list-style: none; margin: 0; padding: 0; background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;">
+          <sc-for list="{{items}}" as="r" hint-placeholder-count="7">
+            <li style="display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--line-2); background: {{r.bg}}; box-shadow: {{r.ring}};">
+              <span style="width: 64px; height: 40px; flex: none; border-radius: 6px; background: {{c.frame}}; display: flex; align-items: center; justify-content: center;" aria-hidden="true">
+                <svg width="40" height="28" viewBox="0 0 40 28" fill="none" stroke="#2a2f36" stroke-width="1.4" stroke-linecap="round"><circle cx="20" cy="8" r="3.4"></circle><path d="M20 11.5v7 M20 18.5l-3 6 M20 18.5l3 6 M20 14l-4 2 M20 14l4 2"></path></svg>
+              </span>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px;">
+                <span style="font-size: 15px; font-weight: 600;">{{r.title}}</span>
+                <span style="display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-2);"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px;">{{r.tag}}</span>· {{r.meta}}</span>
+              </div>
+              <span style="font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: {{r.kBg}}; color: {{r.kFg}};">{{r.kind}}</span>
+              <span style="width: 82px; text-align: right; font-size: 12px; color: var(--ink-2);">{{r.age}}</span>
+            </li>
+          </sc-for>
+        </ul>
+        <aside aria-labelledby="sel-h" style="flex: 0 1 400px; min-width: 320px; background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 16px; display: flex; flex-direction: column; gap: 14px;">
+          <div>
+            <span style="font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-t);">Cast sheet</span>
+            <h2 id="sel-h" style="margin: 2px 0 0; font-size: 19px; font-weight: 700;">Rain Dogs · 3 characters</h2>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
+            <sc-for list="{{cast}}" as="k" hint-placeholder-count="3">
+              <figure style="margin: 0; display: flex; flex-direction: column; gap: 6px; align-items: center;">
+                <svg viewBox="0 0 60 80" style="width: 100%; height: auto; border-radius: 8px; background: {{c.frame}};" role="img" aria-label="{{k.name}} turnaround">
+                  <circle cx="30" cy="20" r="{{k.r}}" fill="none" stroke="#2a2f36" stroke-width="2"></circle>
+                  <path d="M30 {{k.neck}} v22 M30 {{k.hip}} l-7 16 M30 {{k.hip}} l7 16 M30 {{k.arm}} l-10 8 M30 {{k.arm}} l10 8" fill="none" stroke="#2a2f36" stroke-width="2" stroke-linecap="round"></path>
+                  <path d="{{k.acc}}" fill="{{k.accFill}}" stroke="#2a2f36" stroke-width="1.2"></path>
+                </svg>
+                <figcaption style="font-size: 13px; font-weight: 600;">{{k.name}}</figcaption>
+              </figure>
+            </sc-for>
+          </div>
+          <p style="margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-2);">Approving locks these looks for every part in the series. You can still add new characters later.</p>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" style="height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer;">Open cast editor</button>
+            <div style="flex: 1;"></div>
+            <button type="button" style="height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer;">Send back</button>
+            <button type="button" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 0; background: var(--or-bg); color: var(--or-on); font: 700 13px Inter, system-ui, sans-serif; cursor: pointer;">Approve…</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = {
+      light:{desk:'#dfe4ea',side:'#e8ecf1',sheet:'#fbf8f2',raised:'#ffffff',sunk:'#f2ede4',ink:'#1d232b',ink2:'#47515e',ink3:'#5d6673',line:'#d4cdbf',line2:'#e6e0d4',or:'#e8692c',orT:'#ad4517',orBg:'#c4521a',orOn:'#ffffff',orSoft:'#fbe7dc',bl:'#2f6db3',blT:'#285f9e',blSoft:'#e3ecf7',ok:'#2c7448',okSoft:'#e0f0e5',bad:'#b3261e',badSoft:'#f9e1de',frame:'#f4efe4',shadow:'0 1px 2px rgba(29,35,43,.08), 0 6px 18px rgba(29,35,43,.07)'},
+      dark:{desk:'#0f1318',side:'#131820',sheet:'#1a2029',raised:'#222a35',sunk:'#151a22',ink:'#ece6da',ink2:'#bcc4cf',ink3:'#9aa4b1',line:'#323c4a',line2:'#28303c',or:'#e8692c',orT:'#f29a6a',orBg:'#e8692c',orOn:'#1a1208',orSoft:'#3b2519',bl:'#6fa3e3',blT:'#93bbee',blSoft:'#1b2b40',ok:'#74c693',okSoft:'#16301f',bad:'#f2948a',badSoft:'#3d1d1b',frame:'#e9e3d6',shadow:'0 1px 2px rgba(0,0,0,.45), 0 8px 24px rgba(0,0,0,.35)'}
+    };
+    const theme = this.props.theme ?? 'light';
+    const c = P[theme] || P.light;
+    const kinds = [['All','7',true],['Stills','3'],['Final cuts','2'],['Cast sheets','2']].map(k => ({ label:k[0], n:k[1], on: k[2] ? 'true' : 'false',
+      bg: k[2] ? c.ink : c.raised, fg: k[2] ? c.sheet : c.ink, border: k[2] ? '1px solid ' + c.ink : '1px solid ' + c.line }));
+    const kc = { Stills:[c.orSoft,c.orT], 'Final cut':[c.okSoft,c.ok], 'Cast sheet':[c.blSoft,c.blT] };
+    const raw = [
+      ['Moth & Lamp cast sheet','moth-lamp','2 characters','Cast sheet','yesterday'],
+      ['Paper Boats · Part 6','paper-boats/p06','9 stills','Stills','yesterday'],
+      ['Paper Boats · Part 4','paper-boats/p04','0:28 cut','Final cut','2 h ago'],
+      ['Rain Dogs cast sheet','rain-dogs','3 characters','Cast sheet','1 h ago', true],
+      ['Paper Boats · Part 7','paper-boats/p07','10 stills','Stills','50 min ago'],
+      ['Kite Hill · Part 3','kite-hill/p03','12 stills','Stills','25 min ago'],
+      ['Kite Hill · Part 2 recut','kite-hill/p02','0:31 cut','Final cut','5 min ago']
+    ];
+    const items = raw.map(r => ({ title:r[0], tag:r[1], meta:r[2], kind:r[3], age:r[4],
+      bg: r[5] ? c.raised : 'transparent', ring: r[5] ? 'inset 3px 0 0 ' + c.or : 'none',
+      kBg: kc[r[3]][0], kFg: kc[r[3]][1] }));
+    const cast = [
+      { name:'Juno', r:9, neck:29, hip:51, arm:36, acc:'M18 12 q12 -12 24 0 z', accFill:'#2f6db3' },
+      { name:'Biscuit', r:8, neck:28, hip:50, arm:35, acc:'M37 15 l8 -6 l-2 9 z M23 15 l-8 -6 l2 9 z', accFill:'#e8692c' },
+      { name:'Old Ned', r:9, neck:29, hip:51, arm:36, acc:'M44 40 l3 30', accFill:'none' }
+    ];
+    return { theme, c, kinds, items, cast };
+  }
+}
+</script>
+</body>
+</html>

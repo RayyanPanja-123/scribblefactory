@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Part · Voice step</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Kalam:wght@400;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="--desk: {{c.desk}}; --side: {{c.side}}; --sheet: {{c.sheet}}; --raised: {{c.raised}}; --sunk: {{c.sunk}}; --ink: {{c.ink}}; --ink-2: {{c.ink2}}; --ink-3: {{c.ink3}}; --line: {{c.line}}; --line-2: {{c.line2}}; --or: {{c.or}}; --or-t: {{c.orT}}; --or-bg: {{c.orBg}}; --or-on: {{c.orOn}}; --or-soft: {{c.orSoft}}; --bl: {{c.bl}}; --bl-t: {{c.blT}}; --bl-soft: {{c.blSoft}}; --ok: {{c.ok}}; --ok-soft: {{c.okSoft}}; --bad: {{c.bad}}; --bad-soft: {{c.badSoft}}; --shadow: {{c.shadow}}; min-height: 900px; display: flex; flex-wrap: wrap; background: var(--desk); color: var(--ink); font-family: Inter, system-ui, sans-serif;">
+  <dc-import name="Sidebar" theme="{{theme}}" active="series" hint-size="240px,900px"></dc-import>
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column;">
+    <dc-import name="Topbar" theme="{{theme}}" section="Studio" mid="Kite Hill" page="Part 3 · Voice" hint-size="100%,60px"></dc-import>
+    <dc-import name="PartHeader" theme="{{theme}}" step="{{ 1 }}" hint-size="100%,132px"></dc-import>
+    <div style="flex: 1; display: flex; gap: 20px; padding: 20px 32px; align-items: stretch; flex-wrap: wrap;">
+      <section aria-labelledby="lines-h" style="flex: 0 1 280px; min-width: 240px; background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px;">
+          <h2 id="lines-h" style="margin: 0; font-size: 15px; font-weight: 700;">Voice lines</h2>
+          <span style="font-size: 12px; color: var(--ink-2);">4 of 9 recorded</span>
+        </div>
+        <ol style="list-style: none; margin: 0; padding: 0;">
+          <sc-for list="{{lines}}" as="l" hint-placeholder-count="9">
+            <li style="display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 40px; border-top: 1px solid var(--line-2); background: {{l.bg}};">
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-3); width: 18px;">{{l.n}}</span>
+              <span style="flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: {{l.fw}};"><strong>{{l.who}}</strong> {{l.text}}</span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: {{l.stFg}};">{{l.st}}</span>
+            </li>
+          </sc-for>
+        </ol>
+      </section>
+
+      <section aria-labelledby="rec-h" style="flex: 1 1 440px; min-width: 0; background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column;">
+        <h2 id="rec-h" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Record voice</h2>
+        <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 24px 40px;">
+          <p style="margin: 0; font-size: 18px; line-height: 1.4; color: var(--ink-3);"><strong>Narrator</strong> The red kite climbed over the trees and was gone.</p>
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <span style="font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--or-t);">Line 5 · Pip</span>
+            <p style="margin: 0; font-size: 34px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em;">We follow the string. Strings always end somewhere.</p>
+          </div>
+          <p style="margin: 0; font-size: 18px; line-height: 1.4; color: var(--ink-3);"><strong>Mira</strong> That is not true, and also, fine.</p>
+        </div>
+        <div style="border-top: 1px solid var(--line-2); padding: 16px 24px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap;">
+          <div style="display: flex; flex-direction: column; gap: 6px; min-width: 160px;">
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 500;">00:02.4</span>
+            <div role="meter" aria-label="Input level" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100" style="display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px; width: 160px;">
+              <sc-for list="{{vu}}" as="v" hint-placeholder-count="16"><span style="height: 10px; border-radius: 2px; background: {{v.bg}};"></span></sc-for>
+            </div>
+          </div>
+          <div style="flex: 1;"></div>
+          <button type="button" aria-label="Pause" style="width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--raised); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg></button>
+          <button type="button" style="height: 64px; padding: 0 26px 0 20px; border-radius: 999px; border: 0; background: var(--or-bg); color: var(--or-on); display: flex; align-items: center; gap: 10px; font: 700 16px Inter, system-ui, sans-serif; cursor: pointer; box-shadow: var(--shadow);"><span style="width: 16px; height: 16px; border-radius: 50%; background: var(--or-on);" aria-hidden="true"></span>Recording · Stop</button>
+          <button type="button" style="height: 48px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); display: flex; align-items: center; gap: 8px; font: 600 14px Inter, system-ui, sans-serif; cursor: pointer;">Next line<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14 M13 6l6 6-6 6"></path></svg></button>
+          <div style="flex: 1;"></div>
+          <span style="font-size: 12px; color: var(--ink-2); line-height: 1.5; text-align: right;"><kbd style="font-family: 'JetBrains Mono', monospace; padding: 1px 5px; border-radius: 4px; background: var(--sunk);">Space</kbd> record / stop<br><kbd style="font-family: 'JetBrains Mono', monospace; padding: 1px 5px; border-radius: 4px; background: var(--sunk);">→</kbd> next line</span>
+        </div>
+      </section>
+
+      <aside style="flex: 0 1 280px; min-width: 240px; display: flex; flex-direction: column; gap: 16px;">
+        <section aria-labelledby="voice-h" style="background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px;">
+          <h2 id="voice-h" style="margin: 0; font-size: 15px; font-weight: 700;">Voice for Pip</h2>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600;">Preset
+            <select style="height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 500 14px Inter, system-ui, sans-serif;"><option>pip-bright</option></select>
+          </label>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <span style="font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--or-soft); color: var(--or-t); font-weight: 600;">pip-bright</span>
+            <span style="font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--sunk); color: var(--ink-2);">narrator-warm</span>
+            <span style="font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--sunk); color: var(--ink-2);">mira-dry</span>
+          </div>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600;">Microphone
+            <select style="height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 500 14px Inter, system-ui, sans-serif;"><option>[Default input device]</option></select>
+          </label>
+        </section>
+        <section aria-labelledby="timing-h" style="background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;">
+          <h2 id="timing-h" style="margin: 0; font-size: 15px; font-weight: 700;">Timing &amp; files</h2>
+          <label style="display: flex; align-items: center; gap: 10px; font-size: 13px;"><input type="checkbox" checked="checked" style="width: 18px; height: 18px; accent-color: {{c.orBg}};"> Trim silence at start and end</label>
+          <button type="button" style="height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer;">Import audio file…</button>
+        </section>
+      </aside>
+    </div>
+    <div role="region" aria-label="Next action" style="display: flex; align-items: center; gap: 12px; padding: 12px 32px; border-top: 1px solid var(--line); background: var(--sheet);">
+      <span style="font-size: 13px; color: var(--ink-2);">Recording line 5 of 9 · takes save automatically</span>
+      <div style="flex: 1;"></div>
+      <button type="button" disabled="disabled" aria-disabled="true" style="height: 40px; padding: 0 18px; border-radius: 9px; border: 1px dashed var(--line); background: transparent; color: var(--ink-2); font: 700 14px Inter, system-ui, sans-serif;">Finish voice · 5 lines left</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = {
+      light:{desk:'#dfe4ea',side:'#e8ecf1',sheet:'#fbf8f2',raised:'#ffffff',sunk:'#f2ede4',ink:'#1d232b',ink2:'#47515e',ink3:'#5d6673',line:'#d4cdbf',line2:'#e6e0d4',or:'#e8692c',orT:'#ad4517',orBg:'#c4521a',orOn:'#ffffff',orSoft:'#fbe7dc',bl:'#2f6db3',blT:'#285f9e',blSoft:'#e3ecf7',ok:'#2c7448',okSoft:'#e0f0e5',bad:'#b3261e',badSoft:'#f9e1de',shadow:'0 1px 2px rgba(29,35,43,.08), 0 6px 18px rgba(29,35,43,.07)'},
+      dark:{desk:'#0f1318',side:'#131820',sheet:'#1a2029',raised:'#222a35',sunk:'#151a22',ink:'#ece6da',ink2:'#bcc4cf',ink3:'#9aa4b1',line:'#323c4a',line2:'#28303c',or:'#e8692c',orT:'#f29a6a',orBg:'#e8692c',orOn:'#1a1208',orSoft:'#3b2519',bl:'#6fa3e3',blT:'#93bbee',blSoft:'#1b2b40',ok:'#74c693',okSoft:'#16301f',bad:'#f2948a',badSoft:'#3d1d1b',shadow:'0 1px 2px rgba(0,0,0,.45), 0 8px 24px rgba(0,0,0,.35)'}
+    };
+    const theme = this.props.theme ?? 'light';
+    const c = P[theme] || P.light;
+    const raw = [
+      ['Narrator','The wind on Kite Hill had been…','0:03.1'],
+      ['Pip','It is pulling! Hold the string…','0:02.2'],
+      ['Mira','I have it. I have it. I do not…','0:02.8'],
+      ['Narrator','The red kite climbed over…','0:03.0'],
+      ['Pip','We follow the string…','rec'],
+      ['Mira','That is not true, and also…',''],
+      ['Narrator','In the oldest apple tree…',''],
+      ['Pip','Found you.',''],
+      ['Mira','You found it. I found you.','']
+    ];
+    const lines = raw.map((r, i) => {
+      const cur = r[2] === 'rec';
+      const done = r[2] && !cur;
+      return { n: String(i + 1), who: r[0], text: r[1], st: cur ? '● rec' : (done ? r[2] : '—'),
+        stFg: cur ? c.orT : (done ? c.ok : c.ink3), bg: cur ? c.orSoft : 'transparent', fw: cur ? 600 : 400 };
+    });
+    const vu = Array.from({ length: 16 }, (_, i) => ({ bg: i < 10 ? (i < 8 ? c.ok : c.or) : c.line }));
+    return { theme, c, lines, vu };
+  }
+}
+</script>
+</body>
+</html>

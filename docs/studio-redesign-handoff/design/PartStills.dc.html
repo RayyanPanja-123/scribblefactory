@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Part · Stills review step</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Kalam:wght@400;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="--desk: {{c.desk}}; --side: {{c.side}}; --sheet: {{c.sheet}}; --raised: {{c.raised}}; --sunk: {{c.sunk}}; --ink: {{c.ink}}; --ink-2: {{c.ink2}}; --ink-3: {{c.ink3}}; --line: {{c.line}}; --line-2: {{c.line2}}; --or: {{c.or}}; --or-t: {{c.orT}}; --or-bg: {{c.orBg}}; --or-on: {{c.orOn}}; --or-soft: {{c.orSoft}}; --bl: {{c.bl}}; --bl-t: {{c.blT}}; --bl-soft: {{c.blSoft}}; --ok: {{c.ok}}; --ok-soft: {{c.okSoft}}; --bad: {{c.bad}}; --bad-soft: {{c.badSoft}}; --shadow: {{c.shadow}}; min-height: 900px; display: flex; flex-wrap: wrap; background: var(--desk); color: var(--ink); font-family: Inter, system-ui, sans-serif;">
+  <dc-import name="Sidebar" theme="{{theme}}" active="series" hint-size="240px,900px"></dc-import>
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column;">
+    <dc-import name="Topbar" theme="{{theme}}" section="Studio" mid="Kite Hill" page="Part 3 · Stills" hint-size="100%,60px"></dc-import>
+    <dc-import name="PartHeader" theme="{{theme}}" step="{{ 3 }}" hint-size="100%,132px"></dc-import>
+    <div style="flex: 1; display: flex; gap: 20px; padding: 16px 32px 20px; align-items: flex-start; flex-wrap: wrap;">
+      <section aria-labelledby="sheet-h" style="flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <h2 id="sheet-h" style="margin: 0; font-size: 16px; font-weight: 700;">Contact sheet</h2>
+          <div role="radiogroup" aria-label="Show" style="display: flex; padding: 3px; gap: 2px; border-radius: 9px; background: var(--sunk); border: 1px solid var(--line-2);">
+            <button type="button" role="radio" aria-checked="true" style="height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: var(--raised); color: var(--ink); box-shadow: var(--shadow); font: 600 12px Inter, system-ui, sans-serif; cursor: pointer;">All 12</button>
+            <button type="button" role="radio" aria-checked="false" style="height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); font: 500 12px Inter, system-ui, sans-serif; cursor: pointer;">Not reviewed 8</button>
+            <button type="button" role="radio" aria-checked="false" style="height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); font: 500 12px Inter, system-ui, sans-serif; cursor: pointer;">Redo 1</button>
+          </div>
+          <div style="flex: 1;"></div>
+          <span style="font-size: 12px; color: var(--ink-2);"><kbd style="font-family: 'JetBrains Mono', monospace; padding: 1px 5px; border-radius: 4px; background: var(--sunk);">A</kbd> approve · <kbd style="font-family: 'JetBrains Mono', monospace; padding: 1px 5px; border-radius: 4px; background: var(--sunk);">R</kbd> redo · <kbd style="font-family: 'JetBrains Mono', monospace; padding: 1px 5px; border-radius: 4px; background: var(--sunk);">← →</kbd> move</span>
+        </div>
+        <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;">
+          <sc-for list="{{shots}}" as="s" hint-placeholder-count="12">
+            <li>
+              <button type="button" aria-pressed="{{s.sel}}" aria-label="{{s.aria}}" style="width: 100%; padding: 0; border-radius: 10px; border: {{s.border}}; background: var(--sheet); overflow: hidden; cursor: pointer; text-align: left; box-shadow: {{s.sh}}; font-family: Inter, system-ui, sans-serif; color: var(--ink);">
+                <svg viewBox="0 0 160 90" style="display: block; width: 100%; height: auto; background: {{c.frame}};" aria-hidden="true">
+                  <path d="M0 {{s.gy}} C40 {{s.gy2}} 90 {{s.gy3}} 160 {{s.gy}}" fill="none" stroke="{{c.frameInk}}" stroke-width="1.4"></path>
+                  <circle cx="{{s.fx}}" cy="46" r="5" fill="none" stroke="{{c.frameInk}}" stroke-width="1.8"></circle>
+                  <path d="M{{s.fx}} 51 v14 M{{s.fx}} 65 l-5 10 M{{s.fx}} 65 l5 10 M{{s.fx}} 56 l-7 4 M{{s.fx}} 56 l{{s.ax}} {{s.ay}}" fill="none" stroke="{{c.frameInk}}" stroke-width="1.8" stroke-linecap="round"></path>
+                  <path d="M{{s.kx}} {{s.ky}} l7 -9 l7 9 l-7 9 z" fill="#e8692c" stroke="{{c.frameInk}}" stroke-width="1"></path>
+                  <path d="M{{s.hx}} {{s.hy}} Q {{s.qx}} {{s.qy}} {{s.kx2}} {{s.ky2}}" fill="none" stroke="{{c.frameInk}}" stroke-width=".8" stroke-dasharray="2 2"></path>
+                </svg>
+                <span style="display: flex; align-items: center; gap: 6px; padding: 7px 9px;">
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 500;">{{s.id}}</span>
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-3);">{{s.dur}}</span>
+                  <span style="flex: 1;"></span>
+                  <span style="font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: {{s.chipBg}}; color: {{s.chipFg}};">{{s.state}}</span>
+                </span>
+              </button>
+            </li>
+          </sc-for>
+        </ul>
+      </section>
+
+      <aside aria-labelledby="shot-h" style="flex: 0 1 320px; min-width: 280px; background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px; display: flex; flex-direction: column; gap: 12px;">
+        <div style="display: flex; align-items: baseline; justify-content: space-between;">
+          <h2 id="shot-h" style="margin: 0; font-size: 16px; font-weight: 700;">Shot 06</h2>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ink-2);">2.6s · 62 frames</span>
+        </div>
+        <svg viewBox="0 0 160 90" style="display: block; width: 100%; height: auto; border-radius: 8px; background: {{c.frame}};" aria-label="Shot 06 still: Pip points up at the kite" role="img">
+          <path d="M0 74 C40 70 90 78 160 72" fill="none" stroke="{{c.frameInk}}" stroke-width="1.2"></path>
+          <circle cx="58" cy="46" r="5" fill="none" stroke="{{c.frameInk}}" stroke-width="1.6"></circle>
+          <path d="M58 51 v14 M58 65 l-5 9 M58 65 l5 9 M58 56 l-7 4 M58 56 l9 -8" fill="none" stroke="{{c.frameInk}}" stroke-width="1.6" stroke-linecap="round"></path>
+          <path d="M112 18 l7 -9 l7 9 l-7 9 z" fill="#e8692c" stroke="{{c.frameInk}}" stroke-width="1"></path>
+          <path d="M67 48 Q 95 40 119 27" fill="none" stroke="{{c.frameInk}}" stroke-width=".7" stroke-dasharray="2 2"></path>
+        </svg>
+        <p style="margin: 0; font-size: 14px; line-height: 1.45;"><strong>Pip</strong> We follow the string. Strings always end somewhere.</p>
+        <div style="display: flex; gap: 8px; font-size: 12px; color: var(--ink-2); flex-wrap: wrap;">
+          <span style="padding: 2px 8px; border-radius: 999px; background: var(--sunk);">set: hilltop</span>
+          <span style="padding: 2px 8px; border-radius: 999px; background: var(--sunk);">action: point-up</span>
+          <span style="padding: 2px 8px; border-radius: 999px; background: var(--sunk);">expr: hopeful</span>
+        </div>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600;">Note for redo (optional)
+          <textarea rows="2" placeholder="e.g. Kite should be higher, Pip facing left" style="resize: vertical; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 400 13px Inter, system-ui, sans-serif;"></textarea>
+        </label>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" style="flex: 1; height: 38px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer;">Mark for redo</button>
+          <button type="button" style="flex: 1; height: 38px; border-radius: 8px; border: 0; background: var(--ok); color: {{c.onOk}}; font: 600 13px Inter, system-ui, sans-serif; cursor: pointer;">Looks good</button>
+        </div>
+      </aside>
+    </div>
+    <div role="region" aria-label="Next action" style="display: flex; align-items: center; gap: 12px; padding: 12px 32px; border-top: 1px solid var(--line); background: var(--sheet);">
+      <span style="font-size: 13px; color: var(--ink-2);">3 good · 1 redo · 8 not reviewed. Approving is final and starts the Final render.</span>
+      <div style="flex: 1;"></div>
+      <button type="button" style="height: 40px; padding: 0 16px; border-radius: 9px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: 600 14px Inter, system-ui, sans-serif; cursor: pointer;">Re-render 1 shot</button>
+      <button type="button" style="height: 40px; padding: 0 18px; border-radius: 9px; border: 0; background: var(--or-bg); color: var(--or-on); font: 700 14px Inter, system-ui, sans-serif; cursor: pointer;">Approve stills…</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = {
+      light:{desk:'#dfe4ea',side:'#e8ecf1',sheet:'#fbf8f2',raised:'#ffffff',sunk:'#f2ede4',ink:'#1d232b',ink2:'#47515e',ink3:'#5d6673',line:'#d4cdbf',line2:'#e6e0d4',or:'#e8692c',orT:'#ad4517',orBg:'#c4521a',orOn:'#ffffff',orSoft:'#fbe7dc',bl:'#2f6db3',blT:'#285f9e',blSoft:'#e3ecf7',ok:'#2c7448',okSoft:'#e0f0e5',bad:'#b3261e',badSoft:'#f9e1de',onOk:'#ffffff',frame:'#f4efe4',frameInk:'#2a2f36',shadow:'0 1px 2px rgba(29,35,43,.08), 0 6px 18px rgba(29,35,43,.07)'},
+      dark:{desk:'#0f1318',side:'#131820',sheet:'#1a2029',raised:'#222a35',sunk:'#151a22',ink:'#ece6da',ink2:'#bcc4cf',ink3:'#9aa4b1',line:'#323c4a',line2:'#28303c',or:'#e8692c',orT:'#f29a6a',orBg:'#e8692c',orOn:'#1a1208',orSoft:'#3b2519',bl:'#6fa3e3',blT:'#93bbee',blSoft:'#1b2b40',ok:'#74c693',okSoft:'#16301f',bad:'#f2948a',badSoft:'#3d1d1b',onOk:'#0c1a11',frame:'#e9e3d6',frameInk:'#2a2f36',shadow:'0 1px 2px rgba(0,0,0,.45), 0 8px 24px rgba(0,0,0,.35)'}
+    };
+    const theme = this.props.theme ?? 'light';
+    const c = P[theme] || P.light;
+    const st = ['good','good','good','redo','new','sel','new','new','new','new','new','new'];
+    const durs = ['3.1s','1.2s','2.2s','2.8s','3.0s','2.6s','2.0s','1.6s','3.4s','2.1s','0.9s','2.4s'];
+    const shots = st.map((s, i) => {
+      const fx = 34 + ((i * 23) % 92);
+      const kx = 20 + ((i * 41 + 60) % 110);
+      const ky = 14 + ((i * 7) % 26);
+      const gy = 72 + (i % 3) * 3;
+      const sel = s === 'sel';
+      const state = s === 'good' ? 'Good' : s === 'redo' ? 'Redo' : 'New';
+      return {
+        id: 'Shot ' + String(i + 1).padStart(2, '0'), dur: durs[i], state, sel: sel ? 'true' : 'false',
+        aria: 'Shot ' + (i + 1) + ', ' + state,
+        fx, kx, ky, kx2: kx + 7, ky2: ky + 18, hx: fx + 7, hy: 52, qx: (fx + kx) / 2 + 8, qy: 50,
+        ax: kx > fx ? 8 : -8, ay: -8, gy, gy2: gy - 4, gy3: gy + 5,
+        border: sel ? '2px solid ' + c.or : '1px solid ' + c.line,
+        sh: sel ? c.shadow : 'none',
+        chipBg: s === 'good' ? c.okSoft : s === 'redo' ? c.orSoft : c.sunk,
+        chipFg: s === 'good' ? c.ok : s === 'redo' ? c.orT : c.ink2
+      };
+    });
+    return { theme, c, shots };
+  }
+}
+</script>
+</body>
+</html>
