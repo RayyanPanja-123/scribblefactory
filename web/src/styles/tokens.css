@@ -106,38 +106,20 @@ select, input[type="date"] { background-color: var(--color-well); color: var(--c
 }
 
 @layer components {
-  /* the sheet: paper with a hairline rule and one soft shadow */
-  .raised {
+  /* the sheet: the handoff card (sheet fill, hairline, 14px radius, soft shadow). Dialogs and popovers use it too. */
+  .raised, .tile {
     position: relative;
-    background: color-mix(in oklab, var(--color-panel) var(--glass), transparent);
-    border: 1px solid color-mix(in oklab, var(--color-rule-strong) 45%, transparent);
-    border-radius: var(--radius-lg);
-    
-    
-    box-shadow: var(--shadow-sheet), inset 0 0 0 0 transparent;
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
   }
   .raised.lift { transition: border-color 0.15s ease, box-shadow 0.15s ease; }
-  .raised.lift:hover { border-color: var(--color-rule-strong); box-shadow: var(--shadow-pop); }
-
-  /* minimal: content sits straight on the page, no card. Only things that float over it (dialogs, toasts, the tour) keep the surface. */
-  .raised:not(.float, [role="dialog"], [role="alertdialog"], .tour-card), .tile {
-    background: none; border-radius: 0; border-width: 1px 0 0; box-shadow: none;
-     
-  }
-  .raised.lift:not(.float):hover { box-shadow: none; }
+  .raised.lift:hover { border-color: var(--or); }
 
   /* the handoff card: sheet fill, hairline, 14px radius, one soft shadow */
   .card { background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
 
-  /* a calm tile: large radius, a ruled fill, no shadow. The page's summary rows are made of these. */
-  .tile {
-    background: color-mix(in oklab, var(--color-panel) var(--glass), transparent);
-    border: 1px solid color-mix(in oklab, var(--color-rule-strong) 45%, transparent);
-    border-radius: var(--radius-lg);
-    
-    
-    box-shadow: var(--shadow-sheet), inset 0 0 0 0 transparent;
-  }
   .tile-link { transition: transform 0.2s ease, box-shadow 0.2s ease; }
   .tile-link:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); }
 

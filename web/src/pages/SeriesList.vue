@@ -47,11 +47,11 @@ function clearFilters() { search.value = ''; status.value = 'all' }
       <Card v-for="(s, i) in pageItems" :key="s.slug" role="listitem" :index="i" lift class="flex flex-col gap-5 p-6">
         <div class="min-w-0 flex-1">
           <span class="chip" :class="statusChip(s.status)">{{ s.status }}</span>
-          <h2 class="mt-3 font-display text-2xl leading-tight font-semibold text-balance">{{ s.title }}</h2>
-          <p class="mt-1 flex items-center gap-1.5 text-sm text-muted"><Layers :size="14" aria-hidden="true" /> {{ s.part_count }} {{ s.part_count === 1 ? 'part' : 'parts' }}</p>
+          <h2 class="mt-3 text-lg leading-tight font-bold text-balance">{{ s.title }}</h2>
+          <p class="mt-1 flex items-center gap-1.5 text-sm text-muted"><code class="font-mono text-xs">{{ s.slug }}</code> · <Layers :size="14" aria-hidden="true" /> {{ s.part_count }} {{ s.part_count === 1 ? 'part' : 'parts' }}</p>
         </div>
         <div class="flex gap-2">
-          <RouterLink :to="`/series/${s.slug}`" class="btn btn-primary flex-1 justify-center"><FolderOpen :size="16" aria-hidden="true" /> Open</RouterLink>
+          <RouterLink :to="`/series/${s.slug}`" class="btn btn-secondary flex-1 justify-center"><FolderOpen :size="16" aria-hidden="true" /> Open</RouterLink>
           <RouterLink :to="`/series/${s.slug}/new-part`" class="btn btn-secondary flex-1 justify-center"><Plus :size="16" aria-hidden="true" /> Add part</RouterLink>
         </div>
       </Card>

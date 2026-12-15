@@ -12,9 +12,11 @@ import { splashOpen } from './composables/splash'
 import { startTour, tourSeen } from './composables/tour'
 import { onLive, startLive } from './composables/live'
 import { refreshNotifications } from './composables/notifications'
+import { filterOption, search } from './composables/ui'
 
 // The shell: persistent sidebar + top bar around the page (handoff rules 1-3). No wheel, no right-click menu.
 const route = useRoute()
+watch(() => route.name, () => { search.value = ''; filterOption.value = 'all' }) // one page's filter never leaks into another
 // first visit: offer the tour once the splash has finished
 const offerTour = () => { if (!tourSeen()) setTimeout(startTour, 600) }
 onMounted(() => {

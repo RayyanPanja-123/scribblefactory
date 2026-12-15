@@ -1,11 +1,10 @@
 <script setup lang="ts">
 // 60px top bar: breadcrumb, inline list filters (until pages carry their own header), job pill, bell.
-import { Bell, X } from 'lucide-vue-next'
-import { computed, watch } from 'vue'
+import { Bell } from 'lucide-vue-next'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { drawerOpen, online, queuedCount, runningJob, stepStart } from '../composables/live'
 import { unreadCount } from '../composables/notifications'
-import { filterOption, search } from '../composables/ui'
 import { jobFraction, parseProgress } from '../lib/progress'
 
 const route = useRoute()
@@ -34,28 +33,6 @@ const crumbs = computed(() => {
   return out
 })
 
-// inline search + select for the list pages (rule 4); the shell clears them on every page change
-const FILTERS: Record<string, { placeholder: string; options?: [string, string][] }> = {
-  series: { placeholder: 'Search title or slug', options: [['all', 'All statuses'], ['draft', 'Draft'], ['active', 'Active'], ['complete', 'Complete'], ['archived', 'Archived']] },
-  review: { placeholder: 'Search series', options: [['all', 'All kinds'], ['stills', 'Stills'], ['final', 'Final cuts'], ['cast', 'Cast sheets']] },
-  gallery: { placeholder: 'Search series or part' },
-  posted: { placeholder: 'Search series or part' },
-  props: { placeholder: 'Search props' },
-  actions: { placeholder: 'Search actions' },
-  creatures: { placeholder: 'Search creatures' },
-  expressions: { placeholder: 'Search expressions' },
-  'sets-type': { placeholder: 'Search sets' },
-  'wardrobe-type': { placeholder: 'Search wardrobe items' },
-  objects: { placeholder: 'Search World Items' },
-  voices: { placeholder: 'Search voice presets' },
-  characters: { placeholder: 'Search characters' },
-  sounds: { placeholder: 'Search sounds' },
-}
-const filterCfg = computed(() => FILTERS[name.value])
-const filtering = computed(() => !!search.value.trim() || filterOption.value !== 'all')
-const clear = () => { search.value = ''; filterOption.value = 'all' }
-watch(name, clear)
-
 // job pill
 const run = computed(() => runningJob.value)
 const frac = computed(() => {
@@ -79,14 +56,6 @@ const pillLabel = computed(() =>
       </template>
     </nav>
 
-    <form v-if="filterCfg" class="ml-4 flex min-w-0 items-center gap-2" role="search" aria-label="Search and filter" @submit.prevent>
-      <input v-model="search" type="search" :placeholder="filterCfg.placeholder" :aria-label="filterCfg.placeholder"
-        class="h-9 w-64 min-w-0 rounded-lg border border-rule-strong bg-[var(--raised)] px-3 text-sm text-ink placeholder:text-faint" />
-      <select v-if="filterCfg.options" v-model="filterOption" aria-label="Status" class="h-9 rounded-lg border border-rule-strong bg-[var(--raised)] px-2 text-sm text-ink">
-        <option v-for="o in filterCfg.options" :key="o[0]" :value="o[0]">{{ o[1] }}</option>
-      </select>
-      <button v-if="filtering" type="button" class="grid size-9 place-items-center rounded-lg text-muted hover:text-ink" aria-label="Clear filters" @click="clear"><X :size="16" aria-hidden="true" /></button>
-    </form>
 
     <div class="flex-1" />
 

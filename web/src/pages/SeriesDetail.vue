@@ -135,14 +135,16 @@ async function moveToGallery() {
     <CastPanel v-show="tab === 'cast'" ref="castPanel" :series="series" :renders="data.cast" @changed="refresh" />
 
     <section v-show="tab === 'parts'" class="space-y-4" aria-labelledby="parts-title">
-      <div class="flex items-center gap-3">
-        <h3 id="parts-title" class="font-display text-2xl font-normal">Parts</h3>
-        <RouterLink :to="`/series/${slug}/new-part`" class="btn btn-secondary ml-auto"><Plus :size="16" aria-hidden="true" /> New part</RouterLink>
-      </div>
+      <h3 id="parts-title" class="sr-only">Parts</h3>
       <AiVoiceScripts :open="voiceOpen" :slug="slug" :title="data.series.title" :cast="data.series.cast" :aspect="data.series.style.aspect" @close="voiceOpen = false" @done="refresh" />
       <EmptyState v-if="!data.parts.length" :icon="FileQuestion" title="No parts yet"
         text="A part is one short: write its story, record the voice, and the factory does the rest." />
-      <PartCard v-for="(p, i) in data.parts" :key="p.id" :slug="slug" :part="p" :index="i" />
+      <div class="grid gap-4 md:grid-cols-2">
+        <PartCard v-for="(p, i) in data.parts" :key="p.id" :slug="slug" :part="p" :index="i" />
+        <RouterLink :to="`/series/${slug}/new-part`" class="grid min-h-44 place-content-center justify-items-center gap-1 rounded-[14px] border-2 border-dashed border-rule-strong text-[15px] font-semibold text-muted no-underline hover:text-ink">
+          <Plus :size="22" aria-hidden="true" /> New part <span class="font-display text-[15px] font-normal text-faint">cast carries over</span>
+        </RouterLink>
+      </div>
     </section>
 
     <!-- rarely used: narrator, AI voice scripts, gallery, delete -->

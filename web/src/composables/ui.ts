@@ -36,3 +36,21 @@ export const expandFrom = { rect: null as DOMRect | null, key: '' }
 export const shortDate = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'
 export const today = () => new Date().toISOString().slice(0, 10)
+
+/** The list pages with an inline search (and optional second select), by route name. PageHero renders it; the page reads `search` / `filterOption`. */
+export const LIST_FILTERS: Record<string, { placeholder: string; options?: [string, string][] }> = {
+  series: { placeholder: 'Search title or slug', options: [['all', 'All statuses'], ['draft', 'Draft'], ['active', 'Active'], ['complete', 'Complete'], ['archived', 'Archived']] },
+  review: { placeholder: 'Search series', options: [['all', 'All kinds'], ['stills', 'Stills'], ['final', 'Final cuts'], ['cast', 'Cast sheets']] },
+  gallery: { placeholder: 'Search series or part' },
+  posted: { placeholder: 'Search series or part' },
+  props: { placeholder: 'Search props' },
+  actions: { placeholder: 'Search actions' },
+  creatures: { placeholder: 'Search creatures' },
+  expressions: { placeholder: 'Search expressions' },
+  'sets-type': { placeholder: 'Search sets' },
+  'wardrobe-type': { placeholder: 'Search wardrobe items' },
+  objects: { placeholder: 'Search World Items' },
+  voices: { placeholder: 'Search voice presets' },
+  characters: { placeholder: 'Search characters' },
+  sounds: { placeholder: 'Search sounds' },
+}
