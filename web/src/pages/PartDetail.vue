@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, AudioLines, Check, ChevronDown, ChevronUp,CircleAlert, CircleCheck, CircleX, Copy, Download, ExternalLink, HardDrive, Mic, Minus, Music, Pause, Play, Plus, RefreshCw, RotateCcw, Save, Settings, Sparkles, Trash2, Upload, X } from 'lucide-vue-next'
-import { animate, motion } from 'motion-v'
+import { ArrowLeft, ArrowRight, AudioLines, Check, ChevronDown, ChevronUp,CircleAlert, CircleCheck, CircleX, Copy, Download, ExternalLink, HardDrive, Mic, Minus, Music, Pause, Play, Plus, RefreshCw, RotateCcw, Save, Sparkles, Trash2, Upload, Wrench, X } from 'lucide-vue-next'
+import { animate } from 'motion-v'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, media, ttsClip, type Approval, type StoryCheck } from '../api/client'
@@ -466,35 +466,41 @@ watch(() => props.part, () => { chosen.value = null })
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
 
-  <div v-else-if="loading" aria-busy="true" aria-label="Loading part"><div class="skeleton" style="height: calc(100dvh - 6rem)" /></div>
+  <div v-else-if="loading" aria-busy="true" aria-label="Loading part" class="p-6"><div class="skeleton h-96" /></div>
 
   <!-- one screen, one task: header (title, steps, tools), the page of the current step, one action bar. The page itself never scrolls. -->
-  <div v-else-if="d && p && series" class="flex h-dvh flex-col overflow-hidden" @click="onAnchor">
-    <header ref="header" class="flex min-h-16 shrink-0 items-center gap-x-4 border-b border-rule bg-panel py-2 pr-5 pl-24 origin-top-left">
-      <RouterLink :to="`/series/${slug}`" class="btn btn-secondary shrink-0 !rounded-full pr-4 pl-3 font-semibold" :aria-label="`Back to ${series.title}`" :title="series.title"><ArrowLeft :size="16" aria-hidden="true" /> Series</RouterLink>
-      <div class="min-w-0 flex-1 basis-48">
-        <h1 class="font-display truncate text-2xl leading-tight font-normal tracking-tight">{{ p.title || `Part ${p.number}` }}</h1>
-        <p class="colhead flex items-center gap-2">
-          <span>Part {{ String(p.number).padStart(2, '0') }} · {{ series.title }}</span>
-          <span class="inline-flex rounded border border-rule p-px normal-case" role="group" aria-label="Engine that makes this part"
+  <div v-else-if="d && p && series" class="flex h-[calc(100dvh-var(--topbar-h))] flex-col overflow-hidden" @click="onAnchor">
+    <header ref="header" class="flex shrink-0 origin-top-left flex-col gap-2 border-b border-rule-strong bg-[var(--desk)] px-6 pt-3">
+      <RouterLink :to="`/series/${slug}`" class="inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-[var(--bl-t)] no-underline hover:underline" :aria-label="`Back to ${series.title}`"><ArrowLeft :size="14" aria-hidden="true" /> {{ series.title }}</RouterLink>
+      <div class="flex flex-wrap items-center gap-4">
+        <div class="flex min-w-0 flex-[1_1_360px] flex-wrap items-baseline gap-3">
+          <h1 class="truncate text-[26px] leading-tight font-bold tracking-tight">{{ p.title || `Part ${p.number}` }}</h1>
+          <span class="text-sm text-muted">Part {{ p.number }}</span>
+          <code class="rounded bg-well px-1.5 py-0.5 font-mono text-xs text-muted">{{ slug }}/{{ part }}</code>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span id="engine-label" class="text-[13px] text-muted">Engine</span>
+          <div role="radiogroup" aria-labelledby="engine-label" class="flex gap-0.5 rounded-[9px] border border-rule bg-well p-[3px]"
             title="Stick: the story engine. Film: a bespoke Three.js film built by hand in film/ (docs/film-engine.md)">
-            <button v-for="e in (['stick', 'film'] as const)" :key="e" type="button" class="rounded-sm px-1.5 text-xs font-semibold capitalize"
-              :class="engine === e ? 'bg-ink text-[var(--on-ink)]' : 'text-muted hover:text-ink'" :aria-pressed="engine === e" :disabled="!!busy" @click="setEngine(e)">{{ e }}</button>
-          </span>
-        </p>
+            <button v-for="e in (['stick', 'film'] as const)" :key="e" type="button" role="radio" :aria-checked="engine === e" :disabled="!!busy"
+              class="h-[30px] rounded-[7px] px-3.5 text-[13px] capitalize" :class="engine === e ? 'bg-[var(--raised)] font-semibold text-ink shadow-[var(--shadow)]' : 'font-medium text-muted hover:text-ink'" @click="setEngine(e)">{{ e }}</button>
+          </div>
+          <button type="button" class="btn btn-secondary !min-h-9 !px-3 text-[13px]" aria-haspopup="dialog" @click="toolsOpen = true"><Wrench :size="16" aria-hidden="true" /> Part tools</button>
+        </div>
       </div>
-      <div class="flex min-w-0 gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]" role="tablist" aria-label="Steps">
-        <button v-for="t in tabs" :id="`tab-${t.id}`" :key="t.id" type="button" role="tab" :aria-selected="tab === t.id" :aria-controls="`panel-${t.id}`" :disabled="!t.ok"
-          :tabindex="tab === t.id ? 0 : -1" class="relative flex shrink-0 items-center gap-1.5 px-3 py-2 text-sm font-semibold"
-          :class="tab === t.id ? 'text-ink' : 'text-muted hover:text-ink'" @click="chosen = t.id" @keydown="onTabKey">
-          <motion.span v-if="tab === t.id" layout-id="part-tab-pill" class="absolute inset-x-2 bottom-0 h-[3px] rounded-t-sm bg-ink" :transition="SPRING" aria-hidden="true" />
-          <Check v-if="t.status === 'done'" :size="14" class="relative" aria-label="done" />
-          <span v-else-if="t.id === stepTab" class="relative size-2 rounded-full bg-amber" aria-hidden="true" />
-          <span class="relative">{{ t.label }}</span>
+      <div class="-mb-px flex min-w-0 gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]" role="tablist" aria-label="Part steps">
+        <button v-for="(t, i) in tabs" :id="`tab-${t.id}`" :key="t.id" type="button" role="tab" :aria-selected="tab === t.id" :aria-controls="`panel-${t.id}`" :aria-disabled="!t.ok" :disabled="!t.ok"
+          :tabindex="tab === t.id ? 0 : -1" class="relative flex h-[46px] shrink-0 items-center gap-2 px-3.5 text-sm"
+          :class="[tab === t.id ? 'font-bold text-ink' : 'font-medium text-muted hover:text-ink', !t.ok && 'opacity-50']" @click="chosen = t.id" @keydown="onTabKey">
+          <span class="grid size-[22px] place-items-center rounded-full border text-[11px] font-bold"
+            :class="t.status === 'done' ? 'border-[var(--ink-2)] bg-[var(--ink-2)] text-[var(--sheet)]' : t.id === stepTab ? 'border-[var(--or)] text-[var(--or-t)]' : 'border-rule-strong text-muted'">
+            <Check v-if="t.status === 'done'" :size="12" :stroke-width="3.2" aria-label="done" /><template v-else>{{ i + 1 }}</template>
+          </span>
+          {{ t.label }}
           <span v-if="t.id === stepTab && tab !== t.id" class="sr-only">(current step)</span>
+          <svg v-if="tab === t.id" class="absolute inset-x-0 -bottom-0.5 h-2 w-full" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5.2C18 3.1 34 6.4 51 4.4S83 3 98 5" fill="none" stroke="var(--or)" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke" /></svg>
         </button>
       </div>
-      <button type="button" class="round-btn shrink-0" aria-label="Tools: cast, redo a step, sound, disk" title="Tools" @click="toolsOpen = true"><Settings :size="18" aria-hidden="true" /></button>
     </header>
 
     <!-- the page of the current step -->
@@ -598,7 +604,7 @@ watch(() => props.part, () => { chosen.value = null })
     </section>
 
     <!-- the one action bar -->
-    <footer class="flex shrink-0 flex-wrap items-center gap-3 border-t border-rule bg-panel py-3 pr-20 pl-5" role="status" aria-live="polite">
+    <footer class="flex shrink-0 flex-wrap items-center gap-3 border-t border-rule-strong bg-panel px-6 py-3" role="status" aria-live="polite">
       <span class="size-2.5 shrink-0 rounded-full" :class="busy ? 'pulse bg-blue' : failedStage ? 'bg-red' : next.kind === 'done' ? 'bg-faint' : 'bg-amber'" aria-hidden="true" />
       <p class="min-w-0 flex-1 basis-60 text-sm font-medium text-ink" :title="next.text">{{ busy ?? (failedStage ? `${failedStage.stage} failed: ${failedStage.error ?? ''}` : next.text) }}</p>
       <div class="flex flex-wrap gap-2 whitespace-nowrap">

@@ -37,7 +37,7 @@ onLive((event) => {
     <Sidebar />
     <div class="shell">
       <Topbar />
-      <main id="main" class="mx-auto min-h-full max-w-[120rem] px-5 sm:px-8 lg:px-10" :class="route.meta.full ? 'pt-6 pb-4' : 'pt-8 pb-16'">
+      <main id="main" class="mx-auto min-h-full max-w-[120rem] px-5 sm:px-8 lg:px-10" :class="route.name === 'part' ? 'max-w-none !px-0' : route.meta.full ? 'pt-6 pb-4' : 'pt-8 pb-16'">
         <RouterView v-slot="{ Component, route: r }">
           <AnimatePresence mode="wait">
             <motion.div :key="r.path" :initial="{ opacity: 0, y: 6 }" :animate="{ opacity: 1, y: 0 }"
