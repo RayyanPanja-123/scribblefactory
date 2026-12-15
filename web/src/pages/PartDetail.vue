@@ -347,6 +347,7 @@ function approvalReason(a: (typeof APPROVALS)[number]): string | null {
   return busy.value
 }
 async function approveVoice() {
+  if (!(await confirm({ title: 'Approve the voice?', body: 'Approvals are kept for good. The shot plan is built from this voice: listen to it to the end first.', confirm: 'Approve voice' }))) return
   if (await act(() => api.approve(props.slug, props.part, 'voice'), 'Voice approved')) refresh()
 }
 async function approve(a: (typeof APPROVALS)[number]) {
@@ -641,7 +642,7 @@ watch(() => props.part, () => { chosen.value = null })
     <Teleport to="body">
       <div v-if="toolsOpen || linesOpen || story" class="fixed inset-0 z-50" @keydown.esc="closePanel">
         <div class="absolute inset-0 bg-[var(--scrim)]" aria-hidden="true" @click="closePanel" />
-        <aside class="raised absolute inset-3 flex flex-col p-5 sm:inset-6 sm:p-6" role="dialog" aria-modal="true" :aria-label="toolsOpen ? 'Tools' : linesOpen ? 'Voice lines' : 'Story check'">
+        <aside class="raised absolute inset-y-0 right-0 flex w-[min(52rem,100vw)] flex-col !rounded-r-none p-5 sm:p-6" role="dialog" aria-modal="true" :aria-label="toolsOpen ? 'Tools' : linesOpen ? 'Voice lines' : 'Story check'">
           <div class="flex items-center gap-2 pb-3">
             <h2 class="font-display text-2xl font-semibold">{{ toolsOpen ? 'Tools' : linesOpen ? 'Voice lines' : 'Story check' }}</h2>
             <button type="button" class="round-btn ml-auto" aria-label="Close" @click="closePanel"><X :size="18" aria-hidden="true" /></button>
