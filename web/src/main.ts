@@ -28,9 +28,12 @@ const router = createRouter({
     { path: '/characters/:id', name: 'character-edit', component: () => import('./pages/CastEditor.vue'), props: true },
     { path: '/creatures', name: 'creatures', component: () => import('./pages/Creatures.vue') },
     { path: '/creatures/:id', name: 'creature-edit', component: () => import('./pages/CreatureEditor.vue'), props: true },
-    { path: '/props', name: 'props', component: () => import('./pages/Props.vue') },
+    // list rail + editor pane (handoff pattern B): the editor is a child route shown in the list page's right pane
+    { path: '/props', component: () => import('./pages/Props.vue'), children: [
+      { path: '', name: 'props', component: { render: () => null } },
+      { path: ':id', name: 'prop-edit', component: () => import('./pages/PropEditor.vue'), props: true },
+    ] },
     { path: '/expressions', name: 'expressions', component: () => import('./pages/Expressions.vue') },
-    { path: '/props/:id', name: 'prop-edit', component: () => import('./pages/PropEditor.vue'), props: true },
     { path: '/wardrobe', name: 'wardrobe', component: () => import('./pages/Wardrobe.vue') },
     { path: '/wardrobe/type/:slot', name: 'wardrobe-type', component: () => import('./pages/Wardrobe.vue'), props: true },
     { path: '/wardrobe/:id', name: 'wardrobe-edit', component: () => import('./pages/WardrobeEditor.vue'), props: true },

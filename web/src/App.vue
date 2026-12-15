@@ -40,7 +40,7 @@ onLive((event) => {
       <main id="main" class="mx-auto min-h-full max-w-[120rem] px-5 sm:px-8 lg:px-10" :class="route.name === 'part' ? 'max-w-none !px-0' : route.meta.full ? 'pt-6 pb-4' : 'pt-8 pb-16'">
         <RouterView v-slot="{ Component, route: r }">
           <AnimatePresence mode="wait">
-            <motion.div :key="r.path" :initial="{ opacity: 0, y: 6 }" :animate="{ opacity: 1, y: 0 }"
+            <motion.div :key="r.matched.length > 1 ? r.matched[0].path : r.path" :initial="{ opacity: 0, y: 6 }" :animate="{ opacity: 1, y: 0 }"
               :exit="{ opacity: 0 }" :transition="{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }">
               <component :is="Component" />
             </motion.div>

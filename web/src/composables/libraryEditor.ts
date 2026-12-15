@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { slugify } from '../lib/slug'
 import { act, confirm, toast } from './feedback'
@@ -14,6 +14,7 @@ export function useLibraryEditor(o: {
   toId?: (name: string) => string // a new one's id from its name
 }) {
   const router = useRouter()
+  const refreshList = inject<(() => void) | undefined>('libraryRefresh', undefined) // the list rail beside the editor reloads after a save or delete
   const isNew = computed(() => o.id() === 'new')
   const missing = computed(() => !isNew.value && !!o.custom() && !o.custom()!.some((x) => x.id === o.id()))
   watch(() => o.form.name, (n) => { if (isNew.value && !o.form.idEdited) o.form.id = (o.toId ?? slugify)(n) })
@@ -28,12 +29,13 @@ export function useLibraryEditor(o: {
     const cleared = (c as { cleared?: string[] }).cleared
     if (cleared?.length) toast(`Drawing changed: approval cleared for ${cleared.join(', ')}. Re-run their cast sheets.`, 'info')
     apply?.(c)
+    refreshList?.()
     if (isNew.value) router.replace(`${o.base}/${id}`)
   }
   /** confirm, call the API, then back to the list. what: "prop" (the button says "Delete prop"); rule: when it can go */
   async function remove(call: () => Promise<unknown>, what: string, rule: string, done: string) {
     const ok = await confirm({ title: `Delete “${o.form.name}”?`, body: rule, confirm: `Delete ${what}`, danger: true })
-    if (ok && (await act(call, done))) router.push(o.base)
+    if (ok && (await act(call, done))) { refreshList?.(); router.push(o.base) }
   }
   return { isNew, missing, saving, save, remove }
 }
