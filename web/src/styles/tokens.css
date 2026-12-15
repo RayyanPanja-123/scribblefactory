@@ -126,6 +126,9 @@ select, input[type="date"] { background-color: var(--color-well); color: var(--c
   }
   .raised.lift:not(.float):hover { box-shadow: none; }
 
+  /* the handoff card: sheet fill, hairline, 14px radius, one soft shadow */
+  .card { background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+
   /* a calm tile: large radius, a ruled fill, no shadow. The page's summary rows are made of these. */
   .tile {
     background: color-mix(in oklab, var(--color-panel) var(--glass), transparent);
