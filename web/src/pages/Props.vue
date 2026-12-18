@@ -9,6 +9,7 @@ import ErrorCard from '../components/ErrorCard.vue'
 import PageHero from '../components/PageHero.vue'
 import AiGenerateModal from '../components/AiGenerateModal.vue'
 import BuilderGuideButton from '../components/BuilderGuideButton.vue'
+import LibraryLayout from '../components/LibraryLayout.vue'
 import PropPreview from '../components/PropPreview.vue'
 import { refetchOn } from '../composables/live'
 import { search } from '../composables/ui'
@@ -28,7 +29,7 @@ provide('libraryRefresh', refresh)
 const custom = computed(() => [...(data.value?.catalog.custom ?? [])].reverse()) // newest first
 // one list, filtered by the search button in the shell
 const items = computed(() => custom.value.filter((o) => hit(o.name, o.id)))
-const selected = computed(() => String(useRoute().params.id ?? ''))
+const rail = computed(() => items.value.map((o) => ({ ...o, meta: holders.value[o.id]?.length ? `held by ${holders.value[o.id].length}` : 'unused' })))
 // ?ai=<id> (the story check's "Make <id> with AI"): open the generator for the id the story already uses
 const aiQuery = useRoute().query.ai
 const aiId = ref(typeof aiQuery === 'string' ? aiQuery : '')
@@ -62,24 +63,9 @@ const holders = computed(() => {
       them too: <code>@do fred: eat apple</code>, <code>@do fred: give flag sam</code>. Changing a prop’s drawing clears
       the cast approval of everyone holding it.
     </HintBanner>
-    <!-- list rail + editor pane; the selected prop lives in the URL (/props/:id) -->
-    <div class="card flex flex-wrap overflow-hidden">
-      <ul aria-label="Props" class="m-0 flex max-h-[calc(100dvh-16rem)] min-w-60 flex-[0_1_300px] list-none flex-col gap-0.5 overflow-y-auto border-r border-rule bg-well p-1.5">
-        <li v-if="!items.length" class="p-3 text-sm text-muted">{{ search ? `No prop matches “${search}”.` : 'No props yet.' }}</li>
-        <li v-for="o in items" :key="o.id">
-          <RouterLink :to="`/props/${o.id}`" class="flex items-center gap-2.5 rounded-lg p-2 text-ink no-underline hover:bg-[var(--raised)]"
-            :class="{ 'bg-[var(--raised)] shadow-[var(--shadow)]': selected === o.id }" :aria-current="selected === o.id ? 'page' : undefined">
-            <span class="drawing grid size-9 shrink-0 place-items-center overflow-hidden rounded-[7px]" aria-hidden="true"><PropPreview :kind="o.id" :custom="custom" :label="o.name" only class="h-full w-full" /></span>
-            <span class="flex min-w-0 flex-1 flex-col"><span class="truncate text-sm" :class="selected === o.id ? 'font-semibold' : 'font-medium'">{{ o.name }}</span><code class="truncate font-mono text-[11px] text-muted">{{ o.id }}</code></span>
-            <span class="text-[11px] text-muted">{{ holders[o.id]?.length ? `held by ${holders[o.id].length}` : 'unused' }}</span>
-          </RouterLink>
-        </li>
-      </ul>
-      <section class="min-w-0 flex-[1_1_420px] p-5" aria-label="Edit prop">
-        <RouterView />
-        <p v-if="!selected" class="py-16 text-center text-sm text-muted">Pick a prop on the left to edit it, or <RouterLink to="/props/new" class="underline">make a new one</RouterLink>.</p>
-      </section>
-    </div>
+    <LibraryLayout :items="rail" base="/props" label="Props" new-to="/props/new" empty="No props yet.">
+      <template #thumb="{ item }"><PropPreview :kind="item.id" :custom="custom" :label="item.name" only class="h-full w-full" /></template>
+    </LibraryLayout>
   </div>
   <AiGenerateModal :open="aiOpen" title="Add a prop from AI" builder-hint="Not made one yet? Use Copy Prop Builder guide on the Props page, paste it into a new AI chat and describe the prop there." :parser="aiParse" :save="aiSave" :want-id="aiId" @close="aiOpen = false; aiId = ''" @done="aiOpen = false; aiId = ''" />
 </template>

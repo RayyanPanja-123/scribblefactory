@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import LibraryLayout from '../components/LibraryLayout.vue'
 import PageSkeleton from '../components/PageSkeleton.vue'
 import HintBanner from '../components/HintBanner.vue'
 import { DEFAULT_TOP_COLOR } from '../lib/wardrobe'
-import { Maximize2, PawPrint, Sparkles } from 'lucide-vue-next'
-import { computed, nextTick, ref } from 'vue'
+import { Plus, Sparkles } from 'lucide-vue-next'
+import { computed, provide, ref } from 'vue'
 import { api } from '../api/client'
 import CreaturePreview from '../components/CreaturePreview.vue'
 import CreatureSheet from '../components/CreatureSheet.vue'
@@ -42,36 +43,23 @@ const users = computed(() => {
 const shown = computed(() => creatures.value.filter((c) => hit(c.name, c.id, c.rig)))
 const tagOf = (id: string) => `${creatures.value.find((c) => c.id === id)?.rig} · ${isBuiltinCreature(id) ? 'built in' : 'custom'}`
 
-// the open model sheet (one at a time, under its rig's group); closing hands focus back to the card's drawing
-const open = ref<string | null>(null)
-const sheet = computed(() => creatures.value.find((c) => c.id === open.value) ?? null)
-const toggle = (id: string) => { open.value = open.value === id ? null : id }
-async function close() {
-  const id = open.value
-  open.value = null
-  await nextTick()
-  document.getElementById(`sheet-btn-${id}`)?.focus()
-}
+provide('libraryRefresh', refresh)
+const rail = computed(() => shown.value.map((c) => ({ ...c, sub: c.id, meta: users.value[c.id]?.length ? `used ${users.value[c.id].length}×` : 'unused', to: isBuiltinCreature(c.id) ? null : undefined })))
 const aiOpen = ref(false)
 const aiParse = (text: string) => { const r = importCreature(text); return { data: r.creature, error: r.error } }
 const aiSave = async (data: unknown) => { await api.saveCreature(data as Parameters<typeof api.saveCreature>[0]); refresh() }
 
-// the server refuses (409, naming them) while a cast member has it as its body
-async function remove(o: { id: string; name: string }) {
-  const ok = await confirm({ title: `Delete “${o.name}”?`, body: 'Only possible while no cast member uses it.', confirm: 'Delete creature', danger: true })
-  if (ok && (await act(() => api.deleteCreature(o.id), 'Creature deleted'))) refresh()
-}
 </script>
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
   <PageSkeleton v-else-if="loading" kind="grid" label="Loading creatures" />
   <div v-else>
-    <PageHero title="Creatures" label="Library">
-      {{ creatures.length }} bodies for cast members · {{ custom }} custom
+    <PageHero title="Creatures" :label="`Bodies for cast members. ${creatures.length} total, ${custom} custom.`">
       <template #actions>
         <BuilderGuideButton kind="creature" :taken="creatures.map((x) => x.id)" />
-        <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Paste from AI</button>
+        <button type="button" class="btn btn-secondary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
+        <RouterLink to="/creatures/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New creature</RouterLink>
       </template>
     </PageHero>
     <HintBanner title="How bodies work">
@@ -81,25 +69,10 @@ async function remove(o: { id: string; name: string }) {
         and a mouth only; <code>"headless": true</code> swaps its head for a stump, and bipeds have hands. Changing a
         creature clears the cast approval of everyone using it.
       </HintBanner>
-    <LibrarySection id="all" title="All creatures" :count="shown.length" :items="shown" empty="No creatures match.">
-      <template #default="{ items }"><LibraryCard v-for="c in items" :key="c.id" :name="c.name" :code="c.id" :tag="tagOf(c.id)"
-        :class="{ 'border-ink!': open === c.id }"
-        :users="users[c.id] ?? []" unused="no cast member yet" :icon="PawPrint" :json="c"
-        :edit-to="isBuiltinCreature(c.id) ? undefined : `/creatures/${c.id}`"
-        :deletable="!isBuiltinCreature(c.id) && !users[c.id]?.length" @delete="remove(c)">
-        <template #preview>
-          <button :id="`sheet-btn-${c.id}`" type="button" class="group relative block h-full w-full cursor-zoom-in rounded-md"
-            :aria-expanded="open === c.id" :aria-controls="`sheet-${c.id}`" :aria-label="`${c.name}: show every pose`" @click="toggle(c.id)">
-            <CreaturePreview :creature="c" :color="users[c.id]?.[0]?.color" :label="`${c.name}, standing`" class="h-full w-full" />
-            <span class="chip absolute right-2 bottom-2 transition-colors group-hover:bg-ink group-hover:text-(--on-ink)">
-              <Maximize2 :size="12" aria-hidden="true" /> {{ open === c.id ? 'Showing poses' : 'All poses' }}</span>
-          </button>
-        </template>
-      </LibraryCard></template>
-      <template #after>
-        <CreatureSheet v-if="sheet" :key="sheet.id" :creature="sheet" :color="users[sheet.id]?.[0]?.color" :tag="tagOf(sheet.id)" @close="close" />
-      </template>
-    </LibrarySection>
+    <LibraryLayout :items="rail" base="/creatures" label="Creatures" new-to="/creatures/new">
+      <template #thumb="{ item }"><CreaturePreview :creature="item" :color="users[item.id]?.[0]?.color" :label="item.name" class="h-full w-full" /></template>
+      <template #readonly="{ item }"><CreatureSheet :key="item.id" :creature="item" :color="users[item.id]?.[0]?.color" :tag="tagOf(item.id)" @close="() => {}" /></template>
+    </LibraryLayout>
   </div>
   <AiGenerateModal :open="aiOpen" title="Add a creature from AI" builder-hint="Not made one yet? Use Copy Creature Builder guide on this page, paste it into a new AI chat and describe the character there." :parser="aiParse" :save="aiSave" @close="aiOpen = false" @done="aiOpen = false" />
 </template>

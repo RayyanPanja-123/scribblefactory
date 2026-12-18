@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import LibraryLayout from '../components/LibraryLayout.vue'
 import PageSkeleton from '../components/PageSkeleton.vue'
 import HintBanner from '../components/HintBanner.vue'
-import { Sparkles } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import { Plus, Sparkles } from 'lucide-vue-next'
+import { computed, provide, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api/client'
 import ActionPreview from '../components/ActionPreview.vue'
@@ -38,22 +39,19 @@ const aiOpen = ref(!!aiId.value)
 const aiParse = (text: string) => { const r = importAction(text); return { data: r.action, error: r.error } }
 const aiSave = async (data: unknown) => { await api.saveAction(data as Parameters<typeof api.saveAction>[0]); refresh() }
 
-// the server refuses (409, naming the parts) while a story's @do uses it
-async function remove(a: { id: string; name: string }) {
-  const ok = await confirm({ title: `Delete “${a.name}”?`, body: 'Only possible while no story uses it in @do.', confirm: 'Delete action', danger: true })
-  if (ok && (await act(() => api.deleteAction(a.id), 'Action deleted'))) refresh()
-}
+provide('libraryRefresh', refresh)
+const rail = computed(() => all.value.map((a) => ({ id: a.id, name: a.custom?.name ?? title(a.id), custom: a.custom, sub: a.custom ? a.id : '@do ' + a.id, meta: a.custom ? '' : 'built in', to: a.custom ? undefined : null })))
 </script>
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
   <PageSkeleton v-else-if="loading" kind="grid" label="Loading actions" />
   <div v-else-if="data">
-    <PageHero title="Actions" label="Library">
-      {{ data.do.length }} built in · {{ custom.length }} custom
+    <PageHero title="Actions" :label="`Moves a story can ask for with @do. ${data.do.length} built in, ${custom.length} custom.`">
       <template #actions>
         <BuilderGuideButton kind="action" :taken="[...(data?.do ?? []), ...custom.map((x) => x.id)]" />
-        <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Paste from AI</button>
+        <button type="button" class="btn btn-secondary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
+        <RouterLink to="/actions/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New action</RouterLink>
       </template>
     </PageHero>
     <HintBanner title="How actions work">
@@ -61,17 +59,17 @@ async function remove(a: { id: string; name: string }) {
         <RouterLink to="/help#do" class="underline">Help</RouterLink>). Custom actions are in-place moves made of keyframes:
         humanoids (every human) play them; other creatures stand idle through them.
       </HintBanner>
-    <LibrarySection id="all" title="All actions" :count="all.length" :items="all" empty="No actions match.">
-      <template #default="{ items }"><template v-for="a in items" :key="a.id">
-        <LibraryCard v-if="a.custom" :name="a.custom.name" :code="`@do <cast>: ${a.id}`" tag="custom"
-          :note="`${a.custom.duration} s · ${a.custom.loop ? 'loops' : 'plays once'} · ${a.custom.keys.length} keys${a.custom.requires_prop?.length ? ' · only holding ' + a.custom.requires_prop.join(' / ') : ''}`" :edit-to="`/actions/${a.id}`" deletable :json="a.custom" @delete="remove(a.custom)">
-          <template #preview><ActionPreview :action="a.custom" :label="`Stickman playing ${a.custom.name}`" class="h-full w-full" /></template>
-        </LibraryCard>
-        <LibraryCard v-else :name="title(a.id)" :code="`@do <cast>: ${a.id}`" tag="built in" readonly="engine code: read only">
-          <template #preview><WardrobePreview :pose="a.id" :label="`Stickman: ${a.id}`" class="h-full w-full" /></template>
-        </LibraryCard>
-      </template></template>
-    </LibrarySection>
+    <LibraryLayout :items="rail" base="/actions" label="Actions" new-to="/actions/new">
+      <template #thumb="{ item }">
+        <ActionPreview v-if="item.custom" :action="item.custom" :label="item.name" class="h-full w-full" />
+        <WardrobePreview v-else :pose="item.id" :label="item.name" class="h-full w-full" />
+      </template>
+      <template #readonly="{ item }">
+        <h2 class="text-xl font-bold">{{ item.name }}</h2>
+        <p class="mt-1 text-sm text-muted"><code class="font-mono">@do &lt;cast&gt;: {{ item.id }}</code> · built in, engine code: read only</p>
+        <div class="drawing mt-4 aspect-[3/4] w-56 rounded-[10px]"><WardrobePreview :pose="item.id" :label="`Stickman: ${item.id}`" class="h-full w-full" /></div>
+      </template>
+    </LibraryLayout>
   </div>
   <AiGenerateModal :open="aiOpen" title="Add an action from AI" builder-hint="Not made one yet? Use Copy Action Builder guide on this page, paste it into a new AI chat and describe the move there." :parser="aiParse" :save="aiSave" :want-id="aiId" @close="aiOpen = false; aiId = ''" @done="aiOpen = false; aiId = ''" />
 </template>

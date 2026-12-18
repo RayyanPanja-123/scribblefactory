@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import LibraryLayout from '../components/LibraryLayout.vue'
 import PageSkeleton from '../components/PageSkeleton.vue'
 import LibraryCard from '../components/LibraryCard.vue'
-import { Box, Package, Pencil, SearchX, Sparkles, Truck } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import { Package, Pencil, Plus, Sparkles, Truck } from 'lucide-vue-next'
+import { computed, provide, ref } from 'vue'
 import { api } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
 import HintBanner from '../components/HintBanner.vue'
@@ -17,9 +18,10 @@ import AiGenerateModal from '../components/AiGenerateModal.vue'
 import BuilderGuideButton from '../components/BuilderGuideButton.vue'
 import { importObject } from '../lib/objectPrompt'
 
-const { data, error, loading, reload } = useApi(() => api.objects())
+const { data, error, loading, reload, refresh } = useApi(() => api.objects())
 const items = computed(() => [...(data.value?.objects ?? [])].reverse().filter((o) => hit(o.name, o.id, o.category)))
-const { page, pages, shown, size } = usePaged(() => items.value)
+provide('libraryRefresh', refresh)
+const rail = computed(() => items.value.map((o) => ({ ...o, sub: o.id, meta: o.look === 'card' ? 'drawn' : 'built' })))
 const aiOpen = ref(false)
 const aiParse = (text: string) => { const r = importObject(text); return { data: r.object, error: r.error } }
 const aiSave = async (value: unknown) => { const result = await api.saveObject(value as WorldObject); data.value = result }
@@ -29,11 +31,11 @@ const aiSave = async (value: unknown) => { const result = await api.saveObject(v
   <ErrorCard v-if="error" :message="error" @retry="reload" />
   <PageSkeleton v-else-if="loading" kind="grid" label="Loading World Items" />
   <div v-else class="space-y-5">
-      <PageHero title="World Items" label="Library">
-        {{ data?.objects.length ?? 0 }} reusable scene items
+      <PageHero title="World Items" :label="`Reusable scene items. ${data?.objects.length ?? 0} items.`">
         <template #actions>
           <BuilderGuideButton kind="item" :taken="(data?.objects ?? []).map((x) => x.id)" />
-          <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Paste from AI</button>
+          <button type="button" class="btn btn-secondary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
+          <RouterLink to="/objects/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New item</RouterLink>
         </template>
       </PageHero>
       <HintBanner title="How World Items work">
@@ -45,15 +47,9 @@ const aiSave = async (value: unknown) => { const result = await api.saveObject(v
           <li><strong>Interactions</strong> let cast members use a drawn item: open or close it, sit on it, push it or pick it up. <strong>Seats</strong> let them <code>enter</code> a vehicle and <code>drive</code> away in it.</li>
         </ul>
       </HintBanner>
-      <div v-if="!data?.objects.length" class="py-10 text-center text-sm text-muted">No World Items yet. Draw a planet or a ship, or build a barrel.</div>
-      <EmptyState v-else-if="!items.length" :icon="SearchX" title="No match" :text="`No World Item matches “${search}”.`" />
-      <ul v-else class="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-        <LibraryCard v-for="o in shown" :key="o.id" :name="o.name" :code="o.id" :tag="o.look === 'card' ? `drawn ${o.draw ?? 'shapes'}` : 'built'"
-          :note="[o.category, o.states?.length ? `states ${o.states.join(', ')}` : ''].filter(Boolean).join(' · ')" :edit-to="`/objects/${o.id}`" :json="o">
-          <template #preview><div class="grid h-full w-full place-items-center rounded-md bg-well text-muted" aria-hidden="true"><component :is="o.look === 'card' ? Pencil : o.category === 'vehicle' ? Truck : o.category === 'container' ? Package : Box" :size="40" /></div></template>
-        </LibraryCard>
-      </ul>
-      <Pager v-model="page" :pages="pages" :total="items.length" :size="size" />
+      <LibraryLayout :items="rail" base="/objects" label="World items" new-to="/objects/new" empty="No World Items yet. Draw a planet or a ship, or build a barrel.">
+        <template #thumb="{ item }"><component :is="item.look === 'card' ? Pencil : item.category === 'vehicle' ? Truck : Package" :size="18" class="text-muted" /></template>
+      </LibraryLayout>
   </div>
   <AiGenerateModal :open="aiOpen" title="Add a World Item from AI" builder-hint="Not made one yet? Use Copy World Item Builder guide on this page, paste it into a new AI chat and describe the item there." :parser="aiParse" :save="aiSave" @close="aiOpen = false" @done="aiOpen = false" />
 </template>

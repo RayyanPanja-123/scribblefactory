@@ -24,10 +24,14 @@ const router = createRouter({
     { path: '/review', name: 'review', component: () => import('./pages/Review.vue') },
     { path: '/gallery', name: 'gallery', component: () => import('./pages/Gallery.vue') },
     { path: '/notifications', name: 'notifications', component: () => import('./pages/Notifications.vue') },
-    { path: '/characters', name: 'characters', component: () => import('./pages/Characters.vue') },
-    { path: '/characters/:id', name: 'character-edit', component: () => import('./pages/CastEditor.vue'), props: true },
-    { path: '/creatures', name: 'creatures', component: () => import('./pages/Creatures.vue') },
-    { path: '/creatures/:id', name: 'creature-edit', component: () => import('./pages/CreatureEditor.vue'), props: true },
+    { path: '/characters', component: () => import('./pages/Characters.vue'), children: [
+      { path: '', name: 'characters', component: { render: () => null } },
+      { path: ':id', name: 'character-edit', component: () => import('./pages/CastEditor.vue'), props: true },
+    ] },
+    { path: '/creatures', component: () => import('./pages/Creatures.vue'), children: [
+      { path: '', name: 'creatures', component: { render: () => null } },
+      { path: ':id', name: 'creature-edit', component: () => import('./pages/CreatureEditor.vue'), props: true },
+    ] },
     // list rail + editor pane (handoff pattern B): the editor is a child route shown in the list page's right pane
     { path: '/props', component: () => import('./pages/Props.vue'), children: [
       { path: '', name: 'props', component: { render: () => null } },
@@ -40,15 +44,23 @@ const router = createRouter({
     { path: '/sets', name: 'sets', component: () => import('./pages/Sets.vue') },
     { path: '/sets/type/:kind', name: 'sets-type', component: () => import('./pages/Sets.vue'), props: true },
     { path: '/sets/:id', name: 'set-edit', component: () => import('./pages/SetEditor.vue'), props: true },
-    { path: '/worlds', name: 'worlds', component: () => import('./pages/Worlds.vue') },
-    { path: '/worlds/:id', name: 'world-edit', component: () => import('./pages/WorldEditor.vue'), props: true },
-    { path: '/objects', name: 'objects', component: () => import('./pages/Objects.vue') },
-    { path: '/objects/:id', name: 'object-edit', component: () => import('./pages/ObjectEditor.vue'), props: true },
-    { path: '/voices', name: 'voices', component: () => import('./pages/VoicePresets.vue') },
-    { path: '/voices/:id', name: 'voice-edit', component: () => import('./pages/VoicePresetEditor.vue'), props: true },
+    { path: '/worlds', component: () => import('./pages/Worlds.vue'), children: [
+      { path: '', name: 'worlds', component: { render: () => null } },
+      { path: ':id', name: 'world-edit', component: () => import('./pages/WorldEditor.vue'), props: true },
+    ] },
+    { path: '/objects', component: () => import('./pages/Objects.vue'), children: [
+      { path: '', name: 'objects', component: { render: () => null } },
+      { path: ':id', name: 'object-edit', component: () => import('./pages/ObjectEditor.vue'), props: true },
+    ] },
+    { path: '/voices', component: () => import('./pages/VoicePresets.vue'), children: [
+      { path: '', name: 'voices', component: { render: () => null } },
+      { path: ':id', name: 'voice-edit', component: () => import('./pages/VoicePresetEditor.vue'), props: true },
+    ] },
     { path: '/sounds', name: 'sounds', component: () => import('./pages/Sounds.vue') },
-    { path: '/actions', name: 'actions', component: () => import('./pages/Actions.vue') },
-    { path: '/actions/:id', name: 'action-edit', component: () => import('./pages/ActionEditor.vue'), props: true },
+    { path: '/actions', component: () => import('./pages/Actions.vue'), children: [
+      { path: '', name: 'actions', component: { render: () => null } },
+      { path: ':id', name: 'action-edit', component: () => import('./pages/ActionEditor.vue'), props: true },
+    ] },
     { path: '/help', name: 'help', component: () => import('./pages/Help.vue') },
     { path: '/posted', name: 'posted', component: () => import('./pages/Posted.vue') },
     { path: '/storage', name: 'storage', component: () => import('./pages/Storage.vue') },

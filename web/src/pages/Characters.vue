@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import LibraryLayout from '../components/LibraryLayout.vue'
 import PageSkeleton from '../components/PageSkeleton.vue'
 import { Plus, SearchX, UserRound } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import { computed, provide, ref } from 'vue'
 import { api } from '../api/client'
 import CreaturePreview from '../components/CreaturePreview.vue'
 import EmptyState from '../components/EmptyState.vue'
@@ -39,7 +40,9 @@ const all = computed<Entry[]>(() => {
   return [...map.values()]
 })
 const items = computed(() => all.value.filter((c) => hit(c.name, c.id)))
-const { page, pages, shown, size } = usePaged(() => items.value)
+provide('libraryRefresh', refresh)
+const rail = computed(() => items.value.map((c) => ({ id: c.id, name: c.name, c, sub: c.id, meta: c.users.length ? `used ${c.users.length}×` : 'unused', to: c.home ? `/series/${c.home}/cast/${c.id}` : undefined })))
+const templ = (id: string) => all.value.find((c) => c.id === id && !c.home)
 const target = ref<Record<string, string>>({}) // character id -> chosen series slug
 
 async function addTo(c: { id: string; name: string }) {
@@ -48,43 +51,32 @@ async function addTo(c: { id: string; name: string }) {
   const { approved_at: _, ...entry } = c as Record<string, unknown>
   await act(() => api.addCast(slug, [entry]), `${c.name} added to ${slug}: render it there`)
 }
-async function remove(c: { id: string; name: string }) {
-  if (await confirm({ title: `Delete “${c.name}”?`, body: 'Copies already in a series stay there.', confirm: 'Delete character', danger: true })
-    && (await act(() => api.deleteCharacter(c.id), 'Character deleted'))) refresh()
-}
 </script>
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
   <PageSkeleton v-else-if="loading" kind="grid" label="Loading characters" />
   <div v-else>
-    <PageHero title="Characters" label="Library">
-      {{ all.length }} characters any series can use
+    <PageHero title="Characters" :label="`Characters any series can use. ${all.length} total.`">
       <template #actions>
         <RouterLink to="/characters/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New character</RouterLink>
       </template>
     </PageHero>
-    <EmptyState v-if="!all.length" :icon="UserRound" title="No characters yet" text="Create one here, then add it to any series." />
-    <EmptyState v-else-if="!items.length" :icon="SearchX" title="No match" :text="`No character matches “${search}”.`" />
-    <ul v-else class="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-      <LibraryCard v-for="c in shown" :key="c.id" :name="c.name" :code="c.id" tag="character" :icon="UserRound"
-        :edit-to="c.home ? `/series/${c.home}/cast/${c.id}` : `/characters/${c.id}`" :deletable="!c.home" :json="c"
-        :users="c.users" used-by="used in" unused="not used in any series" @delete="remove(c)">
-        <template #preview>
-          <WardrobePreview v-if="build(c.body)?.rig === 'humanoid'" :wear="c" :library="library" :build="build(c.body)?.build"
-            :expression="c.default_expression" :seed="c.id" :label="c.name" class="h-full w-full" />
-          <CreaturePreview v-else-if="build(c.body)" :creature="build(c.body)!" :color="c.top?.color" :wear="c" :library="library" :label="c.name" class="h-full w-full" />
-          <div v-else class="grid h-full place-items-center text-sm text-muted">{{ c.body }}</div>
-        </template>
-        <div v-if="!c.home" class="flex gap-2 pt-2">
-          <select v-model="target[c.id]" class="inset block h-10 min-w-0 flex-1 rounded-md px-3 text-sm text-ink outline-none focus:border-blue" :aria-label="`Series to add ${c.name} to`">
+    <LibraryLayout :items="rail" base="/characters" label="Characters" new-to="/characters/new" empty="No characters yet. Create one here, then add it to any series.">
+      <template #thumb="{ item: { c } }">
+        <WardrobePreview v-if="build(c.body)?.rig === 'humanoid'" :wear="c" :library="library" :build="build(c.body)?.build"
+          :expression="c.default_expression" :seed="c.id" :label="c.name" class="h-full w-full" />
+        <CreaturePreview v-else-if="build(c.body)" :creature="build(c.body)!" :color="c.top?.color" :wear="c" :library="library" :label="c.name" class="h-full w-full" />
+      </template>
+      <template #before="{ id }">
+        <div v-if="templ(id)" class="mb-4 flex gap-2">
+          <select v-model="target[id]" class="h-10 min-w-0 flex-1 rounded-[7px] border border-rule-strong bg-[var(--raised)] px-3 text-sm text-ink" :aria-label="`Series to add ${templ(id)!.name} to`">
             <option value="" disabled>Add to series…</option>
             <option v-for="{ series: s } in data!.series" :key="s.slug" :value="s.slug">{{ s.title }}</option>
           </select>
-          <button type="button" class="btn btn-secondary" :disabled="!target[c.id]" @click="addTo(c)">Add</button>
+          <button type="button" class="btn btn-secondary" :disabled="!target[id]" @click="addTo(templ(id)!)">Add</button>
         </div>
-      </LibraryCard>
-    </ul>
-    <Pager v-model="page" :pages="pages" :total="items.length" :size="size" />
+      </template>
+    </LibraryLayout>
   </div>
 </template>
