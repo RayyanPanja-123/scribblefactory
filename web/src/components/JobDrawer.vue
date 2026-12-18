@@ -83,7 +83,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <motion.div v-if="drawerOpen" key="scrim" class="fixed inset-0 z-30 bg-[var(--scrim)]"
       :initial="{ opacity: 0 }" :animate="{ opacity: 1 }" :exit="{ opacity: 0 }" @click="drawerOpen = false" />
     <motion.aside v-if="drawerOpen" key="drawer" role="dialog" aria-modal="true" aria-labelledby="jobs-title"
-      class="raised fixed inset-0 z-40 m-auto flex h-[min(44rem,calc(100dvh-24px))] w-[min(40rem,calc(100vw-24px))] flex-col !shadow-[var(--shadow-pop)]"
+      class="raised fixed inset-0 z-40 m-auto flex h-[75dvh] w-[75vw] flex-col !shadow-[var(--shadow-pop)]"
       :initial="{ opacity: 0, y: 16, scale: 0.97 }" :animate="{ opacity: 1, y: 0, scale: 1 }"
       :exit="{ opacity: 0, y: 16, scale: 0.97 }" :transition="SPRING">
       <header class="flex flex-wrap items-center gap-2.5 border-b border-rule px-5 py-3.5">
@@ -144,7 +144,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </motion.section>
 
           <motion.div class="relative" v-bind="row(failed.length + 1)">
-            <pre ref="log" class="terminal scroll scrolling h-48 overflow-auto rounded-md p-3 pt-7 font-mono text-[12px] leading-5 whitespace-pre-wrap text-[#dfe6ed]"
+            <pre ref="log" class="terminal scroll scrolling h-[clamp(12rem,30dvh,24rem)] overflow-auto rounded-md p-3 pt-7 font-mono text-[12px] leading-5 whitespace-pre-wrap text-[#dfe6ed]"
               tabindex="0" aria-label="Live log">{{ run.output.map(shortPaths).join('\n') || 'waiting for output' }}</pre>
             <button class="absolute top-2 right-2 grid size-8 place-items-center rounded-sm bg-[#1e2730] text-[#dfe6ed] hover:bg-[#2a3541]"
               aria-label="Copy log" title="Copy log" @click="copyLog(run)"><Copy :size="14" /></button>
