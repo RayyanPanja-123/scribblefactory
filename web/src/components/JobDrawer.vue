@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion-v'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { api, type Job } from '../api/client'
 import { act, confirm, confirmState, toast, zoomed } from '../composables/feedback'
-import { drawerOpen, jobs, runningJob, stepStart } from '../composables/live'
+import { drawerOpen, jobs, online, runningJob, stepStart } from '../composables/live'
 import { SPRING } from '../composables/ui'
 import { shortPaths } from '../lib/paths'
 import { jobFraction, parseProgress } from '../lib/progress'
@@ -86,16 +86,33 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       class="raised fixed inset-0 z-40 m-auto flex h-[75dvh] w-[75vw] flex-col !shadow-[var(--shadow-pop)]"
       :initial="{ opacity: 0, y: 16, scale: 0.97 }" :animate="{ opacity: 1, y: 0, scale: 1 }"
       :exit="{ opacity: 0, y: 16, scale: 0.97 }" :transition="SPRING">
-      <header class="flex flex-wrap items-center gap-2.5 border-b border-rule px-5 py-3.5">
-        <Film :size="18" :class="{ reel: run }" class="text-muted" aria-hidden="true" />
-        <h2 id="jobs-title" class="text-[17px] font-bold">Jobs</h2>
-        <span v-if="run" class="chip chip-blue">1 running</span>
-        <span v-if="queued.length" class="chip">{{ queued.length }} queued</span>
-        <span v-if="failed.length" class="chip chip-red">{{ failed.length }} failed</span>
-        <button class="round-btn ml-auto size-9!" aria-label="Close jobs" @click="drawerOpen = false"><X :size="18" /></button>
+      <header class="flex items-center gap-4 border-b border-rule px-6 py-4">
+        <span class="grid size-11 shrink-0 place-items-center rounded-xl" :class="failed.length ? 'bg-[var(--bad-soft)] text-[var(--bad)]' : run ? 'bg-[var(--or-soft)] text-[var(--or-t)]' : 'bg-well text-muted'">
+          <CircleAlert v-if="failed.length && !run" :size="22" aria-hidden="true" /><Film v-else :size="22" :class="{ reel: run }" aria-hidden="true" />
+        </span>
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h2 id="jobs-title" class="text-xl font-bold tracking-tight">Jobs</h2>
+            <span class="inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold" :class="online ? 'bg-[var(--ok-soft)] text-[var(--ok)]' : 'bg-[var(--or-soft)] text-[var(--or-t)]'">
+              <span class="size-[7px] rounded-full" :class="online ? 'bg-[var(--ok)]' : 'bg-[var(--or)]'" aria-hidden="true" />{{ online ? 'Live' : 'Reconnecting…' }}
+            </span>
+          </div>
+          <p class="mt-0.5 truncate text-sm text-muted">
+            <template v-if="run"><span class="font-mono text-[13px]">{{ run.tag }}</span> · step {{ (run.current_step ?? 0) + 1 }} of {{ run.steps.length }}<template v-if="queued.length"> · {{ queued.length }} queued</template></template>
+            <template v-else-if="failed.length">{{ failed.length }} failed job{{ failed.length === 1 ? '' : 's' }} need a look<template v-if="queued.length"> · {{ queued.length }} queued</template></template>
+            <template v-else-if="queued.length">{{ queued.length }} waiting for the worker</template>
+            <template v-else>Worker idle</template>
+          </p>
+        </div>
+        <div class="hidden items-center gap-1.5 sm:flex" aria-hidden="true">
+          <span v-if="run" class="chip chip-blue">1 running</span>
+          <span v-if="queued.length" class="chip">{{ queued.length }} queued</span>
+          <span v-if="failed.length" class="chip chip-red">{{ failed.length }} failed</span>
+        </div>
+        <button class="round-btn size-10! shrink-0" aria-label="Close jobs" @click="drawerOpen = false"><X :size="18" /></button>
       </header>
 
-      <div class="scroll scrolling min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+      <div class="scroll scrolling min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
         <!-- FAILED: stays until dismissed; says which step, why, and shows the end of the log -->
         <motion.section v-for="(j, i) in failed" :key="j.id" v-bind="row(i)" role="alert" class="rounded-[10px] border border-[var(--bad)] bg-[var(--bad-soft)] p-4" :aria-label="`${j.tag} failed`">
           <div class="flex items-start gap-2.5">
