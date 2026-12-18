@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Record narration: one line at a time, fullscreen, nothing on screen but the line and four buttons
-// (Record / Pause / Next / Finish; after a take Redo / Play / Next / Finish) and one tip line above the line.
+// Record narration: one line at a time, fullscreen: the line big, its neighbours dimmed, progress on top,
+// four buttons (Record / Pause / Next / Finish; after a take Redo / Play / Next / Finish) with their keys, and one tip line.
 // Words are white, gold as they are spoken (paced while recording, the real times in the replay), red when wrong.
 import { ArrowRight, Mic, Pause, Play, RotateCcw, Square, X } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -8,8 +8,6 @@ import { api, takeUrl, type Recording } from '../api/client'
 import { toast } from '../composables/feedback'
 import { firstOpen, litAt, recordable, replayWords, TARGET_WPS, wordTimes, type TakeReport } from '../lib/recordLines'
 
-const LINE_PX = 20 // the narration line
-const TIP_PX = 16 // the tip above it
 
 const props = defineProps<{ slug: string; part: string }>()
 const emit = defineEmits<{ close: [compiled: boolean] }>()
@@ -22,6 +20,7 @@ const tip = ref('')
 const idx = ref(0)
 const lit = ref(-1)
 const report = ref<TakeReport | null>(null)
+const micOff = ref(false) // the microphone is missing or blocked: shows the Allow button
 
 const lines = computed(() => recordable(rec.value?.lines ?? []))
 const cur = computed(() => lines.value[idx.value])
@@ -61,11 +60,13 @@ async function openMic() {
     stream = await navigator.mediaDevices.getUserMedia({
       audio: { deviceId: rec.value?.mic ? { exact: rec.value.mic } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false }, // the server cleans it: gain stays predictable
     })
+    micOff.value = false
     return true
   } catch (e) {
     const name = e instanceof DOMException ? e.name : ''
-    tip.value = name === 'NotFoundError' ? 'No microphone found. Plug one in, then Finish and open Record narration again.'
-      : "The microphone is blocked. Allow it in the browser's address bar, then Finish and open Record narration again."
+    tip.value = name === 'NotFoundError' ? 'No microphone found. Plug one in, then press Allow microphone.'
+      : "The microphone is off. Press Allow microphone; if the browser does not ask, allow it in the address bar first."
+    micOff.value = true
     phase.value = 'error'
     return false
   }
@@ -235,13 +236,19 @@ onMounted(async () => {
     return
   }
   if (!lines.value.length) { tip.value = 'There are no lines to record yet.'; phase.value = 'error'; return }
+  await start()
+})
+
+/** open the mic, then the first line; the Allow button runs it again */
+async function start() {
   if (!await openMic() || discard) return
-  if (!rec.value.room) await roomTone()
+  tip.value = ''
+  if (!rec.value!.room) await roomTone()
   idx.value = Math.max(0, firstOpen(lines.value))
   const l = cur.value
   if (l?.status === 'taken' && l.report) { report.value = l.report; tip.value = l.report.tip; phase.value = 'review' } // resume on an unapproved take
   else phase.value = 'ready'
-})
+}
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
@@ -261,44 +268,57 @@ const can = computed(() => ({
   next: phase.value === 'review' || phase.value === 'playing',
   finish: !['saving', 'compiling'].includes(phase.value),
 }))
+const prevText = computed(() => lines.value[idx.value - 1]?.text ?? '')
+const nextText = computed(() => lines.value[idx.value + 1]?.text ?? '')
+const doneCount = computed(() => lines.value.filter((l) => l.status === 'approved').length)
 const reviewing = computed(() => phase.value === 'review' || phase.value === 'playing')
 </script>
 
 <template>
-  <div ref="root" class="fixed inset-0 z-[60] flex flex-col items-center justify-between bg-[#0b0b0d] px-6 py-8 text-white" role="dialog" aria-modal="true" aria-label="Record narration">
-    <div class="w-full flex-1 grid content-center justify-items-center gap-5 text-center">
-      <p class="min-h-6 max-w-3xl text-[#c9c9cf]" :style="{ fontSize: TIP_PX + 'px' }" aria-live="polite">{{ tip }}</p>
-      <p v-if="cur" class="max-w-3xl leading-relaxed" :style="{ fontSize: LINE_PX + 'px' }">
+  <div ref="root" class="fixed inset-0 z-[60] flex flex-col bg-panel text-ink" role="dialog" aria-modal="true" aria-label="Record narration">
+    <header class="flex items-center gap-4 border-b border-rule px-6 py-3">
+      <Mic :size="18" class="text-faint" aria-hidden="true" />
+      <span class="font-display text-lg font-semibold">Record narration</span>
+      <div class="ml-auto flex items-center gap-3 text-sm text-muted">
+        <span v-if="lines.length">Line {{ idx + 1 }} of {{ lines.length }} · {{ doneCount }} approved</span>
+        <div class="h-1.5 w-40 overflow-hidden rounded-full bg-rule" role="progressbar" :aria-valuenow="doneCount" aria-valuemin="0" :aria-valuemax="lines.length">
+          <div class="h-full rounded-full bg-blue transition-[width]" :style="{ width: lines.length ? (100 * doneCount / lines.length) + '%' : '0%' }" />
+        </div>
+      </div>
+    </header>
+    <main class="grid min-h-0 flex-1 content-center justify-items-center gap-6 overflow-y-auto px-6 py-6 text-center">
+      <p class="line-clamp-2 min-h-[1.5em] max-w-3xl text-lg leading-snug text-faint" aria-hidden="true">{{ prevText }}</p>
+      <p v-if="cur" class="max-w-4xl text-[clamp(1.75rem,3.6vw,2.75rem)] font-medium leading-snug">
         <span v-for="(w, i) in words" :key="i" class="w" :class="`w-${looks[i]}`">{{ w }}</span>
       </p>
-    </div>
-    <div class="flex flex-wrap justify-center gap-3">
-      <button type="button" class="rb rb-main" :disabled="!can.main" @click="reviewing ? redo() : record()">
-        <template v-if="reviewing"><RotateCcw :size="20" aria-hidden="true" /> Redo</template>
-        <template v-else-if="phase === 'recording'"><Square :size="20" aria-hidden="true" /> Stop</template>
-        <template v-else-if="phase === 'failed'"><RotateCcw :size="20" aria-hidden="true" /> Retry</template>
-        <template v-else><Mic :size="20" aria-hidden="true" /> Record</template>
+      <p class="line-clamp-2 min-h-[1.5em] max-w-3xl text-lg leading-snug text-faint" aria-hidden="true">{{ nextText }}</p>
+      <p class="min-h-6 max-w-3xl text-base text-muted" aria-live="polite">{{ tip }}</p>
+    </main>
+    <footer class="flex flex-wrap justify-center gap-3 border-t border-rule px-6 py-4">
+      <button v-if="micOff" type="button" class="btn btn-primary rb" @click="start"><Mic :size="20" aria-hidden="true" /> Allow microphone</button>
+      <button type="button" class="btn btn-primary rb" :disabled="!can.main" @click="reviewing ? redo() : record()">
+        <template v-if="reviewing"><RotateCcw :size="20" aria-hidden="true" /> Redo <kbd>R</kbd></template>
+        <template v-else-if="phase === 'recording'"><Square :size="20" aria-hidden="true" /> Stop <kbd>Space</kbd></template>
+        <template v-else-if="phase === 'failed'"><RotateCcw :size="20" aria-hidden="true" /> Retry <kbd>Space</kbd></template>
+        <template v-else><Mic :size="20" aria-hidden="true" /> Record <kbd>Space</kbd></template>
       </button>
-      <button type="button" class="rb" :disabled="!(can.pause || can.play)" @click="can.play ? play() : pauseTake()">
-        <template v-if="can.play"><Play :size="20" aria-hidden="true" /> {{ phase === 'playing' ? 'Stop' : 'Play' }}</template>
-        <template v-else><Pause :size="20" aria-hidden="true" /> Pause</template>
+      <button type="button" class="btn btn-secondary rb" :disabled="!(can.pause || can.play)" @click="can.play ? play() : pauseTake()">
+        <template v-if="can.play"><Play :size="20" aria-hidden="true" /> {{ phase === 'playing' ? 'Stop' : 'Play' }} <kbd>Space</kbd></template>
+        <template v-else><Pause :size="20" aria-hidden="true" /> Pause <kbd>P</kbd></template>
       </button>
-      <button type="button" class="rb" :disabled="!can.next" @click="next"><ArrowRight :size="20" aria-hidden="true" /> Next</button>
-      <button type="button" class="rb" :disabled="!can.finish" @click="finish"><X :size="20" aria-hidden="true" /> Finish</button>
-    </div>
+      <button type="button" class="btn btn-secondary rb" :disabled="!can.next" @click="next"><ArrowRight :size="20" aria-hidden="true" /> Next <kbd>Enter</kbd></button>
+      <button type="button" class="btn btn-secondary rb" :disabled="!can.finish" @click="finish"><X :size="20" aria-hidden="true" /> Finish <kbd>Esc</kbd></button>
+    </footer>
   </div>
 </template>
 
 <style scoped>
-.rb { display: inline-flex; align-items: center; gap: 0.5rem; border: 1px solid rgb(255 255 255 / 0.3); border-radius: 0.5rem; padding: 0.75rem 1.5rem; font-size: 1.125rem; font-weight: 600; color: #fff; }
-.rb:hover:not(:disabled) { background: rgb(255 255 255 / 0.1); }
-.rb:focus-visible { outline: 2px solid #f5c542; outline-offset: 2px; }
-.rb:disabled { opacity: 0.3; }
-.rb-main { background: #f5c542; border-color: #f5c542; color: #1a1400; }
-.rb-main:hover:not(:disabled) { background: #ffd666; }
-.w { display: inline-block; margin: 0 0.18em; color: #fff; transition: color 0.25s; }
-.w-spoken { color: #f5c542; animation: glow 0.35s ease-out; }
-.w-wrong, .w-missed { color: #ff5a5a; text-decoration: underline; text-underline-offset: 4px; }
+.rb { padding: 0.75rem 1.5rem; font-size: 1.0625rem; }
+.rb:disabled { opacity: 0.4; }
+.rb kbd { margin-left: 0.25rem; border-radius: 4px; background: rgb(127 127 127 / 0.2); padding: 1px 6px; font: 600 11px/1.5 inherit; }
+.w { display: inline-block; margin: 0 0.18em; transition: color 0.25s; }
+.w-spoken { color: #d99a00; animation: glow 0.35s ease-out; }
+.w-wrong, .w-missed { color: #e5484d; text-decoration: underline; text-underline-offset: 4px; }
 .w-wrong { animation: shake 0.3s ease-in-out; }
 @keyframes glow { 0% { text-shadow: 0 0 0 transparent; } 40% { text-shadow: 0 0 14px #f5c542; } 100% { text-shadow: 0 0 2px rgb(245 197 66 / 0.4); } }
 @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }

@@ -542,40 +542,52 @@ watch(() => props.part, () => { chosen.value = null })
       <FilmEditor v-else-if="tab === 'film'" :slug="slug" :part="part" :locked="busy ?? (approved('final') ? 'The final is approved: a change here would no longer match it' : null)" />
 
       <!-- Voice: where it comes from, the one button, the player -->
-      <div v-else-if="tab === 'voice'" class="card grid min-h-0 flex-1 content-center justify-items-center gap-5 overflow-y-auto p-6 text-center">
-        <div class="inline-flex gap-0.5 rounded-[9px] border border-rule bg-well p-[3px]" role="group" aria-label="Where the voice comes from">
-          <button v-for="v in (['recorded', 'tts'] as const)" :key="v" type="button" class="h-[30px] rounded-[7px] px-3.5 text-[13px] font-semibold"
-            :class="(tts ? 'tts' : 'recorded') === v ? 'bg-[var(--raised)] text-ink shadow-[var(--shadow)]' : 'font-medium text-muted hover:text-ink'" :aria-pressed="(tts ? 'tts' : 'recorded') === v"
-            :disabled="!!busy" :title="busy ?? undefined" @click="setSource(v)">{{ v === 'tts' ? 'TTS' : 'Recorded' }}</button>
-        </div>
-        <Mic :size="44" class="text-faint" aria-hidden="true" />
-        <div>
-          <h2 class="font-display text-2xl font-semibold">Voice</h2>
-          <p class="mt-1 text-sm text-muted">{{ has('voice.mp3') ? `voice.mp3 · ${d?.voice_duration?.toFixed(1) ?? '?'} s` : 'No voice yet' }}</p>
-        </div>
-        <audio v-if="has('voice.mp3')" :key="d?.voice_duration ?? 0" :src="src('voice.mp3')" controls class="w-full max-w-xl" />
-        <button v-if="tts" type="button" class="btn btn-primary" :disabled="!!busy" :title="busy ?? undefined" @click="generate">
-          <AudioLines :size="16" aria-hidden="true" /> {{ has('voice.mp3') && d?.tts_lines ? 'Make voice again' : 'Make voice' }}
-        </button>
-        <label v-else class="btn btn-primary" :class="{ 'pointer-events-none opacity-50': !!busy || uploading }" :title="busy ?? undefined">
-          <Upload :size="16" aria-hidden="true" /> {{ uploading ? 'Uploading…' : has('voice.mp3') ? 'Replace mp3' : 'Upload mp3' }}
-          <input type="file" accept=".mp3,audio/mpeg" class="sr-only" :disabled="!!busy || uploading" @change="uploadVoice" />
-        </label>
-        <template v-if="!tts">
-          <button type="button" class="btn" :disabled="!!busy || !recLines?.total" :title="busy ?? (recLines?.total ? undefined : 'Read the story first: the lines come from it')" @click="recordOpen = true">
-            <Mic :size="16" aria-hidden="true" /> {{ recLines?.done ? 'Continue recording' : 'Record narration' }}
-          </button>
-          <p v-if="recLines?.total" class="-mt-3 text-xs text-muted">{{ recLines.done }} of {{ recLines.total }} lines approved</p>
-          <div v-if="recLines?.total" class="-mt-2 flex flex-wrap items-center justify-center gap-3 text-sm">
-            <label class="inline-flex items-center gap-2 text-muted" title="Smooths a shaky or nervous voice when the recording is compiled">Steady my voice
+      <div v-else-if="tab === 'voice'" class="card flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
+        <aside class="flex shrink-0 flex-col gap-5 border-b border-rule p-5 md:w-72 md:overflow-y-auto md:border-b-0 md:border-r" aria-label="Voice settings">
+          <div class="inline-flex gap-0.5 self-start rounded-[9px] border border-rule bg-well p-[3px]" role="group" aria-label="Where the voice comes from">
+            <button v-for="v in (['recorded', 'tts'] as const)" :key="v" type="button" class="h-[30px] rounded-[7px] px-3.5 text-[13px] font-semibold"
+              :class="(tts ? 'tts' : 'recorded') === v ? 'bg-[var(--raised)] text-ink shadow-[var(--shadow)]' : 'font-medium text-muted hover:text-ink'" :aria-pressed="(tts ? 'tts' : 'recorded') === v"
+              :disabled="!!busy" :title="busy ?? undefined" @click="setSource(v)">{{ v === 'tts' ? 'TTS' : 'Recorded' }}</button>
+          </div>
+          <div class="grid gap-2">
+            <button v-if="tts" type="button" class="btn btn-primary w-full justify-center" :disabled="!!busy" :title="busy ?? undefined" @click="generate">
+              <AudioLines :size="16" aria-hidden="true" /> {{ has('voice.mp3') && d?.tts_lines ? 'Make voice again' : 'Make voice' }}
+            </button>
+            <template v-else>
+              <button type="button" class="btn w-full justify-center" :class="has('voice.mp3') ? 'btn-secondary' : 'btn-primary'" :disabled="!!busy || !recLines?.total" :title="busy ?? (recLines?.total ? undefined : 'Read the story first: the lines come from it')" @click="recordOpen = true">
+                <Mic :size="16" aria-hidden="true" /> {{ recLines?.done ? 'Continue recording' : 'Record narration' }}
+              </button>
+              <label class="btn btn-secondary w-full justify-center" :class="{ 'pointer-events-none opacity-50': !!busy || uploading }" :title="busy ?? undefined">
+                <Upload :size="16" aria-hidden="true" /> {{ uploading ? 'Uploading…' : has('voice.mp3') ? 'Replace mp3' : 'Upload mp3' }}
+                <input type="file" accept=".mp3,audio/mpeg" class="sr-only" :disabled="!!busy || uploading" @change="uploadVoice" />
+              </label>
+            </template>
+          </div>
+          <div v-if="!tts && recLines?.total" class="grid gap-3 rounded-lg border border-rule bg-well p-3 text-sm">
+            <div class="grid gap-1.5">
+              <div class="flex justify-between text-xs text-muted"><span>Recording</span><span>{{ recLines.done }} of {{ recLines.total }} approved</span></div>
+              <div class="h-1.5 overflow-hidden rounded-full bg-rule" role="progressbar" :aria-valuenow="recLines.done" aria-valuemin="0" :aria-valuemax="recLines.total">
+                <div class="h-full rounded-full bg-blue transition-[width]" :style="{ width: (100 * recLines.done / recLines.total) + '%' }" />
+              </div>
+            </div>
+            <label class="flex items-center justify-between gap-2 text-muted" title="Smooths a shaky or nervous voice when the recording is compiled">Steady my voice
               <select class="rounded border border-rule bg-transparent px-2 py-1 text-ink" :value="recLines.steady" :disabled="!!busy" @change="setSteady">
                 <option value="off">Off</option><option value="light">Light</option><option value="strong">Strong</option>
               </select>
             </label>
-            <button v-if="recLines.done" type="button" class="font-semibold text-blue-ink hover:underline" :disabled="!!busy" @click="startOver">Start over</button>
+            <button v-if="recLines.done" type="button" class="self-start font-semibold text-blue-ink hover:underline" :disabled="!!busy" @click="startOver">Start over</button>
           </div>
-        </template>
-        <button type="button" class="text-sm font-semibold text-blue-ink hover:underline" @click="linesOpen = true">Lines and TTS script</button>
+          <button type="button" class="self-start text-sm font-semibold text-blue-ink hover:underline" @click="linesOpen = true">Lines and TTS script</button>
+        </aside>
+        <div class="grid min-h-0 flex-1 content-center justify-items-center gap-5 p-6 text-center">
+          <div class="grid justify-items-center gap-2">
+            <span class="grid size-14 place-items-center rounded-full bg-well text-faint"><Mic :size="28" aria-hidden="true" /></span>
+            <h2 class="font-display text-2xl font-semibold">Voice</h2>
+            <p class="text-sm text-muted">{{ has('voice.mp3') ? `voice.mp3 · ${d?.voice_duration?.toFixed(1) ?? '?'} s` : tts ? 'No voice yet: make it from the story lines' : 'No voice yet: record it or upload an mp3' }}</p>
+            <span v-if="approved('voice')" class="chip chip-green"><Check :size="14" aria-hidden="true" /> Voice approved</span>
+          </div>
+          <audio v-if="has('voice.mp3')" :key="d?.voice_duration ?? 0" :src="src('voice.mp3')" controls class="w-full max-w-xl" />
+        </div>
       </div>
 
       <!-- Stills: the sheet, as large as the screen allows -->
