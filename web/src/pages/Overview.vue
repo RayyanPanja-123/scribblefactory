@@ -120,7 +120,7 @@ async function copyGuide() {
         <ol v-if="queue.length" class="m-0 list-none p-0">
           <li v-for="(n, i) in queue" :key="n.tag + n.step" class="flex items-center gap-3.5 border-t border-rule px-5 py-3.5" :class="{ 'bg-[var(--or-soft)]': i === 0 }">
             <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2"><span class="text-[15px] font-semibold">{{ n.title }}</span><span v-if="i === 0" class="font-display text-sm text-[var(--or-t)]">← start here</span></div>
+              <div class="flex items-center gap-2"><span class="text-[15px] font-semibold">{{ n.title }}</span><span v-if="i === 0" class="font-hand text-sm text-[var(--or-t)]">← start here</span></div>
               <div class="mt-0.5 flex items-center gap-2 text-[13px] text-muted"><span>{{ n.where }}</span><code class="rounded bg-well px-1.5 py-px font-mono text-xs">{{ n.tag }}</code><span class="text-faint capitalize">· {{ n.step }}</span></div>
             </div>
             <RouterLink :to="n.to" class="btn !min-h-9 !px-3.5 !py-0 text-[13px] whitespace-nowrap" :class="i === 0 ? 'btn-primary' : 'btn-secondary'">{{ n.cta }}</RouterLink>

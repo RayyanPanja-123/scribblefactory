@@ -60,7 +60,7 @@ const THEMES: { id: Theme; label: string; icon: Component }[] = [
   <nav aria-label="Main navigation" class="side">
     <RouterLink to="/" data-tour="brand" class="brand" aria-label="Scribble Factory, overview" @click="playSplash">
       <BrandMark class="size-9" />
-      <span class="grid leading-tight"><b class="text-[15px]">Scribble Factory</b><span class="font-display text-[13px] text-faint">stick-figure studio</span></span>
+      <span class="grid leading-tight"><b class="text-[15px]">Scribble Factory</b><span class="font-hand text-[13px] text-faint">stick-figure studio</span></span>
     </RouterLink>
 
     <div data-tour="menu" class="min-h-0 flex-1 overflow-auto px-2 pb-2">

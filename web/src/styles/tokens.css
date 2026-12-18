@@ -6,7 +6,8 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Shantell Sans", "Inter", ui-sans-serif, sans-serif; /* marker hand: headings + pencil notes */
+  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;  /* headings are Inter now */
+  --font-hand: "Kalam", cursive;                                  /* scribble accents only (font-hand) */
   --font-mono: "JetBrains Mono", ui-monospace, monospace;             /* tags, slugs, timecodes */
 
   --color-page: var(--desk);

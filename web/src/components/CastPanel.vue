@@ -233,7 +233,7 @@ defineExpose({ renderSheet })
             :aria-label="`Zoom every pose of ${c.name}`" @click="zoom(render(c).sheet!, `${c.name}: every pose`)">
             <img :src="render(c).idle!" :alt="`${c.name}, idle`" loading="lazy" class="aspect-[3/4] w-full object-cover object-bottom"
               :class="{ 'opacity-40': rendering(c) || !render(c).current }" />
-            <span class="absolute right-2 bottom-2 grid size-8 place-items-center rounded-full bg-panel text-ink opacity-0 shadow-[var(--shadow-sheet)] transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            <span class="absolute right-2 bottom-2 grid size-8 place-items-center rounded-full bg-panel text-ink shadow-[var(--shadow-sheet)]">
               <ZoomIn :size="14" aria-hidden="true" />
             </span>
           </button>

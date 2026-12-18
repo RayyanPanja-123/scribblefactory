@@ -142,7 +142,7 @@ async function moveToGallery() {
       <div class="grid gap-4 md:grid-cols-2">
         <PartCard v-for="(p, i) in data.parts" :key="p.id" :slug="slug" :part="p" :index="i" />
         <RouterLink :to="`/series/${slug}/new-part`" class="grid min-h-44 place-content-center justify-items-center gap-1 rounded-[14px] border-2 border-dashed border-rule-strong text-[15px] font-semibold text-muted no-underline hover:text-ink">
-          <Plus :size="22" aria-hidden="true" /> New part <span class="font-display text-[15px] font-normal text-faint">cast carries over</span>
+          <Plus :size="22" aria-hidden="true" /> New part <span class="font-hand text-[15px] font-normal text-faint">cast carries over</span>
         </RouterLink>
       </div>
     </section>
