@@ -41,7 +41,8 @@ const linkOf = (i: { id: string; to?: string | null }) => (i.to === undefined ? 
     <section class="min-w-0 flex-[1_1_420px] p-5" :aria-label="`Edit ${label.toLowerCase()}`">
       <slot name="before" :id="selected" />
       <slot v-if="peeked" name="readonly" :item="peeked" />
-      <RouterView v-else />
+      <!-- keyed by id: the editors read their form once, so another item must be a fresh editor -->
+      <RouterView v-else v-slot="{ Component, route: r }"><component :is="Component" :key="String(r.params.id)" /></RouterView>
       <p v-if="!selected" class="py-16 text-center text-sm text-muted">Pick one on the left to edit it<template v-if="newTo">, or <RouterLink :to="newTo" class="underline">make a new one</RouterLink></template>.</p>
     </section>
   </div>
