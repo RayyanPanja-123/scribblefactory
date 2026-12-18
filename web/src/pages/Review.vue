@@ -41,7 +41,8 @@ const { page, pages, shown: pageItems, size } = usePaged(() => shown.value)
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
-  <div v-else-if="loading" class="space-y-6" aria-busy="true" aria-label="Loading review">
+  <div v-else-if="loading" class="space-y-3" aria-busy="true" aria-label="Loading review">
+    <div class="mb-6 space-y-2"><div class="skeleton h-8 w-40" /><div class="skeleton h-4 w-64" /></div>
     <div v-for="i in 3" :key="i" class="skeleton h-20" />
   </div>
   <div v-else>

@@ -46,7 +46,7 @@ const KIND_LABEL = Object.fromEntries(KINDS.map((k) => [k.key, k.label]))
     </PageHero>
 
     <ErrorCard v-if="error" :message="error" @retry="reload" />
-    <PageSkeleton v-else-if="loading" kind="grid" label="Loading storage" />
+    <PageSkeleton v-else-if="loading" kind="cards" label="Loading storage" />
 
     <template v-else-if="data">
       <EmptyState v-if="!rows.length" :icon="HardDrive" title="Nothing on disk" text="Create a series: its story, voice and renders show here as they are made." />

@@ -102,10 +102,10 @@ async function moveToGallery() {
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
 
-  <div v-else-if="loading" class="space-y-6" aria-busy="true" aria-label="Loading series">
-    <div class="skeleton h-40" />
-    <div class="skeleton h-72" />
-    <div class="skeleton h-40" />
+  <div v-else-if="loading" class="space-y-5" aria-busy="true" aria-label="Loading series">
+    <div class="flex items-start justify-between gap-4"><div class="space-y-2"><div class="skeleton h-8 w-56" /><div class="skeleton h-4 w-72" /></div><div class="skeleton h-10 w-32" /></div>
+    <div class="flex gap-2"><div v-for="i in 3" :key="i" class="skeleton h-9 w-24" /></div>
+    <div class="grid gap-4 md:grid-cols-2"><div v-for="i in 4" :key="i" class="skeleton h-44" /></div>
   </div>
 
   <div v-else-if="data && series" class="space-y-8">

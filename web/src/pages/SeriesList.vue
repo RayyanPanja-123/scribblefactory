@@ -5,6 +5,7 @@ import { api } from '../api/client'
 import Card from '../components/Card.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ErrorCard from '../components/ErrorCard.vue'
+import PageSkeleton from '../components/PageSkeleton.vue'
 import PageHero from '../components/PageHero.vue'
 import { refetchOn } from '../composables/live'
 import Pager from '../components/Pager.vue'
@@ -29,9 +30,7 @@ function clearFilters() { search.value = ''; status.value = 'all' }
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
 
-  <div v-else-if="loading" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading series">
-    <div v-for="i in 3" :key="i" class="skeleton h-44" />
-  </div>
+  <PageSkeleton v-else-if="loading" kind="cards" label="Loading series" />
 
   <template v-else-if="data">
     <PageHero title="Series" :label="filtered ? `${shown.length} of ${data.length} shown` : `${data.length} in the library`">

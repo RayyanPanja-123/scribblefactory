@@ -31,7 +31,7 @@ const PLATFORMS: { key: Platform; name: string; icon: typeof Youtube; color: str
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
-  <PageSkeleton v-else-if="loading" kind="grid" label="Loading posted" />
+  <PageSkeleton v-else-if="loading" kind="cards" label="Loading posted" />
   <div v-else>
     <PageHero title="Posted" label="Every part and where it went live" />
     <EmptyState v-if="!rows.length" :icon="Send" title="No parts yet" text="Parts show up here once a series has some." />

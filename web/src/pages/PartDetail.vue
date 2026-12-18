@@ -467,7 +467,11 @@ watch(() => props.part, () => { chosen.value = null })
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
 
-  <div v-else-if="loading" aria-busy="true" aria-label="Loading part" class="p-6"><div class="skeleton h-96" /></div>
+  <div v-else-if="loading" aria-busy="true" aria-label="Loading part" class="flex h-[calc(100dvh-var(--topbar-h))] flex-col">
+    <div class="space-y-3 border-b border-rule-strong px-6 pt-3"><div class="skeleton h-4 w-24 !rounded" /><div class="skeleton h-8 w-80 max-w-full" /><div class="flex gap-2 pb-1"><div v-for="i in 6" :key="i" class="skeleton h-9 w-24" /></div></div>
+    <div class="min-h-0 flex-1 p-5"><div class="skeleton h-full" /></div>
+    <div class="flex items-center justify-between border-t border-rule-strong px-6 py-3"><div class="skeleton h-5 w-64" /><div class="skeleton h-10 w-32" /></div>
+  </div>
 
   <!-- one screen, one task: header (title, steps, tools), the page of the current step, one action bar. The page itself never scrolls. -->
   <div v-else-if="d && p && series" class="flex h-[calc(100dvh-var(--topbar-h))] flex-col overflow-hidden" @click="onAnchor">

@@ -88,7 +88,11 @@ async function copyGuide() {
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
-  <div v-else-if="loading" class="grid gap-4" aria-busy="true" aria-label="Loading overview"><div class="skeleton h-16 w-64" /><div class="skeleton h-64" /></div>
+  <div v-else-if="loading" class="space-y-[22px]" aria-busy="true" aria-label="Loading overview">
+    <div class="flex items-end justify-between gap-4"><div class="space-y-2"><div class="skeleton h-8 w-40" /><div class="skeleton h-4 w-72" /></div><div class="skeleton h-10 w-32" /></div>
+    <div class="flex flex-wrap gap-[22px]"><div class="skeleton h-72 min-w-0 flex-[2_1_520px]" /><div class="skeleton h-72 min-w-0 flex-[1_1_300px]" /></div>
+    <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3"><div v-for="i in 3" :key="i" class="skeleton h-24" /></div>
+  </div>
 
   <div v-else-if="data" class="flex flex-col gap-[22px]">
     <header class="flex flex-wrap items-end justify-between gap-4">

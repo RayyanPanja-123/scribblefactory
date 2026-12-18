@@ -66,7 +66,7 @@ const field = 'inset mt-1 block h-10 w-full rounded-md px-3 text-sm text-ink out
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
-  <PageSkeleton v-else-if="loading" kind="grid" label="Loading sounds" />
+  <PageSkeleton v-else-if="loading" kind="cards" label="Loading sounds" />
   <div v-else>
     <PageHero title="Sounds" label="Library">
       {{ sounds.length }} sound effects · {{ sounds.filter((s) => s.missing).length }} missing a file

@@ -34,7 +34,7 @@ const label = (p: Part) => `Part ${p.number}: ${p.title}`
     <PageHero title="Gallery" label="Posted everywhere">Series posted everywhere: their titles and links stay, the heavy files are gone.</PageHero>
 
     <ErrorCard v-if="error" :message="error" @retry="reload" />
-    <PageSkeleton v-else-if="loading" kind="grid" label="Loading the gallery" />
+    <PageSkeleton v-else-if="loading" kind="cards" label="Loading the gallery" />
     <EmptyState v-else-if="!data?.length" :icon="Images" title="Nothing in the gallery yet"
       text="Once every part of a series is posted to YouTube or Instagram, Move to gallery on the series page keeps its titles and links here and frees the disk." />
 
