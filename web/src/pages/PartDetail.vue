@@ -509,9 +509,9 @@ watch(() => props.part, () => { chosen.value = null })
     </header>
 
     <!-- the page of the current step -->
-    <section :id="`panel-${tab}`" role="tabpanel" :aria-labelledby="`tab-${tab}`" class="flex min-h-0 flex-1 flex-col" :class="tab === 'story' || tab === 'film' ? '' : 'p-4 sm:p-5'">
+    <section :id="`panel-${tab}`" role="tabpanel" :aria-labelledby="`tab-${tab}`" class="flex min-h-0 flex-1 flex-col" :class="tab === 'film' ? '' : 'p-5'">
       <!-- Story: just the text -->
-      <template v-if="tab === 'story'">
+      <div v-if="tab === 'story'" class="card flex min-h-0 flex-1 flex-col overflow-hidden">
         <div class="flex flex-wrap items-center gap-2 px-5 py-3">
           <h2 class="font-display text-xl font-semibold">Story</h2>
           <span v-if="storyDirty" class="size-2.5 rounded-full bg-amber" title="Unsaved changes" aria-label="Unsaved changes" />
@@ -529,23 +529,23 @@ watch(() => props.part, () => { chosen.value = null })
           </div>
         </div>
         <label class="sr-only" for="story-md">story.md</label>
-        <div class="paper flex min-h-0 flex-1 overflow-hidden border-t border-rule">
+        <div class="paper flex min-h-0 flex-1 overflow-hidden border-t border-rule-strong">
           <div ref="gutterEl" class="select-none overflow-hidden py-5 pl-3 pr-2 text-right font-mono text-sm leading-7 text-muted" aria-hidden="true">
             <div v-for="n in storyLineCount" :key="n">{{ n }}</div>
           </div>
           <textarea id="story-md" v-model="storyText" wrap="off" class="min-h-0 flex-1 resize-none overflow-auto bg-transparent py-5 pr-5 pl-2 font-mono text-sm leading-7 outline-none"
             spellcheck="true" @keydown="onStoryKey" @scroll="gutterEl && (gutterEl.scrollTop = ($event.target as HTMLTextAreaElement).scrollTop)" />
         </div>
-      </template>
+      </div>
 
       <!-- Film: the part's film as data (only for the film engine) -->
       <FilmEditor v-else-if="tab === 'film'" :slug="slug" :part="part" :locked="busy ?? (approved('final') ? 'The final is approved: a change here would no longer match it' : null)" />
 
       <!-- Voice: where it comes from, the one button, the player -->
-      <div v-else-if="tab === 'voice'" class="grid min-h-0 flex-1 content-center justify-items-center gap-5 text-center">
-        <div class="inline-flex rounded-md border border-rule p-0.5" role="group" aria-label="Where the voice comes from">
-          <button v-for="v in (['recorded', 'tts'] as const)" :key="v" type="button" class="rounded px-3 py-1 text-sm font-semibold"
-            :class="(tts ? 'tts' : 'recorded') === v ? 'bg-ink text-[var(--on-ink)]' : 'text-muted hover:text-ink'" :aria-pressed="(tts ? 'tts' : 'recorded') === v"
+      <div v-else-if="tab === 'voice'" class="card grid min-h-0 flex-1 content-center justify-items-center gap-5 overflow-y-auto p-6 text-center">
+        <div class="inline-flex gap-0.5 rounded-[9px] border border-rule bg-well p-[3px]" role="group" aria-label="Where the voice comes from">
+          <button v-for="v in (['recorded', 'tts'] as const)" :key="v" type="button" class="h-[30px] rounded-[7px] px-3.5 text-[13px] font-semibold"
+            :class="(tts ? 'tts' : 'recorded') === v ? 'bg-[var(--raised)] text-ink shadow-[var(--shadow)]' : 'font-medium text-muted hover:text-ink'" :aria-pressed="(tts ? 'tts' : 'recorded') === v"
             :disabled="!!busy" :title="busy ?? undefined" @click="setSource(v)">{{ v === 'tts' ? 'TTS' : 'Recorded' }}</button>
         </div>
         <Mic :size="44" class="text-faint" aria-hidden="true" />
@@ -579,7 +579,7 @@ watch(() => props.part, () => { chosen.value = null })
       </div>
 
       <!-- Stills: the sheet, as large as the screen allows -->
-      <div v-else-if="tab === 'review'" class="lighttable inset relative min-h-0 flex-1">
+      <div v-else-if="tab === 'review'" class="card relative min-h-0 flex-1 overflow-hidden">
         <div ref="sheetEl" class="absolute inset-0 overflow-y-auto p-3">
           <img v-if="has('stills-sheet.png')" :src="src('stills-sheet.png')" alt="Stills sheet" class="block h-auto w-full cursor-zoom-in rounded-sm" @click="zoom(src('stills-sheet.png'), 'Stills sheet')" />
         </div>
@@ -597,9 +597,9 @@ watch(() => props.part, () => { chosen.value = null })
 
       <!-- Post: captions, then links -->
       <template v-else-if="tab === 'publish'">
-        <div v-if="show.upload && show.posting" class="mb-3 inline-flex self-start rounded-md border border-rule p-0.5" role="group" aria-label="Post">
-          <button v-for="v in (['captions', 'links'] as const)" :key="v" type="button" class="rounded px-3 py-1 text-sm font-semibold"
-            :class="postView === v ? 'bg-ink text-[var(--on-ink)]' : 'text-muted hover:text-ink'" :aria-pressed="postView === v" @click="postView = v">{{ v === 'captions' ? 'Captions' : 'Links' }}</button>
+        <div v-if="show.upload && show.posting" class="mb-3 inline-flex gap-0.5 self-start rounded-[9px] border border-rule bg-well p-[3px]" role="group" aria-label="Post">
+          <button v-for="v in (['captions', 'links'] as const)" :key="v" type="button" class="h-[30px] rounded-[7px] px-3.5 text-[13px] font-semibold"
+            :class="postView === v ? 'bg-[var(--raised)] text-ink shadow-[var(--shadow)]' : 'font-medium text-muted hover:text-ink'" :aria-pressed="postView === v" @click="postView = v">{{ v === 'captions' ? 'Captions' : 'Links' }}</button>
         </div>
         <div class="min-h-0 flex-1 overflow-y-auto">
           <PartCaptions v-if="show.upload && (postView === 'captions' || !show.posting)" :slug="slug" :part="part" :detail="d!" :series="series" />
