@@ -1,45 +1,19 @@
 <script setup lang="ts">
 // The persistent sidebar (handoff rule 1): brand, four labelled groups, theme switch. Replaces the radial wheel.
-import { AudioLines, Backpack, Bell, Boxes, ChevronDown, CircleHelp, ClipboardCheck, Globe2, History, Images, Layers, LayoutDashboard, Mic, Monitor, Moon, Mountain, PawPrint, PersonStanding, Send, Settings, Shirt, Smile, Sun, Users } from 'lucide-vue-next'
+import { ChevronDown, Monitor, Moon, Search, Sun } from 'lucide-vue-next'
 import { computed, ref, watch, type Component } from 'vue'
+import { NAV } from '../lib/nav'
+import { waitingCount } from '../composables/waiting'
+import { jumpOpen } from '../composables/ui'
 import { useRoute } from 'vue-router'
 import BrandMark from './BrandMark.vue'
 import { playSplash } from '../composables/splash'
 import { unreadCount } from '../composables/notifications'
 import { switchTheme, theme, type Theme } from '../composables/theme'
 
-type Link = { to: string; name: string; icon: Component; match: (n: string) => boolean; badge?: () => number }
 const route = useRoute()
-const groups: { title: string; collapsible?: boolean; links: Link[] }[] = [
-  { title: 'Studio', links: [
-    { to: '/', name: 'Overview', icon: LayoutDashboard, match: (n) => n === 'overview' },
-    { to: '/series', name: 'Series', icon: Layers, match: (n) => n.startsWith('series') || n === 'part' || n === 'new-series' || n === 'new-part' || n === 'cast-edit' },
-    { to: '/review', name: 'Review', icon: ClipboardCheck, match: (n) => n === 'review' },
-    { to: '/gallery', name: 'Gallery', icon: Images, match: (n) => n === 'gallery' },
-  ] },
-  { title: 'Library', collapsible: true, links: [
-    { to: '/characters', name: 'Characters', icon: Users, match: (n) => n.startsWith('character') },
-    { to: '/props', name: 'Props', icon: Backpack, match: (n) => n.startsWith('prop') },
-    { to: '/expressions', name: 'Expressions', icon: Smile, match: (n) => n === 'expressions' },
-    { to: '/creatures', name: 'Creatures', icon: PawPrint, match: (n) => n.startsWith('creature') },
-    { to: '/wardrobe', name: 'Wardrobe', icon: Shirt, match: (n) => n.startsWith('wardrobe') },
-    { to: '/sets', name: 'Sets', icon: Mountain, match: (n) => n === 'sets' || n === 'sets-type' || n === 'set-edit' },
-    { to: '/worlds', name: 'Worlds', icon: Globe2, match: (n) => n.startsWith('world') },
-    { to: '/objects', name: 'World items', icon: Boxes, match: (n) => n.startsWith('object') },
-    { to: '/actions', name: 'Actions', icon: PersonStanding, match: (n) => n.startsWith('action') },
-    { to: '/voices', name: 'Voices', icon: Mic, match: (n) => n.startsWith('voice') },
-    { to: '/sounds', name: 'Sounds', icon: AudioLines, match: (n) => n === 'sounds' },
-  ] },
-  { title: 'Publish', links: [
-    { to: '/posted', name: 'Posted', icon: Send, match: (n) => n === 'posted' },
-    { to: '/history', name: 'History', icon: History, match: (n) => n === 'history' },
-  ] },
-  { title: 'System', links: [
-    { to: '/notifications', name: 'Notifications', icon: Bell, match: (n) => n === 'notifications', badge: () => unreadCount.value },
-    { to: '/help', name: 'Help & tour', icon: CircleHelp, match: (n) => n === 'help' },
-    { to: '/settings', name: 'Settings', icon: Settings, match: (n) => n === 'settings' || n === 'storage' },
-  ] },
-]
+const groups = NAV
+const badges: Record<string, () => number> = { '/notifications': () => unreadCount.value, '/review': () => waitingCount.value }
 const current = computed(() => String(route.name ?? ''))
 
 // the Library group collapses; the choice is remembered, and it always opens for the page you are on
@@ -63,6 +37,12 @@ const THEMES: { id: Theme; label: string; icon: Component }[] = [
       <span class="grid leading-tight"><b class="text-[15px]">Scribble Factory</b><span class="font-hand text-[13px] text-faint">stick-figure studio</span></span>
     </RouterLink>
 
+    <div class="px-3 pb-2">
+      <button type="button" class="flex h-9 w-full items-center gap-2 rounded-lg border border-rule bg-[var(--raised)] px-2.5 text-[13px] font-medium text-muted hover:text-ink" aria-keyshortcuts="Control+K" @click="jumpOpen = true">
+        <Search :size="16" aria-hidden="true" /><span class="flex-1 text-left">Jump to…</span><kbd class="rounded bg-well px-1.5 py-0.5 font-mono text-[11px] text-faint">Ctrl K</kbd>
+      </button>
+    </div>
+
     <div data-tour="menu" class="min-h-0 flex-1 overflow-auto px-2 pb-2">
       <section v-for="g in groups" :key="g.title" class="mt-1">
         <div class="flex items-center justify-between px-2.5 pt-1.5 pb-0.5">
@@ -77,7 +57,7 @@ const THEMES: { id: Theme; label: string; icon: Component }[] = [
             <RouterLink :to="l.to" class="item" :class="{ on: l.match(current) }" :aria-current="l.match(current) ? 'page' : undefined">
               <component :is="l.icon" :size="18" aria-hidden="true" :class="l.match(current) ? 'text-[var(--or)]' : 'text-faint'" />
               <span class="flex-1">{{ l.name }}</span>
-              <span v-if="l.badge?.()" class="badge">{{ l.badge() }}<span class="sr-only"> unread</span></span>
+              <span v-if="badges[l.to]?.()" class="badge">{{ badges[l.to]?.() }}<span class="sr-only"> unread</span></span>
             </RouterLink>
           </li>
         </ul>

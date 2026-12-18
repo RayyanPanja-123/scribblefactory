@@ -12,7 +12,10 @@ import { splashOpen } from './composables/splash'
 import { startTour, tourSeen } from './composables/tour'
 import { onLive, startLive } from './composables/live'
 import { refreshNotifications } from './composables/notifications'
-import { filterOption, search } from './composables/ui'
+import { refreshWaiting } from './composables/waiting'
+import JumpTo from './components/JumpTo.vue'
+import NotificationsPanel from './components/NotificationsPanel.vue'
+import { filterOption, jumpOpen, search } from './composables/ui'
 
 // The shell: persistent sidebar + top bar around the page (handoff rules 1-3). No wheel, no right-click menu.
 const route = useRoute()
@@ -22,11 +25,12 @@ const offerTour = () => { if (!tourSeen()) setTimeout(startTour, 600) }
 onMounted(() => {
   if (splashOpen.value) { const stop = watch(splashOpen, (o) => { if (!o) { stop(); offerTour() } }) } else offerTour()
   startLive()
-  refreshNotifications()
+  refreshNotifications(); refreshWaiting()
+  addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); jumpOpen.value = true } })
 })
 onLive((event) => {
   if (event.type === 'part-changed' || event.type === 'series-changed' || event.type === 'actions-changed' || event.type === 'resync') {
-    refreshNotifications()
+    refreshNotifications(); refreshWaiting()
   }
 })
 </script>
@@ -49,6 +53,8 @@ onLive((event) => {
       </main>
     </div>
     <JobDrawer />
+    <JumpTo />
+    <NotificationsPanel />
     <Overlays />
     <Splash />
     <Tour />

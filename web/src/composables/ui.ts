@@ -5,6 +5,10 @@ export const search = ref('')
 /** The page's second filter (Series: status, Review: kind); both filters are edited from the search button in the shell. */
 export const filterOption = ref('all')
 
+/** the Jump to palette (Ctrl K) and the bell's notifications panel */
+export const jumpOpen = ref(false)
+export const bellOpen = ref(false)
+
 export const SPRING = { type: 'spring', stiffness: 320, damping: 30 } as const
 export const STAGGER = 0.04
 

@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { drawerOpen, online, queuedCount, runningJob, stepStart } from '../composables/live'
 import { unreadCount } from '../composables/notifications'
+import { bellOpen } from '../composables/ui'
 import { jobFraction, parseProgress } from '../lib/progress'
 
 const route = useRoute()
@@ -73,10 +74,10 @@ const pillLabel = computed(() =>
       </span>
     </button>
 
-    <RouterLink to="/notifications" class="bell" :aria-label="`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`">
+    <button type="button" class="bell" aria-haspopup="dialog" :aria-label="`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`" @click="bellOpen = true">
       <Bell :size="18" aria-hidden="true" />
       <span v-if="unreadCount" class="num absolute -top-[5px] -right-[5px] grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-[var(--desk)] bg-[var(--or-bg)] px-1 text-[10px] text-[var(--or-on)]">{{ unreadCount }}</span>
-    </RouterLink>
+    </button>
   </header>
 </template>
 
