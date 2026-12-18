@@ -40,12 +40,16 @@ const router = createRouter({
       { path: ':id', name: 'prop-edit', component: () => import('./pages/PropEditor.vue'), props: true },
     ] },
     { path: '/expressions', name: 'expressions', component: () => import('./pages/Expressions.vue') },
-    { path: '/wardrobe', name: 'wardrobe', component: () => import('./pages/Wardrobe.vue') },
-    { path: '/wardrobe/type/:slot', name: 'wardrobe-type', component: () => import('./pages/Wardrobe.vue'), props: true },
-    { path: '/wardrobe/:id', name: 'wardrobe-edit', component: () => import('./pages/WardrobeEditor.vue'), props: true },
-    { path: '/sets', name: 'sets', component: () => import('./pages/Sets.vue') },
-    { path: '/sets/type/:kind', name: 'sets-type', component: () => import('./pages/Sets.vue'), props: true },
-    { path: '/sets/:id', name: 'set-edit', component: () => import('./pages/SetEditor.vue'), props: true },
+    { path: '/wardrobe', component: () => import('./pages/Wardrobe.vue'), children: [
+      { path: '', name: 'wardrobe', component: { render: () => null } },
+      { path: 'type/:slot', name: 'wardrobe-type', component: { render: () => null } },
+      { path: ':id', name: 'wardrobe-edit', component: () => import('./pages/WardrobeEditor.vue'), props: true },
+    ] },
+    { path: '/sets', component: () => import('./pages/Sets.vue'), children: [
+      { path: '', name: 'sets', component: { render: () => null } },
+      { path: 'type/:kind', name: 'sets-type', component: { render: () => null } },
+      { path: ':id', name: 'set-edit', component: () => import('./pages/SetEditor.vue'), props: true },
+    ] },
     { path: '/worlds', component: () => import('./pages/Worlds.vue'), children: [
       { path: '', name: 'worlds', component: { render: () => null } },
       { path: ':id', name: 'world-edit', component: () => import('./pages/WorldEditor.vue'), props: true },

@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import LibraryLayout from '../components/LibraryLayout.vue'
 import PageSkeleton from '../components/PageSkeleton.vue'
 import HintBanner from '../components/HintBanner.vue'
-import { Shirt, Sparkles } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import { Plus, Shirt, Sparkles } from 'lucide-vue-next'
+import { computed, provide, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { api } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
 import LibraryCard from '../components/LibraryCard.vue'
@@ -26,34 +28,37 @@ const { data, error, loading, reload, refresh } = useApi(async () => {
 refetchOn(() => null, () => null, refresh)
 
 // no slot = the list of types; /wardrobe/type/:slot = that type's items
-const props = defineProps<{ slot?: string }>()
+const route = useRoute()
+// the type comes from /wardrobe/type/:slot, or from the open item (/wardrobe/:id), or ?slot= on a new one
+const slot = computed(() => {
+  const p = route.params
+  if (p.slot) return String(p.slot)
+  if (p.id && p.id !== 'new') return wardrobeOptions(data.value?.catalog).find((o) => o.id === p.id)?.slot
+  return typeof route.query.slot === 'string' && SLOTS.includes(route.query.slot as Slot) ? route.query.slot : undefined
+})
+provide('libraryRefresh', refresh)
 const custom = computed(() => data.value?.catalog.custom ?? [])
-const bySlot = computed(() => SLOTS.filter((s) => !props.slot || s === props.slot)
+const bySlot = computed(() => SLOTS.filter((s) => !slot.value || s === slot.value)
   .map((slot) => ({ slot, items: wardrobeOptions(data.value?.catalog).filter((o) => o.slot === slot && hit(o.name, o.id)) })))
 const worn = computed(() => Object.fromEntries(wardrobeOptions(data.value?.catalog)
   .map((o) => [o.id, wearers((data.value?.series ?? []) as never, o.id)])))
 const colorOf = (id: string) => custom.value.find((w) => w.id === id)?.default_color ?? '#6b4f3a'
 const aiOpen = ref(false)
-const aiParse = (text: string) => { const r = importWardrobe(text, SLOTS.includes(props.slot as Slot) ? (props.slot as Slot) : undefined); return { data: r.item, error: r.error } }
+const aiParse = (text: string) => { const r = importWardrobe(text, SLOTS.includes(slot.value as Slot) ? (slot.value as Slot) : undefined); return { data: r.item, error: r.error } }
 const aiSave = async (data: unknown) => { await api.saveWardrobeItem(data as Parameters<typeof api.saveWardrobeItem>[0]); refresh() }
 
-// the server refuses (409, naming them) while anyone wears it
-async function remove(o: { id: string; name: string }) {
-  const ok = await confirm({ title: `Delete “${o.name}”?`, body: 'Only possible while no cast member wears it.', confirm: 'Delete item', danger: true })
-  if (ok && (await act(() => api.deleteWardrobeItem(o.id), 'Wardrobe item deleted'))) refresh()
-}
+const rail = computed(() => (bySlot.value[0]?.items ?? []).map((o) => ({ ...o, sub: o.id, meta: worn.value[o.id]?.length ? `worn ${worn.value[o.id].length}×` : o.builtin ? 'built in' : 'unused', to: o.builtin ? null : undefined })))
 </script>
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
   <PageSkeleton v-else-if="loading" kind="grid" label="Loading wardrobe" />
   <div v-else>
-    <PageHero :title="slot ? SLOT_LABEL[slot as Slot] ?? 'Wardrobe' : 'Wardrobe'" label="Library" :back="slot ? { to: '/wardrobe', label: 'All types' } : undefined">
-      <template v-if="slot"> · {{ bySlot[0]?.items.length ?? 0 }} items</template>
-      <template v-else>{{ wardrobeOptions(data?.catalog).length }} items in {{ SLOTS.length }} slots · {{ custom.length }} custom</template>
+    <PageHero :title="slot ? SLOT_LABEL[slot as Slot] ?? 'Wardrobe' : 'Wardrobe'" :label="slot ? `${bySlot[0]?.items.length ?? 0} items` : `${wardrobeOptions(data?.catalog).length} items in ${SLOTS.length} slots, ${custom.length} custom`">
       <template v-if="slot" #actions>
         <BuilderGuideButton kind="wardrobe" :taken="wardrobeOptions(data?.catalog).map((x) => x.id)" />
-        <button type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Paste from AI</button>
+        <button type="button" class="btn btn-secondary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
+        <RouterLink :to="`/wardrobe/new?slot=${slot}`" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New item</RouterLink>
       </template>
     </PageHero>
     <HintBanner v-if="!slot" title="How the wardrobe works">
@@ -72,13 +77,14 @@ async function remove(o: { id: string; name: string }) {
         <span class="ml-auto text-sm text-muted">{{ g.items.length }}</span>
       </RouterLink>
     </div>
-    <div v-else class="space-y-12"><LibrarySection v-for="g in bySlot" :id="g.slot" :key="g.slot" :title="SLOT_LABEL[g.slot]" :count="g.items.length" :items="g.items">
-      <template #default="{ items }"><LibraryCard v-for="o in items" :key="o.id" :name="o.name" :code="o.id" :tag="o.builtin ? 'built in' : 'custom'"
-        :users="worn[o.id]" used-by="worn by" unused="nobody wears it" :icon="Shirt" :edit-to="o.builtin ? undefined : `/wardrobe/${o.id}`"
-        :deletable="!o.builtin && !worn[o.id]?.length" readonly="hand-drawn: read only" :json="custom.find((c) => c.id === o.id)" @delete="remove(o)">
-        <template #preview><WardrobePreview :id="o.id" :slot="o.slot" :custom="custom" :color="colorOf(o.id)" :label="`Stickman wearing ${o.name}`" class="h-full w-full" /></template>
-      </LibraryCard></template>
-    </LibrarySection></div>
+    <LibraryLayout v-else :items="rail" base="/wardrobe" :label="SLOT_LABEL[slot as Slot] ?? 'Wardrobe'" :new-to="`/wardrobe/new?slot=${slot}`">
+      <template #thumb="{ item }"><WardrobePreview :id="item.id" :slot="item.slot" :custom="custom" :color="colorOf(item.id)" :label="item.name" class="h-full w-full" /></template>
+      <template #readonly="{ item }">
+        <h2 class="text-xl font-bold">{{ item.name }}</h2>
+        <p class="mt-1 text-sm text-muted"><code class="font-mono">{{ item.id }}</code> · hand-drawn: read only</p>
+        <div class="drawing mt-4 aspect-[3/4] w-56 rounded-[10px]"><WardrobePreview :id="item.id" :slot="item.slot" :custom="custom" :color="colorOf(item.id)" :label="`Stickman wearing ${item.name}`" class="h-full w-full" /></div>
+      </template>
+    </LibraryLayout>
   </div>
   <AiGenerateModal :open="aiOpen" title="Add a wardrobe item from AI" builder-hint="Not made one yet? Use Copy Wardrobe Builder guide on this page, paste it into a new AI chat and describe the item there." :parser="aiParse" :save="aiSave" @close="aiOpen = false" @done="aiOpen = false" />
 </template>

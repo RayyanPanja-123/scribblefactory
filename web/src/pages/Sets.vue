@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import LibraryLayout from '../components/LibraryLayout.vue'
 import PageSkeleton from '../components/PageSkeleton.vue'
 import HintBanner from '../components/HintBanner.vue'
-import { Eye, Sparkles, X } from 'lucide-vue-next'
-import { computed, reactive, ref } from 'vue'
+import { Mountain, Plus, Sparkles } from 'lucide-vue-next'
+import { computed, provide, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api/client'
 import ErrorCard from '../components/ErrorCard.vue'
@@ -26,19 +27,24 @@ refetchOn(() => null, () => null, refresh)
 
 const custom = computed(() => [...(data.value?.custom ?? [])].reverse()) // newest first
 const { data: objectData } = useApi(() => api.objects()) // World Items the custom sets place
-// previews are slow to draw, so each card draws its set only when asked
-const shown = reactive(new Set<string>())
-const big = ref<{ id: string; name: string } | null>(null) // set open in the large view
 const all = computed(() => [
   ...(data.value?.builtin ?? []).map((b) => ({ id: b.id, name: b.id[0].toUpperCase() + b.id.slice(1).replace('_', ' '), kind: b.kind, builtin: true })),
   ...custom.value.map((c) => ({ id: c.id, name: c.name, kind: c.kind, builtin: false })),
 ])
 // no kind = the list of types; /sets/type/:kind = that type's sets
-const props = defineProps<{ kind?: string }>()
+const route = useRoute()
+// the type comes from /sets/type/:kind, or from the open item (/sets/:id)
+const kind = computed(() => {
+  const p = route.params
+  if (p.kind) return String(p.kind)
+  if (p.id && p.id !== 'new') return all.value.find((s) => s.id === p.id)?.kind
+  return undefined
+})
+provide('libraryRefresh', refresh)
 const groups = computed(() => [
   { kind: 'indoor', title: 'Indoor', note: 'a floor and a back wall', items: all.value.filter((s) => s.kind === 'indoor' && hit(s.name, s.id)) },
   { kind: 'outdoor', title: 'Outdoor', note: 'floor and sky; walking lines become travelling shots', items: all.value.filter((s) => s.kind === 'outdoor' && hit(s.name, s.id)) },
-].filter((g) => !props.kind || g.kind === props.kind))
+].filter((g) => !kind.value || g.kind === kind.value))
 // ?ai=<id> (the story check's "Make <id> with AI"): open the generator for the id the story already uses
 const aiQuery = useRoute().query.ai
 const aiId = ref(typeof aiQuery === 'string' ? aiQuery : '')
@@ -46,23 +52,18 @@ const aiOpen = ref(!!aiId.value)
 const aiParse = (text: string) => { const r = importSet(text); return { data: r.set, error: r.error } }
 const aiSave = async (data: unknown) => { await api.saveSet(data as Parameters<typeof api.saveSet>[0]); refresh() }
 
-// the server refuses (409, naming the stories) while any part's story.md still has @set <id>
-async function remove(s: { id: string; name: string }) {
-  const ok = await confirm({ title: `Delete “${s.name}”?`, body: 'Only possible while no story uses it: change their @set lines first.', confirm: 'Delete set', danger: true })
-  if (ok && (await act(() => api.deleteSet(s.id), 'Set deleted'))) refresh()
-}
+const rail = computed(() => (groups.value[0]?.items ?? []).map((s) => ({ ...s, sub: `@set ${s.id}`, meta: s.builtin ? 'built in' : '', to: s.builtin ? null : undefined })))
 </script>
 
 <template>
   <ErrorCard v-if="error" :message="error" @retry="reload" />
   <PageSkeleton v-else-if="loading" kind="grid" label="Loading sets" />
   <div v-else>
-    <PageHero :title="kind ? (groups[0]?.title ?? 'Sets') + ' sets' : 'Sets'" label="Library" :back="kind ? { to: '/sets', label: 'All types' } : undefined">
-      <template v-if="kind"> · {{ groups[0]?.items.length ?? 0 }} sets</template>
-      <template v-else>{{ all.length }} places a story can happen · {{ custom.length }} custom</template>
+    <PageHero :title="kind ? (groups[0]?.title ?? 'Sets') + ' sets' : 'Sets'" :label="kind ? `${groups[0]?.items.length ?? 0} sets` : `${all.length} places a story can happen, ${custom.length} custom`">
       <template #actions>
         <BuilderGuideButton kind="set" :taken="all.map((x) => x.id)" />
-        <button v-if="kind" type="button" class="btn btn-primary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Paste from AI</button>
+        <template v-if="kind"><button type="button" class="btn btn-secondary" @click="aiOpen = true"><Sparkles :size="16" aria-hidden="true" /> Generate with AI</button>
+        <RouterLink to="/sets/new" class="btn btn-primary"><Plus :size="16" aria-hidden="true" /> New set</RouterLink></template>
       </template>
     </PageHero>
     <HintBanner v-if="!kind" title="How sets work">
@@ -80,32 +81,14 @@ async function remove(s: { id: string; name: string }) {
         <span class="ml-auto text-sm text-muted">{{ g.items.length }}</span>
       </RouterLink>
     </div>
-    <div v-else class="space-y-12"><LibrarySection v-for="g in groups" :id="g.kind" :key="g.kind" :title="g.title" :count="g.items.length" :items="g.items" :note="g.note">
-      <template #default="{ items }"><LibraryCard v-for="s in items" :key="s.id" :name="s.name" :code="`@set ${s.id}`" :tag="s.builtin ? 'built in' : 'custom'"
-        :note="s.builtin ? builtinNote(s.id) : undefined" :edit-to="s.builtin ? undefined : `/sets/${s.id}`" :deletable="!s.builtin"
-        readonly="built in: read only" :json="custom.find((c) => c.id === s.id)" @delete="remove(s)">
-        <template #preview>
-          <button v-if="shown.has(s.id)" type="button" class="block h-full w-full" :aria-label="`Large view of ${s.name}`" title="Large view" @click="big = s">
-            <SetPreview :id="s.id" :custom="custom" :objects="objectData?.objects ?? []" :label="`The ${s.name} set, wide shot`" class="h-full w-full" />
-          </button>
-          <button v-else type="button" class="flex h-full w-full flex-col items-center justify-center gap-1 rounded-md bg-well text-xs text-muted hover:text-ink" :aria-label="`Preview ${s.name}`" @click="shown.add(s.id)">
-            <Eye :size="16" aria-hidden="true" /> Preview
-          </button>
-        </template>
-      </LibraryCard></template>
-    </LibrarySection></div>
+    <LibraryLayout v-else :items="rail" base="/sets" :label="`${groups[0]?.title} sets`" new-to="/sets/new">
+      <template #thumb><Mountain :size="18" class="text-muted" /></template>
+      <template #readonly="{ item }">
+        <h2 class="text-xl font-bold">{{ item.name }}</h2>
+        <p class="mt-1 text-sm text-muted"><code class="font-mono">@set {{ item.id }}</code> · built in, read only. {{ builtinNote(item.id) }}</p>
+        <SetPreview :id="item.id" :custom="custom" :objects="objectData?.objects ?? []" :label="`The ${item.name} set, wide shot`" :w="270" :h="480" class="mt-4 aspect-[9/16] w-64 max-w-full" />
+      </template>
+    </LibraryLayout>
   </div>
-  <Teleport to="body">
-    <div v-if="big" class="fixed inset-0 z-50 grid place-items-center bg-[var(--scrim)] p-4" role="presentation" @click.self="big = null" @keydown.esc="big = null">
-      <section class="raised flex max-h-[calc(100vh-2rem)] flex-col gap-3 p-4 shadow-[var(--shadow-pop)]" role="dialog" aria-modal="true" aria-labelledby="set-big-title">
-        <div class="flex items-center gap-3">
-          <h2 id="set-big-title" class="font-display text-xl font-semibold">{{ big.name }}</h2>
-          <code class="text-xs text-muted">@set {{ big.id }}</code>
-          <button type="button" class="round-btn ml-auto" aria-label="Close" autofocus @click="big = null"><X :size="18" /></button>
-        </div>
-        <SetPreview :id="big.id" :custom="custom" :objects="objectData?.objects ?? []" :label="`The ${big.name} set, wide shot`" :w="540" :h="960" class="aspect-[9/16] h-[calc(100vh-7rem)] max-w-full" />
-      </section>
-    </div>
-  </Teleport>
   <AiGenerateModal :open="aiOpen" title="Add a set from AI" builder-hint="Not made one yet? Use Copy Set Builder guide on the Sets page, paste it into a new AI chat and describe the set there." :parser="aiParse" :save="aiSave" :want-id="aiId" @close="aiOpen = false; aiId = ''" @done="aiOpen = false; aiId = ''" />
 </template>

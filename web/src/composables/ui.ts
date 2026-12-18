@@ -54,3 +54,5 @@ export const LIST_FILTERS: Record<string, { placeholder: string; options?: [stri
   characters: { placeholder: 'Search characters' },
   sounds: { placeholder: 'Search sounds' },
 }
+// while an item is open beside the rail, the list's search stays
+for (const [list, edit] of [['props', 'prop-edit'], ['actions', 'action-edit'], ['creatures', 'creature-edit'], ['objects', 'object-edit'], ['voices', 'voice-edit'], ['characters', 'character-edit'], ['sets-type', 'set-edit'], ['wardrobe-type', 'wardrobe-edit']]) LIST_FILTERS[edit] = LIST_FILTERS[list]

@@ -3,7 +3,7 @@
 // List pages (route in LIST_FILTERS) get the inline search + select under it; detail pages may add facts and tabs.
 // The breadcrumb lives in the top bar, so `back` is only kept for old callers.
 import { Info, X } from 'lucide-vue-next'
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 import { useRoute } from 'vue-router'
 import { hint } from '../composables/hint'
 import { filterOption, LIST_FILTERS, search } from '../composables/ui'
@@ -14,16 +14,17 @@ defineProps<{
 }>()
 const tab = defineModel<string>('tab')
 const route = useRoute()
-const cfg = computed(() => LIST_FILTERS[String(route.name)])
+const inPane = inject('inPane', false)
+const cfg = computed(() => (inPane ? undefined : LIST_FILTERS[String(route.name)]))
 const filtering = computed(() => !!search.value.trim() || filterOption.value !== 'all')
 const clear = () => { search.value = ''; filterOption.value = 'all' }
 </script>
 
 <template>
-  <header class="mb-6">
+  <header :class="inPane ? 'mb-4' : 'mb-6'">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div class="min-w-0">
-        <h1 class="text-[28px] leading-tight font-bold tracking-tight text-balance">{{ title }}</h1>
+        <component :is="inPane ? 'h2' : 'h1'" class="leading-tight font-bold tracking-tight text-balance" :class="inPane ? 'text-xl' : 'text-[28px]'">{{ title }}</component>
         <p v-if="label || hint.count" class="mt-1 flex items-center gap-2 text-[15px] text-muted">{{ label }}
           <button v-if="hint.count" type="button" class="-my-1 grid size-6 place-items-center rounded-full text-muted hover:bg-well hover:text-ink" :class="hint.open && 'bg-well text-[var(--or-t)]'" :aria-expanded="hint.open" aria-label="How this page works" title="How this page works" @click="hint.open = !hint.open"><Info :size="16" aria-hidden="true" /></button>
         </p>

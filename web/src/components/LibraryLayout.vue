@@ -2,7 +2,7 @@
 // Handoff pattern A+B: a list rail (thumbnail, name, mono tag, usage) beside the editor pane. The selection lives in the
 // URL (/<base>/:id, a child route shown by the RouterView below). Items with `to: null` are read-only (built in): they
 // open the `readonly` slot instead. Pages `provide('libraryRefresh', refresh)` so the editor can reload the rail.
-import { computed, ref, watch } from 'vue'
+import { computed, provide, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { search } from '../composables/ui'
 
@@ -10,6 +10,7 @@ const props = defineProps<{
   items: (T & { sub?: string; meta?: string; to?: string | null })[]
   base: string; label: string; newTo?: string; empty?: string
 }>()
+provide('inPane', true) // an editor's PageHero then shrinks to a section heading
 const route = useRoute()
 const router = useRouter()
 const peek = ref('') // a read-only item chosen in the rail
