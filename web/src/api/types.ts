@@ -1104,6 +1104,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/series/{slug}/parts/{part}/voice-merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge Voice
+         * @description join staged pieces 1..count in order into voice.mp3 (re-encoded, so mixed bitrates and sample rates are fine)
+         */
+        post: operations["merge_voice_api_series__slug__parts__part__voice_merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/series/{slug}/parts/{part}/voice-pieces/{n}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Voice Piece
+         * @description Several voice files: stage piece n (1-based, raw mp3 body), then POST voice-merge. Piece 1 clears older leftovers.
+         */
+        put: operations["put_voice_piece_api_series__slug__parts__part__voice_pieces__n__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/series/{slug}/parts/{part}/voice-source": {
         parameters: {
             query?: never;
@@ -2176,6 +2216,12 @@ export interface components {
                 number
             ] | null;
             /**
+             * Hand Under
+             * @description draw the prop over the hand dot (the hand grips it from behind): a paper, a notice, a flat sign; default: the hand over the prop
+             * @default false
+             */
+            hand_under: boolean;
+            /**
              * Id
              * @description the prop kind used in cast props and @do eat / give
              */
@@ -2264,6 +2310,12 @@ export interface components {
              * @default []
              */
             shafts: components["schemas"]["SetShaft"][];
+            /**
+             * Top View
+             * @description the set seen from above: drawn only while the camera is up high (@cam ascend), so a bird's-eye shot shows stands all round, a track, markings; exempt from the stage clearance (it may reach in front of the stage)
+             * @default []
+             */
+            top_view: components["schemas"]["SetPiece"][];
             /** @description stairs or a slope a character can `@do climb` (draw the steps as pieces; walk in front of them, z in front of the steps' face); none: nothing to climb here */
             trail?: components["schemas"]["Trail"] | null;
             /**
@@ -6964,6 +7016,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PartDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_voice_api_series__slug__parts__part__voice_merge_post: {
+        parameters: {
+            query: {
+                count: number;
+                replace?: boolean;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_voice_piece_api_series__slug__parts__part__voice_pieces__n__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                part: string;
+                n: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

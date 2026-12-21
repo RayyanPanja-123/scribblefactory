@@ -157,6 +157,16 @@
           "title": "Shafts",
           "type": "array"
         },
+        "top_view": {
+          "default": [],
+          "description": "the set seen from above: drawn only while the camera is up high (@cam ascend), so a bird's-eye shot shows stands all round, a track, markings; exempt from the stage clearance (it may reach in front of the stage)",
+          "items": {
+            "$ref": "#/$defs/SetPiece"
+          },
+          "maxItems": 60,
+          "title": "Top View",
+          "type": "array"
+        },
         "trail": {
           "anyOf": [
             {

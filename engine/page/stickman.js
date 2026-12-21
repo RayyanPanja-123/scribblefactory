@@ -401,11 +401,18 @@ export function drawStickman(canvas, o) {
   // arms and dot hands over the body. A held prop sits in its hand, under the hand dot, and in front of everything
   // else (head, hair, beard): drawn after the head (held), so a tall staff never vanishes behind the figure
   const held = [];
+  // a prop with hand_under (a paper, a notice) is drawn over the hand dot: the hand grips it from behind
+  const hold = (pr, hand, i) => {
+    const under = lookup("props", pr.kind)?.hand_under;
+    if (under) p.dot(hand[0], hand[1], 15);
+    drawProp(p, cos, pr, hand, k.fore[i], i ? 1 : -1);
+    if (!under) p.dot(hand[0], hand[1], 15);
+  };
   const drawArm = ([shp, elbow, hand], i, later = false) => {
     p.stroke(jitter([shp, elbow, hand], boil), 9);
     const pr = (o.props || []).find((x) => (x.hand === "left" ? 0 : 1) === i);
     if (pr && later) return held.push([pr, hand, i]);
-    if (pr) drawProp(p, cos, pr, hand, k.fore[i], i ? 1 : -1);
+    if (pr) return hold(pr, hand, i);
     p.dot(hand[0], hand[1], 15);
   };
   for (const sm of smears) if (!sm.foot) drawSmear(p, g, sm, boil);
@@ -428,10 +435,7 @@ export function drawStickman(canvas, o) {
   if (hw) headwear(p, cos, hw, headPts, hx, hy, look, top.accent_color);
   if (W.length) wear((slot, L) => !L.behind && head(L) && slot === "headwear");
   g.restore();
-  for (const [pr, hand, i] of held) {
-    drawProp(p, cos, pr, hand, k.fore[i], i ? 1 : -1);
-    p.dot(hand[0], hand[1], 15);
-  }
+  for (const [pr, hand, i] of held) hold(pr, hand, i);
   for (const i of k.late) drawArm(k.arms[i], i); // eating / gasping: the hands come up in front of the face
   if (o.zzz != null) zzz(p, g, boil, o, hx, hy);
 }

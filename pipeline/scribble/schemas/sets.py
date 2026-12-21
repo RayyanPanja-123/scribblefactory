@@ -141,6 +141,9 @@ class CustomSet(Strict):
     floor: HexColor
     back: HexColor = Field(description="indoor: the back wall; outdoor: the sky")
     pieces: list[SetPiece] = Field(default=[], max_length=60, description="drawn in order")
+    top_view: list[SetPiece] = Field(default=[], max_length=60, description="the set seen from above: drawn only while the "
+                                     "camera is up high (@cam ascend), so a bird's-eye shot shows stands all round, a track, "
+                                     "markings; exempt from the stage clearance (it may reach in front of the stage)")
     objects: list[WorldObjectInstance] = Field(default=[], max_length=60,
                                                 description="placed World Objects, targetable by staged interactions")
     default_weather: Weather | None = Field(default=None, description="weather each @set of this set starts with "
@@ -169,7 +172,7 @@ class CustomSet(Strict):
 
     @model_serializer(mode="wrap")
     def _omit_water(self, handler):
-        return omit_defaults(handler(self), type(self), ("water", "tufts", "trail", "lights", "shafts", "cutaway", "ambience", "roads", "scenery"))
+        return omit_defaults(handler(self), type(self), ("water", "tufts", "trail", "lights", "shafts", "cutaway", "ambience", "roads", "scenery", "top_view"))
 
     @model_validator(mode="after")
     def _water_outdoor(self):

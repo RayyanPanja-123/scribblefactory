@@ -34,6 +34,12 @@
           "description": "the point of the shapes the hand holds (default 0,0), e.g. the middle of a staff's shaft",
           "title": "Grip"
         },
+        "hand_under": {
+          "default": false,
+          "description": "draw the prop over the hand dot (the hand grips it from behind): a paper, a notice, a flat sign; default: the hand over the prop",
+          "title": "Hand Under",
+          "type": "boolean"
+        },
         "id": {
           "description": "the prop kind used in cast props and @do eat / give",
           "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",

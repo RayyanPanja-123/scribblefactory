@@ -43,6 +43,12 @@ class CustomProp(Strict):
     angle: PropAngle = 0
     grip: tuple[float, float] | None = Field(default=None, description="the point of the shapes the hand holds "
                                              "(default 0,0), e.g. the middle of a staff's shaft")
+    hand_under: bool = Field(default=False, description="draw the prop over the hand dot (the hand grips it from "
+                                                        "behind): a paper, a notice, a flat sign; default: the hand over the prop")
+
+    @model_serializer(mode="wrap")
+    def _omit_hand_under(self, handler):  # props saved before it existed keep their exact bytes (stage hashes)
+        return omit_defaults(handler(self), type(self), ("hand_under",))
 
     @model_validator(mode="before")
     @classmethod

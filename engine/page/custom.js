@@ -290,6 +290,14 @@ export function custom(b, spec, wide = false) {
       if (p.label) label(m, p);
     });
   }
+  // top_view: the set seen from above. Built like pieces but flagged decal (no stage clearance, never blocks a view) and
+  // hidden; camera.js shows them while the camera is up high (a bird's-eye climb)
+  for (const p of spec.top_view || []) {
+    const opts = { backdrop: p.backdrop, outline: p.outline ?? true, decal: true, ...texOpts(p) };
+    const m = p.shape === "box" ? b.box(...p.size, p.color, p.at, opts) : p.shape === "cyl" ? b.cyl(...p.size, p.color, p.at, opts)
+      : p.shape === "ball" ? b.ball(p.size[0], p.color, p.at, opts) : b.mound(p.size[0], p.size[1], p.color, p.at, opts);
+    for (const x of [m, m.userData.hull]) if (x) { x.visible = false; (b.group.userData.topView ??= []).push(x); }
+  }
   roads(b, spec.roads || []);
   scenery(b, spec.scenery || []);
   for (const L of spec.lights || []) glow(b, L);

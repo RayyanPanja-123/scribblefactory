@@ -1798,6 +1798,12 @@
             "description": "the point of the shapes the hand holds (default 0,0), e.g. the middle of a staff's shaft",
             "title": "Grip"
           },
+          "hand_under": {
+            "default": false,
+            "description": "draw the prop over the hand dot (the hand grips it from behind): a paper, a notice, a flat sign; default: the hand over the prop",
+            "title": "Hand Under",
+            "type": "boolean"
+          },
           "id": {
             "description": "the prop kind used in cast props and @do eat / give",
             "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
@@ -1970,6 +1976,16 @@
             },
             "maxItems": 8,
             "title": "Shafts",
+            "type": "array"
+          },
+          "top_view": {
+            "default": [],
+            "description": "the set seen from above: drawn only while the camera is up high (@cam ascend), so a bird's-eye shot shows stands all round, a track, markings; exempt from the stage clearance (it may reach in front of the stage)",
+            "items": {
+              "$ref": "#/components/schemas/SetPiece"
+            },
+            "maxItems": 60,
+            "title": "Top View",
             "type": "array"
           },
           "trail": {
@@ -10581,6 +10597,130 @@
           }
         },
         "summary": "Put Upload Md"
+      }
+    },
+    "/api/series/{slug}/parts/{part}/voice-merge": {
+      "post": {
+        "description": "join staged pieces 1..count in order into voice.mp3 (re-encoded, so mixed bitrates and sample rates are fine)",
+        "operationId": "merge_voice_api_series__slug__parts__part__voice_merge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "part",
+            "required": true,
+            "schema": {
+              "title": "Part",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "count",
+            "required": true,
+            "schema": {
+              "title": "Count",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "replace",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Replace",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Merge Voice"
+      }
+    },
+    "/api/series/{slug}/parts/{part}/voice-pieces/{n}": {
+      "put": {
+        "description": "Several voice files: stage piece n (1-based, raw mp3 body), then POST voice-merge. Piece 1 clears older leftovers.",
+        "operationId": "put_voice_piece_api_series__slug__parts__part__voice_pieces__n__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "part",
+            "required": true,
+            "schema": {
+              "title": "Part",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "n",
+            "required": true,
+            "schema": {
+              "title": "N",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Voice Piece"
       }
     },
     "/api/series/{slug}/parts/{part}/voice-source": {

@@ -3,7 +3,7 @@ import type { components } from '../api/types'
 export type Prop = components['schemas']['Prop']
 export type Hand = Prop['hand']
 // angle has a server default (0): optional when writing one
-export type CustomProp = Omit<components['schemas']['CustomProp'], 'angle'> & { angle?: number }
+export type CustomProp = Omit<components['schemas']['CustomProp'], 'angle' | 'hand_under'> & { angle?: number; hand_under?: boolean }
 export type PropShape = components['schemas']['PropShape']
 export type PropCatalog = components['schemas']['PropCatalog']
 

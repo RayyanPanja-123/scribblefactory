@@ -169,6 +169,7 @@ export function shotCamera(shot, sx, xs, u, drop = 0, punch = 0, tgt = null, sz 
   const att = attentionAt(shot, u, (it, uu) => itemPlace(it, uu, 0), W / H); // a far-flying item: ride it, then come back
   if (att?.w) { pos = pos.map((v, i) => lerp(v, att.pos[i], att.w)); look = look.map((v, i) => lerp(v, att.focus[i], att.w)); }
   if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
+  for (const m of scene?.children[0]?.userData.topView ?? []) m.visible = pos[1] > 5; // a set's top_view shows only from up high
   camera.position.set(...pos);
   camera.up.set(0, 1, 0);
   camera.lookAt(...look);
