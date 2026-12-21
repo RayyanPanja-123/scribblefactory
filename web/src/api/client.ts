@@ -114,6 +114,11 @@ export const api = {
   createPart: (slug: string, body: S['NewPart']) => call<PartDetail>('POST', `/api/series/${e(slug)}/parts`, body),
   uploadVoice: (slug: string, p: string, file: File, replace = false) =>
     call<PartDetail>('PUT', `${part(slug, p)}/voice.mp3${replace ? '?replace=true' : ''}`, file),
+  /** several mp3s: staged one by one in the given order, then joined into voice.mp3 on the server */
+  uploadVoiceFiles: async (slug: string, p: string, files: File[], replace = false) => {
+    for (const [i, f] of files.entries()) await call('PUT', `${part(slug, p)}/voice-pieces/${i + 1}`, f)
+    return call<PartDetail>('POST', `${part(slug, p)}/voice-merge?count=${files.length}${replace ? '&replace=true' : ''}`)
+  },
   recording: (slug: string, p: string) => call<Recording>('GET', `${part(slug, p)}/recording`),
   recordingSettings: (slug: string, p: string, body: { steady?: Recording['steady']; mic?: string | null }) =>
     call<Recording>('PUT', `${part(slug, p)}/recording/settings`, body),

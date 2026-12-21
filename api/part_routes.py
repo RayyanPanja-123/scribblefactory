@@ -33,7 +33,7 @@ from api.core import (
 from api.events import publish
 from api.jobs import JOBS, busy, check_free
 from api.models import PartDetail
-from pipeline.scribble import settings, storycheck
+from pipeline.scribble import ff, settings, storycheck
 from pipeline.scribble.io import (
     atomic_write_text,
     load_part,
@@ -45,6 +45,7 @@ from pipeline.scribble.io import (
 from pipeline.scribble.schemas import Approvals, PartModel, SeriesModel, Slug, Stages
 from pipeline.scribble.stages.import_check import probe_duration
 from pipeline.scribble.stages.runner import StageError
+from pipeline.scribble.stages.tts import MP3_ARGS
 
 router = APIRouter()
 
@@ -350,21 +351,12 @@ def delete_part(slug: str, part: str):
 MAX_VOICE_BYTES = 100 * 2**20
 
 
-@router.put("/api/series/{slug}/parts/{part}/voice.mp3", response_model=PartDetail)
-async def put_voice(slug: str, part: str, request: Request, replace: bool = False):
-    """Raw mp3 body (no multipart dep). voice.mp3 is protected: replacing it needs ?replace=true."""
-    pdir = part_path(slug, part)
-    check_free(slug, part)
-    if (pdir / "voice.mp3").exists() and not replace:
-        raise HTTPException(409, "voice.mp3 already exists; pass replace=true to overwrite it")
-    data = await request.body()
-    if len(data) > MAX_VOICE_BYTES:
-        raise HTTPException(413, f"voice.mp3 is over {MAX_VOICE_BYTES // 2**20} MB")
-    if not (data[:3] == b"ID3" or (len(data) > 1 and data[0] == 0xFF and data[1] & 0xE0 == 0xE0)):
-        raise HTTPException(415, "not an mp3 file (no ID3 tag or MPEG frame header)")
-    # user-owned file, so not via io.atomic_write_bytes (it refuses PROTECTED names on purpose)
-    tmp = pdir / ".voice.mp3.upload.tmp"
-    tmp.write_bytes(data)
+def is_mp3(data: bytes) -> bool:
+    return data[:3] == b"ID3" or (len(data) > 1 and data[0] == 0xFF and data[1] & 0xE0 == 0xE0)
+
+
+def install_voice(slug: str, part: str, pdir: Path, tmp: Path) -> PartDetail:
+    """tmp becomes voice.mp3 (user-owned file, so not via io.atomic_write_bytes: it refuses PROTECTED names on purpose)"""
     os.replace(tmp, pdir / "voice.mp3")
     # a new voice: Run next must redo import_check onward (it plans from statuses; Re-render alone keeps the old
     # voice-tight.wav, so the old audio). Its later steps re-plan themselves once one step runs.
@@ -375,6 +367,74 @@ async def put_voice(slug: str, part: str, request: Request, replace: bool = Fals
     (pdir / "stills-sheet.png").unlink(missing_ok=True)
     publish("part-changed", {"slug": slug, "part": part})
     return part_detail(slug, part)
+
+
+@router.put("/api/series/{slug}/parts/{part}/voice.mp3", response_model=PartDetail)
+async def put_voice(slug: str, part: str, request: Request, replace: bool = False):
+    """Raw mp3 body (no multipart dep). voice.mp3 is protected: replacing it needs ?replace=true."""
+    pdir = part_path(slug, part)
+    check_free(slug, part)
+    if (pdir / "voice.mp3").exists() and not replace:
+        raise HTTPException(409, "voice.mp3 already exists; pass replace=true to overwrite it")
+    data = await request.body()
+    if len(data) > MAX_VOICE_BYTES:
+        raise HTTPException(413, f"voice.mp3 is over {MAX_VOICE_BYTES // 2**20} MB")
+    if not is_mp3(data):
+        raise HTTPException(415, "not an mp3 file (no ID3 tag or MPEG frame header)")
+    tmp = pdir / ".voice.mp3.upload.tmp"
+    tmp.write_bytes(data)
+    return install_voice(slug, part, pdir, tmp)
+
+
+MAX_VOICE_FILES = 50
+
+
+def voice_piece(pdir: Path, n: int) -> Path:
+    return pdir / f".voice-piece-{n:02d}.upload.tmp"
+
+
+@router.put("/api/series/{slug}/parts/{part}/voice-pieces/{n}")
+async def put_voice_piece(slug: str, part: str, n: int, request: Request):
+    """Several voice files: stage piece n (1-based, raw mp3 body), then POST voice-merge. Piece 1 clears older leftovers."""
+    pdir = part_path(slug, part)
+    check_free(slug, part)
+    if not 1 <= n <= MAX_VOICE_FILES:
+        raise HTTPException(422, f"piece number must be 1 to {MAX_VOICE_FILES}")
+    data = await request.body()
+    if len(data) > MAX_VOICE_BYTES:
+        raise HTTPException(413, f"a voice file is over {MAX_VOICE_BYTES // 2**20} MB")
+    if not is_mp3(data):
+        raise HTTPException(415, "not an mp3 file (no ID3 tag or MPEG frame header)")
+    if n == 1:
+        for old in pdir.glob(".voice-piece-*.upload.tmp"):
+            old.unlink(missing_ok=True)
+    voice_piece(pdir, n).write_bytes(data)
+    return {"piece": n}
+
+
+@router.post("/api/series/{slug}/parts/{part}/voice-merge", response_model=PartDetail)
+def merge_voice(slug: str, part: str, count: int, replace: bool = False):
+    """join staged pieces 1..count in order into voice.mp3 (re-encoded, so mixed bitrates and sample rates are fine)"""
+    pdir = part_path(slug, part)
+    check_free(slug, part)
+    if (pdir / "voice.mp3").exists() and not replace:
+        raise HTTPException(409, "voice.mp3 already exists; pass replace=true to overwrite it")
+    pieces = [voice_piece(pdir, n) for n in range(1, count + 1)]
+    try:
+        if not 1 <= count <= MAX_VOICE_FILES or not all(f.is_file() for f in pieces):
+            raise HTTPException(422, "upload every piece first (1 to count, in order)")
+        tmp = pdir / ".voice.mp3.upload.tmp"
+        ins = [a for f in pieces for a in ("-i", f)]
+        graph = "".join(f"[{i}:a]" for i in range(count)) + f"concat=n={count}:v=0:a=1[o]"
+        try:
+            ff.run("ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", graph, "-map", "[o]", "-f", "mp3", *MP3_ARGS, tmp,
+                   fail="ffmpeg could not join the files")
+        except StageError as e:
+            raise HTTPException(422, str(e))
+        return install_voice(slug, part, pdir, tmp)
+    finally:
+        for f in pieces:
+            f.unlink(missing_ok=True)
 
 
 @router.post("/api/series/{slug}/parts/{part}/clean-frames", response_model=PartModel)

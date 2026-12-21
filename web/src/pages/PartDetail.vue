@@ -221,14 +221,18 @@ const uploading = ref(false)
 const exporting = ref(false)
 async function uploadVoice(e: Event) {
   const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
+  // several files are joined in file-name order (a picker gives no reliable order): name them 1, 2, 3 or a, b, c
+  const files = [...(input.files ?? [])].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
   input.value = '' // same file can be picked again
-  if (!file) return
+  if (!files.length) return
+  const many = files.length > 1
   const replace = has('voice.mp3')
   if (replace && !await confirm({ title: 'Replace voice.mp3?', body: 'The current recording is overwritten. Stages after it will need re-running.', confirm: 'Replace', danger: true })) return
+  if (many && !await confirm({ title: `Join ${files.length} files into one voice?`, body: `In this order: ${files.map((f) => f.name).join(', ')}`, confirm: 'Join' })) return
   uploading.value = true
   try {
-    if (await act(() => api.uploadVoice(props.slug, props.part, file, replace), 'voice.mp3 uploaded')) {
+    const send = many ? () => api.uploadVoiceFiles(props.slug, props.part, files, replace) : () => api.uploadVoice(props.slug, props.part, files[0], replace)
+    if (await act(send, many ? `${files.length} files joined into voice.mp3` : 'voice.mp3 uploaded')) {
       refresh() // no auto-run: checking the voice is the next step, started by Run
     }
   } finally {
@@ -559,7 +563,7 @@ watch(() => props.part, () => { chosen.value = null })
               </button>
               <label class="btn btn-secondary w-full justify-center" :class="{ 'pointer-events-none opacity-50': !!busy || uploading }" :title="busy ?? undefined">
                 <Upload :size="16" aria-hidden="true" /> {{ uploading ? 'Uploading…' : has('voice.mp3') ? 'Replace mp3' : 'Upload mp3' }}
-                <input type="file" accept=".mp3,audio/mpeg" class="sr-only" :disabled="!!busy || uploading" @change="uploadVoice" />
+                <input type="file" accept=".mp3,audio/mpeg" multiple class="sr-only" :disabled="!!busy || uploading" @change="uploadVoice" />
               </label>
             </template>
           </div>

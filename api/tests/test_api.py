@@ -407,6 +407,29 @@ def test_voice_upload(client, lib):
     assert load_part(f.parent / "part.json").stages.import_check.status == "pending"  # Run next redoes the voice
 
 
+def test_voice_merge(client, lib):
+    import shutil
+    import subprocess
+    import pytest
+    if not shutil.which("ffmpeg"):
+        pytest.skip("no ffmpeg")
+    f = part_dir_of(lib / "database" / "storage" / "demo", "part-01") / "voice.mp3"
+
+    def tone(hz, sec):
+        return subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"sine=frequency={hz}:duration={sec}", "-f", "mp3", "-"],
+                              capture_output=True, check=True).stdout
+    assert client.put(f"{P}/voice-pieces/1", content=b"nope").status_code == 415
+    assert client.post(f"{P}/voice-merge?count=2").status_code == 422  # nothing staged
+    for n, (hz, sec) in enumerate([(440, 1), (660, 2)], 1):
+        assert client.put(f"{P}/voice-pieces/{n}", content=tone(hz, sec)).status_code == 200
+    r = client.post(f"{P}/voice-merge?count=2")
+    assert r.status_code == 200 and r.json()["files"]["voice.mp3"]
+    assert 2.8 < r.json()["voice_duration"] < 3.4 and not list(f.parent.glob(".voice-piece-*"))
+    client.put(f"{P}/voice-pieces/1", content=tone(440, 1))
+    assert client.post(f"{P}/voice-merge?count=1").status_code == 409  # protected without replace
+    assert client.post(f"{P}/voice-merge?count=1&replace=true").status_code == 200
+
+
 def test_clean_frames_gate(client, lib):
     frames = part_dir_of(lib / "database" / "storage" / "demo", "part-01") / "frames"
     assert client.post(f"{P}/clean-frames").status_code == 409 and frames.exists()
