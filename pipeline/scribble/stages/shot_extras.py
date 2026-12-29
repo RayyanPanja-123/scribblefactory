@@ -41,11 +41,15 @@ def parse_crowd_look(arg: str, line: int, wardrobe):
         raise StageError(f"story.md line {line}: bad directive @crowd-look {arg.strip()} (use @crowd-look <group>: top, headwear, legwear)")
     slots = {**{k: v[0] for k, v in BUILTIN_WARDROBE.items()}, **(wardrobe or {})}
     costume = {}
-    for wid in ids:
+    for item in ids:
+        wid, _, color = item.partition(" ")
+        color = color.strip()
+        if color and not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+            raise StageError(f"story.md line {line}: @crowd-look: bad colour {color} (use #rrggbb)")
         slot = slots.get(wid)
         if not slot or slot not in {"top", "headwear", "legwear"}:
             raise StageError(f"story.md line {line}: bad directive @crowd-look {arg.strip()} (unknown or unsupported wardrobe item {wid})")
-        value = {"style": wid, "color": "#536b82"} if slot == "top" else {"kind": wid, "color": "#334455"}
+        value = {"style": wid, "color": color or "#536b82"} if slot == "top" else {"kind": wid, "color": color or "#334455"}
         costume[slot] = value
     return group.strip(), costume
 

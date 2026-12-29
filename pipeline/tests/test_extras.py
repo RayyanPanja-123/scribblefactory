@@ -229,3 +229,9 @@ def test_dress_and_wide_hat_in_schema_and_cast_edit(tmp_path, monkeypatch):
                  "--headwear-color", "#f7f2e8"]) == 0
     c = load_series(tmp_path / "database" / "storage" / "s" / "series.json").cast[0]
     assert (c.top.style, c.top.accent_color, c.headwear.kind, c.approved_at) == ("dress", "#c2185b", "wide_hat", None)
+
+
+def test_crowd_look_takes_a_colour():
+    from pipeline.scribble.stages.shot_extras import parse_crowd_look
+    _, costume = parse_crowd_look("red: suit #8a2f25", 1, {"suit": "top"})
+    assert costume["top"] == {"style": "suit", "color": "#8a2f25"}

@@ -161,7 +161,7 @@ given those automatically. Skip everything below unless the user asks for the fu
 - `@crowd <group> <mood> [N]`: a named team, such as `red` or `blue`. Named teams occupy opposing sides and face
     inward. Use `@crowd <group> off` to clear one team. `@crowd <group> fight <target>` gives the team a fighting pose
     aimed at another named team; use the command for both teams when they are fighting each other.
-- `@crowd-look <group>: <top>, <headwear>, <legwear>`: assigns wardrobe to every member of a named crowd team.
+- `@crowd-look <group>: <top>, <headwear>, <legwear>` (each may take a colour: `suit #8a2f25`): assigns wardrobe to every member of a named crowd team.
     Items may be built-ins or IDs from the wardrobe library. For example: `@crowd-look red: suit, flat_cap, trousers`.
     Set this before or after creating the team; it persists until the set changes or another look is assigned.
 - `@crowd-weapon <group>: <prop>`: assigns a held prop to every member of a named crowd team. The prop must be a
